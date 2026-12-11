@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>AP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1636">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AP">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --nacht: #070b1f; --mitternacht: #0d1636; --karte: #16224d; --feld: #1c2a5c; --blau: #2f5bd3; --hell: #8fb0ff; --text: #eef2ff; --leise: #9aa8d8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 17px -apple-system, system-ui, sans-serif; color: var(--text); background: var(--nacht);
+         display: flex; flex-direction: column; overscroll-behavior: none; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+         background: radial-gradient(120% 60% at 50% 0%, #1a2a66 0%, var(--mitternacht) 45%, var(--nacht) 100%); }
+
+  header { padding: calc(18px + env(safe-area-inset-top)) 20px 14px; display: flex; align-items: center; gap: 14px; }
+  .gesicht { width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center;
+             background: linear-gradient(135deg, #3b6cf0, #1b2f8a); font-size: 26px; box-shadow: 0 0 22px rgba(90,130,255,.45); }
+  .gruss { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .unter { color: var(--leise); font-size: 15px; margin-top: 2px; }
+
+  #chat { flex: 1; overflow-y: auto; padding: 6px 14px 14px; -webkit-overflow-scrolling: touch; }
+  .zeile { display: flex; align-items: flex-end; gap: 8px; margin: 10px 0; animation: rein .25s ease-out; }
+  .zeile.ich { justify-content: flex-end; }
+  .mini { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 15px;
+          background: linear-gradient(135deg, #3b6cf0, #1b2f8a); }
+  .msg { max-width: 78%; padding: 11px 15px; border-radius: 20px; white-space: pre-wrap; line-height: 1.4; }
+  .ap .msg { background: var(--karte); border-bottom-left-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+  .ich .msg { background: linear-gradient(135deg, #3b6cf0, var(--blau)); color: #fff; border-bottom-right-radius: 6px; }
+  @keyframes rein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .karte { margin-top: 8px; background: var(--feld); border-radius: 14px; padding: 10px 12px; }
+  .karte b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .karte div { color: var(--leise); font-size: 15px; margin-top: 2px; }
+  .weg { margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--hell); font-size: 15px; }
+  .termin { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid #2a3a75; }
+  .termin:first-of-type { border-top: 0; }
+  .termin .wann { color: var(--hell); font-size: 14px; font-weight: 600; min-width: 92px; }
+
+  .tippt span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: #6f86d6; animation: hupf 1s infinite; }
+  .tippt span:nth-child(2) { animation-delay: .15s; } .tippt span:nth-child(3) { animation-delay: .3s; }
+  @keyframes hupf { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
+
+  #tipps { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 10px; scrollbar-width: none; }
+  #tipps::-webkit-scrollbar { display: none; }
+  #tipps button { flex: none; border: 1px solid #2a3a75; background: var(--karte); color: var(--text); border-radius: 18px; padding: 8px 14px; font-size: 15px; }
+  form { display: flex; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--mitternacht);
+         border-radius: 22px 22px 0 0; border-top: 1px solid #1f2d63; }
+  input { flex: 1; min-width: 0; font-size: 17px; padding: 12px 16px; border: 0; border-radius: 22px; background: var(--feld); color: var(--text); outline: none; }
+  input::placeholder { color: #7d8cc2; }
+  .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 20px; color: #fff; background: linear-gradient(135deg, #3b6cf0, #1b2f8a); }
+
+  /* Einrichtung beim ersten Start */
+  #einrichten { display: none; flex: 1; padding: 20px; }
+  .einr { background: var(--karte); border-radius: 20px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+  .einr h2 { margin: 0 0 8px; font-size: 20px; }
+  .einr p { color: var(--leise); margin: 0 0 14px; line-height: 1.4; }
+  .einr input { width: 100%; margin-bottom: 10px; }
+  .knopf { width: 100%; border: 0; border-radius: 16px; padding: 13px; font-size: 17px; color: #fff; background: linear-gradient(135deg, #3b6cf0, #1b2f8a); }
+  .knopf.leise { background: var(--feld); margin-top: 8px; }
+  #einrHinweis { color: #ffb4b4; min-height: 1.4em; margin-top: 10px; }
+  body.ohne-code #einrichten { display: block; }
+  body.ohne-code #chat, body.ohne-code #tipps, body.ohne-code #f { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="gesicht">🌙</div>
+  <div>
+    <div class="gruss" id="gruss">Hallo Dominic</div>
+    <div class="unter">Woran soll ich für dich denken?</div>
+  </div>
+</header>
+
+<div id="einrichten">
+  <div class="einr">
+    <h2>Einmal einrichten ✨</h2>
+    <p>Füge hier deinen persönlichen AP-Code ein. Danach merkt sich AP ihn auf diesem Gerät.</p>
+    <input id="codeFeld" placeholder="AP-Code" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="knopf" id="codeOk">Los geht's</button>
+    <button class="knopf leise" id="codeEinfuegen">📋 Aus Zwischenablage einfügen</button>
+    <div id="einrHinweis"></div>
+  </div>
+</div>
+
+<div id="chat"></div>
+<div id="tipps">
+  <button data-senden="1">📅 Was steht an?</button>
+  <button data-text="Morgen 9 Uhr ">⏰ Morgen 9 Uhr …</button>
+  <button data-text="Erinner mich in 20 Minuten an ">🔔 In 20 Minuten …</button>
+  <button data-text="Erinner mich Freitag an ">🗓️ Freitag …</button>
+</div>
+<form id="f">
+  <input id="t" placeholder="z. B. Freitag 15 Uhr Friseur" autocomplete="off" enterkeyhint="send">
+  <button class="rund" aria-label="Senden">➤</button>
+</form>
+
+<script>
+  // Google-Teil von AP (öffentliche Adresse, ohne Geheimcode)
+  var API = 'https://script.google.com/macros/s/AKfycbxruhusebb7ed5UCOivgguVZFAFCzrbP88mFC3MOS7sIObKSSO9rkj3FGUCxAdMA7Lp/exec';
+
+  // --- Geheimcode: aus dem Link (#k=...), sonst gespeichert (localStorage + Cookie) ---
+  function codeLesen() {
+    var m = location.hash.match(/k=([A-Za-z0-9]+)/);
+    if (m) { codeSpeichern(m[1]); history.replaceState(null, '', location.pathname); return m[1]; }
+    try { var l = localStorage.getItem('ap_k'); if (l) return l; } catch (e) {}
+    var c = document.cookie.match(/(?:^|; )ap_k=([A-Za-z0-9]+)/);
+    return c ? c[1] : '';
+  }
+  function codeSpeichern(k) {
+    try { localStorage.setItem('ap_k', k); } catch (e) {}
+    document.cookie = 'ap_k=' + k + '; max-age=315360000; path=/; secure; samesite=strict';
+  }
+  var K = codeLesen();
+
+  function api(daten) {
+    daten.k = K;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten) })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+
+  var chat = document.getElementById('chat'), feld = document.getElementById('t');
+  var LOB = ['Alles klar! 😊', 'Hab ich notiert! ✨', 'Mach ich! 👍', 'Ist eingetragen! 🌟', 'Erledigt! 💛'];
+
+  (function () {
+    var h = new Date().getHours();
+    document.getElementById('gruss').textContent =
+      h >= 5 && h < 11 ? 'Guten Morgen, Dominic ☀️' : h >= 11 && h < 17 ? 'Hallo Dominic 👋'
+      : h >= 17 && h < 22 ? 'Guten Abend, Dominic 🌙' : 'Hallo Nachteule 🦉';
+  })();
+
+  function zeile(wer) {
+    var z = document.createElement('div');
+    z.className = 'zeile ' + wer;
+    if (wer === 'ap') { var m = document.createElement('div'); m.className = 'mini'; m.textContent = '🌙'; z.appendChild(m); }
+    var b = document.createElement('div'); b.className = 'msg'; z.appendChild(b);
+    chat.appendChild(z);
+    chat.scrollTop = chat.scrollHeight;
+    return b;
+  }
+  function sag(text, wer) { var b = zeile(wer || 'ap'); b.textContent = text; return b; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var FEHLER = 'Oh, da hat etwas nicht geklappt. 😕 Bist du online? Versuch es bitte gleich nochmal.';
+
+  function zeige(b, r) {
+    b.textContent = '';
+    if (r.typ === 'eingetragen') {
+      b.appendChild(document.createTextNode(LOB[Math.floor(Math.random() * LOB.length)]));
+      var k = el('div', 'karte');
+      k.appendChild(el('b', null, r.titel));
+      k.appendChild(el('div', null, '🗓️ ' + r.wann));
+      k.appendChild(el('div', null, '🔔 ' + r.hinweis));
+      b.appendChild(k);
+      var weg = el('button', 'weg', '↩︎ Doch nicht');
+      weg.onclick = function () {
+        weg.disabled = true;
+        api({ aktion: 'loeschen', id: r.id })
+          .then(function (a) { sag(a.text); weg.remove(); })
+          .catch(function () { sag('Hm, das Löschen hat nicht geklappt. Versuch es gleich nochmal.'); weg.disabled = false; });
+      };
+      b.appendChild(weg);
+    } else if (r.typ === 'liste') {
+      b.appendChild(document.createTextNode('Das steht in den nächsten 7 Tagen an:'));
+      var l = el('div', 'karte');
+      r.eintraege.forEach(function (e) {
+        var t = el('div', 'termin');
+        t.appendChild(el('span', 'wann', e.wann.replace(' Uhr', '')));
+        t.appendChild(el('span', null, e.titel));
+        l.appendChild(t);
+      });
+      if (r.mehr) l.appendChild(el('div', null, '… und ' + r.mehr + ' weitere'));
+      b.appendChild(l);
+    } else {
+      b.textContent = r.text;
+      if (r.text === 'Kein Zugriff.') { b.textContent = 'Dein AP-Code stimmt nicht mehr. Bitte gib ihn neu ein.'; setTimeout(ohneCode, 1500); }
+    }
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  document.getElementById('f').onsubmit = function (ev) {
+    ev.preventDefault();
+    var text = feld.value.trim();
+    if (!text) return;
+    feld.value = '';
+    sag(text, 'ich');
+    var b = zeile('ap');
+    b.innerHTML = '<span class="tippt"><span></span><span></span><span></span></span>';
+    api({ aktion: 'nachricht', text: text })
+      .then(function (r) { zeige(b, r); })
+      .catch(function () { b.textContent = FEHLER; });
+  };
+
+  document.querySelectorAll('#tipps button').forEach(function (b) {
+    b.onclick = function () {
+      if (b.dataset.senden) { feld.value = 'Was steht an?'; document.getElementById('f').requestSubmit(); }
+      else { feld.value = b.dataset.text; feld.focus(); }
+    };
+  });
+
+  // --- Einrichtung ---
+  var codeFeld = document.getElementById('codeFeld'), hinweis = document.getElementById('einrHinweis');
+  function ohneCode() { document.body.classList.add('ohne-code'); }
+  function mitCode() {
+    document.body.classList.remove('ohne-code');
+    if (!chat.children.length) sag('Schön, dass du da bist! Schreib mir einfach, woran ich denken soll – ich trag es in deinen Kalender ein und erinnere dich. ✨\n\nZum Beispiel: „Morgen 9 Uhr Zahnarzt“');
+  }
+  function codePruefen() {
+    var v = codeFeld.value.trim();                                    // Code allein oder ganzer Link mit k=...
+    var m = v.match(/[?#&]k=([A-Za-z0-9]{24,})/) || v.match(/^([A-Za-z0-9]{24,})$/);
+    var k = m ? m[1] : '';
+    if (!k) { hinweis.textContent = 'Das sieht nicht wie ein AP-Code aus.'; return; }
+    hinweis.textContent = 'Einen Moment …';
+    K = k;
+    api({ aktion: 'pruefen' }).then(function (r) {
+      if (r.ok) { codeSpeichern(k); hinweis.textContent = ''; mitCode(); }
+      else hinweis.textContent = 'Dieser Code stimmt leider nicht.';
+    }).catch(function () { hinweis.textContent = 'Keine Verbindung. Bist du online?'; });
+  }
+  document.getElementById('codeOk').onclick = codePruefen;
+  codeFeld.onkeydown = function (e) { if (e.key === 'Enter') codePruefen(); };
+  document.getElementById('codeEinfuegen').onclick = function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { hinweis.textContent = 'Bitte lange ins Feld tippen und „Einsetzen“ wählen.'; return; }
+    navigator.clipboard.readText().then(function (t) { codeFeld.value = t.trim(); codePruefen(); })
+      .catch(function () { hinweis.textContent = 'Bitte lange ins Feld tippen und „Einsetzen“ wählen.'; });
+  };
+
+  if (K) mitCode(); else ohneCode();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
