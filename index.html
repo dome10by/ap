@@ -71,11 +71,14 @@
   #einrHinweis { color: #ffb4b4; min-height: 1.4em; margin-top: 10px; }
   body.ohne-code #einrichten { display: block; }
   body.ohne-code #chat, body.ohne-code #tipps, body.ohne-code #f { display: none; }
+  /* Logo statt Mond */
+  img.gesicht { border-radius: 14px; background: none; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  img.mini { border-radius: 8px; background: none; }
 </style>
 </head>
 <body>
 <header>
-  <div class="gesicht">🌙</div>
+  <img class="gesicht" src="icon-192.png" alt="AP">
   <div>
     <div class="gruss" id="gruss">Hallo Dominic</div>
     <div class="unter">Woran soll ich für dich denken?</div>
@@ -142,7 +145,7 @@
   function zeile(wer) {
     var z = document.createElement('div');
     z.className = 'zeile ' + wer;
-    if (wer === 'ap') { var m = document.createElement('div'); m.className = 'mini'; m.textContent = '🌙'; z.appendChild(m); }
+    if (wer === 'ap') { var m = document.createElement('img'); m.className = 'mini'; m.src = 'icon-192.png'; m.alt = ''; z.appendChild(m); }
     var b = document.createElement('div'); b.className = 'msg'; z.appendChild(b);
     chat.appendChild(z);
     chat.scrollTop = chat.scrollHeight;
