@@ -15,11 +15,13 @@
 <style>
   :root { --nacht: #070b1f; --mitternacht: #0d1636; --karte: #16224d; --feld: #1c2a5c; --blau: #2f5bd3; --hell: #8fb0ff; --text: #eef2ff; --leise: #9aa8d8; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
-  body { margin: 0; font: 17px -apple-system, system-ui, sans-serif; color: var(--text); background: var(--nacht);
+  /* Überall dieselbe Randfarbe (#0d1636): Statusleiste, Hintergrund, Eingabeleiste – so entstehen keine Streifen */
+  html { height: 100%; background: var(--mitternacht); }
+  body { height: 100%; min-height: 100dvh; margin: 0; font: 17px -apple-system, system-ui, sans-serif; color: var(--text); background: var(--mitternacht);
          display: flex; flex-direction: column; overscroll-behavior: none; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -1;
-         background: radial-gradient(120% 60% at 50% 0%, #1a2a66 0%, var(--mitternacht) 45%, var(--nacht) 100%); }
+         background: radial-gradient(75% 17% at 50% 19%, rgba(46,78,190,.55) 0%, rgba(46,78,190,0) 100%),
+                     linear-gradient(180deg, var(--mitternacht) 0%, #0a1130 55%, var(--mitternacht) 100%); }
 
   header { padding: calc(18px + env(safe-area-inset-top)) 20px 14px; display: flex; align-items: center; gap: 14px; }
   .gesicht { width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center;
