@@ -1,6 +1,6 @@
 // AP – lässt die App auch bei schlechtem Netz sofort starten.
 // Gespeichert wird nur die App selbst, keine Termine und kein Geheimcode.
-var VERSION = 'ap-2';
+var VERSION = 'ap-3';
 var DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;  // Google-Anfragen nie anfassen
   // Erst Netz (damit Updates ankommen), sonst gespeicherte Version
   e.respondWith(
-    fetch(e.request).then(function (antwort) {
+    fetch(e.request, { cache: 'no-cache' }).then(function (antwort) {   // nie alte Kopie aus dem Zwischenspeicher
       var kopie = antwort.clone();
       caches.open(VERSION).then(function (c) { c.put(e.request, kopie); });
       return antwort;
