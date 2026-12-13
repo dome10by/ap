@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>AP einrichten</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1636">
+<link rel="icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.55 -apple-system, "Segoe UI", system-ui, sans-serif; color: #eef2ff;
+         background: radial-gradient(120% 60% at 20% 0%, #23398f 0%, #0d1636 50%, #0a1130 100%) fixed; }
+  .seite { max-width: 680px; margin: 0 auto; padding: 32px 18px 60px; }
+  .kopf { display: flex; align-items: center; gap: 14px; }
+  .kopf img { width: 58px; height: 58px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  h1 { font-size: 28px; margin: 0; line-height: 1.2; }
+  .unter { color: #a9b6e6; margin: 2px 0 0; font-size: 15px; }
+  p { color: #c6d0f5; }
+  .hinweis { background: rgba(250,194,84,.12); border: 1px solid rgba(250,194,84,.35); color: #f6dca5; border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+  .teil { background: #172452; border: 1px solid #26387a; border-radius: 20px; padding: 6px 20px 18px; margin-top: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .teil h2 { font-size: 20px; margin: 16px 0 4px; display: flex; gap: 10px; align-items: center; }
+  .teil h2 small { font-size: 13px; color: #9aa8d8; font-weight: 600; margin-left: auto; }
+  ol { padding-left: 22px; margin: 10px 0 0; }
+  li { margin: 10px 0; color: #dfe5ff; }
+  li::marker { color: #fac254; font-weight: 700; }
+  b { color: #fff; }
+  .knopf { display: inline-block; background: linear-gradient(135deg, #4a7bff, #2a4fd0); color: #fff; text-decoration: none; font-weight: 700;
+           padding: 12px 20px; border-radius: 14px; margin: 6px 0; box-shadow: 0 8px 22px rgba(42,79,208,.45); }
+  .zeichen { display: inline-block; background: #0d1636; border: 1px solid #26387a; border-radius: 8px; padding: 0 7px; font-size: 15px; white-space: nowrap; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: #8fb0ff; font-weight: 600; }
+  .fuss { text-align: center; color: #7f8cc0; font-size: 14px; margin-top: 34px; }
+  a { color: #8fb0ff; }
+</style>
+</head>
+<body>
+<div class="seite">
+  <div class="kopf">
+    <img src="icon-192.png" alt="AP">
+    <div>
+      <h1>Dein eigenes AP</h1>
+      <div class="unter">Persönlicher Assistent · kostenlos · ca. 10 Minuten</div>
+    </div>
+  </div>
+
+  <p>AP trägt Termine in deinen Google Kalender ein, erinnert dich, führt Einkaufs- und To-do-Liste und schickt dir jeden Morgen eine kurze Übersicht mit Wetter. Alles läuft in <b>deinem eigenen Google-Konto</b> – niemand sonst sieht deine Daten.</p>
+  <div class="hinweis">Du brauchst: ein Google-Konto (Gmail) und für Teil 1 am besten einen <b>PC oder Laptop</b>. Danach nutzt du AP auf Handy und PC.</div>
+
+  <!-- Teil 1 -->
+  <div class="teil">
+    <h2>⚙️ Teil 1: Dein AP bei Google anlegen <small>einmal · am PC</small></h2>
+    <ol>
+      <li>Öffne die Vorlage und melde dich mit deinem Google-Konto an:<br>
+        <a class="knopf" id="vorlage" href="https://script.google.com/home/projects/1VnNLrfavqP1xIkjYZg-l271zfB-FZtuGyADmo_M2wKtlGDQVE3aJKDZD" target="_blank">AP-Vorlage öffnen</a></li>
+      <li>Klick rechts oben auf das Symbol <b>„Kopie erstellen“</b> <span class="zeichen">⧉</span> (zwei Blätter). Es öffnet sich dein eigenes Projekt <b>„Copy of AP“</b> (oder „Kopie von AP“).</li>
+      <li>Klick oben rechts auf den blauen Knopf <b>„Bereitstellen“</b> → <b>„Neue Bereitstellung“</b> → unten auf <b>„Bereitstellen“</b>. Alles ist schon richtig eingestellt.</li>
+      <li>Klick auf <b>„Zugriff gewähren“</b> und wähle dein Google-Konto.<br>
+        Google warnt jetzt: <b>„Google hat diese App nicht überprüft“</b>. Das ist normal – die App gehört ja dir selbst. Klick auf <b>„Erweitert“</b> → <b>„Zu Copy of AP wechseln (unsicher)“</b> → <b>„Zulassen“</b>.</li>
+      <li>Unter <b>„Web-App“</b> steht jetzt ein Link (endet auf <span class="zeichen">/exec</span>). Klick darauf.</li>
+      <li>Gib deinen <b>Namen</b> und deine <b>Stadt</b> ein und klick <b>„AP einrichten“</b>. Fertig! 🎉<br>
+        Du bekommst eine Mail <b>„Deine AP-Links“</b> – die brauchst du gleich.</li>
+    </ol>
+    <details>
+      <summary>Google zeigt „Datei kann derzeit nicht geöffnet werden“?</summary>
+      <p>Das passiert, wenn im Browser mehrere Google-Konten angemeldet sind. Öffne ein <b>Inkognito-Fenster</b>, melde dich dort nur mit deinem Konto an und fang bei Schritt 1 nochmal an.</p>
+    </details>
+    <details>
+      <summary>Warum fragt Google nach so vielen Rechten?</summary>
+      <p>AP braucht Zugriff auf deinen <b>Kalender</b> (Termine eintragen), darf dir <b>Mails schicken</b> (Morgen-Übersicht), holt das <b>Wetter</b> aus dem Internet und darf sich selbst zu bestimmten Uhrzeiten <b>starten</b> (7 Uhr morgens). Die App läuft nur in deinem Konto – auch der Ersteller von AP sieht nichts.</p>
+    </details>
+  </div>
+
+  <!-- Teil 2 -->
+  <div class="teil">
+    <h2>📱 Teil 2: AP aufs Handy</h2>
+    <ol>
+      <li>Öffne am Handy die Mail <b>„Deine AP-Links“</b> und tipp auf <b>„AP öffnen“</b>.</li>
+      <li><b>iPhone:</b> Die Seite muss in <b>Safari</b> offen sein. Tipp unten auf <b>Teilen</b> <span class="zeichen">⬆︎</span> → <b>„Zum Home-Bildschirm“</b> → <b>„Hinzufügen“</b>.</li>
+      <li><b>Android:</b> In <b>Chrome</b> oben rechts auf <span class="zeichen">⋮</span> → <b>„App installieren“</b> (oder „Zum Startbildschirm hinzufügen“).</li>
+      <li>Jetzt hast du das AP-Symbol auf dem Home-Bildschirm. 🙌</li>
+    </ol>
+  </div>
+
+  <!-- Teil 3 -->
+  <div class="teil">
+    <h2>💻 Teil 3: AP auf den PC</h2>
+    <ol>
+      <li>Öffne am PC die Mail <b>„Deine AP-Links“</b> und klick auf <b>„AP öffnen“</b>.</li>
+      <li><b>Chrome oder Edge (Windows/Mac):</b> Rechts in der Adressleiste auf das Symbol <b>„Installieren“</b> <span class="zeichen">⊕</span> klicken → <b>„Installieren“</b>. AP hat dann ein eigenes Fenster und ein Symbol in der Taskleiste.</li>
+      <li><b>Safari am Mac:</b> Menü <b>„Ablage“</b> → <b>„Zum Dock hinzufügen“</b>.</li>
+    </ol>
+  </div>
+
+  <!-- Teil 4 -->
+  <div class="teil">
+    <h2>🎙️ Teil 4: Siri <small>nur iPhone · freiwillig</small></h2>
+    <ol>
+      <li>Öffne am iPhone diesen Link in Safari und tipp auf <b>„Kurzbefehl hinzufügen“</b>:<br>
+        <a class="knopf" href="AP.shortcut">Siri-Kurzbefehl laden</a></li>
+      <li>Er fragt nach deinem <b>Siri-Link</b>. Den findest du in der Mail <b>„Deine AP-Links“</b> unten (lange drücken → Kopieren) – einfügen, fertig.</li>
+      <li>Sag: <b>„Hey Siri, AP“</b> → dann z. B. „Morgen 10 Uhr Zahnarzt“.</li>
+    </ol>
+  </div>
+
+  <div class="teil">
+    <h2>💬 So sprichst du mit AP</h2>
+    <ol>
+      <li>„Morgen 9 Uhr Zahnarzt“ · „Erinner mich in 20 Minuten an die Wäsche“</li>
+      <li>„Jeden Montag 19 Uhr Müll rausbringen“ · „Lisa hat am 4. Mai Geburtstag“</li>
+      <li>„Milch und Eier auf die Einkaufsliste“ · „Zahnarzt auf 10 Uhr verschieben“</li>
+      <li>„Was steht an?“</li>
+    </ol>
+  </div>
+
+  <p class="fuss">Gib deine AP-Links nicht weiter – wer sie hat, kann in deinen Kalender schreiben.<br>AP ist kostenlos und ohne Werbung.</p>
+</div>
+</body>
+</html>
