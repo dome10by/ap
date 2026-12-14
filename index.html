@@ -303,7 +303,9 @@
   })();
   function apName() {
     var n = ''; try { n = localStorage.getItem('ap_name') || ''; } catch (e) {}
-    return n || (API === API_STANDARD ? 'Dominic' : '');
+    var hatCode = false; try { hatCode = !!localStorage.getItem('ap_k'); } catch (e) {}
+    hatCode = hatCode || /(?:^|; )ap_k=/.test(document.cookie);
+    return n || (API === API_STANDARD && hatCode ? 'Dominic' : '');
   }
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -789,7 +791,7 @@
 
   // ── Einrichtung ──
   var codeFeld = $('codeFeld'), hinweis = $('einrHinweis');
-  function ohneCode() { document.body.classList.add('ohne-code'); }
+  function ohneCode() { document.body.classList.add('ohne-code'); begruessen(); }
   var gestartet = false;
   function mitCode() {
     document.body.classList.remove('ohne-code');
@@ -810,9 +812,16 @@
     var v = codeFeld.value.trim();
     var m = v.match(/[?#&]k=([A-Za-z0-9]{24,})/) || v.match(/^([A-Za-z0-9]{24,})$/);
     var k = m ? m[1] : '';
-    if (!k) { hinweis.textContent = 'Das sieht nicht wie ein AP-Link aus.'; return; }
     var mu = v.match(/[#&]u=([^&]+)/), u = mu ? decodeURIComponent(mu[1]) : '';
-    if (!adresseOk(u) && /^https:\/\/script\.google\.com\//.test(v)) u = v.split('?')[0];   // Siri-Link eingefügt
+    if (!adresseOk(u) && /^https:\/\/script\.google\.com\//.test(v)) u = v.split('?')[0];   // Siri- oder Web-App-Link eingefügt
+    if (!k && adresseOk(u)) {   // nur die Web-App-Adresse → Code kommt als Zweites
+      try { localStorage.setItem('ap_u_neu', u); } catch (e) {}
+      codeFeld.value = ''; codeFeld.placeholder = 'Jetzt deinen Code (AP_SCHLUESSEL)';
+      hinweis.textContent = '👍 Adresse gemerkt. Füge jetzt noch deinen Code ein (Projekteinstellungen → Skripteigenschaften → AP_SCHLUESSEL).';
+      return;
+    }
+    if (!k) { hinweis.textContent = 'Das sieht nicht wie ein AP-Link aus.'; return; }
+    if (!adresseOk(u)) { try { u = localStorage.getItem('ap_u_neu') || ''; } catch (e) {} }
     hinweis.textContent = 'Einen Moment …';
     var test = adresseOk(u) ? u : API;
     fetch(test, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ aktion: 'pruefen', k: k }) })
