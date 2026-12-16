@@ -798,7 +798,7 @@
   // ── Kalender ──
   var monat = tagAnfang(new Date()); monat.setDate(1);
   var gewaehlt = tagAnfang(new Date());
-  var monatsTermine = [], monatStart = null;
+  var monatsTermine = [], monatStart = null, monatLaedt = false;
   var MONATS_CACHE = cacheLesen('monate') || {};   // { 'JJJJ-MM-TT' (Rasterstart): [...] }
   function monatMerken(schl, termine) {
     MONATS_CACHE[schl] = termine;
@@ -817,19 +817,20 @@
     var start = rasterStart(monat), schl = tagSchluessel(start);
     monatStart = start;
     monatsTermine = MONATS_CACHE[schl] || [];
+    monatLaedt = !MONATS_CACHE[schl];
     zeichneRaster(start);
     if (richtung) { var r0 = $('raster'); r0.classList.remove('von-rechts', 'von-links'); void r0.offsetWidth; r0.classList.add(richtung > 0 ? 'von-rechts' : 'von-links'); }
     if (MONATS_CACHE[schl]) zeigeTag(); else { $('tagTitel').textContent = tagName(gewaehlt); platzhalter($('tagTermine'), 'termin', 2); }
     var m = monat;
     holeMonat(m).then(function (x) {
       if (tagSchluessel(monatStart) !== x.schl) return;   // inzwischen weitergeblättert
-      monatsTermine = x.termine; zeichneRaster(start); zeigeTag();
+      monatsTermine = x.termine; monatLaedt = false; zeichneRaster(start); zeigeTag();
       // Nachbarmonate still vorladen, damit Blättern sofort geht
       [1, -1].forEach(function (n) {
         var nm = new Date(m.getFullYear(), m.getMonth() + n, 1);
         if (!MONATS_CACHE[tagSchluessel(rasterStart(nm))]) holeMonat(nm).catch(function () {});
       });
-    }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Bist du online?'); if (tagSchluessel(monatStart) === schl) zeigeTag(); } });
+    }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Bist du online?'); if (tagSchluessel(monatStart) === schl) { monatLaedt = false; zeigeTag(); } } });
   }
   function zeichneRaster(start) {
     var r = $('raster'); r.textContent = '';
@@ -851,7 +852,7 @@
   function zeigeTag(animiert) {
     $('tagTitel').textContent = tagName(gewaehlt);
     var box = $('tagTermine'); box.textContent = '';
-    if (monatGeladen !== monatAktuell) { platzhalter(box, 'termin', 2); return; }
+    if (monatLaedt) { platzhalter(box, 'termin', 2); return; }
     var liste = monatsTermine.filter(function (t) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= gewaehlt && gewaehlt < e : gleicherTag(s, gewaehlt); });
     if (!liste.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts eingetragen. 🌿')); return; }
     liste.forEach(function (t, i) { var k = terminKarte(t); if (animiert) { k.classList.add('neu'); k.style.animationDelay = (i * 40) + 'ms'; } box.appendChild(k); });
@@ -1140,7 +1141,11 @@
     return api({ aktion: 'liste', name: name }).then(function (r) {
       // Solange eigene Änderungen unterwegs sind, kommt der Stand ohnehin mit deren Antwort
       if (!SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege);
-    }).catch(function () {});
+    }).catch(function () {
+      if (LISTEN[name]) return;   // gespeicherter Stand bleibt stehen
+      var box = $('l-' + name); box.textContent = '';
+      box.appendChild(el('div', 'leerhinweis', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
+    });
   }
   function listeAktion(d) {
     if (d.aktion === 'liste_neu') d.tmp = 'neu-' + Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -1242,7 +1247,7 @@
         var r = dx > 0 ? 1 : -1;
         haptik(true);
         vorne.style.transform = 'translateX(' + (r * 110) + '%)';
-        if (r < 0) {   // gelöschte Zeile klappt weich zu
+        if (r < 0 && !beschriftung) {   // gelöschte Zeile klappt weich zu (nur Listen, nicht beim Verschieben)
           e.style.height = e.offsetHeight + 'px';
           setTimeout(function () { e.classList.add('weg'); }, 160);
           setTimeout(function () { fertig(r); }, 380);
