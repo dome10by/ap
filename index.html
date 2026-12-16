@@ -349,10 +349,13 @@
   var K = codeLesen();
 
   // Fehlerarten: e.netz = keine Verbindung (später nochmal versuchen), sonst hat der Server geantwortet.
+  // Nach 25 s ohne Antwort abbrechen (schlechtes Netz) – zählt wie offline, die Warteschlange versucht es später nochmal.
   function api(daten) {
     daten.k = K;
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten) })
-      .catch(function (e) { setzeOffline(true); var f = new Error('offline'); f.netz = true; throw f; })
+    var ab = window.AbortController ? new AbortController() : null;
+    var uhrZeit = ab ? setTimeout(function () { ab.abort(); }, 25000) : null;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten), signal: ab ? ab.signal : undefined })
+      .then(function (r) { clearTimeout(uhrZeit); return r; }, function (e) { clearTimeout(uhrZeit); setzeOffline(true); var f = new Error('offline'); f.netz = true; throw f; })
       .then(function (r) {
         setzeOffline(false);
         if (!r.ok) { var f = new Error('HTTP ' + r.status); f.netz = r.status >= 500 || r.status === 429; throw f; }
@@ -1031,6 +1034,19 @@
     ladeStart();
     abarbeiten();   // Änderungen von letztem Mal, die noch nicht raus sind
   }
+  // Google-Teil zu alt? Freundlich Bescheid sagen (höchstens alle 3 Tage), AP läuft trotzdem weiter.
+  var SCRIPT_MIN = 2;   // = AP_VERSION in google/Robust.gs, ab der alles Neue geht
+  function scriptVeraltet(v) {
+    try {
+      if (Date.now() - Number(localStorage.getItem('ap_hinweis_script') || 0) < 3 * 86400000) return;
+      localStorage.setItem('ap_hinweis_script', String(Date.now()));
+    } catch (e) { return; }
+    var b = zeile('ap', Date.now());
+    b.appendChild(document.createTextNode('Kleiner Hinweis: Dein Google-Teil von AP ist nicht mehr ganz aktuell. AP läuft trotzdem – mit dem Update wird es aber deutlich schneller. 🚀 '));
+    var a = el('a', null, 'So aktualisierst du (5 Min, am PC)');
+    a.href = 'anleitung.html#aktualisieren'; a.target = '_blank'; a.style.color = 'inherit'; a.style.fontWeight = '700';
+    b.appendChild(a); b.uhrzeit = hhmm(new Date()); uhr(b); nachUnten();
+  }
   // Erster Bildschirm: gespeicherten Stand sofort zeigen, dann Heute + beide Listen in EINER Anfrage holen.
   // Ein älteres Apps Script kennt 'start' noch nicht → dann wie früher einzeln laden.
   function ladeStart() {
@@ -1038,7 +1054,8 @@
     if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
     ['einkauf', 'todo'].forEach(function (n) { if (BASIS[n] && !LISTEN[n]) neuBerechnen(n); });
     return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
-      if (!r || r.typ !== 'start') { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
+      if (!r || r.typ !== 'start') { if (!r || !r.fehler) scriptVeraltet(0); ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
+      if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
       if (r.termine) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); }
       else ladeHeute();
       Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n); }).forEach(function (n) {

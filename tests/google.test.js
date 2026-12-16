@@ -43,4 +43,11 @@ t('Liste: doppelt gesendeter Eintrag landet nur einmal', ()=>{ const N=neu({item
 t('Liste: abhaken mit Wunsch-Zustand ist wiederholbar', ()=>{ const N=neu({items:[]}); const id=N.post({aktion:'liste_neu',name:'todo',text:'A'}).eintraege[0].id;
   N.post({aktion:'liste_ab',name:'todo',id,erledigt:true}); const r=N.post({aktion:'liste_ab',name:'todo',id,erledigt:true}); assert.equal(r.eintraege[0].erledigt,true);
   assert.equal(N.post({aktion:'liste_ab',name:'todo',id}).eintraege[0].erledigt,false); });
+t('Version in start und pruefen', ()=>{ const N=neu({items:[]}); assert.equal(N.post({aktion:'start'}).v,2); assert.equal(N.post({aktion:'pruefen'}).v,2); });
+t('Aussetzer bei Google wird wiederholt', ()=>{ const N=neu({items,aussetzer:2}); const r=N.post(bereich); assert.equal(r.termine.length,3); assert.equal(N.calls.list,3); });
+t('Dauerhaftes Limit: klare Meldung statt Absturz', ()=>{ const N=neu({items,aussetzer:99,aussetzerText:'Service invoked too many times for one day: calendar.'});
+  N.ctx.CalendarApp.getDefaultCalendar=()=>{throw new Error('Service invoked too many times for one day: calendar.');};
+  const r=N.post(bereich); assert(r.fehler); assert(/bremst/.test(r.text)); assert(!/[\u{1F000}-\u{1FFFF}]/u.test(r.sprich)); });
+t('Eintragen wird bei Zeitüberschreitung nicht wiederholt (kein Doppel)', ()=>{ const N=neu({items:[]}); let n=0; N.ctx.Calendar.Events.insert=()=>{n++; throw new Error('timed out');};
+  const r=N.post({aktion:'nachricht',text:'übermorgen 9 Uhr Friseur'}); assert.equal(n,1); assert(r.fehler); assert.equal(N.calls.createEvent,0); assert(/antwortet gerade nicht/.test(r.text)); });
 console.log(ok,'Tests ok');

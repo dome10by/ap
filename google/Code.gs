@@ -22,18 +22,21 @@ function doPost(e) {
   if (!d.k && e && e.parameter && e.parameter.k) d.k = e.parameter.k;   // Siri-Link: ?k=…
   var r;
   try {
-    if (d.aktion === 'pruefen') r = apSchluesselOk(d.k) ? { ok: true, name: apName_() } : { ok: false };
+    if (d.aktion === 'pruefen') r = apSchluesselOk(d.k) ? { ok: true, name: apName_(), v: AP_VERSION } : { ok: false };
     else if (!apSchluesselOk(d.k)) r = { typ: 'text', text: 'Kein Zugriff.' };
-    else if (d.aktion === 'start') r = apStart(d);                            // Schnell.gs
-    else {
-      if (AP_NUR_LESEN.indexOf(d.aktion) < 0) apStandNeu();   // Änderung: Zwischenspeicher ungültig (Schnell.gs)
+    else if (d.aktion === 'start') r = apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
+    else if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) r = apMitWiederholung(function () { return apApi(d); });
+    else {   // alles andere ändert etwas
+      apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
       if (d.aktion === 'nachricht') r = apNachricht(d.text, d.k, d.vorher);
       else r = apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
-      if (AP_NUR_LESEN.indexOf(d.aktion) < 0) apStandNeu();   // auch danach, falls parallel gelesen wurde
+      apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
     }
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
-    r = { typ: 'text', text: 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.', sprich: 'Da ist etwas schiefgelaufen.' };
+    console.error('AP-Fehler bei „' + d.aktion + '“: ' + (x && x.stack || x));
+    var t = apFehlerText(x);   // Robust.gs
+    r = { typ: 'text', text: t, fehler: true, sprich: t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim() };
   }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
