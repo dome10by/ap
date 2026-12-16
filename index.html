@@ -116,6 +116,8 @@
   /* Schriftgröße */
   :root[data-groesse="klein"] main, :root[data-groesse="klein"] .blatt { zoom: .92; }
   :root[data-groesse="gross"] main, :root[data-groesse="gross"] .blatt { zoom: 1.12; }
+  /* PC-Menü in Akzentfarbe (eigene Regel, damit sie unabhängig vom Menü-Code bleibt) */
+  @media (min-width: 860px) { :root nav button.an { background: rgba(var(--akzent-rgb),.14); } :root nav button:hover { background: rgba(var(--akzent-rgb),.08); } }
   /* sanfter Übergang beim Wechseln */
   html.wechsel, html.wechsel * { transition: background-color .3s, border-color .3s, color .3s !important; }
 
@@ -295,8 +297,8 @@
           border-top: 0; border-right: 1px solid var(--linie); }
     nav button { flex: none; flex-direction: row; gap: 12px; font-size: 15px; padding: 11px 14px; border-radius: 12px; position: relative; }
     nav button span { font-size: 19px; }
-    nav button.an { background: rgba(var(--akzent-rgb),.14); }
-    nav button:hover { background: rgba(var(--akzent-rgb),.08); }
+    nav button.an { background: rgba(59,108,240,.14); }
+    nav button:hover { background: rgba(59,108,240,.08); }
     nav .zahl { position: static; margin-left: auto; }
     main { grid-column: 2; grid-row: 2; }
     .ansicht .scroll > *, .ansicht > .eingabe, #tipps { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
@@ -313,7 +315,6 @@
     <div class="gruss" id="gruss">Hallo 👋</div>
     <div class="unter" id="unter">Woran soll ich für dich denken?</div>
   </div>
-  <button class="kopfknopf" id="themaKnopf" aria-label="Farben">🎨</button>
   <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen">🔍</button>
 </header>
 
@@ -858,6 +859,11 @@
   }
   document.querySelectorAll('#groessen button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_groesse', b.getAttribute('data-groesse')); }; });
   document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
+  // 🎨-Knopf im Kopf, links neben der Suche
+  (function () {
+    var k = document.createElement('button'); k.className = 'kopfknopf'; k.id = 'themaKnopf'; k.setAttribute('aria-label', 'Farben'); k.textContent = '🎨';
+    var su = $('sucheKnopf'); su.parentNode.insertBefore(k, su);
+  })();
   $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
 
   $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); setTimeout(function () { $('sucheFeld').focus(); }, 250); };
