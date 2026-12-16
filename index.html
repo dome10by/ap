@@ -352,6 +352,21 @@
   .modi button { flex: 1; border: 0; background: none; border-radius: 11px; padding: 9px 4px; font-size: 15px; font-weight: 600; color: var(--leise); }
   .modi button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
   .hinweisleise { font-size: 13px; color: var(--leise); margin-top: 8px; }
+  /* Home-Widget: Vorschau in den echten Theme-Farben (CSS-Variablen) */
+  .widgetbox { display: flex; gap: 14px; align-items: center; }
+  .widgetvorschau { flex: 0 0 128px; height: 128px; border-radius: 26px; padding: 12px; box-sizing: border-box; color: #fff;
+    background: linear-gradient(135deg, var(--kopfglanz), var(--kopf) 75%); box-shadow: var(--schatten); transition: background .35s ease; }
+  :root[data-hell] .widgetvorschau { background: linear-gradient(135deg, var(--karte), var(--bg) 75%); color: var(--text); border: 1px solid var(--linie); }
+  .wv-kopf { display: flex; align-items: center; gap: 5px; font-size: 9px; font-weight: 600; opacity: .9; margin-bottom: 9px; }
+  .wv-kopf b { background: var(--akzent); color: var(--aufakzent, #fff); border-radius: 5px; padding: 1px 4px; font-size: 8px; font-weight: 900; }
+  .wv-zeile { display: flex; gap: 6px; align-items: stretch; margin-bottom: 7px; }
+  .wv-zeile i { width: 3px; border-radius: 2px; background: var(--akzent); }
+  .wv-zeile strong { display: block; font-size: 11px; line-height: 1.2; }
+  .wv-zeile small { display: block; font-size: 9px; font-weight: 600; color: var(--akzent); }
+  .widgettext { font-size: 14px; line-height: 1.4; color: var(--text); }
+  .widgetschritte { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.5; color: var(--leise); }
+  .widgetschritte b { color: var(--text); }
+  #widgetKopieren { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 
   #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--kopf); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px;
            opacity: 0; transition: .25s; z-index: 20; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 90%; text-align: center; }
@@ -686,7 +701,23 @@
   <div class="modi" id="groessen">
     <button data-groesse="klein" style="font-size:13px">Klein</button><button data-groesse="normal">Normal</button><button data-groesse="gross" style="font-size:17px">Groß</button>
   </div>
-  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Alles wird nur auf diesem Gerät gespeichert.</div>
+  <label>Home-Widget</label>
+  <div class="widgetbox">
+    <div class="widgetvorschau" aria-hidden="true">
+      <div class="wv-kopf"><b>AP</b><span id="wvDatum">Heute</span></div>
+      <div class="wv-zeile"><i></i><div><strong>Training</strong><small>15:00</small></div></div>
+      <div class="wv-zeile"><i></i><div><strong>Lernen Mathe</strong><small>18:30</small></div></div>
+    </div>
+    <div class="widgettext">Deine Termine auf dem Home-Bildschirm – immer in deinen AP-Farben. Wechselst du hier das Design, zieht das Widget von selbst nach.</div>
+  </div>
+  <button class="knopf leise" id="widgetKopieren" type="button"><svg class="ico" aria-hidden="true"><use href="#i-ablage"/></svg>Widget-Skript kopieren</button>
+  <ol class="widgetschritte">
+    <li>Gratis-App <b>Scriptable</b> aus dem App Store laden.</li>
+    <li>In Scriptable auf <b>＋</b>, einfügen, oben „AP“ nennen, <b>Fertig</b>.</li>
+    <li>Home-Bildschirm lange drücken → <b>Bearbeiten</b> → <b>Widget hinzufügen</b> → Scriptable → Widget antippen → Script: <b>AP</b>.</li>
+  </ol>
+  <div class="hinweisleise" id="widgetStatus" role="status"></div>
+  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Farben werden auf diesem Gerät gespeichert – mit Home-Widget zusätzlich in deinem eigenen Google-Konto, damit das Widget sie kennt.</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1804,7 +1835,54 @@
     var h = document.documentElement; h.classList.add('wechsel');
     apFarben(); farbenZeigen();
     setTimeout(function () { h.classList.remove('wechsel'); }, 350);
+    if (schluessel !== 'ap_groesse') widgetDesignSenden();
   }
+
+  // ── Home-Widget (Scriptable): das Widget fragt AP nach Terminen + Farben. Ein PWA-Symbol kann iOS nicht umfärben,
+  // darum merkt sich dein Google-Teil die gewählten Farben (aktion 'design') und das Widget liest sie (aktion 'widget').
+  function widgetAn() { try { return localStorage.getItem('ap_widget') === '1'; } catch (e) { return false; } }
+  function widgetDesignSenden(sofort) {
+    if (!widgetAn() && !sofort) return Promise.resolve(null);
+    clearTimeout(widgetDesignSenden.z);
+    return new Promise(function (fertig) {
+      widgetDesignSenden.z = setTimeout(function () {   // mehrere Klicks hintereinander → nur eine Anfrage
+        var f = apFarben();
+        api({ aktion: 'design', thema: f.thema, modus: f.modus, akzent: f.akzent })
+          .then(function (r) { fertig(r); }, function () { fertig(null); });
+      }, sofort ? 0 : 1200);
+    });
+  }
+  var WIDGET_SKRIPT = null;
+  function widgetSkriptLaden() {
+    if (WIDGET_SKRIPT) return;
+    fetch('widget/AP-Widget.js').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { if (t) WIDGET_SKRIPT = t; }, function () {});
+  }
+  function widgetSkript() {
+    var app = location.origin + location.pathname.replace(/index\.html$/, '');
+    return WIDGET_SKRIPT.split('__AP_ADRESSE__').join(API).split('__AP_CODE__').join(K || '').split('__AP_APP__').join(app);
+  }
+  function kopieren(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (ok, nein) {
+      var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+      var geklappt = false; try { geklappt = document.execCommand('copy'); } catch (e) {}
+      t.remove(); geklappt ? ok() : nein();
+    });
+  }
+  $('widgetKopieren').onclick = function () {
+    var st = $('widgetStatus');
+    if (!API || !K) { st.textContent = 'Erst AP mit deinem Link einrichten, dann klappt auch das Widget.'; return; }
+    if (!WIDGET_SKRIPT) { st.textContent = 'Lädt noch … tipp gleich nochmal.'; widgetSkriptLaden(); return; }
+    kopieren(widgetSkript()).then(function () {   // sofort im Klick kopieren (Safari erlaubt es nur da)
+      try { localStorage.setItem('ap_widget', '1'); } catch (e) {}
+      haptik(); toast('Widget-Skript kopiert ✨');
+      st.textContent = 'Kopiert! Jetzt in Scriptable einfügen. Darin steckt dein Geheimcode – nicht weitergeben.';
+      widgetDesignSenden(true).then(function (r) {
+        if (!r || !r.ok) st.textContent += ' Hinweis: Dein Google-Teil braucht noch das Update, damit das Widget deine Farben kennt.';
+      });
+    }, function () { st.textContent = 'Kopieren ging nicht. Bitte nochmal tippen.'; });
+  };
   function farbenZeigen() {
     var jetzt = apFarben(), box = $('themen'); box.textContent = '';
     THEMEN_LISTE.forEach(function (t) {
@@ -1827,7 +1905,7 @@
   }
   document.querySelectorAll('#groessen button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_groesse', b.getAttribute('data-groesse')); }; });
   document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
-  $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
+  $('themaKnopf').onclick = function () { farbenZeigen(); widgetSkriptLaden(); var d = new Date(); $('wvDatum').textContent = ['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; blattAuf($('blattThema')); };
 
   $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); $('sucheFeld').focus({ preventScroll: true }); };
   var sucheNr = 0;

@@ -75,6 +75,10 @@ function apAntwort_(d) {
   if (d.aktion === 'pruefen') return { ok: true, name: typeof apName_ === 'function' ? apName_() : '', v: fehlt.length ? 0 : AP_VERSION };
   if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
   if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
+  if (typeof apWidget_ === 'function') {   // Widget.gs (Home-Widget)
+    if (d.aktion === 'widget') return apMitWiederholung(function () { return apWidget_(); });
+    if (d.aktion === 'design') return apDesignSpeichern_(d);   // nur Farben merken: Termin-Zwischenspeicher bleibt gültig
+  }
   if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
   return apNurEinmal_(d, function () {   // alles andere ändert etwas
     apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …

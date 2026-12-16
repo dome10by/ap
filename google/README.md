@@ -12,12 +12,13 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Parser.gs`, `Plaudern.gs` | Text verstehen, Smalltalk |
 | `Mails.gs` | Morgen- und Wochenmail |
 | `Einrichtung.gs` / `.html` | Einrichtungsseite (Name, Stadt, Geheimcode) |
+| `Widget.gs` | Home-Widget: Farben aus der App merken, Termine + Listen fürs Widget |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
 ## Update in 3 Schritten (Dominic)
 
-1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle neun gehören zusammen:
-   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
+1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle zehn gehören zusammen:
+   `Code`, `Funktionen`, `Schnell`, `Robust`, `Widget` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
    Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
    *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
 2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
@@ -87,3 +88,15 @@ Tests: `TZ=Europe/Berlin node tests/termin.test.js`
 Beispiele, die jetzt klappen: „morgn 10 Zahnarzt“, „Fr 18.12. 20 Uhr Party“, „nächste Woche Freitag Meeting“, „viertel vor 8 Bus“, „morgen 14-16 Uhr Training“, „morgen 18 Uhr Kino 2h lang“, „vom 22. bis 26.12. Urlaub“ (ganztägig), „montags und donnerstags 18 Uhr Training“, „werktags 7 Uhr Bus“, „alle 2 Wochen freitags Putzen“, „täglich 8 Uhr Tabletten bis 31.1.“.
 
 Tests: `TZ=Europe/Berlin node tests/parser.test.js && TZ=Europe/Berlin node tests/google.test.js`
+
+## Home-Widget (`Widget.gs`, ab Version 3)
+
+Ein PWA-Symbol kann iOS nicht umfärben und PWAs dürfen keine Widgets haben. Darum gibt es ein Widget über die kostenlose App **Scriptable** (`widget/AP-Widget.js`). Die App kopiert das Skript mit Adresse und Code (🎨 → „Widget-Skript kopieren“).
+
+- `design` `{ thema, modus, akzent }`: Die App schickt das nach jedem Farbwechsel (nur wenn das Widget eingerichtet ist, gebündelt). Nur bekannte Werte werden gespeichert (`AP_DESIGN`), alles andere wird Standard.
+- `widget`: Farben, Termine bis übermorgen (nur Titel und Zeit), offene Einkäufe/To-dos. Das Widget fragt etwa alle 15 Minuten.
+- Beides nur mit Geheimcode, beide Funktionen enden auf `_` und prüfen `apTuer_()`.
+- Ohne `Widget.gs` (altes Script) läuft alles wie bisher, das Widget zeigt dann einen Update-Hinweis.
+- Ändern sich Farben in `index.html`: `node tests/widget-farben.js` und die Ausgabe als `FARBEN` ins Widget-Skript übernehmen. `tests/widget.test.js` passt auf.
+
+Tests: `TZ=Europe/Berlin node tests/widget.test.js` und `node tests/browser/widget.test.js`
