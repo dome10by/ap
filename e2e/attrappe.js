@@ -1,0 +1,193 @@
+// Attrappe (Mock) des Google-Teils von AP (Apps Script, google/*.gs).
+// Antwortet im selben Format wie das echte Backend – aber im Speicher, ohne Google.
+// So lassen sich alle App-Funktionen testen, ohne echten Kalender und ohne Geheimcode.
+'use strict';
+
+const CODE = 'TESTCODE0123456789abcdefXYZ';   // Fake-Geheimcode (mind. 24 Zeichen)
+const ADRESSE = 'https://script.google.com/macros/s/AKfycbTESTtestTESTtestTEST0123456789/exec';
+
+const TAGE = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+const WOCHENTAGE = { sonntag: 0, montag: 1, dienstag: 2, mittwoch: 3, donnerstag: 4, freitag: 5, samstag: 6 };
+const zz = (n) => (n < 10 ? '0' : '') + n;
+const tagAnfang = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const plusTage = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const gross = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function tagText(d, jetzt) {
+  const diff = Math.round((tagAnfang(d) - tagAnfang(jetzt)) / 86400000);
+  if (diff === 0) return 'Heute';
+  if (diff === 1) return 'Morgen';
+  return TAGE[d.getDay()] + ', ' + zz(d.getDate()) + '.' + zz(d.getMonth() + 1) + '.';
+}
+function wannText(d, jetzt) { return tagText(d, jetzt || new Date()) + ' · ' + zz(d.getHours()) + ':' + zz(d.getMinutes()) + ' Uhr'; }
+
+class Attrappe {
+  constructor() {
+    this.termine = [];
+    this.listen = { einkauf: [], todo: [] };
+    this.name = 'Testi';
+    this.anfragen = [];       // alle Anfragen (zum Prüfen in Tests)
+    this.verzoegerung = 0;    // ms, simuliert langsames Netz
+    this.kaputt = false;      // true → HTTP 500
+    this.offline = false;     // true → Netzwerkfehler
+    this.naechsteId = 1;
+    this.versatz = 0;         // ms: gleiche (falsche) Uhrzeit wie im Browser
+  }
+  jetzt() { return new Date(Date.now() + this.versatz); }
+
+  // ── Testdaten anlegen ──
+  termin(titel, start, extra) {
+    const s = new Date(start);
+    const t = Object.assign({ id: 'ev' + this.naechsteId++ + '@google.com', titel, start: s.toISOString(),
+      ende: new Date(s.getTime() + 30 * 60000).toISOString(), ganz: false, serie: false, vonAP: true, vorher: [0, 30] }, extra || {});
+    this.termine.push(t);
+    return t;
+  }
+  eintrag(name, text, erledigt) {
+    const x = { id: 'L' + this.naechsteId++, text, erledigt: !!erledigt, zeit: Date.now() };
+    this.listen[name].push(x);
+    return x;
+  }
+  aktionen() { return this.anfragen.map((a) => a.aktion); }
+
+  // ── Antwortformat wie apEvJson ──
+  json(t) { return Object.assign({}, t, { wann: t.ganz ? tagText(new Date(t.start), this.jetzt()) + ' · ganztägig' : wannText(new Date(t.start), this.jetzt()) }); }
+  zwischen(von, bis) {
+    return this.termine.filter((t) => new Date(t.start) < bis && new Date(t.ende) > von)
+      .sort((a, b) => new Date(a.start) - new Date(b.start)).map((t) => this.json(t));
+  }
+  listeAntwort(name, text) {
+    const l = this.listen[name];
+    const offen = l.filter((x) => !x.erledigt).length;
+    const leer = name === 'einkauf' ? 'Deine Einkaufsliste ist leer. 🛒✨' : 'Keine offenen To-dos – stark! 💪';
+    return { typ: 'liste2', name, titel: text || (offen ? (name === 'einkauf' ? 'Das musst du noch kaufen:' : 'Das steht noch an:') : leer),
+      eintraege: JSON.parse(JSON.stringify(l)) };
+  }
+  listeHinzu(name, text) {
+    const teile = String(text).split(/\s*,\s*|\s+und\s+/i).map((x) => x.trim()).filter(Boolean).map(gross);
+    if (!teile.length) return { typ: 'text', text: 'Was soll ich draufschreiben?' };
+    teile.forEach((x) => this.eintrag(name, x.slice(0, 120)));
+    const was = teile.length === 1 ? '„' + teile[0] + '“ ist' : teile.length + ' Sachen sind';
+    return this.listeAntwort(name, was + ' auf der ' + (name === 'einkauf' ? 'Einkaufsliste' : 'To-do-Liste') + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
+  }
+
+  // ── Mini-Parser für Chat-Nachrichten (deckt die Beispiele der App ab) ──
+  nachricht(text, vorher) {
+    const t = String(text || '').trim();
+    const jetzt = this.jetzt();
+    if (!t) return { typ: 'text', text: 'Schreib mir einfach, woran ich denken soll.' };
+    if (/^(was steht an|termine|meine termine)\??$/i.test(t)) {
+      const l = this.zwischen(jetzt, plusTage(jetzt, 14));
+      if (!l.length) return { typ: 'text', text: 'In den nächsten zwei Wochen steht nichts an. 🌴' };
+      return { typ: 'liste', titel: 'Das steht an:', eintraege: l.slice(0, 10), mehr: Math.max(0, l.length - 10) };
+    }
+    let m;
+    if ((m = t.match(/^(.+?)\s+auf die (einkaufsliste|liste|to-?do-?liste)$/i))) return this.listeHinzu(/to-?do/i.test(m[2]) ? 'todo' : 'einkauf', m[1]);
+    if (/^(einkaufsliste|was muss ich kaufen\??)$/i.test(t)) return this.listeAntwort('einkauf');
+    if (/^(to-?dos?|to-?do-?liste)$/i.test(t)) return this.listeAntwort('todo');
+    if ((m = t.match(/^(.+?)\s+absagen$/i))) {
+      const f = this.termine.find((x) => x.titel.toLowerCase().includes(m[1].toLowerCase()) && new Date(x.start) > jetzt);
+      if (!f) return { typ: 'text', text: 'Hm, ich finde keinen Termin „' + m[1] + '“ in den nächsten 6 Monaten. 🤔' };
+      this.termine = this.termine.filter((x) => x !== f);
+      return { typ: 'text', text: 'Erledigt – „' + f.titel + '“ (' + wannText(new Date(f.start), jetzt) + ') ist abgesagt. 👋' };
+    }
+    if (/^(hallo|hi|hey|danke)!?$/i.test(t)) return { typ: 'text', text: 'Hey! 😊 Woran soll ich denken?' };
+
+    let start = null, titel = t, serie = false;
+    if ((m = t.match(/^(?:erinner(?:e)? mich )?in (\d+) (minuten|min|stunden?)\s+(?:an\s+)?(.+)$/i))) {
+      const n = Number(m[1]) * (/^stund/i.test(m[2]) ? 60 : 1);
+      start = new Date(jetzt.getTime() + n * 60000); start.setSeconds(0, 0); titel = m[3];
+    } else if ((m = t.match(/^(heute|morgen|übermorgen)\s+(?:um\s+)?(\d{1,2})(?::(\d{2}))?\s*uhr\s+(.+)$/i))) {
+      const tag = plusTage(jetzt, { heute: 0, morgen: 1, 'übermorgen': 2 }[m[1].toLowerCase()]);
+      start = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), Number(m[2]), Number(m[3] || 0)); titel = m[4];
+    } else if ((m = t.match(/^jeden (\w+)\s+(\d{1,2})(?::(\d{2}))?\s*uhr\s+(.+)$/i)) && WOCHENTAGE[m[1].toLowerCase()] != null) {
+      const ziel = WOCHENTAGE[m[1].toLowerCase()];
+      let tag = tagAnfang(jetzt);
+      while (tag.getDay() !== ziel) tag = plusTage(tag, 1);
+      start = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), Number(m[2]), Number(m[3] || 0)); titel = m[4]; serie = true;
+    }
+    if (!start) return { typ: 'text', text: 'Hm, das verstehe ich nicht ganz. 🤔 Schreib z. B. „Morgen 9 Uhr Zahnarzt“.' };
+    if (start <= jetzt) return { typ: 'text', text: 'Hoppla, der Zeitpunkt ist schon vorbei. 🙈' };
+    titel = gross(titel.trim());
+    const minuten = Array.isArray(vorher) ? vorher : [0, 30];
+    const ev = this.termin(titel, start, { serie, vorher: minuten });
+    const hinweis = minuten.length > 1 || minuten[0] ? 'Ich sag dir ' + Math.max.apply(null, minuten) + ' Minuten vorher Bescheid – und nochmal pünktlich.' : 'Ich sag dir pünktlich Bescheid.';
+    const r = { typ: 'eingetragen', titel, wann: (serie ? '🔁 Jeden ' + gross(m[1]) + ' · ab ' : '') + wannText(start, jetzt), hinweis, id: ev.id, start: ev.start };
+    if (serie) r.serie = true;
+    return r;
+  }
+
+  // ── Die Schnittstelle (wie doPost / apApi) ──
+  antwort(d) {
+    this.anfragen.push(d);
+    if (d.aktion === 'pruefen') return d.k === CODE ? { ok: true, name: this.name } : { ok: false };
+    if (d.k !== CODE) return { typ: 'text', text: 'Kein Zugriff.' };
+    switch (d.aktion) {
+      case 'nachricht': return this.nachricht(d.text, d.vorher);
+      case 'start': {
+        const r = { typ: 'start', name: this.name, listen: JSON.parse(JSON.stringify(this.listen)) };
+        const von = new Date(d.von), bis = new Date(d.bis);
+        if (!isNaN(von) && !isNaN(bis) && bis > von) r.termine = this.zwischen(von, bis);
+        return r;
+      }
+      case 'termine': {
+        const von = new Date(d.von), bis = new Date(d.bis);
+        if (isNaN(von) || isNaN(bis) || bis - von > 45 * 86400000 || bis <= von) return { typ: 'text', text: 'Zeitraum ungültig.' };
+        return { typ: 'termine', termine: this.zwischen(von, bis) };
+      }
+      case 'aendern': {
+        const ev = this.termine.find((x) => x.id === d.id);
+        if (!ev) return { typ: 'text', text: 'Den Termin finde ich nicht mehr.' };
+        if (d.titel) ev.titel = String(d.titel).trim();
+        if (d.neuStart) {
+          const n = new Date(d.neuStart);
+          if (isNaN(n)) return { typ: 'text', text: 'Die Zeit verstehe ich nicht.' };
+          const dauer = new Date(ev.ende) - new Date(ev.start);
+          ev.start = n.toISOString(); ev.ende = new Date(n.getTime() + dauer).toISOString(); ev.ganz = false;
+        }
+        if (Array.isArray(d.vorher)) ev.vorher = d.vorher;
+        return { typ: 'geaendert', text: 'Gespeichert! ✨', termin: this.json(ev) };
+      }
+      case 'loeschen': {
+        const ev = this.termine.find((x) => x.id === d.id);
+        if (!ev) return { typ: 'text', text: 'Den Eintrag finde ich nicht mehr.' };
+        if (!ev.vonAP) return { typ: 'text', text: 'Den hat nicht AP angelegt – den lösche ich lieber nicht. Das geht im Kalender.' };
+        this.termine = this.termine.filter((x) => x !== ev);
+        return { typ: 'text', text: d.serie ? 'Okay, „' + ev.titel + '“ ist komplett raus – auch alle Wiederholungen.' : 'Okay, „' + ev.titel + '“ ist wieder raus.' };
+      }
+      case 'suche': {
+        const q = String(d.q || '').trim().toLowerCase();
+        if (!q) return { typ: 'text', text: 'Wonach soll ich suchen?' };
+        const l = this.termine.filter((x) => x.titel.toLowerCase().includes(q)).map((x) => this.json(x));
+        if (!l.length) return { typ: 'text', text: 'Zu „' + d.q + '“ finde ich nichts – weder im letzten noch im nächsten Jahr. 🤔' };
+        return { typ: 'liste', titel: 'Das hab ich zu „' + d.q + '“ gefunden:', mehr: 0, eintraege: l };
+      }
+      case 'liste': return this.listen[d.name] ? this.listeAntwort(d.name) : { typ: 'text', text: 'Das verstehe ich nicht.' };
+      case 'liste_neu': return this.listeHinzu(d.name, d.text);
+      case 'liste_ab': {
+        const x = this.listen[d.name].find((y) => y.id === d.id);
+        if (x) x.erledigt = !x.erledigt;
+        return this.listeAntwort(d.name);
+      }
+      case 'liste_weg': this.listen[d.name] = this.listen[d.name].filter((y) => y.id !== d.id); return this.listeAntwort(d.name);
+      case 'liste_aufraeumen': this.listen[d.name] = this.listen[d.name].filter((y) => !y.erledigt); return this.listeAntwort(d.name);
+      default: return { typ: 'text', text: 'Das verstehe ich nicht.' };
+    }
+  }
+
+  // An einen Browser-Kontext hängen: alle Anfragen an script.google.com landen hier.
+  async verbinden(ziel) {
+    await ziel.route(/script\.google(usercontent)?\.com/, async (route) => {
+      const req = route.request();
+      if (this.verzoegerung) await new Promise((r) => setTimeout(r, this.verzoegerung));
+      if (this.offline) return route.abort('internetdisconnected');
+      if (this.kaputt) return route.fulfill({ status: 500, body: 'Fehler' });
+      let d = {};
+      try { d = JSON.parse(req.postData() || '{}'); } catch (e) {}
+      const antwort = this.antwort(d);
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(antwort) });
+    });
+  }
+}
+
+module.exports = { Attrappe, CODE, ADRESSE };

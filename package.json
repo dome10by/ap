@@ -1,0 +1,15 @@
+{
+  "name": "ap",
+  "private": true,
+  "description": "AP – persönlicher Assistent (PWA). Tests laufen lokal, kostenlos.",
+  "scripts": {
+    "test": "playwright test",
+    "test:handy": "playwright test --project=handy",
+    "test:pc": "playwright test --project=pc",
+    "test:sehen": "playwright test --headed --project=handy",
+    "server": "node e2e/server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
