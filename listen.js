@@ -96,6 +96,11 @@
       }
       l.dataset.an = an || '';
     });
+    ['v-einkauf', 'v-todo'].forEach(function (id) {   // Hinweis: Antippen geht nur mit neuem Google-Teil
+      var h = document.querySelector('#' + id + ' .listenhinweis'); if (!h) return;
+      if (!h.dataset.basis) h.dataset.basis = h.textContent;
+      h.textContent = h.dataset.basis + (INFO ? ' · Antippen: bearbeiten' : '');
+    });
   }
   function infoSetzen(listen) {
     INFO = listen; INFO_KONTO = konto(); schreib('ap_listen', { konto: INFO_KONTO, listen: INFO }); leisteZeichnen();
@@ -208,6 +213,14 @@
       }, function () { toast('Hat nicht geklappt. Bist du online?'); });
     };
     b.appendChild(ok);
+    if (typeof apNeuerTermin === 'function' && !x.erledigt) {   // termin.js: Erinnerung als Termin im Kalender
+      var erinn = el('button', 'knopf leise', 'Daran erinnern …'); erinn.type = 'button';
+      erinn.onclick = function () {
+        blattZu();
+        setTimeout(function () { apNeuerTermin(null, { titel: x.text, vorher: [0], kopf: 'Erinnerung für „' + x.text + '“' }); }, 300);
+      };
+      b.appendChild(erinn);
+    }
     var weg = el('button', 'knopf rot', 'Löschen'); weg.type = 'button';
     weg.onclick = function () { blattZu(); listeAktion({ aktion: 'liste_weg', name: name, id: x.id }); };
     b.appendChild(weg);

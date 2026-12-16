@@ -37,7 +37,7 @@
     return kn;
   }
 
-  function neuerTermin(tag) {
+  function neuerTermin(tag, vorgabe) {   // vorgabe: { titel, vorher, kopf }
     var jetzt = new Date(), start;
     if (tag && !gleicherTag(tag, jetzt)) start = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), 9, 0);
     else start = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate(), jetzt.getHours() + 1, 0);   // nächste volle Stunde
@@ -46,10 +46,11 @@
     if (!b) { b = el('div', 'blatt'); b.id = 'blattNeu'; document.body.appendChild(b); }
     b.textContent = '';
     b.appendChild(el('div', 'griff'));
-    b.appendChild(el('h2', null, 'Neuer Termin'));
+    vorgabe = vorgabe || {};
+    b.appendChild(el('h2', null, vorgabe.kopf || 'Neuer Termin'));
 
     b.appendChild(el('label', null, 'Was'));
-    var titel = el('input'); titel.placeholder = 'z. B. Zahnarzt'; titel.maxLength = 200; titel.setAttribute('enterkeyhint', 'done'); b.appendChild(titel);
+    var titel = el('input'); titel.value = vorgabe.titel || ''; titel.placeholder = 'z. B. Zahnarzt'; titel.maxLength = 200; titel.setAttribute('enterkeyhint', 'done'); b.appendChild(titel);
 
     b.appendChild(el('label', null, 'Wann'));
     var zwei = el('div', 'zwei');
@@ -57,7 +58,7 @@
     var zeit = el('input'); zeit.type = 'time'; zeit.value = hhmm(start); zeit.step = 300;
     zwei.appendChild(datum); zwei.appendChild(zeit); b.appendChild(zwei);
 
-    var ganz = false, dauer = 30, vorher = [30, 0], wieder = '';
+    var ganz = false, dauer = 30, vorher = (vorgabe.vorher || [30, 0]).slice(), wieder = '';
     var ganzKn = pillen([['Ganztägig', true]], false, false, function () {});
     var ganzP = ganzKn.firstChild;
     ganzP.onclick = function () { ganz = !ganz; ganzP.classList.toggle('an', ganz); zeit.disabled = ganz; dauerBox.hidden = ganz; erinnBox.hidden = ganz; };
@@ -113,7 +114,7 @@
       });
     };
     blattAuf(b);
-    setTimeout(function () { titel.focus(); }, 280);
+    setTimeout(function () { if (!vorgabe.titel) titel.focus(); }, 280);
   }
   window.apNeuerTermin = neuerTermin;
 
