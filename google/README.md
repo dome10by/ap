@@ -16,11 +16,17 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 
 ## Update in 3 Schritten (Dominic)
 
-1. **Vorlage aktualisieren:** Alle Dateien aus diesem Ordner in die AP-Vorlage (die Freunde kopieren) übernehmen, dazu bei **Dienste** die **Google Calendar API** hinzufügen. Danach dein eigenes AP genauso.
-2. **Neu bereitstellen:** Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
-3. **Freunde:** Die App zeigt ihnen von selbst einen Hinweis mit Link auf [anleitung.html#aktualisieren](../anleitung.html) (höchstens alle 3 Tage). Dort steht dasselbe Schritt für Schritt.
+1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle neun gehören zusammen:
+   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
+   Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
+   *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
+2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
+3. **Dein eigenes AP genauso.** Falls es noch die ganz alte Fassung ist (Dateien `Index.html` und `MorgenMail.gs`): diese beiden löschen – sonst gibt es `apMorgenMail` & Co. doppelt – und `Mails`, `Einrichtung` (Skript + HTML) neu anlegen.
+4. **Freunde:** Die App zeigt ihnen von selbst einen Hinweis mit Link auf [anleitung.html#aktualisieren](../anleitung.html) (höchstens alle 3 Tage). Dort steht dasselbe Schritt für Schritt.
 
-Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen im Kalender bzw. in den Skripteigenschaften.
+Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen im Kalender bzw. in den Skripteigenschaften (die werden beim Kopieren der Vorlage übrigens **nicht** mitkopiert – jeder Freund hat seinen eigenen Code).
+
+**Halbes Update?** Fehlt nach dem Bereitstellen eine Datei (oder ist sie noch alt), antwortet AP im Chat mit genau dieser Datei („In deinem Google-Projekt fehlt die Datei „Robust“ …“) und die App zeigt den Update-Hinweis – statt einer Google-Fehlerseite. Anmelden geht trotzdem.
 
 ## Versionsnummer
 
@@ -29,7 +35,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 | Version | Neu |
 |---|---|
 | 1 (ohne Nummer) | Stand bis Dez 2026 |
-| 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen |
+| 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen, Tür gegen Zugriff ohne Code, Auftragsnummer gegen Doppelte, Hinweis bei halbem Update |
 
 ## Was robuster ist
 
@@ -37,21 +43,24 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 - **Klare Meldungen:** Statt „etwas ist schiefgelaufen“ sagt AP, ob Google bremst, der Kalender-Zugriff fehlt oder Google gerade nicht antwortet. Details stehen im Ausführungsprotokoll.
 - **Rückfall:** Ist der Kalender-Dienst nicht eingeschaltet, nimmt AP automatisch den alten (langsameren) Weg.
 
+- **Nur einmal ausführen:** Die App schickt bei jeder Änderung eine Auftragsnummer (`auftrag`) mit. Kommt die Antwort nicht an (Netz weg, Handy gesperrt) und die App schickt es nochmal, antwortet AP mit dem ersten Ergebnis statt den Termin doppelt einzutragen (6 Std im Zwischenspeicher).
+- **Ganztägig bleibt ganztägig:** `aendern` mit `neuStart` verschiebt ganztägige Termine nur um ganze Tage (vorher wurde daraus ein 24-Stunden-Termin).
+
+## Sicherheit
+
+- **Geheimcode:** 64 Zeichen, steht nur in den Skripteigenschaften (`AP_SCHLUESSEL`). Ohne Code antwortet `doPost` nur „Kein Zugriff.“.
+- **Tür (`apTuer_` in `Code.gs`):** Die Einrichtungsseite (`doGet`) kann jeder öffnen, der die Web-App-Adresse kennt. Von dort lässt sich mit `google.script.run` *jede* Funktion ohne `_` am Ende direkt aufrufen – an `doPost` und am Code vorbei. Darum fragen alle Funktionen, die Termine oder Listen lesen oder ändern, zuerst `apTuer_()`. Offen ist die Tür nur in `doPost` nach richtigem Code und in den Mails (Zeitauslöser, gehen nur an dich).
+  **Regel für neue Funktionen:** Wer Kalender, Listen oder Skripteigenschaften anfasst, nimmt `apKal()`, `apTermineLesen()`, `apListeLesen()` usw. (haben die Tür schon) oder ruft selbst `apTuer_()` auf. Hilfsfunktionen, die niemand von außen aufrufen soll, enden auf `_`. `tests/sicherheit.test.js` ruft *alle* öffentlichen Funktionen ohne Code auf und schlägt Alarm, wenn eine an Daten kommt.
+- **Mails** gehen immer nur an dich selbst. „Links nochmal per Mail“ höchstens alle 10 Minuten.
+
 ## Tests
 
 ```
-TZ=Europe/Berlin node tests/google.test.js   # Google-Teil, 24 Tests
-TZ=Europe/Berlin node tests/app-sofort.test.js      # App im Browser (Playwright), 8 Tests
+for f in google listen termin chat-aendern parser sicherheit google-robust; do TZ=Europe/Berlin node tests/$f.test.js || break; done   # Google-Teil
+TZ=Europe/Berlin node tests/app-sofort.test.js      # App im Browser (Playwright)
 ```
 
 Beides läuft ohne Google mit einer nachgebauten Apps-Script-Umgebung (`tests/gs-umgebung.js`). Die Browser-Tests nutzen den echten Google-Teil darin.
-
-1. script.google.com öffnen → AP-Projekt.
-2. `Schnell.gs` neu anlegen (➕ → Skript) und den Inhalt einfügen. `Code.gs` und `Funktionen.gs` ersetzen.
-3. Links bei **Dienste** auf ➕ → **Google Calendar API** → Hinzufügen (Kennung `Calendar`).
-   Alternativ: Projekteinstellungen → „appsscript.json im Editor anzeigen“ und die Datei ersetzen.
-4. **Bereitstellen → Bereitstellungen verwalten → ✏️ → Version: Neue Version → Bereitstellen.**
-   Wichtig: dieselbe Bereitstellung bearbeiten, dann bleibt der Link gleich.
 
 ## Eigene Listen und wiederkehrende Einträge (Funktionen.gs)
 
