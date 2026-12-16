@@ -13,7 +13,16 @@ function apMorgenEinrichten() {
 }
 
 // Zeitauslöser (oder ▶ im Editor): Mail geht nur an dich, darum darf sie durch die Tür (Code.gs)
-function apMorgenMail() { apMitTuer_(apMorgenMailSenden_); }
+// Auch diese zwei sind von der Einrichtungsseite aus aufrufbar. Damit daraus keine Mailflut wird:
+// höchstens eine Morgenmail pro 20 Stunden und eine Wochenmail pro 5 Tage (im Editor geht es immer).
+function apMailDarf_(art, stunden) {
+  if (apBesitzer_()) return true;
+  var p = PropertiesService.getScriptProperties(), n = 'AP_LETZTE_' + art, letzte = Number(p.getProperty(n) || 0);
+  if (Date.now() - letzte < stunden * 3600000) return false;
+  p.setProperty(n, String(Date.now()));
+  return true;
+}
+function apMorgenMail() { if (apMailDarf_('MORGENMAIL', 20)) apMitTuer_(apMorgenMailSenden_); }
 function apMorgenMailSenden_() {
   const kal = CalendarApp.getDefaultCalendar();
   const jetzt = new Date();
@@ -202,7 +211,7 @@ function apWocheEinrichten() {
     .create();
 }
 
-function apWochenMail() { apMitTuer_(apWochenMailSenden_); }
+function apWochenMail() { if (apMailDarf_('WOCHENMAIL', 120)) apMitTuer_(apWochenMailSenden_); }
 function apWochenMailSenden_() {
   const kal = CalendarApp.getDefaultCalendar();
   const jetzt = new Date();

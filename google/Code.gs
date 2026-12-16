@@ -10,7 +10,75 @@ var AP_NUR_LESEN = ['termine', 'liste', 'listen', 'suche', 'wetter'];   // Aktio
 
 function apSchluesselOk(k) {
   var richtig = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL');
-  return !!richtig && richtig.length >= 24 && String(k || '') === richtig;
+  return !!richtig && richtig.length >= 24 && apGleich_(String(k || ''), richtig);
+}
+// Vergleicht Zeichen für Zeichen bis zum Ende – so verrät die Antwortzeit nicht, wie viel vom Code schon stimmt
+function apGleich_(a, b) {
+  if (a.length !== b.length) return false;
+  var x = 0;
+  for (var i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+
+// ── Fehlversuche: Sperre + Alarm-Mail ───────────────────────────────────────
+// Der Code hat 64 zufällige Zeichen – Raten ist praktisch unmöglich. Trotzdem: Kommen in einer Stunde viele
+// falsche Codes, bekommst du eine Warn-Mail (höchstens alle 6 Stunden), und ab 20 meldet AP „gesperrt“.
+// Der RICHTIGE Code geht immer – so kann dich niemand aus deinem eigenen AP aussperren.
+var AP_FEHL_SPERRE = 20;   // ab so vielen falschen Codes pro Stunde: Sperre
+var AP_FEHL_ALARM = 10;    // ab so vielen: Warn-Mail an dich (höchstens alle 6 Stunden)
+function apFehlversuch_(k) {
+  k = String(k || '');
+  if (!k) return 'leer';   // ohne Code (z. B. Link ohne #k) zählt nicht
+  var alt = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL_ALT');
+  if (alt && apGleich_(k, alt)) return 'alt';   // dein altes Gerät nach einem Code-Wechsel – kein Angriff
+  var c = CacheService.getScriptCache(), n = Number(c.get('ap_fehl') || 0) + 1;
+  c.put('ap_fehl', String(n), 3600);
+  if (n >= AP_FEHL_ALARM && !c.get('ap_fehl_mail')) {
+    c.put('ap_fehl_mail', '1', 21600);
+    try { apAlarmMail_(n); } catch (x) { console.log('Warn-Mail ging nicht: ' + x); }
+  }
+  return n >= AP_FEHL_SPERRE ? 'gesperrt' : 'falsch';
+}
+function apAlarmMail_(n) {
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'AP: Viele falsche Zugangsversuche', name: 'AP',
+    body: 'Hallo,\n\nan dein AP kamen in der letzten Stunde ' + n + ' Anfragen mit falschem Geheimcode.' +
+      ' Deine Termine und Listen sind dabei sicher geblieben – ohne richtigen Code kommt niemand rein.\n\n' +
+      'Falls du deinen Link mit Code mal weitergegeben hast oder ein Handy verloren ging: In der AP-App unter' +
+      ' Farben → Sicherheit → „Geheimcode wechseln“. Danach gilt nur noch der neue Link aus der Mail.\n\n' +
+      'Wenn du gerade selbst etwas ausprobiert hast, kannst du diese Mail ignorieren.' });
+}
+
+// ── Geheimcode wechseln ──────────────────────────────────────────────────────
+// Aus der App (Knopf, mit dem alten Code) oder im Editor mit neuerCode(). Der alte Code gilt sofort nicht mehr.
+// Die neuen Links kommen per Mail an dich – für deine anderen Geräte und Siri.
+function apCodeWechseln_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var p = PropertiesService.getScriptProperties(), alt = p.getProperty('AP_SCHLUESSEL');
+    if (!alt) throw new Error('AP ist noch nicht eingerichtet.');
+    var k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    p.setProperties({ AP_SCHLUESSEL: k, AP_SCHLUESSEL_ALT: alt });
+    var links = apLinks_(k), mailOk = true;
+    try { apLinksMail_(links, true); } catch (x) { mailOk = false; console.log('Links-Mail ging nicht: ' + x); }
+    return { k: k, links: links, mailOk: mailOk };
+  } finally {
+    lock.releaseLock();
+  }
+}
+// Läuft nur, wenn du selbst im Editor bist (nicht über die Einrichtungsseite, die jeder öffnen kann).
+function apBesitzer_() {
+  try {
+    var ich = Session.getActiveUser && Session.getActiveUser().getEmail();
+    return !!ich && ich === Session.getEffectiveUser().getEmail();
+  } catch (x) { return false; }
+}
+// ▶ Notfall (z. B. Handy weg): oben „neuerCode“ auswählen und auf „Ausführen“ klicken.
+// Der alte Link geht dann sofort nicht mehr, die neuen stehen unten im Protokoll und kommen per Mail.
+function neuerCode() {
+  if (!apBesitzer_()) throw new Error('Nur im Editor des Besitzers.');
+  var r = apCodeWechseln_();
+  console.log('✅ Neuer Geheimcode ist aktiv. Der alte Link geht nicht mehr.\nAP öffnen:\n' + r.links.app + '\nSiri-Link:\n' + r.links.siri);
 }
 
 // ── Tür: an Termine und Listen nur mit Geheimcode ────────────────────────────
@@ -57,7 +125,12 @@ function doPost(e) {
   if (!d.k && e && e.parameter && e.parameter.k) d.k = e.parameter.k;   // Siri-Link: ?k=…
   var r;
   try {
-    if (!apSchluesselOk(d.k)) r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
+    if (!apSchluesselOk(d.k)) {
+      var grund = apFehlversuch_(d.k);   // zählt mit, sperrt ab vielen Versuchen, schickt dir dann eine Warnung
+      r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
+      if (grund === 'alt') r.codeAlt = true;   // App sagt dann: Code wurde gewechselt, neuer Link ist in deiner Mail
+      if (grund === 'gesperrt') r.gesperrt = true;
+    }
     else r = apMitTuer_(function () { return apAntwort_(d); });   // Code stimmt: Tür auf
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
@@ -73,7 +146,8 @@ function doPost(e) {
 function apAntwort_(d) {
   var fehlt = apDateienFehlen_();
   if (d.aktion === 'pruefen') return { ok: true, name: typeof apName_ === 'function' ? apName_() : '', v: fehlt.length ? 0 : AP_VERSION };
-  if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
+  if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };
+  if (d.aktion === 'code_neu') { var w = apCodeWechseln_(); return { ok: true, k: w.k, mailOk: w.mailOk }; }   // nicht doppelt-geschützt: Wiederholung käme mit altem Code   // App zeigt dazu den Update-Hinweis
   if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
   if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
   return apNurEinmal_(d, function () {   // alles andere ändert etwas

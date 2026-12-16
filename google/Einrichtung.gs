@@ -24,6 +24,7 @@ function doGet(e) {
   var k = e && e.parameter ? e.parameter.k : '';
   var seite = HtmlService.createTemplateFromFile('Einrichtung');
   var zustand = !apEinstellung_('AP_SCHLUESSEL') ? 'neu' : apSchluesselOk(k) ? 'fertig' : 'zu';
+  if (zustand === 'zu') apFehlversuch_(k);
   // '<' maskieren, damit ein Name mit </script> die Seite nicht kaputt macht
   seite.daten = JSON.stringify({ zustand: zustand, links: zustand === 'fertig' ? apLinks_(k) : null, name: zustand === 'fertig' ? apName_() : '' }).replace(/</g, '\\u003c');
   return seite.evaluate().setTitle('AP einrichten')
@@ -75,12 +76,13 @@ function apMailsEinschalten_() {
 }
 
 // Schickt dir deine Links, damit du sie auf jedem Gerät öffnen kannst.
-function apLinksMail_(links) {
+function apLinksMail_(links, gewechselt) {
   var knopf = function (href, text) {
     return '<a href="' + href + '" style="display:inline-block;background:#0d1636;color:#fff;text-decoration:none;padding:13px 22px;border-radius:14px;font-weight:700;margin:6px 0">' + text + '</a>';
   };
   var html = '<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;color:#0d1636">' +
-    '<h2 style="margin:0 0 6px">Hallo' + morgenEsc_(apLeer_()) + ', AP ist bereit! &#10024;</h2>' +
+    '<h2 style="margin:0 0 6px">Hallo' + morgenEsc_(apLeer_()) + (gewechselt ? ', dein neuer AP-Code ist aktiv! &#128272;</h2>' : ', AP ist bereit! &#10024;</h2>') +
+    (gewechselt ? '<p style="color:#66729a;line-height:1.5">Der alte Link geht ab jetzt nicht mehr. Öffne auf deinen anderen Geräten einmal den Knopf unten, und trag den neuen Siri-Link im Kurzbefehl ein. Warst du das nicht? Dann wechsle den Code gleich nochmal in der App (Farben → Sicherheit).</p>' : '') +
     '<p style="color:#66729a;line-height:1.5">Hebe diese Mail gut auf. Mit dem Knopf öffnest du AP auf jedem Gerät – Handy oder PC.</p>' +
     knopf(links.app, 'AP öffnen') +
     '<h3 style="margin:26px 0 4px">&#128241; Auf dem iPhone</h3><p style="margin:0;line-height:1.5">Knopf oben in <b>Safari</b> öffnen → unten auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>' +
@@ -89,8 +91,8 @@ function apLinksMail_(links) {
     '<h3 style="margin:18px 0 4px">&#127897;&#65039; Siri (nur iPhone)</h3><p style="margin:0;line-height:1.5">Lade den Kurzbefehl: <a href="' + AP_APP_ADRESSE + 'AP.shortcut">AP-Kurzbefehl</a>. Beim Hinzufügen fragt er nach deinem Siri-Link – das ist dieser hier (lange drücken → Kopieren):</p>' +
     '<p style="background:#f2f4fa;border-radius:10px;padding:10px;font-size:12px;word-break:break-all">' + links.siri + '</p>' +
     '<p style="color:#9aa3bf;font-size:12px;margin-top:24px">Gib diese Links nicht weiter – wer sie hat, kann in deinen Kalender schreiben.</p></div>';
-  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'Deine AP-Links', name: 'AP', htmlBody: html.replace(/[^\x00-\x7F]/g, function (c) { return '&#' + c.codePointAt(0) + ';'; }),
-    body: 'AP ist bereit!\n\nAP öffnen: ' + links.app + '\n\nSiri-Link: ' + links.siri + '\n\nGib diese Links nicht weiter.' });
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: gewechselt ? 'Dein neuer AP-Code' : 'Deine AP-Links', name: 'AP', htmlBody: html.replace(/[^\x00-\x7F]/g, function (c) { return '&#' + c.codePointAt(0) + ';'; }),
+    body: (gewechselt ? 'Dein neuer AP-Code ist aktiv, der alte Link geht nicht mehr.' : 'AP ist bereit!') + '\n\nAP öffnen: ' + links.app + '\n\nSiri-Link: ' + links.siri + '\n\nGib diese Links nicht weiter.' });
 }
 
 // Schickt die Links nochmal an dich selbst (nur an den Besitzer – niemand sonst bekommt sie).

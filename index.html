@@ -2,6 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<!-- Sicherheit: Skripte, Bilder und Verbindungen nur von AP selbst und vom eigenen Google-Teil – fremder Code kann nichts nachladen oder wegschicken -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>AP</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1636">
@@ -805,7 +808,11 @@
       .then(function (t) {
         var r; try { r = JSON.parse(t); } catch (e) { throw new Error('keine gültige Antwort'); }   // z. B. Google-Fehlerseite
         if (!r || typeof r !== 'object') throw new Error('keine gültige Antwort');
-        if (r.text === 'Kein Zugriff.') { ohneCode(); throw new Error('kein Zugriff'); }
+        if (r.text === 'Kein Zugriff.') {
+          ohneCode();
+          if (r.codeAlt && $('einrHinweis')) $('einrHinweis').textContent = '🔐 Dein Code wurde gewechselt. Öffne den neuen Link aus deiner Mail „Dein neuer AP-Code“.';
+          throw new Error('kein Zugriff');
+        }
         return r;
       })
       .then(function (r) { clearTimeout(uhrwerk); return r; }, function (e) { clearTimeout(uhrwerk); throw e; });
@@ -2257,5 +2264,6 @@
 <script src="parser.js" defer></script>
 <script src="eingabe.js" defer></script>
 <script src="design.js"></script>
+<script src="sicherheit.js"></script>
 </body>
 </html>
