@@ -50,6 +50,11 @@ t('Dauerhaftes Limit: klare Meldung statt Absturz', ()=>{ const N=neu({items,aus
   const r=N.post(bereich); assert(r.fehler); assert(/bremst/.test(r.text)); assert(!/[\u{1F000}-\u{1FFFF}]/u.test(r.sprich)); });
 t('Eintragen wird bei Zeitüberschreitung nicht wiederholt (kein Doppel)', ()=>{ const N=neu({items:[]}); let n=0; N.ctx.Calendar.Events.insert=()=>{n++; throw new Error('timed out');};
   const r=N.post({aktion:'nachricht',text:'übermorgen 9 Uhr Friseur'}); assert.equal(n,1); assert(r.fehler); assert.equal(N.calls.createEvent,0); assert(/antwortet gerade nicht/.test(r.text)); });
+t('Liste: wird nie größer als 9 KB, erledigte fliegen zuerst raus', ()=>{ const N=neu({items:[]});
+  const offen={id:'o',text:'Wichtig',erledigt:false,zeit:1}; const alt=[offen].concat(Array.from({length:149},(_,i)=>({id:'e'+i,text:'Erledigt '+'ü'.repeat(60)+i,erledigt:true,zeit:i})));
+  N.props.AP_LISTE_einkauf=JSON.stringify(alt.slice(0,1)); N.ctx.apListeSchreiben('einkauf',alt);
+  const r=N.post({aktion:'liste_neu',name:'einkauf',text:'Brot'}); assert(!r.fehler, r.text);
+  assert(Buffer.byteLength(N.props.AP_LISTE_einkauf)<=9216); assert(r.eintraege.some(x=>x.text==='Wichtig')); assert(r.eintraege.some(x=>x.text==='Brot')); });
 // ── Chat schlauer: Zeiträume, ganztägig, Annahmen, Vorschläge, Überschneidungen ──
 t('Zeitraum wird als Ende übernommen', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen von 14 bis 16 Uhr Training'});
   assert.equal(r.typ,'eingetragen'); const x=N.calls.inserted[0]; assert.equal((new Date(x.end.dateTime)-new Date(x.start.dateTime))/60000,120);

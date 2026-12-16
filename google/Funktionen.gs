@@ -503,8 +503,19 @@ function apListeLesen(name) {
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTE_' + name);
   try { return roh ? JSON.parse(roh) : []; } catch (x) { return []; }
 }
+// Eine Skripteigenschaft darf höchstens 9 KB groß sein. Wird es zu viel, fliegen zuerst die ältesten
+// erledigten Einträge raus, dann die ältesten offenen – statt dass das Speichern scheitert.
+var AP_LISTE_MAX_BYTES = 8500;
 function apListeSchreiben(name, liste) {
-  PropertiesService.getScriptProperties().setProperty('AP_LISTE_' + name, JSON.stringify(liste.slice(-150)));
+  var l = liste.slice(-150);
+  var groesse = function () { return Utilities.newBlob(JSON.stringify(l)).getBytes().length; };
+  while (l.length && groesse() > AP_LISTE_MAX_BYTES) {
+    var i = -1;
+    for (var j = 0; j < l.length; j++) if (l[j].erledigt) { i = j; break; }
+    l.splice(i >= 0 ? i : 0, 1);
+  }
+  if (l.length !== liste.length) { liste.length = 0; Array.prototype.push.apply(liste, l); }   // Antwort zeigt den echten Stand
+  PropertiesService.getScriptProperties().setProperty('AP_LISTE_' + name, JSON.stringify(l));
 }
 function apListeAendern(name, fn) {
   if (!AP_LISTEN[name]) throw new Error('unbekannte Liste');
