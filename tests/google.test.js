@@ -89,4 +89,9 @@ t('täglich bis Datum', ()=>{ const {r,s}=serie('täglich 8 Uhr Tabletten bis 31
 t('jeden 1. im Monat', ()=>{ const {s}=serie('jeden 1. Miete überweisen'); assert.deepStrictEqual(regelTeil(s,'onlyOnMonthDay'),['onlyOnMonthDay',1]); assert.equal(new Date(s.start).getDate(),1); assert.equal(s.titel,'Miete überweisen'); });
 t('ohne Uhrzeit 9:00', ()=>{ const {s}=serie('jeden Sonntag Oma anrufen'); assert.equal(new Date(s.start).getHours(),9); assert.equal(s.titel,'Oma anrufen'); });
 t('Tippfehler in Wiederholung', ()=>{ const {s}=serie('jeden Mitwoch 18 Uhr Chor'); assert.deepStrictEqual(regelTeil(s,'onlyOnWeekdays')[1],['MI']); });
+t('Liste: wird nie größer als 9 KB, erledigte fliegen zuerst raus', ()=>{ const N=neu({items:[]});
+  const offen={id:'o',text:'Wichtig',erledigt:false,zeit:1}; const alt=[offen].concat(Array.from({length:149},(_,i)=>({id:'e'+i,text:'Erledigt '+'ü'.repeat(60)+i,erledigt:true,zeit:i})));
+  N.props.AP_LISTE_einkauf=JSON.stringify(alt.slice(0,1)); N.ctx.apListeSchreiben('einkauf',alt);
+  const r=N.post({aktion:'liste_neu',name:'einkauf',text:'Brot'}); assert(!r.fehler, r.text);
+  assert(Buffer.byteLength(N.props.AP_LISTE_einkauf)<=9216); assert(r.eintraege.some(x=>x.text==='Wichtig')); assert(r.eintraege.some(x=>x.text==='Brot')); });
 console.log(ok,'Tests ok');

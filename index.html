@@ -962,7 +962,10 @@
           var st = r.serie ? null : termin.start;   // termin.start, nicht r.start: evtl. schon verschoben
           terminLokalWeg(r.id, st);   // sofort weg, Server bestätigt danach
           einreihen({ aktion: 'loeschen', id: r.id, start: st, serie: !!r.serie }, {
-            ok: function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren(); },
+            ok: function (a) {
+              if (a.fehler) { toast(a.text); kn.hidden = false; weg.disabled = false; aktualisieren(); return; }
+              sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren();
+            },
             fehler: function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); }
           });
         };
@@ -992,7 +995,7 @@
         p.onclick = function () { zeigeAnsicht(r.name); };
         b.appendChild(p);
       }
-      if (!alt && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege);
+      if (!alt && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege);
     } else {
       b.textContent = r.text;
     }
@@ -1862,7 +1865,7 @@
     return api({ aktion: 'liste', name: name }).then(function (r) {
       if (!r.eintraege) throw new Error('keine Liste');
       // Solange eigene Änderungen unterwegs sind, kommt der Stand ohnehin mit deren Antwort
-      if (!SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege);
+      if (r && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege);
     }).catch(function () {
       if (LISTEN[name]) return;   // gespeicherter Stand bleibt stehen
       var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
@@ -1909,7 +1912,7 @@
       }
       schlangeSpeichern();
       if (/^liste/.test(d.aktion)) {
-        if (r.eintraege) listeVomServer(d.name, r.eintraege);
+        if (r && Array.isArray(r.eintraege)) listeVomServer(d.name, r.eintraege);   // Fehler ohne Liste: alten Stand behalten
         else { toast(r.text || 'Hat nicht geklappt.'); neuBerechnen(d.name); }
       }
       abarbeiten.gemeldet = false;
@@ -1927,6 +1930,8 @@
       schlangeSpeichern();
       if (d.name) neuBerechnen(d.name);
       (rueck.fehler || standardFehler)(d);
+    }).catch(function (e) {   // Fehler beim Anzeigen darf die Schlange nicht blockieren
+      if (window.console) console.error(e);
     }).then(function (x) { if (x === 'warten') return; schlangeLaeuft = false; abarbeiten(); });
   }
   // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
@@ -1952,9 +1957,14 @@
     offline = an; syncAnzeigen();
     if (!an) { toast('Wieder online ✨'); abarbeiten(); }
   }
+  var syncZeit = null;
   function syncAnzeigen() {
     var s = $('sync'), n = SCHLANGE.length;
     if (!s) return;
+    if (!offline && n && s.hidden) {   // ↻ erst zeigen, wenn Senden länger dauert – sonst flackert es bei jedem Haken
+      if (!syncZeit) syncZeit = setTimeout(function () { syncZeit = null; if (SCHLANGE.length && !offline) { s.hidden = false; syncAnzeigen(); } }, 900);
+      return;
+    }
     s.hidden = !offline && !n;
     s.classList.toggle('offline', offline);
     s.textContent = offline ? '📴' + (n ? ' ' + n : '') : '↻' + (n > 1 ? ' ' + n : '');
@@ -2125,7 +2135,7 @@
       if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
       if (r.termine) { if (stand === terminStand) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
       else ladeHeute();
-      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n); }).forEach(function (n) {
+      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n) && Array.isArray(r.listen[n]); }).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
       });
       if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
@@ -2152,7 +2162,7 @@
       .then(function (r) {
         if (r.ok) {
           K = k; API = test; codeSpeichern(k);
-          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; }   // anderes Konto: alten Stand vergessen
+          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; SCHLANGE = []; RUECK = {}; syncAnzeigen(); }   // anderes Konto: alten Stand vergessen
           try { localStorage.setItem('ap_u', test); if (r.name) localStorage.setItem('ap_name', r.name); } catch (e) {}
           begruessen(); hinweis.textContent = ''; mitCode();
         }
