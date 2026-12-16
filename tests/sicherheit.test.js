@@ -9,7 +9,7 @@ const h = new Date(); h.setHours(0, 0, 0, 0);
 const at = (n, hh) => new Date(h.getFullYear(), h.getMonth(), h.getDate() + n, hh).toISOString();
 const ds = n => { const d = new Date(h.getFullYear(), h.getMonth(), h.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const SCHLUESSEL = 'x'.repeat(24), MAIL = 'besitzer@example.com';
-const GEHEIM = ['Zahnarzt', 'Therapie', 'Urlaub', 'Geheimes To-do', 'Milch', 'Bohrmaschine', 'Baumarkt', 'Lisa', 'Mannheim', SCHLUESSEL];
+const GEHEIM = ['Geheimes Ziel', 'Zahnarzt', 'Therapie', 'Urlaub', 'Geheimes To-do', 'Milch', 'Bohrmaschine', 'Baumarkt', 'Lisa', 'Mannheim', SCHLUESSEL];
 
 function welt() {
   const items = [
@@ -24,6 +24,7 @@ function welt() {
     AP_LISTEN_EIGENE: JSON.stringify([{ name: 'l_abc123', titel: 'Baumarkt' }]),
     AP_LISTE_l_abc123: JSON.stringify([{ id: 'b1', text: 'Bohrmaschine', erledigt: false }]),
     AP_ORT: JSON.stringify({ name: 'Mannheim', lat: 49.49, lon: 8.47 }),
+    AP_ZIELE: JSON.stringify({ stand: 1, ziele: [{ id: 'g_abcd12', name: 'Geheimes Ziel', icon: '', tage: [], erledigt: [], geaendert: 1 }] }),
   });
   const c = W.ctx;
   c.console.log = () => {};   // meineLinks/updatePruefen schreiben ins Protokoll

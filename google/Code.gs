@@ -6,7 +6,7 @@
 var AP_DAUER_MIN = 30;   // Länge eines Eintrags im Kalender
 var AP_VORHER_MIN = 30;  // Bei Terminen zusätzlich so viele Minuten vorher erinnern
 var AP_MARKE = 'Von AP eingetragen';
-var AP_NUR_LESEN = ['termine', 'liste', 'listen', 'suche', 'wetter'];   // Aktionen, die nichts ändern
+var AP_NUR_LESEN = ['termine', 'liste', 'listen', 'suche', 'wetter', 'ziele'];   // Aktionen, die nichts ändern
 
 function apSchluesselOk(k) {
   var richtig = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL');
@@ -107,6 +107,7 @@ function apDateienFehlen_() {
   if (typeof apPlaudern !== 'function' || typeof apOhneGruss !== 'function') fehlt.push('Plaudern');
   if (typeof apName_ !== 'function' || typeof apEinrichten !== 'function') fehlt.push('Einrichten');
   if (typeof apWetter_ !== 'function' || typeof apMorgenMail !== 'function') fehlt.push('Mails');
+  if (typeof apZieleLesen !== 'function' || typeof apWochenRueckblick_ !== 'function') fehlt.push('Ziele');
   return fehlt;
 }
 function apUnvollstaendigText_(fehlt) {

@@ -3,7 +3,7 @@
 
 // Bei jeder Änderung am Google-Teil hochzählen. Die App zeigt einen Hinweis, wenn ein Script älter ist,
 // als sie es braucht (siehe SCRIPT_MIN in index.html).
-var AP_VERSION = 3;   // 3: Stapel (mehrere Listen-Änderungen in einer Anfrage) + Heute gleich mitschicken
+var AP_VERSION = 3;   // 3: Stapel + Heute mitschicken (Tempo), Widget, Ziele/Gewohnheiten
 
 // Vorübergehende Google-Fehler: kurz warten und nochmal versuchen (max. 3 Versuche, ~1,5 s)
 // nurLimit: nur bei "zu viele Anfragen" wiederholen – für Schreib-Aktionen, damit nichts doppelt angelegt wird
