@@ -41,3 +41,11 @@ Ist der Kalender-Dienst nicht eingeschaltet, nimmt AP automatisch den alten Weg.
 Die App merkt selbst, ob das Script das schon kann. Mit einem älteren Script bleibt die Listen-Leiste einfach aus.
 
 Tests: `TZ=Europe/Berlin node tests/listen.test.js`
+
+## Termin per Formular und Wetter (Funktionen.gs)
+
+- `termin_neu` `{ titel, start, dauer, ganz, vorher, wieder }`: Termin aus dem Formular der App, auch ganztägig, mehrtägig und als Serie (`tag`/`woche`/`monat`/`jahr`).
+- `wetter`: 3 Tage Wetter für die Stadt aus der Einrichtung (Open-Meteo, kostenlos), 30 Minuten zwischengespeichert. Ohne Stadt kommt eine leere Liste, die App zeigt dann keine Wetter-Karte.
+- Parser: „06:00“ (mit Null vorne) bleibt früh. „um 6“ heißt wie bisher 18 Uhr.
+
+Tests: `TZ=Europe/Berlin node tests/termin.test.js`

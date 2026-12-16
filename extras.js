@@ -10,6 +10,7 @@
 //  6. Konfetti, wenn alle To-dos erledigt sind
 //  7. Tastaturkürzel am PC (/, 1–4, Strg/⌘+K, Esc, ↑ für letzte Nachricht)
 //  8. Direkt-Start: ?v=einkauf | todo | kal | chat und ?neu=1 (für Homescreen-Kurzbefehle)
+// 10. Wetter-Karte in der Heute-Leiste (braucht den neuen Google-Teil + Stadt aus der Einrichtung)
 //  9. „Deine Woche“: Überblick über die nächsten 7 Tage (Knopf „Überblick ›“ oder Datum im Kopf antippen)
 (function () {
   'use strict';
@@ -325,6 +326,18 @@
         requestAnimationFrame(function () { requestAnimationFrame(function () { saeule.style.height = (t.liste.length ? Math.max(10, t.liste.length / max * 100) : 4) + (t.liste.length ? '%' : 'px'); }); });
       });
       inhalt.appendChild(bal);
+      var ww = wetterHeute();
+      if (ww) {
+        var w3 = el('div', 'wetter3');
+        ww.rest.slice(0, 3).forEach(function (t, i) {
+          var c = el('div'); c.appendChild(el('b', null, t.icon));
+          c.appendChild(el('strong', null, t.max + '° / ' + t.min + '°'));
+          c.appendChild(el('div', null, (i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE_LANG[new Date(t.datum + 'T12:00').getDay()]) + (t.regen >= 30 ? ' · ☂ ' + t.regen + ' %' : '')));
+          w3.appendChild(c);
+        });
+        inhalt.appendChild(w3);
+        if (ww.heute.tipp) inhalt.appendChild(el('div', 'wettertipp', ww.heute.tipp + (WETTER.ort ? ' (' + WETTER.ort + ')' : '')));
+      }
 
       var voll = tage.slice().sort(function (a, b) { return b.liste.length - a.liste.length; })[0];
       var zeilen = el('div', 'zeilen'); zeilen.style.marginTop = '14px';
@@ -358,6 +371,59 @@
     paar.appendChild(w); paar.appendChild(kalKnopf);
     var unter = $('unter'); if (unter) { unter.style.cursor = 'pointer'; unter.addEventListener('click', function () { if (K) wocheZeigen(); }); }
   })();
+
+  // ── 10. Wetter: Karte vorne in der Heute-Leiste + 3 Tage im Überblick (Google-Teil holt es bei Open-Meteo, 0 €) ──
+  css.textContent += [
+    '', '#heuteKarten { scroll-padding: 0 18px; }',
+    '.hkarte.wetterkarte { width: 132px; background: linear-gradient(160deg, rgba(var(--akzent-rgb, 59,108,240), .16), var(--karte) 70%); }',
+    '.wetterkarte .wi { font-size: 26px; line-height: 1; }',
+    '.wetterkarte .wt { font-size: 20px; font-weight: 800; margin-top: 6px; }',
+    '.wetterkarte .wt small { font-size: 14px; font-weight: 600; color: var(--leise); }',
+    '.wetterkarte .wx { font-size: 13px; color: var(--leise); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    '.woche .wetter3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }',
+    '.woche .wetter3 > div { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 10px 8px; text-align: center; font-size: 13px; color: var(--leise); }',
+    '.woche .wetter3 b { display: block; font-size: 24px; line-height: 1.2; }',
+    '.woche .wetter3 strong { color: var(--text); font-size: 15px; }',
+    '.woche .wettertipp { font-size: 14px; margin-top: 8px; color: var(--text); }'
+  ].join('\n');
+  var WETTER = lies('ap_wetter', null);
+  function wetterHolen() {
+    var alt = WETTER && Date.now() - WETTER.zeit, frisch = WETTER && (WETTER.leer ? alt < 6 * 3600000 : alt < 30 * 60000);
+    if (frisch || !K) return;
+    api({ aktion: 'wetter' }).then(function (r) {
+      WETTER = r && r.typ === 'wetter' && r.tage && r.tage.length ? { zeit: Date.now(), ort: r.ort, tage: r.tage } : { zeit: Date.now(), leer: true };
+      schreib('ap_wetter', WETTER);
+      wetterKarte();
+    }).catch(function () {});
+  }
+  function wetterHeute() {
+    if (!WETTER || WETTER.leer || !WETTER.tage) return null;
+    var h = new Date(), key = h.getFullYear() + '-' + zz(h.getMonth() + 1) + '-' + zz(h.getDate());
+    var i = WETTER.tage.map(function (t) { return t.datum; }).indexOf(key);
+    return i < 0 ? null : { heute: WETTER.tage[i], rest: WETTER.tage.slice(i) };
+  }
+  function wetterKarte() {
+    var box = $('heuteKarten'); if (!box) return;
+    var alt = box.querySelector('.wetterkarte'); if (alt) alt.remove();
+    var w = wetterHeute(); if (!w) return;
+    var t = w.heute, k = el('button', 'hkarte wetterkarte'); k.type = 'button';
+    k.setAttribute('aria-label', 'Wetter: ' + t.text + ', ' + t.min + ' bis ' + t.max + ' Grad');
+    k.appendChild(el('div', 'wi', t.icon));
+    var wt = el('div', 'wt', t.max + '°'); wt.appendChild(el('small', null, ' / ' + t.min + '°')); k.appendChild(wt);
+    k.appendChild(el('div', 'wx', t.regen >= 30 ? t.text + ' · ' + t.regen + ' %' : t.text));
+    k.title = t.tipp || '';
+    k.onclick = wocheZeigen;
+    var amAnfang = box.scrollLeft < 8;
+    box.insertBefore(k, box.firstChild);
+    if (amAnfang) { box.scrollLeft = 0; requestAnimationFrame(function () { box.scrollLeft = 0; }); }   // Einrasten würde sonst beim alten ersten Termin bleiben
+  }
+  if (typeof zeichneHeute === 'function') {
+    var altZeichneHeute = zeichneHeute;
+    window.zeichneHeute = zeichneHeute = function () { var r = altZeichneHeute.apply(this, arguments); wetterKarte(); return r; };
+  }
+  wetterKarte();
+  setTimeout(wetterHolen, 1500);   // nach dem Start, damit die wichtigen Abfragen zuerst laufen
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wetterHolen(); });
 
   // ── 6. Konfetti ──
   function konfetti() {

@@ -22,4 +22,8 @@ t('ohne Titel / kaputte Zeit', ()=>{ const N=neu({items:[]}); assert.equal(N.pos
 t('Chat: "06:00" mit Null vorne bleibt früh, "um 6" bleibt abends', ()=>{ const N=neu({items:[]});
   assert(/06:00/.test(N.post({aktion:'nachricht',text:'morgen um 06:00 Joggen'}).wann));
   assert(/18:00/.test(N.post({aktion:'nachricht',text:'morgen um 6 Joggen'}).wann)); });
+t('Wetter: 3 Tage, danach aus dem Zwischenspeicher', ()=>{ const N=neu({items:[]}); N.props.AP_ORT=JSON.stringify({name:'Berlin',lat:52.5,lon:13.4});
+  const r=N.post({aktion:'wetter'}); assert.equal(r.typ,'wetter'); assert.equal(r.ort,'Berlin'); assert.equal(r.tage.length,3); assert.equal(r.tage[1].text,'Regen'); assert.equal(r.tage[0].max,8);
+  N.post({aktion:'wetter'}); assert.equal(N.calls.wetter,1); });
+t('Wetter ohne Ort: leer, kein Abruf', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'wetter'}); assert.equal(r.tage.length,0); assert(!N.calls.wetter); });
 console.log(ok+' Tests ok');

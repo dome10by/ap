@@ -28,6 +28,7 @@ function neu(opts={}){
     Session:{getScriptTimeZone:()=>'Europe/Berlin'},
     ContentService:{createTextOutput:s=>({s,setMimeType(){return this;}}),MimeType:{JSON:1}},
     ScriptApp:{getService:()=>({getUrl:()=>'x'})},
+    UrlFetchApp:{fetch:()=>{calls.wetter=(calls.wetter||0)+1; return {getContentText:()=>JSON.stringify({daily:{time:['2026-12-16','2026-12-17','2026-12-18'],weather_code:[0,61,71],temperature_2m_max:[8.4,6,1],temperature_2m_min:[1,2,-3],precipitation_probability_max:[0,80,40]}})};}},
   };
   if(!opts.ohneCalendar) ctx.Calendar={Events:{insert:(res,id,o)=>{calls.insert++; if(opts.insertFehler) throw new Error('x'); calls.inserted.push(res); const uid='neu'+calls.insert+'@google.com'; items.push(Object.assign({iCalUID:uid},res)); return {id:'neu'+calls.insert,iCalUID:uid};},list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert');
       const v=new Date(o.timeMin),b=new Date(o.timeMax);

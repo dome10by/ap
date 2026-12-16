@@ -439,6 +439,16 @@ function apTerminNeu(d) {
   return { typ: 'eingetragen', titel: titel, wann: wann, hinweis: neu.hinweis, id: neu.id, start: start.toISOString() };
 }
 
+// ── Wetter für die App (Open-Meteo über Mails.gs, kostenlos) – 30 Min im Zwischenspeicher ──
+function apWetterApp() {
+  var c = CacheService.getScriptCache(), roh = c.get('ap_wetter');
+  if (roh) { try { return JSON.parse(roh); } catch (x) {} }
+  var tage = apOrt_() ? apWetter_(3) : [];
+  var r = { typ: 'wetter', ort: apOrtName_(), tage: tage };
+  if (tage.length) c.put('ap_wetter', JSON.stringify(r), 1800);
+  return r;
+}
+
 // ── Schnittstelle für die App (von doPost aufgerufen) ───────────────────────
 function apApi(d) {
   var a = d.aktion;
@@ -477,6 +487,7 @@ function apApi(d) {
   if (a === 'liste') return apListeAntwort(d.name);
   if (a === 'liste_neu') return apListeHinzu(d.name, d.text);
   if (a === 'termin_neu') return apTerminNeu(d);
+  if (a === 'wetter') return apWetterApp();
   if (a === 'listen') return apListenUebersicht();
   if (a === 'liste_anlegen') return apListeAnlegen(d.titel);
   if (a === 'liste_loeschen') return apListeEntfernen(d.name);
