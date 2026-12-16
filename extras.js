@@ -351,7 +351,8 @@
         ww.rest.slice(0, 3).forEach(function (t, i) {
           var c = el('div'); c.appendChild(el('b', null, t.icon));
           c.appendChild(el('strong', null, t.max + '° / ' + t.min + '°'));
-          c.appendChild(el('div', null, (i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE_LANG[new Date(t.datum + 'T12:00').getDay()]) + (t.regen >= 30 ? ' · ☂ ' + t.regen + ' %' : '')));
+          c.appendChild(el('div', null, i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE_LANG[new Date(t.datum + 'T12:00').getDay()]));
+          if (t.regen >= 30) c.appendChild(el('div', 'regen', '☂ ' + t.regen + ' %'));
           w3.appendChild(c);
         });
         inhalt.appendChild(w3);
@@ -408,6 +409,7 @@
     '.woche .wetter3 > div { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 10px 8px; text-align: center; font-size: 13px; color: var(--leise); }',
     '.woche .wetter3 b { display: block; font-size: 24px; line-height: 1.2; }',
     '.woche .wetter3 strong { color: var(--text); font-size: 15px; }',
+    '.woche .wetter3 .regen { font-size: 12px; color: var(--akzent); font-weight: 600; margin-top: 2px; }',
     '.woche .wettertipp { font-size: 14px; margin-top: 8px; color: var(--text); }'
   ].join('\n');
   var WETTER = lies('ap_wetter', null);
