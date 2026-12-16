@@ -11,7 +11,7 @@ function neu(opts={}){
       isRecurringEvent:()=>!!it.recurringEventId,getDescription:()=>it.description||'',
       getPopupReminders:()=>it.reminders.useDefault?[]:(it.reminders.overrides||[]).map(r=>r.minutes),
       setTitle:t=>{it.summary=t;}, setTime:(a,b)=>{it.start={dateTime:a.toISOString()};it.end={dateTime:b.toISOString()};},
-      deleteEvent:()=>{items.splice(items.indexOf(it),1);}, removeAllReminders:()=>{it.reminders={useDefault:false,overrides:[]};},
+      deleteEvent:()=>{items.splice(items.indexOf(it),1);}, setAllDayDates:(a,b)=>{const f=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; it.start={date:f(a)}; it.end={date:f(b)};}, removeAllReminders:()=>{it.reminders={useDefault:false,overrides:[]};},
       addPopupReminder:m=>{it.reminders.overrides.push({method:'popup',minutes:m});}};
   }
   calls.serien=[]; calls.ganztags=[];
@@ -21,7 +21,7 @@ function neu(opts={}){
     createAllDayEvent:(t,s,e,o)=>{calls.ganztags.push({t,s,e,o}); return {getId:()=>'ganz@google.com',removeAllReminders(){},addPopupReminder(){}};},
     createEventSeries:(t,s,e,r,o)=>{const x={titel:t,start:s,ende:e,regel:r.teile,o,erinn:[]}; calls.serien.push(x); return {getId:()=>'serie@google.com',removeAllReminders(){},addPopupReminder:m=>x.erinn.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
   const ctx={console:{warn:()=>{},error:()=>{},log:console.log},
-    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null,newRecurrence:regel,Weekday:{SUNDAY:'SO',MONDAY:'MO',TUESDAY:'DI',WEDNESDAY:'MI',THURSDAY:'DO',FRIDAY:'FR',SATURDAY:'SA'}},
+    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:id=>{const it=items.find(x=>x.iCalUID===id); return it?ev(it):null;},newRecurrence:regel,Weekday:{SUNDAY:'SO',MONDAY:'MO',TUESDAY:'DI',WEDNESDAY:'MI',THURSDAY:'DO',FRIDAY:'FR',SATURDAY:'SA'}},
     CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>{cache[k]=v;}})},
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
