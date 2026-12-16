@@ -1,36 +1,49 @@
-# AP – Google-Teil (Apps Script, Version für Freunde)
+# AP – Google-Teil (Apps Script)
 
 Diese Dateien gehören in das Apps-Script-Projekt von AP (script.google.com). Kosten: 0 €.
+Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLUESSEL`).
 
 | Datei | Inhalt |
 |---|---|
 | `Code.gs` | Schnittstelle für App und Siri (`doPost`), Eintragen |
 | `Funktionen.gs` | Ändern, Löschen, Suche, Wiederholen, Listen |
-| `Schnell.gs` | Termine in einer Anfrage lesen, Zwischenspeicher, Start-Abruf |
+| `Schnell.gs` | Termine mit einer Anfrage lesen/anlegen, Zwischenspeicher, Start-Abruf |
+| `Robust.gs` | Versionsnummer, Wiederholen bei Google-Aussetzern, verständliche Fehlermeldungen |
 | `Parser.gs`, `Plaudern.gs` | Text verstehen, Smalltalk |
 | `Mails.gs` | Morgen- und Wochenmail |
 | `Einrichtung.gs` / `.html` | Einrichtungsseite (Name, Stadt, Geheimcode) |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
-Der Geheimcode steht **nie** in diesen Dateien, sondern in den Skripteigenschaften (`AP_SCHLUESSEL`).
+## Update in 3 Schritten (Dominic)
 
-## Was `Schnell.gs` bringt
+1. **Vorlage aktualisieren:** Alle Dateien aus diesem Ordner in die AP-Vorlage (die Freunde kopieren) übernehmen, dazu bei **Dienste** die **Google Calendar API** hinzufügen. Danach dein eigenes AP genauso.
+2. **Neu bereitstellen:** Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
+3. **Freunde:** Die App zeigt ihnen von selbst einen Hinweis mit Link auf [anleitung.html#aktualisieren](../anleitung.html) (höchstens alle 3 Tage). Dort steht dasselbe Schritt für Schritt.
 
-- **Termine in einem Rutsch:** Statt pro Termin rund 8 Einzelanfragen (Titel, Zeit, Beschreibung, Erinnerungen …) holt AP alle Termine mit einer Anfrage über den erweiterten Kalender-Dienst.
-- **Zwischenspeicher:** Gleiche Abfragen innerhalb von 60 Sekunden kommen aus dem Speicher. Jede Änderung über AP macht ihn sofort ungültig.
-- **Eintragen:** Neue Termine samt Erinnerungen mit einer Anfrage, der Chat antwortet schneller.
-- **Start-Abruf:** Die App holt Heute-Leiste, Einkaufsliste, To-dos und Namen mit einer einzigen Anfrage (`aktion: 'start'`).
+Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen im Kalender bzw. in den Skripteigenschaften.
 
-Ist der Kalender-Dienst nicht eingeschaltet, nimmt AP automatisch den alten Weg. Nichts geht kaputt, es ist nur langsamer. Eine ältere App ohne `start` funktioniert mit dem neuen Script weiter, und die neue App funktioniert auch mit einem älteren Script.
+## Versionsnummer
 
-## Aktualisieren (für jeden, der AP schon hat)
+`AP_VERSION` in `Robust.gs` bei jeder Änderung am Google-Teil hochzählen. Braucht die App etwas Neues, in `index.html` `SCRIPT_MIN` auf dieselbe Zahl setzen. Ältere Scripts funktionieren weiter, nur ohne die neuen Vorteile, und bekommen den Update-Hinweis.
 
-1. script.google.com öffnen → AP-Projekt.
-2. `Schnell.gs` neu anlegen (➕ → Skript) und den Inhalt einfügen. `Code.gs` und `Funktionen.gs` ersetzen.
-3. Links bei **Dienste** auf ➕ → **Google Calendar API** → Hinzufügen (Kennung `Calendar`).
-   Alternativ: Projekteinstellungen → „appsscript.json im Editor anzeigen“ und die Datei ersetzen.
-4. **Bereitstellen → Bereitstellungen verwalten → ✏️ → Version: Neue Version → Bereitstellen.**
-   Wichtig: dieselbe Bereitstellung bearbeiten, dann bleibt der Link gleich.
+| Version | Neu |
+|---|---|
+| 1 (ohne Nummer) | Stand bis Dez 2026 |
+| 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen |
+
+## Was robuster ist
+
+- **Wiederholen:** Vorübergehende Google-Fehler (Limit, Zeitüberschreitung, Backend-Fehler) werden bis zu 2× nach kurzer Pause wiederholt. Bei Schreib-Aktionen nur bei „zu viele Anfragen“, damit nichts doppelt angelegt wird.
+- **Klare Meldungen:** Statt „etwas ist schiefgelaufen“ sagt AP, ob Google bremst, der Kalender-Zugriff fehlt oder Google gerade nicht antwortet. Details stehen im Ausführungsprotokoll.
+- **Rückfall:** Ist der Kalender-Dienst nicht eingeschaltet, nimmt AP automatisch den alten (langsameren) Weg.
+
+## Tests
+
+```
+TZ=Europe/Berlin node tests/google.test.js
+```
+
+Läuft ohne Google mit einer nachgebauten Apps-Script-Umgebung (`tests/gs-umgebung.js`).
 
 ## Chat versteht mehr (`Parser.gs`)
 

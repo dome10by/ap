@@ -311,6 +311,7 @@ function parseEintrag(text, jetzt) {
   // 9) Uhrzeit
   var morgensGesagt = /\s(früh|morgens|morgen\s+früh|vormittags|vormittag|nachts|nacht)(?=[\s.,!?])/i.test(rest);
   var T = '(\\d{1,2})(?:[:.](\\d{2}))?';
+  var mitNull = false;
   if (!exakt) {
     // 9a) Zeitraum: "von 14 bis 16 Uhr", "14-16 Uhr", "14:00-15:30", "zwischen 10 und 12"
     m = rest.match(new RegExp('\\s(?:von|zwischen|ab)\\s+' + T + '(?:\\s*uhr)?\\s*(?:bis|und|-)\\s*' + T + '(\\s*uhr)?' + ENDE, 'i'))
@@ -318,6 +319,7 @@ function parseEintrag(text, jetzt) {
       || rest.match(new RegExp('\\s(?:um\\s+)?(\\d{1,2}):(\\d{2})\\s*(?:-|bis)\\s*(\\d{1,2}):(\\d{2})()' + ENDE, 'i'));
     if (m) {
       stunde = parseInt(m[1], 10); minute = m[2] ? parseInt(m[2], 10) : 0;
+      if (/^0\d$/.test(m[1])) mitNull = true;
       endStunde = parseInt(m[3], 10); endMinute = m[4] ? parseInt(m[4], 10) : 0;
       weg(m[0]);
     }
@@ -349,6 +351,7 @@ function parseEintrag(text, jetzt) {
       m = rest.match(/\s(um\s+|gegen\s+|ab\s+|§\s+)?(\d{1,2})[:.](\d{2})(\s*uhr)?(?=[\s.,!?])/i);
       if (m && (m[1] || m[4] || m[0].indexOf(':') >= 0)) {
         stunde = parseInt(m[2], 10); minute = parseInt(m[3], 10); weg(m[0]);
+        if (/^0\d$/.test(m[2])) mitNull = true;   // "06:00" ist eindeutig früh
       }
     }
     if (stunde === null) {
@@ -400,7 +403,7 @@ function parseEintrag(text, jetzt) {
     weg(m[0]);
   }
   // "halb 5" / "um 3" meint fast immer nachmittags – außer "früh"/"morgens" steht dabei
-  if (stunde !== null && stunde >= 1 && stunde <= 6 && !morgensGesagt && !(m && /abend|nachmittag|nacht/i.test(m[1]))) {
+  if (stunde !== null && stunde >= 1 && stunde <= 6 && !morgensGesagt && !mitNull && !(m && /abend|nachmittag|nacht/i.test(m[1]))) {
     var vorher12 = stunde;
     stunde += 12;
     if (endStunde !== null && endStunde < 12) endStunde += 12;

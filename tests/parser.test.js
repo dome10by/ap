@@ -83,6 +83,7 @@ fall('morgen 5 vor 12 Essen', { start: '17.12.2026 11:55' });
 fall('morgen um neun Uhr Zahnarzt', { start: '17.12.2026 09:00' });
 fall('morgen um zwölf Mittagessen', { start: '17.12.2026 12:00', titel: 'Mittagessen' });
 fall('morgen um 3 Kaffee', { start: '17.12.2026 15:00', annahme: '15:00' });
+fall('morgen 06:00 Flug', { start: '17.12.2026 06:00', keineAnnahme: true });
 fall('morgen um 3 früh Flug', { start: '17.12.2026 03:00', keineAnnahme: true });
 fall('morgen um 10 nachts Party', { start: '17.12.2026 22:00' });
 fall('um 9 Uhr Zahnarzt', { start: '17.12.2026 09:00', annahme: 'schon vorbei' });

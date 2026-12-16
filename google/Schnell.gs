@@ -54,7 +54,7 @@ function apTermineLesen(von, bis, q) {
         };
         if (q) opt.q = q;
         if (seite) opt.pageToken = seite;
-        var r = Calendar.Events.list('primary', opt);
+        var r = apMitWiederholung(function () { return Calendar.Events.list('primary', opt); });   // Robust.gs
         items = items.concat(r.items || []);
         seite = r.nextPageToken;
       } while (seite && items.length < 5000);
@@ -75,14 +75,16 @@ function apEintragSchnell(titel, start, ende, beschr, plan, ganz) {
   try {
     var tz = Session.getScriptTimeZone();
     var tag = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
-    var it = Calendar.Events.insert({
+    var it = apMitWiederholung(function () { return Calendar.Events.insert({
       summary: titel, description: beschr,
       start: ganz ? { date: tag(start) } : { dateTime: start.toISOString() },
       end: ganz ? { date: tag(ende) } : { dateTime: ende.toISOString() },
       reminders: { useDefault: false, overrides: plan.minuten.map(function (m) { return { method: 'popup', minutes: m }; }) }
-    }, 'primary', { fields: 'id,iCalUID' });
+    }, 'primary', { fields: 'id,iCalUID' }); }, true);   // nur bei Limit wiederholen, sonst evtl. doppelt
     return { id: it.iCalUID || it.id, hinweis: plan.text };
   } catch (x) {
+    // Bei Aussetzern (Zeitüberschreitung …) nicht auf dem alten Weg nochmal anlegen – evtl. ist er schon drin
+    if (apVoruebergehend_(x)) throw x;   // Robust.gs → klare Meldung, du kannst es nochmal schicken
     console.warn('Schnelles Eintragen ging nicht, nehme CalendarApp: ' + x);
     return null;
   }
@@ -106,7 +108,7 @@ function apTermineGemerkt(von, bis) {
 // Heute-Leiste (von/bis aus der App) + Einkaufs- und To-do-Liste + Name
 function apStart(d) {
   var von = new Date(d.von), bis = new Date(d.bis);
-  var r = { typ: 'start', name: apName_(), listen: { einkauf: apListeLesen('einkauf'), todo: apListeLesen('todo') } };
+  var r = { typ: 'start', v: AP_VERSION, name: apName_(), listen: { einkauf: apListeLesen('einkauf'), todo: apListeLesen('todo') } };
   if (!isNaN(von) && !isNaN(bis) && bis > von && bis - von <= 45 * 86400000) r.termine = apTermineGemerkt(von, bis);
   return r;
 }

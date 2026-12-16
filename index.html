@@ -36,6 +36,10 @@
   .kopftext { flex: 1; min-width: 0; }
   .gruss { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .unter { color: #a9b6e6; font-size: 14px; margin-top: 2px; }
+  .kopfknopf.sync { width: auto; min-width: 40px; padding: 0 12px; font-size: 15px; font-weight: 700; color: #cfe0ff; }
+  .kopfknopf.sync:not(.offline) { animation: puls 1.2s ease-in-out infinite; }
+  .kopfknopf.sync.offline { background: rgba(250,194,84,.18); color: var(--gold); animation: none; }
+  @keyframes puls { 50% { opacity: .45; } }
   .kopfknopf { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 18px; flex: none; }
 
   /* ── Ansichten ── */
@@ -204,6 +208,7 @@
     <div class="gruss" id="gruss">Hallo 👋</div>
     <div class="unter" id="unter">Woran soll ich für dich denken?</div>
   </div>
+  <button class="kopfknopf sync" id="sync" hidden aria-label="Wird gesendet"></button>
   <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen">🔍</button>
 </header>
 
@@ -343,10 +348,19 @@
   }
   var K = codeLesen();
 
+  // Fehlerarten: e.netz = keine Verbindung (später nochmal versuchen), sonst hat der Server geantwortet.
+  // Nach 25 s ohne Antwort abbrechen (schlechtes Netz) – zählt wie offline, die Warteschlange versucht es später nochmal.
   function api(daten) {
     daten.k = K;
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten) })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    var ab = window.AbortController ? new AbortController() : null;
+    var uhrZeit = ab ? setTimeout(function () { ab.abort(); }, 25000) : null;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten), signal: ab ? ab.signal : undefined })
+      .then(function (r) { clearTimeout(uhrZeit); return r; }, function (e) { clearTimeout(uhrZeit); setzeOffline(true); var f = new Error('offline'); f.netz = true; throw f; })
+      .then(function (r) {
+        setzeOffline(false);
+        if (!r.ok) { var f = new Error('HTTP ' + r.status); f.netz = r.status >= 500 || r.status === 429; throw f; }
+        return r.json();
+      })
       .then(function (r) { if (r && r.text === 'Kein Zugriff.') { ohneCode(); throw new Error('kein Zugriff'); } return r; });
   }
   var FEHLER = 'Oh, da hat etwas nicht geklappt. 😕 Bist du online? Versuch es bitte gleich nochmal.';
@@ -357,6 +371,19 @@
   function cacheLeeren() {
     try { Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_c_') === 0) localStorage.removeItem(n); }); } catch (e) {}
   }
+  // Der gespeicherte Stand gehört zu genau einem AP (Adresse + Code). Anderes Konto → alles vergessen.
+  function kontoKennung() {
+    var t = API + '|' + (K || ''), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function kontoPruefen() {
+    var jetzt = kontoKennung();
+    if (cacheLesen('konto') === jetzt) return false;
+    cacheLeeren(); cacheSchreiben('konto', jetzt);
+    return true;
+  }
+  kontoPruefen();
 
   // ── Begrüßung ──
   function begruessen() {
@@ -406,7 +433,7 @@
     var h = tagAnfang(new Date()), tag = tagSchluessel(h);
     if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
-      HEUTE = { tag: tag, termine: r.termine };
+      HEUTE = { tag: tag, termine: mitOffenen(r.termine) };
       cacheSchreiben('heute', HEUTE);
       zeichneHeute();
     }).catch(function () {});
@@ -469,10 +496,12 @@
         var weg = el('button', 'pille rot', '↩︎ Doch nicht');
         weg.onclick = function () {
           weg.disabled = true; kn.hidden = true;
-          terminLokalWeg(r.id, r.serie ? null : r.start);   // sofort weg, Server bestätigt danach
-          api({ aktion: 'loeschen', id: r.id, start: r.serie ? null : r.start, serie: !!r.serie })
-            .then(function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren(); })
-            .catch(function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); });
+          var st = r.serie ? null : termin.start;   // termin.start, nicht r.start: evtl. schon verschoben
+          terminLokalWeg(r.id, st);   // sofort weg, Server bestätigt danach
+          einreihen({ aktion: 'loeschen', id: r.id, start: st, serie: !!r.serie }, {
+            ok: function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren(); },
+            fehler: function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); }
+          });
         };
         kn.appendChild(weg);
         b.appendChild(kn);
@@ -513,12 +542,15 @@
     termin.start = neu.toISOString();
     terminLokalAendern(termin.id, alt, { neuStart: termin.start });   // sofort anzeigen
     toast('Verschoben auf ' + tagName(neu) + ', ' + hhmm(neu));
-    api({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }).then(function (r) {
-      if (r.typ !== 'geaendert') { toast(r.text); termin.start = alt; aktualisieren(); return; }
-      termin.start = r.termin.start;
-      var info = b.querySelector('.info'); if (info) info.textContent = '🗓️ ' + r.termin.wann;
-      aktualisieren();
-    }).catch(function () { toast('Verschieben hat nicht geklappt. Bist du online?'); termin.start = alt; aktualisieren(); });
+    einreihen({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }, {
+      ok: function (r) {
+        if (r.typ !== 'geaendert') { toast(r.text); termin.start = alt; aktualisieren(); return; }
+        termin.start = r.termin.start;
+        var info = b.querySelector('.info'); if (info) info.textContent = '🗓️ ' + r.termin.wann;
+        aktualisieren();
+      },
+      fehler: function () { toast('Verschieben hat nicht geklappt.'); termin.start = alt; aktualisieren(); }
+    });
   }
 
   // Erinnerungszeit für den nächsten Eintrag (Knopf über der Eingabe)
@@ -535,14 +567,17 @@
     var b = zeile('ap');
     b.innerHTML = '<span class="tippt"><i></i><i></i><i></i></span>';
     var vorher = ERINN[erinnWahl][1];
-    api({ aktion: 'nachricht', text: text, vorher: vorher })
-      .then(function (r) {
+    if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').textContent = ERINN[0][0]; }
+    // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
+    einreihen({ aktion: 'nachricht', text: text, vorher: vorher }, {
+      wartet: function () { b.textContent = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.'; uhr(b); },
+      ok: function (r) {
         if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
         zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
-        if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) ladeHeute();
-        if (r.typ === 'eingetragen' && erinnWahl) { erinnWahl = 0; $('erinnKnopf').textContent = ERINN[0][0]; }
-      })
-      .catch(function () { b.textContent = FEHLER; uhr(b); });
+        if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) aktualisieren();
+      },
+      fehler: function () { b.textContent = FEHLER; uhr(b); }
+    });
   }
   $('f').onsubmit = function (ev) {
     ev.preventDefault();
@@ -584,22 +619,26 @@
   var gewaehlt = tagAnfang(new Date());
   var monatsTermine = [], monatStart = null;
   var MONATS_CACHE = cacheLesen('monate') || {};   // { 'JJJJ-MM-TT' (Rasterstart): [...] }
+  var MONATS_ZEIT = cacheLesen('monate_zeit') || {};   // wann zuletzt gebraucht
+  function monatBenutzt(schl) { MONATS_ZEIT[schl] = Date.now(); cacheSchreiben('monate_zeit', MONATS_ZEIT); }
   function monatMerken(schl, termine) {
     MONATS_CACHE[schl] = termine;
-    var namen = Object.keys(MONATS_CACHE).sort();
-    while (namen.length > 6) delete MONATS_CACHE[namen.shift()];   // nur die letzten paar Monate behalten
-    cacheSchreiben('monate', MONATS_CACHE);
+    if (!MONATS_ZEIT[schl]) MONATS_ZEIT[schl] = Date.now();
+    // nur die 6 zuletzt gebrauchten Monate behalten
+    var namen = Object.keys(MONATS_CACHE).sort(function (a, b) { return (MONATS_ZEIT[a] || 0) - (MONATS_ZEIT[b] || 0); });
+    while (namen.length > 6) { var weg = namen.shift(); delete MONATS_CACHE[weg]; delete MONATS_ZEIT[weg]; }
+    cacheSchreiben('monate', MONATS_CACHE); cacheSchreiben('monate_zeit', MONATS_ZEIT);
   }
   function rasterStart(m) { return plusTage(m, -((m.getDay() + 6) % 7)); }   // Wochenstart Montag
   function holeMonat(m) {
     var start = rasterStart(m), schl = tagSchluessel(start);
     return api({ aktion: 'termine', von: start.toISOString(), bis: plusTage(start, 42).toISOString() })
-      .then(function (r) { monatMerken(schl, r.termine); return { schl: schl, termine: r.termine }; });
+      .then(function (r) { var t = mitOffenen(r.termine); monatMerken(schl, t); return { schl: schl, termine: t }; });
   }
   function ladeMonat() {
     $('mTitel').textContent = MONATE[monat.getMonth()] + ' ' + monat.getFullYear();
     var start = rasterStart(monat), schl = tagSchluessel(start);
-    monatStart = start;
+    monatStart = start; monatBenutzt(schl);
     monatsTermine = MONATS_CACHE[schl] || [];
     zeichneRaster(start); zeigeTag();
     var m = monat;
@@ -658,7 +697,7 @@
   $('schleier').onclick = blattZu;
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
-  function oeffneTermin(t) {
+  function oeffneTermin(t, vorgabe) {   // vorgabe: { titel, zeit, wahl } = Eingaben nach fehlgeschlagenem Speichern
     var b = $('blattTermin'); b.textContent = '';
     var s = new Date(t.start);
     b.appendChild(el('div', 'griff'));
@@ -666,12 +705,12 @@
     if (t.serie) b.appendChild(el('div', 'hinweisleise', '🔁 Wiederholt sich – Änderungen gelten nur für diesen Tag.'));
 
     b.appendChild(el('label', null, 'Name'));
-    var name = el('input'); name.value = t.titel; b.appendChild(name);
+    var name = el('input'); name.value = vorgabe ? vorgabe.titel : t.titel; b.appendChild(name);
 
     var zeitFeld = null;
     if (!t.ganz) {
       b.appendChild(el('label', null, 'Wann'));
-      zeitFeld = el('input'); zeitFeld.type = 'datetime-local'; zeitFeld.value = lokalWert(s); b.appendChild(zeitFeld);
+      zeitFeld = el('input'); zeitFeld.type = 'datetime-local'; zeitFeld.value = vorgabe && vorgabe.zeit ? vorgabe.zeit : lokalWert(s); b.appendChild(zeitFeld);
       var kn = el('div', 'knoepfe');
       [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].forEach(function (x) {
         var p = el('button', 'pille', x[0]);
@@ -681,7 +720,7 @@
       b.appendChild(kn);
 
       b.appendChild(el('label', null, 'Erinnerung'));
-      var wahl = (t.vorher || []).slice();
+      var wahl = (vorgabe && vorgabe.wahl ? vorgabe.wahl : t.vorher || []).slice();
       var kn2 = el('div', 'knoepfe');
       [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]].forEach(function (x) {
         var p = el('button', 'pille' + (wahl.indexOf(x[1]) >= 0 ? ' an' : ''), x[0]);
@@ -703,12 +742,17 @@
       if (zeitFeld && zeitFeld.value && lokalWert(s) !== zeitFeld.value) d.neuStart = new Date(zeitFeld.value).toISOString();
       if (b.wahl) d.vorher = b.wahl.length ? b.wahl : [0];
       // Sofort schließen und anzeigen, der Server bestätigt im Hintergrund
+      var eingaben = { titel: name.value, zeit: zeitFeld ? zeitFeld.value : null, wahl: b.wahl ? b.wahl.slice() : null };
+      var nochmal = function (text) {   // Eingaben nicht verlieren: Blatt mit den Werten wieder öffnen
+        toast(text); aktualisieren();
+        if (!offenesBlatt) oeffneTermin(t, eingaben);
+      };
       blattZu(); toast('Gespeichert ✨');
       terminLokalAendern(t.id, t.start, { titel: d.titel, neuStart: d.neuStart });
-      api(d).then(function (r) {
-        if (r.typ !== 'geaendert') toast(r.text);
-        aktualisieren();
-      }).catch(function () { toast('Speichern hat nicht geklappt. Bist du online?'); aktualisieren(); });
+      einreihen(d, {
+        ok: function (r) { if (r.typ !== 'geaendert') { nochmal(r.text || 'Das hat nicht geklappt.'); return; } aktualisieren(); },
+        fehler: function () { nochmal('Speichern hat nicht geklappt.'); }
+      });
     };
     b.appendChild(speichern);
 
@@ -728,8 +772,10 @@
   }
   function loesche(d) {
     blattZu(); terminLokalWeg(d.id, d.serie ? null : d.start);   // sofort weg
-    api(d).then(function (r) { toast(r.text); aktualisieren(); })
-      .catch(function () { toast('Löschen hat nicht geklappt. Bist du online?'); aktualisieren(); });
+    einreihen(d, {
+      ok: function (r) { toast(r.text); aktualisieren(); },
+      fehler: function () { toast('Löschen hat nicht geklappt.'); aktualisieren(); }
+    });
   }
 
   // ── Termine sofort im Gerät ändern (Heute-Leiste + Kalender), der Server bestätigt später ──
@@ -741,21 +787,20 @@
   }
   function gleicherTermin(t, id, start) { return t.id === id && (!start || new Date(t.start).getTime() === new Date(start).getTime()); }
   function terminLokalWeg(id, start) { termineAnpassen(function (l) { return l.filter(function (t) { return !gleicherTermin(t, id, start); }); }); }
-  function terminLokalAendern(id, start, aend) {
-    termineAnpassen(function (l) {
-      return l.map(function (t) {
-        if (!gleicherTermin(t, id, start)) return t;
-        var n = Object.assign({}, t);
-        if (aend.titel) n.titel = aend.titel;
-        if (aend.neuStart) {
-          var diff = new Date(aend.neuStart).getTime() - new Date(t.start).getTime();
-          n.start = new Date(aend.neuStart).toISOString();
-          if (t.ende) n.ende = new Date(new Date(t.ende).getTime() + diff).toISOString();
-        }
-        return n;
-      });
-    });
+  function terminAenderung(id, start, aend) {
+    return function (t) {
+      if (!gleicherTermin(t, id, start)) return t;
+      var n = Object.assign({}, t);
+      if (aend.titel) n.titel = aend.titel;
+      if (aend.neuStart) {
+        var diff = new Date(aend.neuStart).getTime() - new Date(t.start).getTime();
+        n.start = new Date(aend.neuStart).toISOString();
+        if (t.ende) n.ende = new Date(new Date(t.ende).getTime() + diff).toISOString();
+      }
+      return n;
+    };
   }
+  function terminLokalAendern(id, start, aend) { termineAnpassen(function (l) { return l.map(terminAenderung(id, start, aend)); }); }
   function aktualisieren() { ladeHeute(); if (aktiv === 'kal') ladeMonat(); }
 
   // Suche
@@ -782,14 +827,15 @@
   // ── Listen ──
   // BASIS = letzter Stand vom Server (auch im Gerät gespeichert), SCHLANGE = eigene Änderungen, die noch unterwegs sind.
   // LISTEN = was angezeigt wird: BASIS + SCHLANGE. So erscheint jede Änderung sofort.
-  var BASIS = cacheLesen('listen') || {}, SCHLANGE = [], schlangeLaeuft = false, LISTEN = {};
+  var BASIS = cacheLesen('listen') || {}, SCHLANGE = cacheLesen('schlange') || [], schlangeLaeuft = false, LISTEN = {};
   function zahlen(name, eintraege) {
     var n = eintraege.filter(function (x) { return !x.erledigt; }).length, z = $('z-' + name);
+    if (!z) return;   // Liste ohne eigenen Reiter
     z.hidden = !n; z.textContent = n;
   }
   function anwenden(l, d) {
     if (d.aktion === 'liste_neu') return l.concat([{ id: d.tmp, text: d.text, erledigt: false }]);
-    if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: !x.erledigt }) : x; });
+    if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt }) : x; });
     if (d.aktion === 'liste_weg') return l.filter(function (x) { return x.id !== d.id; });
     if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt; });
     return l;
@@ -812,38 +858,100 @@
     }).catch(function () {});
   }
   function listeAktion(d) {
-    if (d.aktion === 'liste_neu') d.tmp = 'neu-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-    SCHLANGE.push(d);
+    if (d.aktion === 'liste_neu') d.tmp = d.cid = 'neu-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    if (d.aktion === 'liste_ab') {   // gewünschten Zustand mitschicken: doppelt gesendet bleibt es richtig
+      var x = (LISTEN[d.name] || []).filter(function (e) { return e.id === d.id; })[0];
+      if (x) d.erledigt = !x.erledigt;
+    }
+    einreihen(d);
     neuBerechnen(d.name);
+  }
+
+  // ── Warteschlange: jede Änderung geht der Reihe nach an den Server ──
+  // Sie liegt auch im Gerät. Ohne Netz bleibt sie liegen und wird gesendet, sobald AP wieder online ist.
+  // RUECK hält pro Auftrag, was danach im Bildschirm passieren soll (nur solange die Seite offen ist).
+  var RUECK = {}, offline = false, wiederholZeit = null;
+  function schlangeSpeichern() { cacheSchreiben('schlange', SCHLANGE); syncAnzeigen(); }
+  function einreihen(d, rueck) {
+    d.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    if (rueck) RUECK[d.uid] = rueck;
+    SCHLANGE.push(d); schlangeSpeichern();
+    if (offline && rueck && rueck.wartet) rueck.wartet();
     abarbeiten();
   }
-  // Änderungen nacheinander senden, damit die Reihenfolge stimmt
   function abarbeiten() {
-    if (schlangeLaeuft || !SCHLANGE.length) return;
+    if (schlangeLaeuft || !SCHLANGE.length || !K) { syncAnzeigen(); return; }
     var d = SCHLANGE[0];
-    if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
-    schlangeLaeuft = true;
-    var senden = { aktion: d.aktion, name: d.name };
-    if (d.id) senden.id = d.id;
-    if (d.text) senden.text = d.text;
+    if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); schlangeSpeichern(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
+    schlangeLaeuft = true; syncAnzeigen();
+    var senden = {};
+    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp') senden[n] = d[n]; });
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
+    var rueck = RUECK[d.uid] || {};
     api(senden).then(function (r) {
-      SCHLANGE.shift();
-      if (d.tmp) {   // vorläufige Nummer durch die echte ersetzen
+      SCHLANGE.shift(); delete RUECK[d.uid];
+      if (d.tmp && r.eintraege) {   // vorläufige Nummer durch die echte ersetzen
         var neu = r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
           || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0; })[0];
         if (neu) SCHLANGE.forEach(function (q) { if (q.id === d.tmp) q.id = neu.id; });
       }
-      listeVomServer(d.name, r.eintraege);
-    }).catch(function () {
-      SCHLANGE.shift();
+      schlangeSpeichern();
+      if (/^liste/.test(d.aktion)) {
+        if (r.eintraege) listeVomServer(d.name, r.eintraege);
+        else { toast(r.text || 'Hat nicht geklappt.'); neuBerechnen(d.name); }
+      }
+      (rueck.ok || standardOk)(r, d);
+    }, function (e) {
+      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }
+      SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; });
-      toast('Hat nicht geklappt. Bist du online?');
-      neuBerechnen(d.name);
-    }).then(function () { schlangeLaeuft = false; abarbeiten(); });
+      schlangeSpeichern();
+      if (d.name) neuBerechnen(d.name);
+      (rueck.fehler || standardFehler)(d);
+    }).then(function (x) { if (x === 'warten') return; schlangeLaeuft = false; abarbeiten(); });
+  }
+  // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
+  function standardOk(r, d) {
+    if (d.aktion === 'nachricht') {
+      var b = zeile('ap'); zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
+      aktualisieren();
+    } else if (d.aktion === 'loeschen' || d.aktion === 'aendern') {
+      if (r.typ === 'text' && r.text) toast(r.text);
+      aktualisieren();
+    }
+  }
+  function standardFehler(d) {
+    toast(d.aktion === 'nachricht' ? '„' + d.text + '“ konnte ich nicht eintragen.' : 'Hat nicht geklappt.');
+    if (!/^liste/.test(d.aktion)) aktualisieren();
+  }
+  function spaeterNochmal() {
+    clearTimeout(wiederholZeit);
+    wiederholZeit = setTimeout(function () { if (!document.hidden) abarbeiten(); }, 15000);
+  }
+  function setzeOffline(an) {
+    if (offline === an) return;
+    offline = an; syncAnzeigen();
+    if (!an) { toast('Wieder online ✨'); abarbeiten(); }
+  }
+  function syncAnzeigen() {
+    var s = $('sync'), n = SCHLANGE.length;
+    if (!s) return;
+    s.hidden = !offline && !n;
+    s.classList.toggle('offline', offline);
+    s.textContent = offline ? '📴' + (n ? ' ' + n : '') : '↻' + (n > 1 ? ' ' + n : '');
+    s.setAttribute('aria-label', offline ? 'Offline' + (n ? ', ' + n + ' Änderungen warten' : '') : 'Wird gesendet');
+  }
+  // Ausstehende Termin-Änderungen auf frisch geladene Termine anwenden (sonst „springen“ sie zurück)
+  function mitOffenen(termine) {
+    SCHLANGE.forEach(function (d) {
+      if (d.aktion === 'loeschen') termine = termine.filter(function (t) { return !gleicherTermin(t, d.id, d.serie ? null : d.start); });
+      if (d.aktion === 'aendern') termine = termine.map(terminAenderung(d.id, d.start, { titel: d.titel, neuStart: d.neuStart }));
+    });
+    return termine;
   }
   function zeichneListe(name) {
-    var box = $('l-' + name); box.textContent = '';
+    var box = $('l-' + name); if (!box) return;
+    box.textContent = '';
     var l = (LISTEN[name] || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
     if (!l.length) { box.appendChild(el('div', 'leerhinweis', name === 'einkauf' ? 'Die Einkaufsliste ist leer. 🛒✨\nSchreib unten, was du brauchst.' : 'Keine To-dos. Stark! 💪')); return; }
     l.forEach(function (x) {
@@ -922,7 +1030,22 @@
       var t = 'Schön, dass du da bist! ✨ Schreib mir einfach, woran ich denken soll.\n\nZum Beispiel:\n• „Morgen 9 Uhr Zahnarzt“\n• „Jeden Montag 19 Uhr Müll rausbringen“\n• „Milch auf die Einkaufsliste“\n• „Zahnarzt auf 10 Uhr verschieben“';
       sag(t); merke({ wer: 'ap', text: t, zeit: Date.now() });
     }
+    zuletztGeholt = Date.now();
     ladeStart();
+    abarbeiten();   // Änderungen von letztem Mal, die noch nicht raus sind
+  }
+  // Google-Teil zu alt? Freundlich Bescheid sagen (höchstens alle 3 Tage), AP läuft trotzdem weiter.
+  var SCRIPT_MIN = 2;   // = AP_VERSION in google/Robust.gs, ab der alles Neue geht
+  function scriptVeraltet(v) {
+    try {
+      if (Date.now() - Number(localStorage.getItem('ap_hinweis_script') || 0) < 3 * 86400000) return;
+      localStorage.setItem('ap_hinweis_script', String(Date.now()));
+    } catch (e) { return; }
+    var b = zeile('ap', Date.now());
+    b.appendChild(document.createTextNode('Kleiner Hinweis: Dein Google-Teil von AP ist nicht mehr ganz aktuell. AP läuft trotzdem – mit dem Update wird es aber deutlich schneller. 🚀 '));
+    var a = el('a', null, 'So aktualisierst du (5 Min, am PC)');
+    a.href = 'anleitung.html#aktualisieren'; a.target = '_blank'; a.style.color = 'inherit'; a.style.fontWeight = '700';
+    b.appendChild(a); b.uhrzeit = hhmm(new Date()); uhr(b); nachUnten();
   }
   // Erster Bildschirm: gespeicherten Stand sofort zeigen, dann Heute + beide Listen in EINER Anfrage holen.
   // Ein älteres Apps Script kennt 'start' noch nicht → dann wie früher einzeln laden.
@@ -931,10 +1054,11 @@
     if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
     ['einkauf', 'todo'].forEach(function (n) { if (BASIS[n] && !LISTEN[n]) neuBerechnen(n); });
     return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
-      if (!r || r.typ !== 'start') { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
-      if (r.termine) { HEUTE = { tag: tag, termine: r.termine }; cacheSchreiben('heute', HEUTE); zeichneHeute(); }
+      if (!r || r.typ !== 'start') { if (!r || !r.fehler) scriptVeraltet(0); ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
+      if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
+      if (r.termine) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); }
       else ladeHeute();
-      Object.keys(r.listen || {}).forEach(function (n) {
+      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n); }).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
       });
       if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
@@ -960,8 +1084,8 @@
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (r.ok) {
-          if (k !== K || test !== API) { cacheLeeren(); BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; }   // anderes Konto: alten Stand vergessen
           K = k; API = test; codeSpeichern(k);
+          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; }   // anderes Konto: alten Stand vergessen
           try { localStorage.setItem('ap_u', test); if (r.name) localStorage.setItem('ap_name', r.name); } catch (e) {}
           begruessen(); hinweis.textContent = ''; mitCode();
         }
@@ -979,9 +1103,28 @@
   // Beim Zurückkehren in die App: Heute neu laden
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (updateBereit) location.reload(); return; }
-    if (K) { ladeStart(); if (aktiv === 'kal') ladeMonat(); }
+    auffrischen();
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
+  // Im Hintergrund aktuell halten: beim Zurückkommen, wenn das Netz wiederkommt und alle 5 Minuten
+  var zuletztGeholt = 0;
+  function auffrischen(sofort) {
+    if (!K) return;
+    abarbeiten();                                         // wartende Änderungen zuerst
+    if (!sofort && Date.now() - zuletztGeholt < 15000) return;   // nicht bei jedem kurzen Wechsel
+    zuletztGeholt = Date.now();
+    ladeStart(); if (aktiv === 'kal') ladeMonat();
+  }
+  window.addEventListener('online', function () { setzeOffline(false); auffrischen(true); });
+  window.addEventListener('offline', function () { setzeOffline(true); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) auffrischen(); });   // iOS: aus dem Zwischenspeicher zurück
+  setInterval(function () { if (!document.hidden) auffrischen(); }, 5 * 60000);
+  $('sync').onclick = function () {
+    var n = SCHLANGE.length;
+    toast(offline ? (n ? 'Offline – ' + n + (n === 1 ? ' Änderung wartet' : ' Änderungen warten') + ' und geht automatisch raus.' : 'Gerade offline. Du kannst trotzdem weitermachen.')
+      : 'Wird gerade gesendet …');
+    abarbeiten();
+  };
 
   if (K) mitCode(); else ohneCode();
 
@@ -993,7 +1136,7 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hatteSW) { hatteSW = true; return; }   // allererste Installation: nichts neu laden
       // Nicht mitten im Tippen oder in einem offenen Blatt neu laden, sonst beim nächsten Wegwechseln
-      if (!feld.value && !offenesBlatt && !SCHLANGE.length) location.reload(); else updateBereit = true;
+      if (!feld.value && !offenesBlatt) location.reload(); else updateBereit = true;   // Warteschlange liegt im Gerät, geht nicht verloren
     });
   }
 </script>

@@ -382,13 +382,14 @@ function apListeAntwort(name, text) {
   return { typ: 'liste2', name: name, titel: text || (offen ? (name === 'einkauf' ? 'Das musst du noch kaufen:' : 'Das steht noch an:') : leer),
            eintraege: l };
 }
-function apListeHinzu(name, text) {
+function apListeHinzu(name, text, cid) {   // cid: Kennung von der App, damit ein zweimal gesendeter Eintrag nicht doppelt landet
   var teile = String(text).replace(/^(noch\s+)/i, '').split(/\s*,\s*|\s+und\s+/i)
     .map(function (x) { return x.trim().replace(/^[-•]\s*/, ''); }).filter(Boolean)
     .map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
   if (!teile.length) return { typ: 'text', text: 'Was soll ich draufschreiben?' };
   apListeAendern(name, function (l) {
-    teile.forEach(function (x) { l.push({ id: Utilities.getUuid().slice(0, 8), text: x.slice(0, 120), erledigt: false, zeit: Date.now() }); });
+    if (cid && l.some(function (x) { return x.cid === cid; })) return;   // schon angekommen
+    teile.forEach(function (x) { l.push({ id: Utilities.getUuid().slice(0, 8), text: x.slice(0, 120), erledigt: false, zeit: Date.now(), cid: cid ? String(cid).slice(0, 60) : undefined }); });
   });
   var was = teile.length === 1 ? '„' + teile[0] + '“ ist' : teile.length + ' Sachen sind';
   return apListeAntwort(name, was + ' auf der ' + AP_LISTEN[name] + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
@@ -430,12 +431,15 @@ function apApi(d) {
   }
   if (a === 'suche') return apSuche(d.q);
   if (a === 'liste') return apListeAntwort(d.name);
-  if (a === 'liste_neu') return apListeHinzu(d.name, d.text);
+  if (a === 'liste_neu') return apListeHinzu(d.name, d.text, d.cid);
   if (a === 'liste_ab' || a === 'liste_weg' || a === 'liste_aufraeumen') {
     apListeAendern(d.name, function (l) {
       for (var i = l.length - 1; i >= 0; i--) {
         if (a === 'liste_aufraeumen') { if (l[i].erledigt) l.splice(i, 1); }
-        else if (l[i].id === d.id) { if (a === 'liste_weg') l.splice(i, 1); else l[i].erledigt = !l[i].erledigt; }
+        else if (l[i].id === d.id) {
+          if (a === 'liste_weg') l.splice(i, 1);
+          else l[i].erledigt = typeof d.erledigt === 'boolean' ? d.erledigt : !l[i].erledigt;   // App schickt den Wunsch-Zustand mit (doppelt gesendet bleibt richtig)
+        }
       }
     });
     return apListeAntwort(d.name);
