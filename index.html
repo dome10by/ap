@@ -815,7 +815,7 @@
     if (d.aktion === 'liste_neu') return l.concat([{ id: d.tmp, text: d.text, erledigt: false }]);
     if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: !x.erledigt }) : x; });
     if (d.aktion === 'liste_weg') return l.filter(function (x) { return x.id !== d.id; });
-    if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt; });
+    if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt || x.wieder; });   // Wiederkehrende bleiben
     return l;
   }
   function neuBerechnen(name) {
@@ -1022,5 +1022,7 @@
     });
   }
 </script>
+<script src="extras.js"></script>
+<script src="listen.js"></script>
 </body>
 </html>

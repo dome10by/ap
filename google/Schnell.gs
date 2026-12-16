@@ -103,7 +103,7 @@ function apTermineGemerkt(von, bis) {
 // Heute-Leiste (von/bis aus der App) + Einkaufs- und To-do-Liste + Name
 function apStart(d) {
   var von = new Date(d.von), bis = new Date(d.bis);
-  var r = { typ: 'start', name: apName_(), listen: { einkauf: apListeLesen('einkauf'), todo: apListeLesen('todo') } };
+  var r = { typ: 'start', name: apName_(), listen: { einkauf: apListeAktuell('einkauf'), todo: apListeAktuell('todo') } };
   if (!isNaN(von) && !isNaN(bis) && bis > von && bis - von <= 45 * 86400000) r.termine = apTermineGemerkt(von, bis);
   return r;
 }

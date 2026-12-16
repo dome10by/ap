@@ -18,7 +18,7 @@ function neu(opts={}){
   const ctx={console:{warn:()=>{},log:console.log},
     CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null},
     CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>{cache[k]=v;}})},
-    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;}})},
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;},deleteProperty:k=>{delete props[k];}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
     Utilities:{getUuid:()=>Math.random().toString(16).slice(2)+'abcdef01',parseDate:(s)=>new Date(s+'T00:00:00'),formatDate:(d,tz,f)=>{const z=n=>String(n).padStart(2,'0');return f.replace('dd',z(d.getDate())).replace('MM',z(d.getMonth()+1)).replace('yyyy',d.getFullYear()).replace('HH',z(d.getHours())).replace('mm',z(d.getMinutes()));}},
     Session:{getScriptTimeZone:()=>'Europe/Berlin'},
