@@ -143,9 +143,14 @@
 
   // ── 2. Einkauf: „Oft gekauft“ ──
   // Merkt sich lokal, wie oft du etwas auf die Liste gesetzt hast (egal ob per App, Chat oder Siri).
-  var OFT = lies('ap_oft', {}), GESEHEN = lies('ap_oft_ids', []);
+  // Gespeichertes gehört zu genau einem AP-Konto: bei anderem Konto neu anfangen
+  function konto() { try { return typeof kontoKennung === 'function' ? kontoKennung() : ''; } catch (e) { return ''; } }
+  var OFT_KONTO = lies('ap_oft_konto', '');
+  var OFT = OFT_KONTO === konto() ? lies('ap_oft', {}) : {}, GESEHEN = OFT_KONTO === konto() ? lies('ap_oft_ids', []) : [];
+  function oftKontoPruefen() { if (OFT_KONTO !== konto()) { OFT = {}; GESEHEN = []; OFT_KONTO = konto(); schreib('ap_oft_konto', OFT_KONTO); schreib('ap_oft', OFT); schreib('ap_oft_ids', GESEHEN); } }
   function schluessel(t) { return String(t).trim().toLowerCase(); }
   function oftLernen(eintraege) {
+    oftKontoPruefen();
     var neu = false;
     (eintraege || []).forEach(function (x) {
       if (!x.id || /^neu-/.test(x.id) || GESEHEN.indexOf(x.id) >= 0) return;   // neu-… = noch unterwegs
@@ -164,6 +169,7 @@
     schreib('ap_oft', OFT); schreib('ap_oft_ids', GESEHEN);
   }
   function oftZeichnen() {
+    oftKontoPruefen();
     var ansicht = $('v-einkauf'); if (!ansicht) return;
     var form = ansicht.querySelector('form[data-liste]');
     var leiste = $('oftLeiste');
@@ -387,16 +393,20 @@
     '.woche .wettertipp { font-size: 14px; margin-top: 8px; color: var(--text); }'
   ].join('\n');
   var WETTER = lies('ap_wetter', null);
+  function wetterKonto() { if (WETTER && WETTER.konto !== konto()) { WETTER = null; schreib('ap_wetter', null); } }
   function wetterHolen() {
+    wetterKonto();
     var alt = WETTER && Date.now() - WETTER.zeit, frisch = WETTER && (WETTER.leer ? alt < 6 * 3600000 : alt < 30 * 60000);
     if (frisch || !K) return;
     api({ aktion: 'wetter' }).then(function (r) {
       WETTER = r && r.typ === 'wetter' && r.tage && r.tage.length ? { zeit: Date.now(), ort: r.ort, tage: r.tage } : { zeit: Date.now(), leer: true };
+      WETTER.konto = konto();
       schreib('ap_wetter', WETTER);
       wetterKarte();
     }).catch(function () {});
   }
   function wetterHeute() {
+    wetterKonto();
     if (!WETTER || WETTER.leer || !WETTER.tage) return null;
     var h = new Date(), key = h.getFullYear() + '-' + zz(h.getMonth() + 1) + '-' + zz(h.getDate());
     var i = WETTER.tage.map(function (t) { return t.datum; }).indexOf(key);

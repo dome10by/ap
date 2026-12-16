@@ -852,6 +852,7 @@
     if (d.text) senden.text = d.text;
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
     api(senden).then(function (r) {
+      if (!r || !r.eintraege) throw new Error((r && r.text) || 'keine Liste');   // Fehlertext vom Google-Teil: Liste nicht leeren
       SCHLANGE.shift();
       if (d.tmp) {   // vorläufige Nummer durch die echte ersetzen
         var neu = r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
