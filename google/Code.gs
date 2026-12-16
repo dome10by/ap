@@ -67,7 +67,7 @@ function apNachricht(text, k, vorher) {
   var beschr = AP_MARKE + ': "' + t + '"';
   if (e.vorher) vorher = e.vorher;   // im Satz genannt ("1 Stunde vorher erinnern") schlägt den Knopf in der App
   var plan = e.vorher && !e.vorher.length ? { minuten: [], text: 'Ohne Erinnerung – wie gewünscht.' }
-    : e.ganz ? apGanztagsPlan() : apErinnerungsPlan(e.start, vorher, e.erinnerung);
+    : e.ganz ? apGanztagsPlan(vorher) : apErinnerungsPlan(e.start, vorher, e.erinnerung);
   var gleichzeitig = e.ganz ? [] : apUeberschneidungen(e.start, ende);   // vor dem Eintragen lesen
   var neu = apEintragSchnell(e.titel, e.start, ende, beschr, plan, e.ganz);   // Schnell.gs
   if (!neu) {   // alter Weg
@@ -99,8 +99,13 @@ function apFehlerAntwort(e) {
 }
 
 // Ganztägig: Erinnerung am Vortag um 9:00 (Google zählt bei ganztägigen Terminen ab 0:00 – 900 Min vorher = 9:00 am Vortag)
-function apGanztagsPlan() {
-  return { minuten: [900], text: 'Ich erinnere dich am Vortag um 9:00.' };
+// Ganze Tage aus der App oder dem Satz ("2 Tage vorher") werden zu "… Tage vorher um 9:00"
+function apGanztagsPlan(vorher) {
+  var tage = (vorher || []).filter(function (m) { return m >= 1440; }).map(function (m) { return Math.round(m / 1440); })
+    .filter(function (t, i, a) { return t <= 28 && a.indexOf(t) === i; }).slice(0, 3);
+  if (!tage.length) return { minuten: [900], text: 'Ich erinnere dich am Vortag um 9:00.' };
+  return { minuten: tage.map(function (t) { return t * 1440 - 540; }),
+           text: 'Ich erinnere dich ' + tage.map(function (t) { return t === 1 ? 'am Vortag' : t + ' Tage vorher'; }).join(' und ') + ' um 9:00.' };
 }
 
 // Andere Termine im selben Zeitraum (ohne ganztägige). Kostet eine schnelle Anfrage; bei Fehler einfach keine Warnung.

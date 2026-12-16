@@ -89,4 +89,10 @@ t('täglich bis Datum', ()=>{ const {r,s}=serie('täglich 8 Uhr Tabletten bis 31
 t('jeden 1. im Monat', ()=>{ const {s}=serie('jeden 1. Miete überweisen'); assert.deepStrictEqual(regelTeil(s,'onlyOnMonthDay'),['onlyOnMonthDay',1]); assert.equal(new Date(s.start).getDate(),1); assert.equal(s.titel,'Miete überweisen'); });
 t('ohne Uhrzeit 9:00', ()=>{ const {s}=serie('jeden Sonntag Oma anrufen'); assert.equal(new Date(s.start).getHours(),9); assert.equal(s.titel,'Oma anrufen'); });
 t('Tippfehler in Wiederholung', ()=>{ const {s}=serie('jeden Mitwoch 18 Uhr Chor'); assert.deepStrictEqual(regelTeil(s,'onlyOnWeekdays')[1],['MI']); });
+t('alle 2 Wochen ohne Platzhalter im Titel', ()=>{ const {s}=serie('alle 3 Wochen montags und mittwochs 18 Uhr Chor'); assert.equal(s.titel,'Chor'); });
+t('täglich ab morgen', ()=>{ const {s}=serie('täglich ab morgen 8 Uhr Tabletten'); assert.equal(s.titel,'Tabletten'); const m=new Date(+h+86400000); assert.equal(new Date(s.start).getDate(), m.getDate()); });
+t('werktags ab Datum', ()=>{ const d=new Date(+h+20*86400000); const {s}=serie('werktags ab '+d.getDate()+'.'+(d.getMonth()+1)+'. 7 Uhr Bus'); assert.equal(s.titel,'Bus'); assert(new Date(s.start)>=d); });
+t('Ganztägig mit Tagen vorher', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen ganztägig Ausflug 2 Tage vorher erinnern'});
+  assert.equal(JSON.stringify(N.calls.inserted[0].reminders.overrides.map(o=>o.minutes)),'[2340]'); assert(/2 Tage vorher um 9:00/.test(r.hinweis)); });
+t('Monatlich: heutiger Tag schon vorbei, Uhrzeit bleibt', ()=>{ const {s}=serie('jeden '+h.getDate()+'. 00:05 Miete überweisen'); assert.equal(s.titel,'Miete überweisen'); assert.equal(new Date(s.start).getHours(),0); assert.equal(new Date(s.start).getMinutes(),5); });
 console.log(ok,'Tests ok');

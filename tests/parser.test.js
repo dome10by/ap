@@ -178,6 +178,14 @@ fall('morgen 9 Uhr Zahnarzt und am Vortag erinnern', { titel: 'Zahnarzt', vorher
 fall('morgen 9 Uhr Kaffee ohne Erinnerung', { titel: 'Kaffee', vorher: [] });
 fall('morgen 2 Stunden vorher Wohnung putzen 18 Uhr', { start: '17.12.2026 18:00', titel: 'Wohnung putzen', vorher: [120] });
 
+// Aus der Code-Prüfung
+fall('Zahnarzt bei Fr. Müller um 10', { start: '17.12.2026 10:00', titel: 'Zahnarzt bei Fr. Müller' });
+fall('morgen Termin bei Fr. Schmidt 10 Uhr', { start: '17.12.2026 10:00' });
+fall('Treffen so 10 Uhr', { start: '17.12.2026 10:00' });   // "so" = ungefähr, kein Sonntag
+fall('Training ab 9.05', { start: '17.12.2026 09:05', annahme: 'schon vorbei' });
+fall('morgen ab 8.10 Sport', { start: '17.12.2026 08:10', titel: 'Sport' });
+fall('Fr. 18.12. 20 Uhr Party', { start: '18.12.2026 20:00', titel: 'Party' });
+
 // Sonntagabend
 fall('am Wochenende Oma', { start: '26.12.2026 09:00' }, SO);
 fall('Montag 8 Uhr Schule', { start: '21.12.2026 08:00' }, SO);

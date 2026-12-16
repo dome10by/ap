@@ -50,6 +50,12 @@ t('verschieb den Termin morgen auf 20 Uhr → mehrere: nachfragen', W => { const
   const r2 = sag(W, r.vorschlaege[1]); assert.equal(r2.typ, 'geaendert', JSON.stringify(r2)); assert.equal(start(W, 'tr1@google.com').getHours(), 20); assert.equal(start(W, 'zahn@google.com').getHours(), 10); });
 t('Umbenennen mit Tag', W => { const r = sag(W, 'Zahnarzt umbenennen in Kieferorthopäde'); assert.equal(r.typ, 'geaendert'); assert.equal(r.termin.titel, 'Kieferorthopäde'); });
 
+// Aus der Code-Prüfung
+t('"Morgen ist erst um 10 Uhr Schule" verschiebt nichts', W => { const r = sag(W, 'Morgen ist erst um 10 Uhr Schule'); assert.notEqual(r.typ, 'geaendert'); assert.equal(start(W, 'zahn@google.com').getHours(), 10); assert.equal(start(W, 'tr1@google.com').getHours(), 18); });
+t('Termin morgen umbenennen → nachfragen', W => { const r = sag(W, 'Termin morgen umbenennen in Arzt'); assert(/welchen/.test(r.text)); const r2 = sag(W, r.vorschlaege[0]); assert.equal(r2.typ, 'geaendert', JSON.stringify(r2)); assert.equal(r2.termin.titel, 'Arzt'); });
+t('"Zahnarzt 1 Stunde früher" ohne passenden Termin ist ein neuer Eintrag', W => { const r = sag(W, 'übermorgen 10 Uhr Physio 1 Stunde früher'); assert.equal(r.typ, 'eingetragen', JSON.stringify(r)); assert.equal(r.titel, 'Physio'); });
+t('Morgen fällt Training aus', W => { const r = sag(W, 'Morgen fällt Training aus'); assert(/abgesagt/.test(r.text), r.text); assert(!da(W, 'tr1@google.com')); });
+
 // Kein Befehl: normale Einträge bleiben Einträge
 t('"Zahnarzt ist morgen" bleibt ein Eintrag', W => { const r = sag(W, 'Paket abholen morgen 15 Uhr'); assert.equal(r.typ, 'eingetragen'); });
 console.log(ok, 'Chat-Ändern-Tests ok');
