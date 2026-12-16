@@ -499,7 +499,10 @@
           var st = r.serie ? null : termin.start;   // termin.start, nicht r.start: evtl. schon verschoben
           terminLokalWeg(r.id, st);   // sofort weg, Server bestätigt danach
           einreihen({ aktion: 'loeschen', id: r.id, start: st, serie: !!r.serie }, {
-            ok: function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren(); },
+            ok: function (a) {
+              if (a.fehler) { toast(a.text); kn.hidden = false; weg.disabled = false; aktualisieren(); return; }
+              sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren();
+            },
             fehler: function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); }
           });
         };
@@ -908,6 +911,8 @@
       schlangeSpeichern();
       if (d.name) neuBerechnen(d.name);
       (rueck.fehler || standardFehler)(d);
+    }).catch(function (e) {   // Fehler beim Anzeigen darf die Schlange nicht blockieren
+      if (window.console) console.error(e);
     }).then(function (x) { if (x === 'warten') return; schlangeLaeuft = false; abarbeiten(); });
   }
   // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
@@ -933,9 +938,14 @@
     offline = an; syncAnzeigen();
     if (!an) { toast('Wieder online ✨'); abarbeiten(); }
   }
+  var syncZeit = null;
   function syncAnzeigen() {
     var s = $('sync'), n = SCHLANGE.length;
     if (!s) return;
+    if (!offline && n && s.hidden) {   // ↻ erst zeigen, wenn Senden länger dauert – sonst flackert es bei jedem Haken
+      if (!syncZeit) syncZeit = setTimeout(function () { syncZeit = null; if (SCHLANGE.length && !offline) { s.hidden = false; syncAnzeigen(); } }, 900);
+      return;
+    }
     s.hidden = !offline && !n;
     s.classList.toggle('offline', offline);
     s.textContent = offline ? '📴' + (n ? ' ' + n : '') : '↻' + (n > 1 ? ' ' + n : '');
@@ -1085,7 +1095,7 @@
       .then(function (r) {
         if (r.ok) {
           K = k; API = test; codeSpeichern(k);
-          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; }   // anderes Konto: alten Stand vergessen
+          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; SCHLANGE = []; RUECK = {}; syncAnzeigen(); }   // anderes Konto: alten Stand vergessen
           try { localStorage.setItem('ap_u', test); if (r.name) localStorage.setItem('ap_name', r.name); } catch (e) {}
           begruessen(); hinweis.textContent = ''; mitCode();
         }
