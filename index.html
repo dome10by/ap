@@ -1905,7 +1905,6 @@
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
     var rueck = RUECK[d.uid] || {};
     api(senden).then(function (r) {
-      if (!r || !r.eintraege) { if (/^liste/.test(d.aktion)) throw new Error((r && r.text) || 'keine Liste'); }   // Fehlertext vom Google-Teil: Liste nicht leeren
       SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp && r.eintraege) {   // vorläufige Nummer durch die echte ersetzen
         var neu = r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
@@ -1915,7 +1914,7 @@
       schlangeSpeichern();
       if (/^liste/.test(d.aktion)) {
         if (r && Array.isArray(r.eintraege)) listeVomServer(d.name, r.eintraege);   // Fehler ohne Liste: alten Stand behalten
-        else { toast(r.text || 'Hat nicht geklappt.'); neuBerechnen(d.name); }
+        else { toast((r && r.text) || 'Hat nicht geklappt.'); neuBerechnen(d.name); }   // Fehlertext vom Google-Teil: Liste nicht leeren
       }
       abarbeiten.gemeldet = false;
       (rueck.ok || standardOk)(r, d);
@@ -1936,6 +1935,7 @@
       (rueck.fehler || standardFehler)(d);
     }).catch(function (e) {   // Fehler beim Anzeigen darf die Schlange nicht blockieren
       if (window.console) console.error(e);
+      if (SCHLANGE[0] === d) { SCHLANGE.shift(); delete RUECK[d.uid]; schlangeSpeichern(); }   // nie denselben Auftrag endlos wiederholen
     }).then(function (x) { if (x === 'warten') return; schlangeLaeuft = false; abarbeiten(); });
   }
   // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
