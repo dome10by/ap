@@ -12,7 +12,19 @@
 <meta name="apple-mobile-web-app-title" content="AP">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<!-- Startbild beim Öffnen vom Home-Bildschirm (iPhone) -->
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png">
 <script>
   // Farbthema sofort setzen, bevor etwas gezeichnet wird (sonst blitzt kurz das Standard-Blau auf)
   (function () {
@@ -502,6 +514,7 @@
     .zeile .msg { max-width: 70%; }
   }
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -540,8 +553,13 @@
 </header>
 
 <div id="einrichten">
+  <div class="einr-held">
+    <img src="icon-192.png" alt="">
+    <h1>Willkommen bei AP</h1>
+    <p>Dein Assistent für Termine, Erinnerungen und Listen.</p>
+  </div>
   <div class="einr">
-    <h2>Einmal einrichten ✨</h2>
+    <h2>Einmal einrichten</h2>
     <p>Öffne den Knopf „AP öffnen“ aus deiner Mail <b>„Deine AP-Links“</b> – oder füge den Link hier ein. Danach merkt sich AP ihn auf diesem Gerät.</p>
     <p class="klein">Noch kein eigenes AP? <a href="anleitung.html">So richtest du es ein ›</a></p>
     <input id="codeFeld" aria-label="Dein AP-Link" placeholder="Dein AP-Link" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -549,6 +567,11 @@
     <button class="knopf leise" id="codeEinfuegen"><svg class="ico" aria-hidden="true"><use href="#i-ablage"/></svg> Aus Zwischenablage einfügen</button>
     <div id="einrHinweis"></div>
   </div>
+  <ul class="einr-vorteile">
+    <li><svg class="ico"><use href="#i-chat"/></svg><span><b>Einfach schreiben</b> – „Morgen 9 Uhr Zahnarzt“</span></li>
+    <li><svg class="ico"><use href="#i-glocke"/></svg><span><b>Pünktlich erinnert</b> – direkt über Google Kalender</span></li>
+    <li><svg class="ico"><use href="#i-schloss"/></svg><span><b>Deine Daten</b> bleiben in deinem Google-Konto</span></li>
+  </ul>
 </div>
 
 <main>
@@ -640,22 +663,22 @@
   <button data-v="todo"><span><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span>To-dos<i class="zahl" id="z-todo" hidden></i></button>
 </nav>
 
-<div id="schleier"></div>
+<div id="schleier" aria-hidden="true"></div>
 <div class="blatt" id="blattTermin" role="dialog" aria-modal="true" aria-labelledby="blattTerminTitel" hidden></div>
 <div class="blatt" id="blattSuche" role="dialog" aria-modal="true" aria-labelledby="sucheTitel" hidden>
   <div class="blattkopf"><div class="griff"></div>
-  <h2 id="sucheTitel">Suchen</h2></div>
+  <h2 id="sucheTitel"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg>Suchen</h2></div>
   <form id="sucheForm" role="search"><input id="sucheFeld" type="search" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search" aria-label="Termine suchen"></form>
   <div id="sucheErgebnis" style="margin-top:14px" aria-live="polite"></div>
 </div>
 <div class="blatt" id="blattThema" role="dialog" aria-modal="true" aria-labelledby="themaTitel" hidden>
   <div class="blattkopf"><div class="griff"></div>
-  <h2 id="themaTitel">Farben</h2></div>
+  <h2 id="themaTitel"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg>Farben</h2></div>
   <label>Thema</label>
   <div class="themen" id="themen"></div>
   <label>Modus</label>
   <div class="modi" id="modi">
-    <button data-modus="hell">☀️ Hell</button><button data-modus="dunkel">🌙 Dunkel</button><button data-modus="auto">⚙️ Auto</button>
+    <button data-modus="hell"><svg class="ico"><use href="#i-sonne"/></svg>Hell</button><button data-modus="dunkel"><svg class="ico"><use href="#i-mond"/></svg>Dunkel</button><button data-modus="auto"><svg class="ico"><use href="#i-auto"/></svg>Auto</button>
   </div>
   <label>Akzentfarbe</label>
   <div class="akzente" id="akzente"></div>
@@ -2190,5 +2213,6 @@
 <script src="termin.js"></script>
 <script src="parser.js" defer></script>
 <script src="eingabe.js" defer></script>
+<script src="design.js"></script>
 </body>
 </html>

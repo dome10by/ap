@@ -3,7 +3,7 @@ const makeMock = require('./mock.js');
 const DIR = process.argv[2] || require('path').join(__dirname, '..', '..'), PORT = 8765 + Math.floor(Math.random()*100);
 const http = require('http'), fs = require('fs'), path = require('path');
 const srv = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(DIR, p);
-  if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); } const ext = path.extname(f); s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }[ext] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); }).listen(PORT);
+  if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); } const ext = path.extname(f); s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }[ext] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); }).listen(PORT);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fehler = [], ok = 0, nok = 0;
 function check(c, msg) { if (c) { ok++; console.log('  ✓ ' + msg); } else { nok++; console.log('  ✗ ' + msg); } }
@@ -14,6 +14,8 @@ function check(c, msg) { if (c) { ok++; console.log('  ✓ ' + msg); } else { no
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch: false, colorScheme: 'dark' });
     await ctx.route(/script\.google\.com/, async r => { const d = JSON.parse(r.request().postData() || '{}'); if (opts && opts.delay) await sleep(opts.delay);
       const res = mock.handle(d); if (!res) return r.abort(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(res) }); });
+    // Willkommen-Screen nur zeigen, wenn der Test ihn ausdrücklich will
+    if (!(opts && opts.willkommen)) await ctx.addInitScript(() => { try { localStorage.setItem('ap_willkommen', '1'); } catch (e) {} });
     const page = await ctx.newPage();
     page.on('pageerror', e => fehler.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) fehler.push('console: ' + m.text()); });
@@ -22,12 +24,18 @@ function check(c, msg) { if (c) { ok++; console.log('  ✓ ' + msg); } else { no
   const URL0 = `http://localhost:${PORT}/#k=ABCDEFGHIJKLMNOPQRSTUVWXYZ123456`;
   // 1 Start + Heute
   console.log('Start/Heute');
-  let { ctx, page, mock } = await neu({ delay: 400 });
+  let { ctx, page, mock } = await neu({ delay: 400, willkommen: true });
   await page.goto(URL0); await sleep(50);
   check(await page.locator('#heuteKarten .platz').count() > 0, 'Platzhalter beim ersten Laden');
   await sleep(600);
   const heute = await page.locator('#heuteKarten .hkarte').allTextContents();
   check(heute.some(t => t.includes('Zahnarzt')) && heute.some(t => t.includes('Training')), 'Heute-Leiste zeigt Termine: ' + heute.join(' | '));
+  // Willkommen beim ersten Start
+  check(await page.locator('#willkommen').isVisible(), 'Willkommen-Screen beim ersten Start');
+  await page.click('#willkommen .weiter'); await sleep(500);
+  check(await page.locator('#willkommen .w-punkte i.an').evaluate(e => Array.prototype.indexOf.call(e.parentNode.children, e)) === 1, 'Weiter blättert zur 2. Seite');
+  await page.click('#willkommen .w-oben button'); await sleep(450);
+  check(!(await page.locator('#willkommen').count()) && await page.evaluate(() => localStorage.getItem('ap_willkommen') === '1'), 'Überspringen schließt und merkt es sich');
   await page.screenshot({ path: require('os').tmpdir() + '/ap-shot-chat.png' });
   // 2 Kalender Monat
   console.log('Kalender');

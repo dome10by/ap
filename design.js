@@ -1,0 +1,195 @@
+// AP – Design-Teil: schöne leere Zustände, Willkommen beim ersten Start, Gruß passt immer in den Kopf.
+// Hängt sich nur von außen an (beobachtet die Seite), damit index.html und extras.js unverändert bleiben.
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function schreib(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function knoten(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var NS = 'http://www.w3.org/2000/svg';
+  function bild(name) { var s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'ico'); var u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#i-' + name); s.appendChild(u); return s; }
+  function tipp(stark) { if (typeof window.haptik === 'function') window.haptik(stark); }
+
+  // ── Zusätzliche Icons in den vorhandenen SVG-Vorrat ──
+  var ICONS = {
+    sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+    mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1.1" fill="currentColor"/><circle cx="15" cy="7.5" r="1.1" fill="currentColor"/>',
+    funken: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    wolke: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6 1.6A3.3 3.3 0 0 0 7 18.5z"/><path d="M3 3l18 18"/>',
+    schloss: '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    blitz: '<path d="M13 3L5 13.5h6l-1 7.5 8-10.5h-6z"/>',
+    leer: '<path d="M4 13.5l2.6-7.2A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.3l2.6 7.2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/>',
+    stern: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'
+  };
+  (function () {
+    var vorrat = document.querySelector('svg symbol') && document.querySelector('svg symbol').parentNode;
+    if (!vorrat) { vorrat = document.createElementNS(NS, 'svg'); vorrat.setAttribute('width', '0'); vorrat.setAttribute('height', '0'); vorrat.style.position = 'absolute'; document.body.insertBefore(vorrat, document.body.firstChild); }
+    Object.keys(ICONS).forEach(function (n) {
+      if (document.getElementById('i-' + n)) return;
+      var s = document.createElementNS(NS, 'symbol'); s.setAttribute('id', 'i-' + n); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICONS[n]; vorrat.appendChild(s);
+    });
+  })();
+
+  // ── Leere Zustände: aus schlichtem Text wird ein freundliches Bild mit Titel und Knopf ──
+  function leerZustand(o) {
+    var w = knoten('div', 'leer-zustand' + (o.kompakt ? ' kompakt' : '') + (o.fehler ? ' fehler' : ''));
+    w.dataset.design = '1';
+    var b = knoten('div', 'leer-bild'); b.appendChild(bild(o.icon)); w.appendChild(b);
+    w.appendChild(knoten('b', null, o.titel));
+    if (o.text) w.appendChild(knoten('span', null, o.text));
+    if (o.knopf) { var k = knoten('button'); k.type = 'button'; k.appendChild(bild(o.knopfIcon || 'plus')); k.appendChild(document.createTextNode(o.knopf)); k.onclick = function () { tipp(); o.los(); }; w.appendChild(k); }
+    return w;
+  }
+  function istFehler(t) { return /online|Verbindung|nicht geklappt/i.test(t || ''); }
+  function eingabeFokus(liste) { var f = document.querySelector('form[data-liste="' + liste + '"] input'); if (f) f.focus(); }
+  function terminSchreiben() {
+    var d = window.gewaehlt instanceof Date ? window.gewaehlt : new Date();
+    var heute = new Date(); heute.setHours(0, 0, 0, 0);
+    var diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - heute) / 86400000);
+    var vorne = diff === 0 ? 'Heute ' : diff === 1 ? 'Morgen ' : diff === 2 ? 'Übermorgen ' : 'Am ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ';
+    if (typeof window.zeigeAnsicht === 'function') window.zeigeAnsicht('chat');
+    var f = $('t'); if (!f) return;
+    f.value = vorne; setTimeout(function () { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} }, 60);
+  }
+  function verschoenere(n) {
+    if (!n || n.nodeType !== 1 || n.dataset.design) return;
+    var eltern = n.parentNode, id = eltern && eltern.id, text = n.textContent || '', neu = null;
+    if (n.classList.contains('leerhinweis')) {
+      if (istFehler(text)) neu = leerZustand({ icon: 'wolke', titel: 'Keine Verbindung', text: 'Bist du online? Versuch es gleich nochmal.', fehler: true, kompakt: true });
+      else if (id === 'l-einkauf') neu = leerZustand({ icon: 'einkauf', titel: 'Die Einkaufsliste ist leer', text: 'Schreib unten, was du brauchst – z. B. „Milch, Eier und Brot“.', knopf: 'Etwas hinzufügen', los: function () { eingabeFokus('einkauf'); } });
+      else if (id === 'l-todo') neu = leerZustand({ icon: 'todo', titel: 'Alles erledigt', text: 'Keine offenen To-dos. Stark! Neue Aufgaben tippst du einfach unten ein.', knopf: 'Neues To-do', los: function () { eingabeFokus('todo'); } });
+      else if (id === 'tagTermine') neu = leerZustand({ icon: 'kal', titel: 'Nichts eingetragen', text: 'Dieser Tag ist noch frei.', kompakt: true, knopf: 'Termin eintragen', los: terminSchreiben });
+      else if (id === 'sucheErgebnis') neu = leerZustand({ icon: 'suche', titel: 'Nichts gefunden', text: text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]️?/gu, '').trim(), kompakt: true });
+      else { n.dataset.design = '1'; return; }
+    } else if (n.classList.contains('hkarte') && n.classList.contains('leer')) {
+      n.dataset.design = '1'; n.textContent = '';
+      var fehler = istFehler(text) || /keine Verbindung/i.test(text);
+      n.appendChild(bild(fehler ? 'wolke' : 'funken'));
+      var t = knoten('div');
+      t.appendChild(knoten('b', null, fehler ? 'Gerade keine Verbindung' : 'Heute und morgen frei'));
+      t.appendChild(knoten('small', null, fehler ? 'Ich versuch es gleich nochmal.' : 'Genieß es – oder schreib mir einen Termin.'));
+      n.appendChild(t);
+      return;
+    }
+    if (neu) n.replaceWith(neu);
+  }
+  function durchsuche(wurzel) {
+    if (wurzel.nodeType !== 1) return;
+    if (wurzel.matches('.leerhinweis, .hkarte.leer')) verschoenere(wurzel);
+    wurzel.querySelectorAll && wurzel.querySelectorAll('.leerhinweis, .hkarte.leer').forEach(verschoenere);
+  }
+  new MutationObserver(function (liste) {
+    liste.forEach(function (m) { m.addedNodes.forEach(durchsuche); });
+  }).observe(document.body, { childList: true, subtree: true });
+  durchsuche(document.body);
+
+  // ── Gruß: wird bei langem Namen kleiner statt abgeschnitten ──
+  var gruss = $('gruss');
+  function gruessPassen() {
+    if (!gruss) return;
+    gruss.style.removeProperty('--gruss-groesse');
+    var g = 20;
+    while (gruss.scrollWidth > gruss.clientWidth - 6 && g > 14) { g--; gruss.style.setProperty('--gruss-groesse', g + 'px'); }
+  }
+  if (gruss) {
+    new MutationObserver(gruessPassen).observe(gruss, { childList: true, characterData: true, subtree: true });
+    window.addEventListener('resize', gruessPassen);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(gruessPassen);
+    gruessPassen(); setTimeout(gruessPassen, 600);
+  }
+
+  // ── Willkommen: kurze Einführung beim allerersten Start ──
+  var SEITEN = [
+    { bild: 'logo', titel: function () { var n = typeof window.apName === 'function' ? window.apName() : ''; return n ? 'Hallo ' + n + '!' : 'Hallo, ich bin AP'; },
+      text: 'Dein persönlicher Assistent für Termine, Erinnerungen und Listen – direkt in deinem Google Kalender.' },
+    { bild: 'chat', titel: 'Schreib einfach drauflos', text: 'So wie du einem Freund schreibst. Ich verstehe Uhrzeiten, Wiederholungen und Geburtstage.' },
+    { bild: 'kacheln', titel: 'Alles an einem Ort', text: 'Kalender, Einkaufsliste und To-dos. In Listen wischst du nach rechts zum Abhaken.' },
+    { bild: 'farben', titel: 'Mach es zu deinem AP', text: 'Neun Farbthemen, Hell und Dunkel, eigene Akzentfarbe. Oben über das Paletten-Symbol.' }
+  ];
+  function seitenBild(art) {
+    var b = knoten('div', 'w-bild');
+    if (art === 'logo') { b.appendChild(knoten('div', 'glanz')); var i = knoten('img', 'logo-gross'); i.src = 'icon-512.png'; i.alt = ''; b.appendChild(i); }
+    else if (art === 'chat') {
+      var c = knoten('div', 'w-chat');
+      c.appendChild(knoten('i', 'w-ich', 'Morgen 9 Uhr Zahnarzt'));
+      var a = knoten('i', 'w-ap', 'Hab ich notiert! ✨'); var s = knoten('small'); s.appendChild(bild('glocke')); s.appendChild(document.createTextNode('Morgen 09:00 · 30 Min vorher')); a.appendChild(s); c.appendChild(a);
+      c.appendChild(knoten('i', 'w-ich', 'Milch auf die Einkaufsliste'));
+      b.appendChild(c);
+    } else if (art === 'kacheln') {
+      var k = knoten('div', 'w-kacheln');
+      [['chat', 'Chat'], ['kal', 'Kalender'], ['einkauf', 'Einkauf'], ['todo', 'To-dos']].forEach(function (x) { var d = knoten('div'); d.appendChild(bild(x[0])); d.appendChild(document.createTextNode(x[1])); k.appendChild(d); });
+      b.appendChild(k);
+    } else {
+      var f = knoten('div', 'w-farben');
+      [['#23398f', '#0d1636', '#3b6cf0'], ['#a8366a', '#2a0f24', '#ff7a4d'], ['#1f6a45', '#0b1f16', '#34c77a'], ['#5a2fb0', '#170d30', '#9b6bff'], ['#0f6475', '#061c24', '#22c3d6'], ['#6e4a2c', '#1e140d', '#e0a05a']].forEach(function (x) {
+        var e = knoten('b'); e.style.background = 'radial-gradient(120% 140% at 15% 0%, ' + x[0] + ' 0%, ' + x[1] + ' 65%)'; e.style.setProperty('--b', x[2]); f.appendChild(e);
+      });
+      b.appendChild(f);
+    }
+    return b;
+  }
+  var offen = false;
+  function willkommen() {
+    if (offen || $('willkommen')) return; offen = true;
+    var w = knoten('div'); w.id = 'willkommen'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Willkommen bei AP');
+    var oben = knoten('div', 'w-oben'), ueber = knoten('button', null, 'Überspringen'); ueber.type = 'button'; oben.appendChild(ueber); w.appendChild(oben);
+    var bahn = knoten('div', 'w-bahn'), punkte = knoten('div', 'w-punkte');
+    SEITEN.forEach(function (s, i) {
+      var sei = knoten('section', 'w-seite' + (i === 0 ? ' an' : ''));
+      sei.appendChild(seitenBild(s.bild));
+      sei.appendChild(knoten('h1', null, typeof s.titel === 'function' ? s.titel() : s.titel));
+      sei.appendChild(knoten('p', null, s.text));
+      bahn.appendChild(sei); punkte.appendChild(knoten('i', i === 0 ? 'an' : null));
+    });
+    w.appendChild(bahn);
+    var unten = knoten('div', 'w-unten'), weiter = knoten('button', 'weiter', 'Weiter'); weiter.type = 'button';
+    unten.appendChild(punkte); unten.appendChild(weiter); w.appendChild(unten);
+    document.body.appendChild(w);
+    var nr = 0;
+    function zeige(i) { nr = i; bahn.scrollTo({ left: i * bahn.clientWidth, behavior: 'smooth' }); }
+    function markiere(i) {
+      if (i === markiere.letzt) return; markiere.letzt = i; nr = i;
+      Array.prototype.forEach.call(punkte.children, function (p, j) { p.classList.toggle('an', j === i); });
+      Array.prototype.forEach.call(bahn.children, function (p, j) { p.classList.toggle('an', j === i); });
+      weiter.textContent = i === SEITEN.length - 1 ? 'Los geht’s' : 'Weiter';
+      tipp();
+    }
+    markiere.letzt = 0;
+    bahn.addEventListener('scroll', function () { markiere(Math.round(bahn.scrollLeft / Math.max(1, bahn.clientWidth))); }, { passive: true });
+    function fertig() {
+      schreib('ap_willkommen', '1'); tipp(true);
+      w.classList.add('zu'); document.removeEventListener('keydown', taste);
+      setTimeout(function () { w.remove(); offen = false; var f = $('t'); if (f && window.matchMedia('(min-width: 860px)').matches) f.focus(); }, 340);
+    }
+    function taste(e) { if (e.key === 'Escape') fertig(); else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); weiter.click(); } else if (e.key === 'ArrowLeft' && nr > 0) zeige(nr - 1); }
+    weiter.onclick = function () { if (nr >= SEITEN.length - 1) fertig(); else zeige(nr + 1); };
+    ueber.onclick = fertig;
+    document.addEventListener('keydown', taste);
+  }
+  window.apWillkommen = willkommen;
+  function vielleichtWillkommen() {
+    if (lies('ap_willkommen') || document.body.classList.contains('ohne-code')) return;
+    var verlauf = []; try { verlauf = JSON.parse(lies('ap_verlauf') || '[]'); } catch (e) {}
+    if (verlauf.length > 2) { schreib('ap_willkommen', '1'); return; }   // kennt AP schon
+    willkommen();
+  }
+  function start() {
+    setTimeout(vielleichtWillkommen, 250);
+    // nach dem Einrichten (Link eingefügt) ebenfalls zeigen
+    new MutationObserver(function () { if (!document.body.classList.contains('ohne-code')) setTimeout(vielleichtWillkommen, 350); })
+      .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  // ── Im Farben-Blatt: Einführung nochmal ansehen ──
+  var blatt = $('blattThema');
+  if (blatt) {
+    var nochmal = knoten('button', 'knopf leise'); nochmal.type = 'button';
+    nochmal.appendChild(bild('funken')); nochmal.appendChild(document.createTextNode(' Einführung nochmal ansehen'));
+    nochmal.style.display = 'flex'; nochmal.style.alignItems = 'center'; nochmal.style.justifyContent = 'center'; nochmal.style.gap = '8px'; nochmal.style.marginTop = '20px';
+    nochmal.onclick = function () { if (typeof window.blattZu === 'function') window.blattZu(); setTimeout(willkommen, 280); };
+    blatt.appendChild(nochmal);
+  }
+})();

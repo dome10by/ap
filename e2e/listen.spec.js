@@ -16,7 +16,7 @@ for (const [name, titel] of [['einkauf', 'Einkauf'], ['todo', 'To-dos']]) {
     test('leere Liste zeigt einen Hinweis', async ({ page, ap }) => {
       await ap.oeffnen();
       await ap.ansicht(name);
-      await expect(page.locator('#l-' + name + ' .leerhinweis')).toBeVisible();
+      await expect(page.locator('#l-' + name + ' .leerhinweis, #l-' + name + ' .leer-zustand').first()).toBeVisible();
     });
 
     test('Eintrag hinzufügen, Feld wird geleert, Zähler steigt', async ({ page, ap, backend }) => {

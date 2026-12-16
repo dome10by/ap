@@ -42,6 +42,8 @@ const test = base.test.extend({
             localStorage.setItem('ap_u', u); localStorage.setItem('ap_k', k); localStorage.setItem('ap_name', 'Testi');
           }, [ADRESSE, CODE]);
         }
+        // Willkommen-Screen (design.js) nur zeigen, wenn ein Test ihn ausdrücklich will
+        if (!opt.willkommen) await page.addInitScript(() => { try { localStorage.setItem('ap_willkommen', '1'); } catch (e) {} });
         await page.goto(opt.pfad || '/index.html');
         await page.waitForLoadState('domcontentloaded');
       },

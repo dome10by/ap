@@ -2,7 +2,7 @@
 // Hier liegt nur die App selbst. Termine und Listen merkt sich die Seite im Gerät (localStorage),
 // der Geheimcode wird nie hier gespeichert. Bei neuer Version: VERSION erhöhen.
 var VERSION = 'ap-11';
-var DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js'];
+var DATEIEN = ['./', 'index.html', 'design.css', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) {
