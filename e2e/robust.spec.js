@@ -78,6 +78,7 @@ test.describe('Zurück in die App', () => {
     await ap.oeffnen();
     await expect(page.locator('#heuteKarten')).toContainText(/nichts eingetragen|frei/i);
     backend.termin('Neu vom PC', am(0, 15));
+    await page.clock.fastForward(60000);   // neuere Stände laden nicht bei jedem kurzen Wechsel neu
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.locator('#heuteKarten')).toContainText('Neu vom PC');
   });

@@ -8,9 +8,8 @@ test.describe('Überholte Antworten', () => {
     backend.termin('Dezember-Termin', am(2, 10));
     backend.termin('Januar-Termin', new Date(2027, 0, 13, 10));
     await ap.oeffnen();
-    // Bekannter Fehler im alten Stand (main): die späte Dezember-Antwort malt das Raster neu, unter dem Titel „Januar“.
-    // Behoben im Gesamtpaket (PR 7). Erkennungszeichen des Pakets: die 7-Tage-Ansicht. Nach dem Mergen diese Zeile löschen.
-    test.fail((await page.locator('#kalWoche').count()) === 0, 'Bekannter Fehler in main, im Gesamtpaket behoben');
+    // Fand einen echten Fehler in main (späte Dezember-Antwort malt das Raster unter dem Titel „Januar“).
+    // Behoben im Gesamtpaket (PR 7) und in PR 10 – auf dem alten main ist dieser Test deshalb rot.
     await ap.ansicht('kal');
     await expect(page.locator('#raster .tag.heute')).toBeVisible();
     // Dezember antwortet langsam, Januar schnell
@@ -21,7 +20,7 @@ test.describe('Überholte Antworten', () => {
     await expect(page.locator('#mTitel')).toHaveText('Januar 2027');
     await page.waitForTimeout(2000);         // langsame Dezember-Antwort ist jetzt auch da
     await expect(page.locator('#mTitel')).toHaveText('Januar 2027');
-    await page.locator('#raster .tag:not(.fremd)', { hasText: /^13$/ }).click();
+    await page.locator('#raster .tag:not(.fremd)', { hasText: /^13$/ }).click({ timeout: 3000 });
     await expect(page.locator('#tagTermine')).toContainText('Januar-Termin');
     // Punkt am 13. Januar muss noch da sein (nicht von Dezember-Daten überschrieben)
     await expect(page.locator('#raster .tag:not(.fremd)', { hasText: /^13$/ }).locator('.pkt')).toHaveCount(1);
@@ -32,7 +31,7 @@ test.describe('Überholte Antworten', () => {
     backend.verzoegerung = (d) => (d.aktion === 'nachricht' && /Zahnarzt/.test(d.text) ? 1200 : 50);
     await ap.schreiben('Morgen 9 Uhr Zahnarzt');
     await ap.schreiben('Morgen 10 Uhr Friseur');
-    const blasen = page.locator('#chat .zeile.ap .msg');
+    const blasen = page.locator('#chat .zeile.ap .msg').filter({ has: page.locator('.karte') });   // nur Antworten mit Termin-Karte
     await expect(blasen.filter({ hasText: 'Friseur' })).toHaveCount(1);
     await expect(blasen.filter({ hasText: 'Zahnarzt' })).toHaveCount(1, { timeout: 4000 });
     // Reihenfolge im Chat: erst die Zahnarzt-Antwort, dann Friseur (wie geschrieben)

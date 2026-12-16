@@ -52,8 +52,11 @@ test.describe('Chat', () => {
 
   test('Tipp-Knöpfe füllen das Eingabefeld vor', async ({ page, ap }) => {
     await ap.oeffnen();
-    await page.locator('#tipps button[data-text]').first().click();
-    await expect(page.locator('#t')).toHaveValue(/Morgen 9 Uhr/);
+    const knopf = page.locator('#tipps button[data-text]').first();
+    const text = await knopf.getAttribute('data-text');   // kann je nach Tageszeit wechseln
+    await knopf.click();
+    await expect(page.locator('#t')).toHaveValue(text);
+    await expect(page.locator('#t')).toBeFocused();
   });
 
   test('Einkauf per Chat landet auf der Liste und zählt im Reiter', async ({ page, ap, backend }) => {
@@ -114,11 +117,19 @@ test.describe('Chat', () => {
     await expect(page.locator('#chat .tippt')).toHaveCount(0);
   });
 
-  test('Serverfehler zeigt eine freundliche Meldung statt abzustürzen', async ({ page, ap, backend }) => {
+  test('Fehler im Google-Teil zeigt eine freundliche Meldung statt abzustürzen', async ({ page, ap, backend }) => {
+    await ap.oeffnen();
+    backend.skriptFehler = true;
+    await ap.schreiben('Morgen 9 Uhr Zahnarzt');
+    await expect(ap.letzteApBlase()).toContainText(/schiefgelaufen|nicht geklappt/);
+  });
+
+  test('Google-Störung (HTTP 500): freundliche Meldung, kein Absturz', async ({ page, ap, backend }) => {
     await ap.oeffnen();
     backend.kaputt = true;
     await ap.schreiben('Morgen 9 Uhr Zahnarzt');
-    await expect(ap.letzteApBlase()).toContainText('nicht geklappt');
+    // alter Stand: „nicht geklappt“, ab Warteschlange: „wartet / offline“ und später nochmal
+    await expect(ap.letzteApBlase()).toContainText(/nicht geklappt|offline|Netz|später|nochmal/i);
   });
 
   test('ohne Internet zeigt der Chat eine freundliche Meldung', async ({ page, ap, backend }) => {

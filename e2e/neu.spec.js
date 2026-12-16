@@ -24,6 +24,7 @@ test.describe('7-Tage-Ansicht', () => {
     await ap.ansicht('kal');
     await page.locator('[data-kal="woche"]').click();
     await expect(page.locator('#kalWoche')).toBeVisible();
+    await expect(page.locator('#kalMonat'), 'Monat muss ausgeblendet sein, wenn „7 Tage“ gewählt ist').toBeHidden();
     await expect(page.locator('#woche .wtag')).toHaveCount(7);
     await expect(page.locator('#woche .wtag').first()).toHaveClass(/heute/);
     await expect(page.locator('#woche .wtag').nth(1)).toContainText('Zahnarzt');
@@ -187,9 +188,9 @@ test.describe('AP sofort (Zwischenspeicher)', () => {
     await ap.oeffnen();
     await ap.ansicht('todo');
     await expect(page.locator('#l-todo .eintrag')).toHaveCount(1);
-    backend.kaputt = true;
+    backend.skriptFehler = true;
     await page.locator('#l-todo .haken').first().click();
-    await expect(page.locator('#toast')).toContainText(/nicht geklappt|online/i);
+    await expect(page.locator('#toast')).toContainText(/nicht geklappt|schiefgelaufen|online/i);
     await expect(page.locator('#l-todo .eintrag').first()).not.toHaveClass(/erledigt/);
   });
 });

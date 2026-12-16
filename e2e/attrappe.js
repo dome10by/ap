@@ -30,6 +30,8 @@ class Attrappe {
     this.verzoegerung = 0;    // ms, simuliert langsames Netz
     this.kaputt = false;      // true → HTTP 500
     this.offline = false;     // true → Netzwerkfehler
+    this.skriptFehler = false; // true oder (anfrage) → true: Apps Script wirft intern einen Fehler (Antwort 200 mit Fehlertext, wie doPost)
+    this.version = 2;         // AP_VERSION des Google-Teils (google/Robust.gs)
     this.naechsteId = 1;
     this.versatz = 0;         // ms: gleiche (falsche) Uhrzeit wie im Browser
   }
@@ -120,12 +122,12 @@ class Attrappe {
   // ── Die Schnittstelle (wie doPost / apApi) ──
   antwort(d) {
     this.anfragen.push(d);
-    if (d.aktion === 'pruefen') return d.k === CODE ? { ok: true, name: this.name } : { ok: false };
+    if (d.aktion === 'pruefen') return d.k === CODE ? { ok: true, name: this.name, v: this.version } : { ok: false };
     if (d.k !== CODE) return { typ: 'text', text: 'Kein Zugriff.' };
     switch (d.aktion) {
       case 'nachricht': return this.nachricht(d.text, d.vorher);
       case 'start': {
-        const r = { typ: 'start', name: this.name, listen: JSON.parse(JSON.stringify(this.listen)) };
+        const r = { typ: 'start', v: this.version, name: this.name, listen: JSON.parse(JSON.stringify(this.listen)) };
         const von = new Date(d.von), bis = new Date(d.bis);
         if (!isNaN(von) && !isNaN(bis) && bis > von) r.termine = this.zwischen(von, bis);
         return r;
@@ -185,7 +187,12 @@ class Attrappe {
       const warten = typeof this.verzoegerung === 'function' ? this.verzoegerung(d) : this.verzoegerung;
       if (warten) await new Promise((r) => setTimeout(r, warten));
       if (this.offline) return route.abort('internetdisconnected');
-      if (this.kaputt) return route.fulfill({ status: 500, body: 'Fehler' });
+      if (typeof this.kaputt === 'function' ? this.kaputt(d) : this.kaputt) return route.fulfill({ status: 500, body: 'Fehler' });
+      if (typeof this.skriptFehler === 'function' ? this.skriptFehler(d) : this.skriptFehler) {
+        this.anfragen.push(d);
+        return route.fulfill({ status: 200, contentType: 'application/json',
+          body: JSON.stringify({ typ: 'text', text: 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.' }) });
+      }
       const antwort = this.antwort(d);
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(antwort) });
     });

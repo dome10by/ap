@@ -16,7 +16,8 @@ for (const [name, titel] of [['einkauf', 'Einkauf'], ['todo', 'To-dos']]) {
     test('leere Liste zeigt einen Hinweis', async ({ page, ap }) => {
       await ap.oeffnen();
       await ap.ansicht(name);
-      await expect(page.locator('#l-' + name + ' .leerhinweis')).toBeVisible();
+      await expect(page.locator('#l-' + name)).toContainText(/leer|Keine|erledigt/i);   // Wortlaut/Design darf sich ändern
+      await expect(page.locator('#l-' + name + ' .eintrag')).toHaveCount(0);
     });
 
     test('Eintrag hinzufügen, Feld wird geleert, Zähler steigt', async ({ page, ap, backend }) => {
@@ -85,10 +86,12 @@ test('Fehler beim Speichern: Liste wird neu geladen und Hinweis erscheint', asyn
   await ap.oeffnen();
   await ap.ansicht('einkauf');
   await expect(page.locator('#l-einkauf .eintrag')).toHaveCount(1);
-  backend.kaputt = true;
+  backend.skriptFehler = true;
   const feld = page.locator('form[data-liste="einkauf"] input');
   await feld.fill('Butter');
   await feld.press('Enter');
-  await expect(page.locator('#toast')).toContainText(/nicht geklappt|offline|später/i);
-  backend.kaputt = false;
+  await expect(page.locator('#toast')).toContainText(/nicht geklappt|schiefgelaufen|offline|später/i);
+  backend.skriptFehler = false;
+  // Liste zeigt danach wieder den echten Stand (nur Milch)
+  await expect(page.locator('#l-einkauf .eintrag')).toHaveCount(1);
 });
