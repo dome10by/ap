@@ -1274,6 +1274,11 @@
   // Woche: wie Heute erst den gespeicherten Stand zeigen, dann still vom Server holen
   var WOCHE = null;   // { tag: 'JJJJ-MM-TT' (erster Tag), termine: [...] }
   var wochenVersatz = 0;            // Versatz in Tagen ab heute (0, 7, 14 …)
+  // Am PC (Maus) passt „Wischen“ nicht – dort die Tastatur nennen
+  if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('#kalWoche .listenhinweis').forEach(function (h) { h.textContent = 'Ziehen mit der Maus oder Umschalt + ←/→ verschiebt um einen Tag'; });
+    document.querySelectorAll('#kalTag .zeithinweis').forEach(function (h) { h.textContent = 'Termin ziehen oder Umschalt + ↑/↓ ändert die Uhrzeit · Klick auf eine freie Stelle für neu'; });
+  }
   function wochenStart() { return plusTage(tagAnfang(new Date()), wochenVersatz); }
   function ladeKalender() { return kalModus === 'woche' ? ladeWoche() : kalModus === 'tag' ? ladeTagRaster() : kalModus === 'jahr' ? ladeJahr() : ladeMonat(); }
   function kalSichtbar() {
@@ -1471,7 +1476,7 @@
     var fl = el('div', 'flaeche'); r.appendChild(fl);
     var ft = feiertag(d); if (ft) ganz.appendChild(el('span', 'gchip fei', '🎉 ' + ft));
     var liste = tagTermine.filter(function (t) { return amTag(t, d) || (!t.ganz && new Date(t.start) < d && new Date(t.ende) > d); });
-    liste.filter(function (t) { return t.ganz; }).forEach(function (t) { var c = el('button', 'gchip'), kf = katFarbe(t); if (kf) c.style.boxShadow = 'inset 3px 0 0 ' + kf; c.appendChild(ico('kal')); c.appendChild(document.createTextNode(' ' + t.titel)); c.onclick = function () { oeffneTermin(t); }; ganz.appendChild(c); });
+    liste.filter(function (t) { return t.ganz; }).forEach(function (t) { var c = el('button', 'gchip'), kf = katFarbe(t); if (kf) c.style.borderLeft = '3px solid ' + kf; c.appendChild(ico('kal')); c.appendChild(document.createTextNode(' ' + t.titel)); c.onclick = function () { oeffneTermin(t); }; ganz.appendChild(c); });
     var zeit = liste.filter(function (t) { return !t.ganz; }).map(function (t) {
       return { t: t, a: minutenAm(new Date(t.start), d), e: Math.max(minutenAm(new Date(t.ende), d), minutenAm(new Date(t.start), d) + 15) };
     }).sort(function (x, y) { return x.a - y.a || y.e - x.e; });
