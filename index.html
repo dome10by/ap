@@ -13,15 +13,65 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<script>
+  // Farbthema sofort setzen, bevor etwas gezeichnet wird (sonst blitzt kurz das Standard-Blau auf)
+  (function () {
+    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', wald: '#0b1f16', lila: '#170d30', oled: '#000000' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
+    function lies(k, s) { try { return localStorage.getItem(k) || s; } catch (e) { return s; } }
+    window.apFarben = function () {
+      var t = lies('ap_thema', 'mitternacht'), m = lies('ap_modus', 'auto');
+      if (!THEMEN[t]) t = 'mitternacht';
+      if (t === 'mitternacht') h.removeAttribute('data-thema'); else h.setAttribute('data-thema', t);
+      var hell = m === 'hell' || (m === 'auto' && mq && mq.matches);
+      if (hell) h.setAttribute('data-hell', ''); else h.removeAttribute('data-hell');
+      h.style.colorScheme = hell ? 'light' : 'dark';
+      var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', KOPF[t]);
+      return { thema: t, modus: m };
+    };
+    apFarben();
+    if (mq) { var neu = function () { if (lies('ap_modus', 'auto') === 'auto') apFarben(); }; mq.addEventListener ? mq.addEventListener('change', neu) : mq.addListener(neu); }
+  })();
+</script>
 <style>
-  /* ── Farben: dunkel (Standard) und hell (folgt dem iPhone) ── */
-  :root { --kopf: #0d1636; --bg: #0d1636; --bg2: #0a1130; --karte: #172452; --karte2: #1c2b60; --feld: #1c2a5c; --linie: #26387a;
-          --text: #eef2ff; --leise: #9aa8d8; --akzent: #3b6cf0; --akzent2: #2147b8; --gold: #fac254; --rot: #ff6b7d; --gruen: #3ecf8e;
-          --ichblase: linear-gradient(135deg, #4a7bff, #2a4fd0); --schatten: 0 6px 24px rgba(0,0,0,.35); }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #f2f4fa; --bg2: #e8ecf7; --karte: #ffffff; --karte2: #f5f7fc; --feld: #e9edf8; --linie: #dde3f2;
-            --text: #0d1636; --leise: #66729a; --schatten: 0 6px 20px rgba(13,22,54,.08); }
-  }
+  /* ── Farben: Themen (data-thema) × Hell/Dunkel (data-hell) – Wahl im 🎨-Blatt, gespeichert in localStorage ── */
+  /* Mitternacht (Standard) */
+  :root { --kopf: #0d1636; --kopfglanz: #23398f; --kopfleise: #a9b6e6;
+          --bg: #0d1636; --bg2: #0a1130; --karte: #172452; --karte2: #1c2b60; --feld: #1c2a5c; --linie: #26387a;
+          --text: #eef2ff; --leise: #9aa8d8; --akzent: #3b6cf0; --akzent2: #2147b8; --akzent-rgb: 59,108,240; --gold: #fac254; --rot: #ff6b7d; --gruen: #3ecf8e;
+          --ichblase: linear-gradient(135deg, #4a7bff, #2a4fd0); --knopf: linear-gradient(135deg, #4a7bff, #1b2f8a); --schatten: 0 6px 24px rgba(0,0,0,.35); }
+  :root[data-hell] { --bg: #f2f4fa; --bg2: #e8ecf7; --karte: #ffffff; --karte2: #f5f7fc; --feld: #e9edf8; --linie: #dde3f2;
+          --text: #0d1636; --leise: #66729a; --schatten: 0 6px 20px rgba(13,22,54,.08); }
+  /* Sonnenuntergang */
+  :root[data-thema="sonne"] { --kopf: #2a0f24; --kopfglanz: #a8366a; --kopfleise: #f2b9c4;
+          --bg: #1f0f1c; --bg2: #180b16; --karte: #2e1629; --karte2: #371b31; --feld: #351a2f; --linie: #522843;
+          --text: #fff1ec; --leise: #d4a5b2; --akzent: #ff7a4d; --akzent2: #d9472b; --akzent-rgb: 255,122,77;
+          --ichblase: linear-gradient(135deg, #ff8a4d, #e0457b); --knopf: linear-gradient(135deg, #ff8a4d, #b8306a); }
+  :root[data-thema="sonne"][data-hell] { --bg: #fdf3ef; --bg2: #f8e6df; --karte: #ffffff; --karte2: #fff7f3; --feld: #f9ebe5; --linie: #f0d6cc;
+          --text: #2a0f24; --leise: #8c6272; --akzent: #e8572b; --akzent-rgb: 232,87,43; --schatten: 0 6px 20px rgba(42,15,36,.08); }
+  /* Wald */
+  :root[data-thema="wald"] { --kopf: #0b1f16; --kopfglanz: #1f6a45; --kopfleise: #a6d8bb;
+          --bg: #0c1d15; --bg2: #091710; --karte: #14301f; --karte2: #1a3a27; --feld: #183624; --linie: #255039;
+          --text: #eafaf0; --leise: #9cc7ad; --akzent: #34c77a; --akzent2: #1e8a50; --akzent-rgb: 52,199,122;
+          --ichblase: linear-gradient(135deg, #3ad37f, #1a8f55); --knopf: linear-gradient(135deg, #3ad37f, #135f3a); }
+  :root[data-thema="wald"][data-hell] { --bg: #f1f7f2; --bg2: #e4efe6; --karte: #ffffff; --karte2: #f6faf7; --feld: #e6f1e9; --linie: #d3e6d8;
+          --text: #0b1f16; --leise: #5f8270; --akzent: #1f9a5c; --akzent-rgb: 31,154,92; --schatten: 0 6px 20px rgba(11,31,22,.08); }
+  /* Lila Nacht */
+  :root[data-thema="lila"] { --kopf: #170d30; --kopfglanz: #5a2fb0; --kopfleise: #c4b5ee;
+          --bg: #160e2c; --bg2: #110a24; --karte: #221743; --karte2: #2a1d51; --feld: #281b4c; --linie: #3b2b6e;
+          --text: #f2eeff; --leise: #ae9fdb; --akzent: #9b6bff; --akzent2: #6a3fd6; --akzent-rgb: 155,107,255;
+          --ichblase: linear-gradient(135deg, #a77bff, #6a3fd6); --knopf: linear-gradient(135deg, #a77bff, #4a249e); }
+  :root[data-thema="lila"][data-hell] { --bg: #f5f2fc; --bg2: #ebe5f8; --karte: #ffffff; --karte2: #f9f7fe; --feld: #eee8fa; --linie: #ddd3f3;
+          --text: #170d30; --leise: #74679a; --akzent: #7a45f0; --akzent-rgb: 122,69,240; --schatten: 0 6px 20px rgba(23,13,48,.08); }
+  /* OLED-Schwarz */
+  :root[data-thema="oled"] { --kopf: #000000; --kopfglanz: #1c1c22; --kopfleise: #9a9aa3;
+          --bg: #000000; --bg2: #000000; --karte: #0f0f12; --karte2: #16161a; --feld: #16161a; --linie: #26262c;
+          --text: #f4f4f6; --leise: #8e8e96; --akzent: #0a84ff; --akzent2: #0060d0; --akzent-rgb: 10,132,255;
+          --ichblase: linear-gradient(135deg, #1a8cff, #0060d0); --knopf: linear-gradient(135deg, #1a8cff, #0a3f8a); --schatten: none; }
+  :root[data-thema="oled"][data-hell] { --kopf: #111114; --bg: #f4f4f6; --bg2: #eaeaee; --karte: #ffffff; --karte2: #f8f8fa; --feld: #ececf0; --linie: #dedee4;
+          --text: #111114; --leise: #6c6c76; --akzent: #007aff; --akzent-rgb: 0,122,255; --schatten: 0 6px 20px rgba(0,0,0,.07); }
+  /* sanfter Übergang beim Wechseln */
+  html.wechsel, html.wechsel * { transition: background-color .3s, border-color .3s, color .3s !important; }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { height: 100%; background: var(--kopf); }
   body { height: 100%; height: 100dvh; margin: 0; font: 17px -apple-system, system-ui, sans-serif; color: var(--text); background: var(--bg);
@@ -31,11 +81,11 @@
 
   /* ── Kopf (immer Mitternachtsblau, damit die Statusleiste lesbar bleibt) ── */
   header { flex: none; padding: calc(14px + env(safe-area-inset-top)) 18px 16px; display: flex; align-items: center; gap: 13px; color: #eef2ff;
-           background: radial-gradient(120% 140% at 15% 0%, #23398f 0%, #0d1636 60%); border-radius: 0 0 26px 26px; box-shadow: 0 8px 30px rgba(7,11,31,.35); position: relative; z-index: 3; }
+           background: radial-gradient(120% 140% at 15% 0%, var(--kopfglanz) 0%, var(--kopf) 60%); border-radius: 0 0 26px 26px; box-shadow: 0 8px 30px rgba(7,11,31,.35); position: relative; z-index: 3; }
   .logo { width: 46px; height: 46px; border-radius: 13px; flex: none; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
   .kopftext { flex: 1; min-width: 0; }
   .gruss { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .unter { color: #a9b6e6; font-size: 14px; margin-top: 2px; }
+  .unter { color: var(--kopfleise); font-size: 14px; margin-top: 2px; }
   .kopfknopf { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 18px; flex: none; }
 
   /* ── Ansichten ── */
@@ -52,7 +102,7 @@
   #heuteKarten { display: flex; gap: 10px; overflow-x: auto; padding: 0 18px 6px; scrollbar-width: none; scroll-snap-type: x mandatory; }
   #heuteKarten::-webkit-scrollbar { display: none; }
   .hkarte { flex: none; width: 168px; scroll-snap-align: start; background: var(--karte); border: 1px solid var(--linie); border-radius: 18px; padding: 12px 14px; text-align: left; box-shadow: var(--schatten); }
-  .hkarte .zeit { display: inline-block; font-size: 13px; font-weight: 700; color: var(--akzent); background: rgba(59,108,240,.14); padding: 3px 8px; border-radius: 8px; }
+  .hkarte .zeit { display: inline-block; font-size: 13px; font-weight: 700; color: var(--akzent); background: rgba(var(--akzent-rgb),.14); padding: 3px 8px; border-radius: 8px; }
   .hkarte .zeit.gold { color: #b07a10; background: rgba(250,194,84,.2); }
   .hkarte .was { margin-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hkarte.vorbei { opacity: .5; }
@@ -68,7 +118,7 @@
   .zeile.folge .mini { visibility: hidden; }
   .msg { max-width: 80%; padding: 10px 14px 7px; border-radius: 20px; white-space: pre-wrap; line-height: 1.42; word-wrap: break-word; }
   .ap .msg { background: var(--karte); border: 1px solid var(--linie); border-bottom-left-radius: 6px; box-shadow: var(--schatten); }
-  .ich .msg { background: var(--ichblase); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(42,79,208,.35); }
+  .ich .msg { background: var(--ichblase); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.35); }
   .uhr { display: block; text-align: right; font-size: 11px; opacity: .55; margin-top: 3px; }
   @keyframes rein { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 
@@ -99,7 +149,7 @@
   .eingabe { flex: none; display: flex; gap: 8px; align-items: center; padding: 8px 12px 10px; }
   .eingabe input { flex: 1; min-width: 0; font-size: 17px; padding: 12px 16px; border: 1px solid var(--linie); border-radius: 24px; background: var(--karte); color: var(--text); outline: none; box-shadow: var(--schatten); }
   .eingabe input::placeholder { color: var(--leise); }
-  .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 19px; color: #fff; background: linear-gradient(135deg, #4a7bff, #1b2f8a); box-shadow: 0 6px 18px rgba(42,79,208,.4); }
+  .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 19px; color: #fff; background: var(--knopf); box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.4); }
   .rund.leise { background: var(--karte); color: var(--text); border: 1px solid var(--linie); box-shadow: var(--schatten); }
   .rund.hoert { background: var(--rot); color: #fff; animation: puls 1.2s infinite; }
   @keyframes puls { 50% { box-shadow: 0 0 0 10px rgba(255,107,125,.2); } }
@@ -157,12 +207,21 @@
   .blatt h2 { margin: 4px 0 14px; font-size: 20px; }
   .blatt label { display: block; font-size: 13px; font-weight: 700; color: var(--leise); text-transform: uppercase; letter-spacing: .5px; margin: 14px 0 6px; }
   .blatt input { width: 100%; padding: 12px 14px; border: 1px solid var(--linie); border-radius: 14px; background: var(--karte); color: var(--text); font-size: 17px; outline: none; }
-  .knopf { width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #4a7bff, #1b2f8a); margin-top: 18px; }
+  .knopf { width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: 600; color: #fff; background: var(--knopf); margin-top: 18px; }
   .knopf.rot { background: none; color: var(--rot); border: 1px solid var(--linie); margin-top: 10px; }
   .knopf.leise { background: var(--karte); color: var(--text); border: 1px solid var(--linie); margin-top: 10px; }
+  /* ── Farben-Blatt ── */
+  .themen { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .thema { hyphens: manual; overflow-wrap: anywhere; border: 2px solid var(--linie); background: var(--karte); border-radius: 18px; padding: 8px 8px 10px; text-align: center; font-size: 13px; font-weight: 600; }
+  .thema i { display: block; height: 54px; border-radius: 12px; margin-bottom: 7px; position: relative; overflow: hidden; }
+  .thema i::after { content: ''; position: absolute; right: 8px; bottom: 8px; width: 34%; height: 12px; border-radius: 7px; background: var(--b); }
+  .thema.an { border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(var(--akzent-rgb),.25); }
+  .modi { display: flex; background: var(--feld); border-radius: 14px; padding: 4px; gap: 4px; }
+  .modi button { flex: 1; border: 0; background: none; border-radius: 11px; padding: 9px 4px; font-size: 15px; font-weight: 600; color: var(--leise); }
+  .modi button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
   .hinweisleise { font-size: 13px; color: var(--leise); margin-top: 8px; }
 
-  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: #0d1636; color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px;
+  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--kopf); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px;
            opacity: 0; transition: .25s; z-index: 20; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 90%; text-align: center; }
   #toast.an { opacity: 1; transform: translate(-50%, 0); }
 
@@ -186,8 +245,8 @@
           border-top: 0; border-right: 1px solid var(--linie); }
     nav button { flex: none; flex-direction: row; gap: 12px; font-size: 15px; padding: 11px 14px; border-radius: 12px; position: relative; }
     nav button span { font-size: 19px; }
-    nav button.an { background: rgba(59,108,240,.14); }
-    nav button:hover { background: rgba(59,108,240,.08); }
+    nav button.an { background: rgba(var(--akzent-rgb),.14); }
+    nav button:hover { background: rgba(var(--akzent-rgb),.08); }
     nav .zahl { position: static; margin-left: auto; }
     main { grid-column: 2; grid-row: 2; }
     .ansicht .scroll > *, .ansicht > .eingabe, #tipps { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
@@ -204,6 +263,7 @@
     <div class="gruss" id="gruss">Hallo 👋</div>
     <div class="unter" id="unter">Woran soll ich für dich denken?</div>
   </div>
+  <button class="kopfknopf" id="themaKnopf" aria-label="Farben">🎨</button>
   <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen">🔍</button>
 </header>
 
@@ -287,6 +347,17 @@
   <h2>🔍 Suchen</h2>
   <form id="sucheForm"><input id="sucheFeld" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search"></form>
   <div id="sucheErgebnis" style="margin-top:14px"></div>
+</div>
+<div class="blatt" id="blattThema">
+  <div class="griff"></div>
+  <h2>🎨 Farben</h2>
+  <label>Thema</label>
+  <div class="themen" id="themen"></div>
+  <label>Modus</label>
+  <div class="modi" id="modi">
+    <button data-modus="hell">☀️ Hell</button><button data-modus="dunkel">🌙 Dunkel</button><button data-modus="auto">⚙️ Auto</button>
+  </div>
+  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Wird nur auf diesem Gerät gespeichert.</div>
 </div>
 <div id="toast"></div>
 
@@ -690,6 +761,34 @@
   function aktualisieren() { ladeHeute(); if (aktiv === 'kal') ladeMonat(); }
 
   // Suche
+  // ── Farben-Blatt ──
+  var THEMEN_LISTE = [
+    { id: 'mitternacht', name: 'Mitternacht', a: '#0d1636', b: '#3b6cf0', c: '#23398f' },
+    { id: 'sonne', name: 'Sonnen\u00ADuntergang', a: '#2a0f24', b: '#ff7a4d', c: '#a8366a' },
+    { id: 'wald', name: 'Wald', a: '#0b1f16', b: '#34c77a', c: '#1f6a45' },
+    { id: 'lila', name: 'Lila Nacht', a: '#170d30', b: '#9b6bff', c: '#5a2fb0' },
+    { id: 'oled', name: 'OLED-Schwarz', a: '#000000', b: '#0a84ff', c: '#1c1c22' }
+  ];
+  function farbenSetzen(schluessel, wert) {
+    try { localStorage.setItem(schluessel, wert); } catch (e) {}
+    var h = document.documentElement; h.classList.add('wechsel');
+    apFarben(); farbenZeigen();
+    setTimeout(function () { h.classList.remove('wechsel'); }, 350);
+  }
+  function farbenZeigen() {
+    var jetzt = apFarben(), box = $('themen'); box.textContent = '';
+    THEMEN_LISTE.forEach(function (t) {
+      var k = document.createElement('button'); k.className = 'thema' + (t.id === jetzt.thema ? ' an' : '');
+      var i = document.createElement('i'); i.style.background = 'radial-gradient(120% 140% at 15% 0%, ' + t.c + ' 0%, ' + t.a + ' 65%)'; i.style.setProperty('--b', t.b);
+      k.appendChild(i); k.appendChild(document.createTextNode(t.name));
+      k.onclick = function () { farbenSetzen('ap_thema', t.id); };
+      box.appendChild(k);
+    });
+    document.querySelectorAll('#modi button').forEach(function (b) { b.classList.toggle('an', b.getAttribute('data-modus') === jetzt.modus); });
+  }
+  document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
+  $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
+
   $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); setTimeout(function () { $('sucheFeld').focus(); }, 250); };
   $('sucheForm').onsubmit = function (ev) {
     ev.preventDefault();
