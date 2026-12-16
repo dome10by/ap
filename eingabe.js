@@ -166,9 +166,15 @@
   }
 
   // ── Tipps passend zur Tageszeit + häufige Einträge ──
-  function tippKnopf(text, fuellen, vorne) {
+  // Text mit Linien-Icon (wie die anderen Tipps) statt Emoji
+  function tippBeschriften(k, icon, text) {
+    k.textContent = '';
+    if (icon && typeof ico === 'function') k.appendChild(ico(icon));
+    k.appendChild(document.createTextNode(text));
+  }
+  function tippKnopf(text, fuellen, vorne, icon) {
     var k = document.createElement('button');
-    k.type = 'button'; k.textContent = text; k.dataset.eingabe = '1';
+    k.type = 'button'; tippBeschriften(k, icon, text); k.dataset.eingabe = '1';
     k.onclick = function () {
       feld.value = fuellen; feld.focus();
       var pos = vorne ? 0 : feld.value.length;
@@ -181,8 +187,8 @@
     var std = new Date().getHours();
     var zeitTipp = tipps.querySelector('button[data-text^="Morgen 9 Uhr"], button[data-tageszeit]');
     if (zeitTipp) {
-      var t = std < 15 ? ['🌆 Heute Abend …', 'Heute 19 Uhr '] : std < 21 ? ['⏰ Morgen 9 Uhr …', 'Morgen 9 Uhr '] : ['🌅 Morgen früh …', 'Morgen 8 Uhr '];
-      zeitTipp.textContent = t[0]; zeitTipp.dataset.text = t[1]; zeitTipp.dataset.tageszeit = '1';
+      var t = std < 15 ? ['Heute Abend …', 'Heute 19 Uhr ', 'mond'] : std < 21 ? ['Morgen 9 Uhr …', 'Morgen 9 Uhr ', 'uhr'] : ['Morgen früh …', 'Morgen 8 Uhr ', 'sonne'];
+      tippBeschriften(zeitTipp, t[2], t[0]); zeitTipp.dataset.text = t[1]; zeitTipp.dataset.tageszeit = '1';
     }
     // Häufigste Titel aus dem Verlauf ("🕘 Zahnarzt …" → "Zahnarzt " zum Ergänzen)
     tipps.querySelectorAll('button[data-oft]').forEach(function (b) { b.remove(); });
@@ -197,7 +203,7 @@
     var vor = tipps.querySelector('button[data-senden]');
     var anker = vor ? vor.nextSibling : null;
     oft.forEach(function (titel) {
-      var k = tippKnopf('🕘 ' + titel + ' …', titel + ' ', false);
+      var k = tippKnopf(titel + ' …', titel + ' ', false, 'wieder');
       k.dataset.oft = '1';
       tipps.insertBefore(k, anker);
     });
