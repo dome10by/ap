@@ -1077,24 +1077,7 @@
     };
   });
 
-  // ── Spracheingabe ──
-  var Erkenner = window.SpeechRecognition || window.webkitSpeechRecognition;
-  $('mikro').onclick = function () {
-    var knopf = $('mikro');
-    if (!Erkenner) { feld.focus(); toast('Tipp auf das Mikrofon unten auf der Tastatur, um zu sprechen.'); return; }
-    if (knopf.erk) { knopf.erk.stop(); return; }
-    var erk = new Erkenner();
-    erk.lang = 'de-DE'; erk.interimResults = true; erk.maxAlternatives = 1;
-    knopf.erk = erk; knopf.classList.add('hoert'); haptik();
-    var fertig = '';
-    erk.onresult = function (e) {
-      var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      feld.value = t; sendenZustand(); if (e.results[e.results.length - 1].isFinal) fertig = t;
-    };
-    erk.onerror = function () { toast('Ich hab dich nicht verstanden. Tipp auf das 🎙️ der Tastatur.'); };
-    erk.onend = function () { knopf.erk = null; knopf.classList.remove('hoert'); if (fertig.trim()) { feld.value = ''; sendenZustand(); senden(fertig.trim()); } };
-    try { erk.start(); } catch (e) { knopf.erk = null; knopf.classList.remove('hoert'); feld.focus(); toast('Tipp auf das 🎙️ der Tastatur, um zu sprechen.'); }
-  };
+  // ── Spracheingabe: steckt in sprache.js ──
 
   // ── Kalender ──
   var monat = tagAnfang(new Date()); monat.setDate(1);
@@ -2256,6 +2239,7 @@
 <script src="termin.js"></script>
 <script src="parser.js" defer></script>
 <script src="eingabe.js" defer></script>
+<script src="sprache.js" defer></script>
 <script src="design.js"></script>
 </body>
 </html>
