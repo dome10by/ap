@@ -218,7 +218,28 @@
   .tag.fremd { opacity: .3; }
   .tag.heute { color: var(--akzent); font-weight: 800; }
   .tag.gewaehlt { background: var(--akzent); color: var(--aufakzent, #fff); font-weight: 700; }
-  .tag .pkt { position: absolute; bottom: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); }
+  .tag .pkte { position: absolute; bottom: 5px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+  .tag .pkt { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .pkt.p-ganz { background: var(--gruen); } .pkt.p-serie { background: var(--akzent); }
+  .tag.gewaehlt .pkt { box-shadow: 0 0 0 1.5px #fff; }
+  .tag.feiertag { color: var(--rot); }
+  .tag.gewaehlt.feiertag { color: #fff; }
+  .feierzeile { margin: 0 0 8px; padding: 9px 13px; border-radius: 14px; background: rgba(255,107,125,.12); color: var(--rot); font-size: 14px; font-weight: 600; }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; padding: 0 12px 6px; font-size: 12px; color: var(--leise); }
+  .landwahl { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 2px 12px 10px; font-size: 13px; color: var(--leise); }
+  .landwahl select { font: inherit; color: var(--text); background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 5px 8px; }
+  /* ── Jahresübersicht ── */
+  .jahr { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 4px 14px 24px; }
+  @media (min-width: 560px) { .jahr { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 860px) { .jahr { grid-template-columns: repeat(4, 1fr); } }
+  .jmonat { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 8px; box-shadow: var(--schatten); text-align: left; width: 100%; display: flex; flex-direction: column; justify-content: flex-start; }
+  .jmonat.jetzt { border-color: var(--akzent); }
+  .jmonat b { display: block; font-size: 13px; margin: 0 0 4px 2px; }
+  .jraster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+  .jraster i { font-style: normal; font-size: 9.5px; text-align: center; line-height: 15px; border-radius: 4px; color: var(--leise); }
+  .jraster i.h1 { background: rgba(59,108,240,.25); color: var(--text); } .jraster i.h2 { background: rgba(59,108,240,.5); color: var(--text); } .jraster i.h3 { background: var(--akzent); color: #fff; }
+  .jraster i.fei { color: var(--rot); font-weight: 700; } .jraster i.heute { outline: 1.5px solid var(--gold); }
+  .legende i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--gold); vertical-align: 1px; }
   .tagliste { padding: 0 14px 20px; }
   .tagliste h3 { margin: 8px 4px 8px; font-size: 16px; color: var(--leise); }
   .umschalter { display: flex; margin: 12px 18px 0; padding: 3px; background: var(--feld); border-radius: 12px; }
@@ -226,8 +247,32 @@
   .umschalter button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
   .woche { padding: 6px 14px 20px; }
   .wtag { margin-top: 10px; }
-  .wtag h3 { display: flex; align-items: baseline; gap: 8px; margin: 6px 4px 8px; font-size: 16px; }
+  .wtag h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 6px 4px 8px; font-size: 16px; }
+  .wtag h3 small, .wtag h3 .ftag { white-space: nowrap; }
   .wtag h3 small { color: var(--leise); font-weight: 500; font-size: 13px; }
+  .wtag h3 .ftag { color: var(--rot); font-weight: 600; font-size: 12px; }
+  .wtag h3 .zumtag { border: 0; background: none; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: baseline; gap: 8px; cursor: pointer; }
+  /* ── Tagesansicht mit Stundenraster ── */
+  .tagganz { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px; }
+  .tagganz:empty { display: none; }
+  .gchip { border: 0; border-radius: 10px; padding: 5px 10px; font-size: 13px; font-weight: 600; background: rgba(62,207,142,.18); color: var(--text); }
+  .gchip.fei { background: rgba(255,107,125,.14); color: var(--rot); }
+  .zeitraster { position: relative; margin: 6px 14px 24px 0; height: calc(24 * var(--std)); --std: 52px; }
+  .zeitraster .stunde { position: absolute; left: 0; right: 0; height: var(--std); border-top: 1px solid var(--linie); }
+  .zeitraster .stunde span { position: absolute; left: 0; width: 50px; top: -9px; text-align: right; font-size: 12px; color: var(--leise); background: var(--bg); padding-right: 6px; }
+  .zeitraster .jetzt { position: absolute; left: 50px; right: 0; height: 2px; background: var(--rot); z-index: 2; pointer-events: none; }
+  .zeitraster .jetzt::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--rot); }
+  .zeitraster .flaeche { position: absolute; left: 56px; right: 0; top: 0; bottom: 0; }
+  .zblock { position: absolute; border-radius: 10px; padding: 4px 8px; background: var(--akzent); color: #fff; font-size: 13px; overflow: hidden; cursor: pointer;
+            border: 1px solid rgba(255,255,255,.25); box-shadow: var(--schatten); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: box-shadow .15s, transform .15s; }
+  .zblock b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zblock { background: var(--kat, var(--akzent)); }
+  .zblock.zieht { z-index: 5; transform: scale(1.03); box-shadow: 0 10px 30px rgba(0,0,0,.4); opacity: .95; }
+  .zblock:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .tagkopf { position: sticky; top: 0; z-index: 6; background: var(--bg); padding-bottom: 10px; box-shadow: 0 8px 12px -10px rgba(0,0,0,.25); }
+  .zblock.kurz { display: flex; gap: 6px; align-items: center; padding-top: 2px; padding-bottom: 2px; }
+  .zblock.kurz span { order: -1; opacity: .85; }
+  .zeithinweis { padding: 0 18px; color: var(--leise); font-size: 13px; }
   .wtag.heute h3 { color: var(--akzent); }
   .wtag .frei { display: flex; justify-content: space-between; align-items: center; color: var(--leise); font-size: 14px; padding: 2px 4px 6px; }
   .wtag .plus { border: 1px dashed var(--linie); background: none; color: var(--akzent); border-radius: 12px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
@@ -238,12 +283,14 @@
   }
   .wtag .eintrag { margin: 0 0 8px; }
   .wtag .eintrag .vorne { padding: 12px 14px; box-shadow: var(--schatten); cursor: pointer; }
+  .wtag .eintrag .vorne:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
   .wtag .eintrag .hinten.rechts, .wtag .eintrag .hinten.links { background: var(--akzent); }
 
   /* ── Termin-Karten (Kalender, Suche) ── */
   .tkarte { display: flex; gap: 12px; align-items: center; background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--schatten); width: 100%; text-align: left; }
   .tkarte .zeit { font-weight: 700; color: var(--akzent); min-width: 54px; font-size: 15px; }
-  .tkarte .was { flex: 1; font-size: 16px; }
+  .tkarte .was { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .tkarte.kat, .eintrag .vorne.kat { border-left: 4px solid var(--kat); }
   .tkarte .klein { font-size: 13px; color: var(--leise); margin-top: 2px; }
   .leerhinweis { text-align: center; color: var(--leise); padding: 26px 20px; font-size: 15px; }
 
@@ -532,16 +579,36 @@
   <!-- Kalender -->
   <section class="ansicht" id="v-kal">
     <div class="scroll">
-      <div class="umschalter"><button data-kal="monat" class="an">Monat</button><button data-kal="woche">7 Tage</button></div>
+      <div class="umschalter"><button data-kal="monat" class="an">Monat</button><button data-kal="woche">7 Tage</button><button data-kal="tag">Tag</button><button data-kal="jahr">Jahr</button></div>
       <div id="kalMonat">
         <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="mTitel" aria-live="polite"></b><button id="mNach" aria-label="Nächster Monat"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
         <div class="raster" id="raster" aria-label="Tage im Monat"></div>
+        <div class="legende" id="legende"></div>
+        <label class="landwahl">Feiertage für <select id="landWahl" aria-label="Bundesland für Feiertage">
+          <option value="">ganz Deutschland</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option>
+          <option value="BB">Brandenburg</option><option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option>
+          <option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option>
+          <option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option>
+          <option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select></label>
         <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
       </div>
       <div id="kalWoche" hidden>
         <div class="monatkopf"><button id="wVor" aria-label="Vorherige 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="wTitel"></b><button id="wNach" aria-label="Nächste 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
         <div class="listenhinweis" style="padding:0 18px">Wischen: → 1 Tag später · ← 1 Tag früher</div>
         <div class="woche" id="woche"></div>
+      </div>
+      <div id="kalJahr" hidden>
+        <div class="monatkopf"><button id="jVor" aria-label="Vorheriges Jahr">‹</button><b id="jTitel"></b><button id="jNach" aria-label="Nächstes Jahr">›</button></div>
+        <div class="listenhinweis" style="padding:0 18px 8px" id="jHinweis">Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn</div>
+        <div class="jahr" id="jahr"></div>
+      </div>
+      <div id="kalTag" hidden>
+        <div class="tagkopf">
+          <div class="monatkopf"><button id="tVor" aria-label="Vorheriger Tag">‹</button><b id="tTitel" style="font-size:17px"></b><button id="tNach" aria-label="Nächster Tag">›</button></div>
+          <div class="tagganz" id="tagGanz"></div>
+        </div>
+        <div class="zeithinweis">Halten und ziehen verschiebt die Uhrzeit · Tipp auf eine freie Stelle für neu</div>
+        <div class="zeitraster" id="zeitraster"></div>
       </div>
     </div>
   </section>
@@ -1040,6 +1107,59 @@
       });
     }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Bist du online?'); if (tagSchluessel(monatStart) === schl) { monatLaedt = false; monatFehler = true; zeigeTag(); } } });
   }
+  // ── Feiertage (bundesweit, lokal berechnet – keine Internet-Quelle nötig) ──
+  var FEIER = {}, LAND = '';
+  try { LAND = localStorage.getItem('ap_land') || ''; } catch (e) {}
+  function feiertageJahr(j) {
+    if (FEIER[j + LAND]) return FEIER[j + LAND];
+    var a = j % 19, b = Math.floor(j / 100), c = j % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+        h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+        mon = Math.floor((h + l - 7 * m + 114) / 31), tag = ((h + l - 7 * m + 114) % 31) + 1;
+    var ostern = new Date(j, mon - 1, tag), r = {};
+    function setz(dt, n) { r[dt.getMonth() + '-' + dt.getDate()] = n; }
+    setz(new Date(j, 0, 1), 'Neujahr'); setz(plusTage(ostern, -2), 'Karfreitag'); setz(ostern, 'Ostersonntag'); setz(plusTage(ostern, 1), 'Ostermontag');
+    setz(new Date(j, 4, 1), 'Tag der Arbeit'); setz(plusTage(ostern, 39), 'Christi Himmelfahrt'); setz(plusTage(ostern, 49), 'Pfingstsonntag');
+    setz(plusTage(ostern, 50), 'Pfingstmontag'); setz(new Date(j, 9, 3), 'Tag der Deutschen Einheit');
+    setz(new Date(j, 11, 24), 'Heiligabend'); setz(new Date(j, 11, 25), '1. Weihnachtstag'); setz(new Date(j, 11, 26), '2. Weihnachtstag'); setz(new Date(j, 11, 31), 'Silvester');
+    // Regionale Feiertage je Bundesland
+    function in_(liste) { return LAND && liste.indexOf(LAND) >= 0; }
+    if (in_(['BW', 'BY', 'ST'])) setz(new Date(j, 0, 6), 'Heilige Drei Könige');
+    if (in_(['BE']) || (in_(['MV']) && j >= 2023)) setz(new Date(j, 2, 8), 'Frauentag');
+    if (in_(['BW', 'BY', 'HE', 'NW', 'RP', 'SL'])) setz(plusTage(ostern, 60), 'Fronleichnam');
+    if (in_(['SL', 'BY'])) setz(new Date(j, 7, 15), 'Mariä Himmelfahrt');
+    if (in_(['TH']) && j >= 2019) setz(new Date(j, 8, 20), 'Weltkindertag');
+    if (in_(['BB', 'MV', 'SN', 'ST', 'TH']) || (in_(['HB', 'HH', 'NI', 'SH']) && j >= 2018)) setz(new Date(j, 9, 31), 'Reformationstag');
+    if (in_(['BW', 'BY', 'NW', 'RP', 'SL'])) setz(new Date(j, 10, 1), 'Allerheiligen');
+    if (in_(['SN'])) { var bb = new Date(j, 10, 22); while (bb.getDay() !== 3) bb = plusTage(bb, -1); setz(bb, 'Buß- und Bettag'); }
+    return (FEIER[j + LAND] = r);
+  }
+  $('landWahl').value = LAND;
+  $('landWahl').onchange = function () {
+    LAND = this.value; try { localStorage.setItem('ap_land', LAND); } catch (e) {}
+    ladeKalender(); toast(LAND ? 'Feiertage für ' + this.options[this.selectedIndex].text + '.' : 'Nur bundesweite Feiertage.');
+  };
+  // ── Kategorien: Farbe automatisch aus dem Titel ──
+  var KATEGORIEN = [
+    { n: 'Gesundheit', f: '#e5527a', r: /arzt|ärzt|zahn|physio|praxis|klinik|impf|therap|krankenhaus|apotheke/ },
+    { n: 'Sport', f: '#2fae6b', r: /training|sport|gym|fitness|fußball|fussball|laufen|joggen|schwimm|yoga|verein/ },
+    { n: 'Geburtstag', f: '#f0a020', r: /geburtstag|bday|b-day|jahrestag/ },
+    { n: 'Schule & Arbeit', f: '#7a5cff', r: /schule|klausur|prüfung|pruefung|\btest\b|arbeit|meeting|besprechung|\buni\b|vorlesung|praktikum|schicht|nachhilfe|abgabe|referat/ },
+    { n: 'Freizeit', f: '#0fa3c4', r: /kino|party|essen|treffen|konzert|urlaub|reise|feier|\bbar\b|\bdate\b|ausflug|zocken|festival/ }
+  ];
+  function kategorie(t) {
+    var x = String(t.titel || '').toLowerCase();
+    for (var i = 0; i < KATEGORIEN.length; i++) if (KATEGORIEN[i].r.test(x)) return KATEGORIEN[i];
+    return null;
+  }
+  function katFarbe(t) { var k = kategorie(t); return k ? k.f : ''; }
+  (function () {
+    var l = $('legende');
+    KATEGORIEN.forEach(function (k) { var sp = el('span'), i = el('i'); i.style.background = k.f; sp.appendChild(i); sp.appendChild(document.createTextNode(k.n)); l.appendChild(sp); });
+    var sonst = el('span'), i0 = el('i'); sonst.appendChild(i0); sonst.appendChild(document.createTextNode('Sonstiges')); l.appendChild(sonst);
+    var f = el('span', null, 'Feiertag'); f.style.color = 'var(--rot)'; f.style.fontWeight = '600'; l.appendChild(f);
+  })();
+  function feiertag(d) { return feiertageJahr(d.getFullYear())[d.getMonth() + '-' + d.getDate()] || ''; }
+  function istFrei(n) { return n && n !== 'Heiligabend' && n !== 'Silvester' && n !== 'Ostersonntag' && n !== 'Pfingstsonntag'; }
   function zeichneRaster(start) {
     var r = $('raster'); r.textContent = '';
     ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach(function (w) { r.appendChild(el('div', 'wt', w)); });
@@ -1050,9 +1170,16 @@
         if (d.getMonth() !== monat.getMonth()) b.classList.add('fremd');
         if (gleicherTag(d, heute)) b.classList.add('heute');
         if (gleicherTag(d, gewaehlt)) b.classList.add('gewaehlt');
-        var hat = monatsTermine.some(function (t) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= d && d < e : gleicherTag(s, d); });
-        if (hat) b.appendChild(el('i', 'pkt'));
-        b.setAttribute('aria-label', TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] + (hat ? ', hat Termine' : ''));
+        var ft = feiertag(d);
+        if (istFrei(ft)) b.classList.add('feiertag');
+        var am = monatsTermine.filter(function (t) { return amTag(t, d); });
+        var lbl = d.getDate() + '. ' + MONATE[d.getMonth()] + (ft ? ', ' + ft : '') + (am.length ? ', ' + am.length + (am.length === 1 ? ' Termin' : ' Termine') : '');
+        b.setAttribute('aria-label', lbl); if (ft) b.title = ft;
+        if (am.length) {
+          var pk = el('span', 'pkte');
+          am.slice(0, 3).forEach(function (t) { var pt = el('i', 'pkt'), f = katFarbe(t); if (f) pt.style.background = f; pk.appendChild(pt); });
+          b.appendChild(pk);
+        }
         b.setAttribute('aria-pressed', gleicherTag(d, gewaehlt) ? 'true' : 'false');
         if (gleicherTag(d, heute)) b.setAttribute('aria-current', 'date');
         b.onclick = function () { if ($('raster').wischte) return; haptik(); gewaehlt = d; zeichneRaster(start); zeigeTag(true); };
@@ -1065,12 +1192,14 @@
     var box = $('tagTermine'); box.textContent = ''; fertigGeladen(box);
     if (monatLaedt) { platzhalter(box, 'termin', 2); return; }
     if (monatFehler) { box.appendChild(el('div', 'leerhinweis', 'Konnte nicht laden. Bist du online?')); return; }
-    var liste = monatsTermine.filter(function (t) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= gewaehlt && gewaehlt < e : gleicherTag(s, gewaehlt); });
+    var ft = feiertag(gewaehlt); if (ft) box.appendChild(el('div', 'feierzeile', '🎉 ' + ft));
+    var liste = monatsTermine.filter(function (t) { return amTag(t, gewaehlt); });
     if (!liste.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts eingetragen. 🌿')); return; }
     liste.forEach(function (t, i) { var k = terminKarte(t); if (animiert) { k.classList.add('neu'); k.style.animationDelay = (i * 40) + 'ms'; } box.appendChild(k); });
   }
   function terminKarte(t) {
-    var k = el('button', 'tkarte'), s = new Date(t.start);
+    var k = el('button', 'tkarte'), s = new Date(t.start), kf = katFarbe(t);
+    if (kf) { k.classList.add('kat'); k.style.setProperty('--kat', kf); }
     var zt = el('span', 'zeit', t.ganz ? null : hhmm(s)); if (t.ganz) zt.appendChild(ico('kal'));
     k.appendChild(zt);
     var w = el('div', 'was', t.titel);
@@ -1141,23 +1270,25 @@
 
   // ── 7-Tage-Ansicht ──
   var kalModus = 'monat';
-  try { if (localStorage.getItem('ap_kalmodus') === 'woche') kalModus = 'woche'; } catch (e) {}
+  try { var km = localStorage.getItem('ap_kalmodus'); if (km === 'woche' || km === 'tag' || km === 'jahr') kalModus = km; } catch (e) {}
   // Woche: wie Heute erst den gespeicherten Stand zeigen, dann still vom Server holen
   var WOCHE = null;   // { tag: 'JJJJ-MM-TT' (erster Tag), termine: [...] }
   var wochenVersatz = 0;            // Versatz in Tagen ab heute (0, 7, 14 …)
   function wochenStart() { return plusTage(tagAnfang(new Date()), wochenVersatz); }
-  function ladeKalender() { return kalModus === 'woche' ? ladeWoche() : ladeMonat(); }
+  function ladeKalender() { return kalModus === 'woche' ? ladeWoche() : kalModus === 'tag' ? ladeTagRaster() : kalModus === 'jahr' ? ladeJahr() : ladeMonat(); }
+  function kalSichtbar() {
+    document.querySelectorAll('[data-kal]').forEach(function (b) { b.classList.toggle('an', b.dataset.kal === kalModus); });
+    $('kalMonat').hidden = kalModus !== 'monat'; $('kalWoche').hidden = kalModus !== 'woche'; $('kalTag').hidden = kalModus !== 'tag'; $('kalJahr').hidden = kalModus !== 'jahr';
+  }
   function kalUmschalten(m) {
     if (m !== kalModus) haptik();
+    if (m === 'tag' && kalModus === 'monat') tagDatum = gewaehlt;     // Tag aus dem Monat übernehmen
     kalModus = m; try { localStorage.setItem('ap_kalmodus', m); } catch (e) {}
-    document.querySelectorAll('[data-kal]').forEach(function (b) { b.classList.toggle('an', b.dataset.kal === m); });
-    $('kalMonat').hidden = m !== 'monat'; $('kalWoche').hidden = m !== 'woche';
-    ladeKalender();
+    kalSichtbar(); ladeKalender();
   }
   document.querySelectorAll('[data-kal]').forEach(function (b) { b.onclick = function () { kalUmschalten(b.dataset.kal); }; });
-  document.querySelectorAll('[data-kal]').forEach(function (b) { b.classList.toggle('an', b.dataset.kal === kalModus); });
-  $('kalMonat').hidden = kalModus !== 'monat'; $('kalWoche').hidden = kalModus !== 'woche';
-  function amTag(t, d) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= d && d < e : gleicherTag(s, d); }
+  kalSichtbar();
+  function amTag(t, d) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= d && d < e : gleicherTag(s, d) || (s < d && e > d); }
   function ladeWoche() {
     var h = wochenStart(), e = plusTage(h, 6), tag = tagSchluessel(h);
     $('wTitel').textContent = wochenVersatz === 0 ? 'Die nächsten 7 Tage' : h.getDate() + '. ' + MONATE[h.getMonth()].slice(0, 3) + ' – ' + e.getDate() + '. ' + MONATE[e.getMonth()].slice(0, 3);
@@ -1182,15 +1313,19 @@
     var h = wochenStart(), diff0 = wochenVersatz;
     for (var i = 0; i < 7; i++) {
       var d = plusTage(h, i), w = el('div', 'wtag' + (diff0 + i === 0 ? ' heute' : ''));
-      var kopf = el('h3', null, diff0 + i < 2 ? tagName(d) : TAGE_LANG[d.getDay()]);
-      kopf.appendChild(el('small', null, d.getDate() + '. ' + MONATE[d.getMonth()]));
+      var kopf = el('h3'), zt = el('button', 'zumtag', diff0 + i < 2 ? tagName(d) : TAGE_LANG[d.getDay()]);
+      zt.appendChild(el('small', null, d.getDate() + '. ' + MONATE[d.getMonth()]));
+      zt.setAttribute('aria-label', tagName(d) + ' als Tagesansicht öffnen');
+      (function (dd) { zt.onclick = function () { tagDatum = dd; kalUmschalten('tag'); }; })(d);
+      kopf.appendChild(zt);
+      var ft = feiertag(d); if (ft) kopf.appendChild(el('span', 'ftag', '🎉 ' + ft));
       w.appendChild(kopf);
       var liste = WOCHE.termine.filter(function (t) { return amTag(t, d); })
         .sort(function (a, b) { return (b.ganz ? 1 : 0) - (a.ganz ? 1 : 0) || new Date(a.start) - new Date(b.start); });
       if (!liste.length) {
         var f = el('div', 'frei', 'Frei'); f.appendChild(neuKnopf(d, '+ Termin')); w.appendChild(f);
       } else kopf.appendChild(neuKnopf(d));
-      liste.forEach(function (t) { w.appendChild(wochenKarte(t)); });
+      liste.forEach(function (t) { w.appendChild(wochenKarte(t, d)); });
       box.appendChild(w);
     }
   }
@@ -1210,34 +1345,48 @@
   }
   $('wVor').onclick = function () { if (wochenVersatz > 0) { haptik(); wochenVersatz -= 7; WOCHE = null; ladeWoche(); } };
   $('wNach').onclick = function () { if (wochenVersatz < 35) { haptik(); wochenVersatz += 7; WOCHE = null; ladeWoche(); } };
-  function wochenKarte(t) {
+  function wochenKarte(t, tag) {
     var e = el('div', 'eintrag'), hinten = el('div', 'hinten'), vorne = el('div', 'vorne tkarte'), s = new Date(t.start);
     vorne.style.marginBottom = '0';
-    var zt = el('span', 'zeit', t.ganz ? null : hhmm(s)); if (t.ganz) zt.appendChild(ico('kal'));
+    var kf = katFarbe(t); if (kf) { vorne.classList.add('kat'); vorne.style.setProperty('--kat', kf); }
+    var weiter = !t.ganz && tag && !gleicherTag(s, tag);             // geht über Mitternacht weiter
+    var zt = el('span', 'zeit', t.ganz ? null : weiter ? '↳' : hhmm(s)); if (t.ganz) zt.appendChild(ico('kal'));
     vorne.appendChild(zt);
     var w = el('div', 'was', t.titel);
-    var zusatz = [t.ganz ? 'ganztägig' : '', t.serie ? 'wiederholt sich' : ''].filter(Boolean).join(' · ');
+    var zusatz = [t.ganz ? 'ganztägig' : '', weiter ? 'bis ' + hhmm(new Date(t.ende)) : '', t.serie ? 'wiederholt sich' : ''].filter(Boolean).join(' · ');
     if (zusatz) { var kl = el('div', 'klein'); if (t.serie) kl.appendChild(ico('wieder')); kl.appendChild(document.createTextNode(zusatz)); w.appendChild(kl); }
     vorne.appendChild(w); vorne.appendChild(ico('rechts'));
     e.appendChild(hinten); e.appendChild(vorne);
     vorne.onclick = function () { if (!vorne.gewischt) oeffneTermin(t); };
+    // Tastatur/VoiceOver: Enter öffnet, Shift + ←/→ verschiebt um einen Tag
+    vorne.tabIndex = 0; vorne.setAttribute('role', 'button');
+    vorne.setAttribute('aria-label', t.titel + ', ' + (t.ganz ? 'ganztägig' : hhmm(s) + ' Uhr') + (t.ganz ? '' : '. Umschalt und Pfeiltaste verschiebt um einen Tag'));
+    vorne.onkeydown = function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); oeffneTermin(t); }
+      else if (!t.ganz && ev.shiftKey && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.preventDefault(); verschiebeTag(t, ev.key === 'ArrowRight' ? 1 : -1); }
+    };
     // Ganztägige nicht wischen: Verschieben würde sie zu normalen Terminen machen
     if (!t.ganz) wischbar(e, vorne, function (r) { verschiebeTag(t, r); }, function (dx) { var z = plusTage(new Date(t.start), dx > 0 ? 1 : -1); return dx > 0 ? '→ ' + tagName(z).split(',')[0] : tagName(z).split(',')[0] + ' ←'; });
     return e;
   }
   function verschiebeTag(t, tage) {
-    var alt = t.start, neu = verschoben(t.start, tage * 1440).toISOString();   // gleiche Uhrzeit, auch über die Zeitumstellung
+    var neu = verschoben(t.start, tage * 1440).toISOString();   // gleiche Uhrzeit, auch über die Zeitumstellung
     if (new Date(neu) < tagAnfang(new Date())) { toast('In die Vergangenheit geht nicht.'); zeichneWoche(); return; }
-    // sofort zeigen (Woche, Heute, Monat), dann über die Warteschlange speichern (klappt auch offline)
+    terminVerlegen(t, neu, '„' + t.titel + '“ → ' + tagName(new Date(neu)));
+  }
+  // Termin auf eine neue Startzeit legen: sofort zeigen (Tag, Woche, Heute, Monat), dann über die Warteschlange
+  // speichern (klappt auch offline). Rückgängig steht sofort bereit.
+  function terminVerlegen(t, neu, text) {
+    var alt = t.start;
+    var zurueck = function () { terminLokalAendern(t.id, neu, { neuStart: alt }); };
     terminLokalAendern(t.id, alt, { neuStart: neu });
     haptik(true);
-    var zurueck = function (von, nach) { terminLokalAendern(t.id, von, { neuStart: nach }); };
     einreihen({ aktion: 'aendern', id: t.id, start: alt, neuStart: neu }, {
-      ok: function (r) { if (r.typ !== 'geaendert') { toast(r.text || 'Hat nicht geklappt.'); zurueck(neu, alt); } aktualisieren(); },
-      fehler: function () { toast('Verschieben hat nicht geklappt.'); zurueck(neu, alt); aktualisieren(); }
+      ok: function (r) { if (r.typ !== 'geaendert') { toast(r.text || 'Hat nicht geklappt.'); zurueck(); } aktualisieren(); },
+      fehler: function () { toast('Verschieben hat nicht geklappt.'); zurueck(); aktualisieren(); }
     });
-    rueckgaengig('„' + t.titel + '“ → ' + tagName(new Date(neu)), function () {
-      zurueck(neu, alt);
+    rueckgaengig(text, function () {
+      zurueck();
       einreihen({ aktion: 'aendern', id: t.id, start: neu, neuStart: alt }, {
         ok: function () { aktualisieren(); },
         fehler: function () { toast('Rückgängig hat nicht geklappt.'); aktualisieren(); }
@@ -1245,13 +1394,172 @@
     });
   }
 
+  // ── Jahresübersicht ──
+  var jahrZahl = new Date().getFullYear(), jahrTermine = {};      // jahrTermine[jahr] = { 'monat-tag': Anzahl }
+  function ladeJahr() {
+    var j = jahrZahl; $('jTitel').textContent = j;
+    jahrZeichnen();
+    if (jahrTermine[j]) return;
+    // Das Skript liefert höchstens 45 Tage pro Abruf → Jahr in Stücken zu 41 Tagen laden, je 2 gleichzeitig
+    var zaehl = {}, stuecke = [], fehler = false;
+    for (var a = new Date(j, 0, 1); a.getFullYear() === j; a = plusTage(a, 41)) stuecke.push(a);
+    jahrTermine[j] = zaehl;
+    $('jHinweis').textContent = 'Lädt Termine …';
+    function eins() {
+      var a = stuecke.shift(); if (!a) return Promise.resolve();
+      var b = plusTage(a, 41); if (b.getFullYear() > j) b = new Date(j + 1, 0, 1);
+      return api({ aktion: 'termine', von: a.toISOString(), bis: b.toISOString() }).then(function (r) {
+        (r.termine || []).forEach(function (t) {
+          var s0 = tagAnfang(new Date(t.start)), e0 = new Date(t.ende);
+          for (var d = s0 < a ? a : s0; d < b && (d < e0 || gleicherTag(d, s0)); d = plusTage(d, 1)) {
+            if (!amTag(t, d)) continue;
+            var k = d.getMonth() + '-' + d.getDate(); zaehl[k] = (zaehl[k] || 0) + 1;
+          }
+        });
+      }).catch(function () { fehler = true; }).then(function () { if (j === jahrZahl && kalModus === 'jahr') jahrZeichnen(); return eins(); });
+    }
+    Promise.all([eins(), eins()]).then(function () {
+      if (fehler) { if (jahrTermine[j] === zaehl) delete jahrTermine[j]; toast('Ein Teil konnte nicht laden. Bist du online?'); }
+      if (j === jahrZahl) $('jHinweis').textContent = 'Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn';
+    });
+  }
+  function jahrZeichnen() {
+    var j = jahrZahl, box = $('jahr'), z = jahrTermine[j] || {}, heute = new Date();
+    box.textContent = '';
+    for (var m = 0; m < 12; m++) {
+      (function (m) {
+        var k = el('button', 'jmonat' + (j === heute.getFullYear() && m === heute.getMonth() ? ' jetzt' : ''));
+        k.appendChild(el('b', null, MONATE[m]));
+        var r = el('div', 'jraster'), erster = new Date(j, m, 1), luecke = (erster.getDay() + 6) % 7, summe = 0;
+        for (var i = 0; i < luecke; i++) r.appendChild(el('i'));
+        for (var d = erster; d.getMonth() === m; d = plusTage(d, 1)) {
+          var n = z[m + '-' + d.getDate()] || 0, c = el('i', null, String(d.getDate())); summe += n;
+          if (n) c.classList.add(n >= 4 ? 'h3' : n >= 2 ? 'h2' : 'h1');
+          if (istFrei(feiertag(d))) c.classList.add('fei');
+          if (gleicherTag(d, heute)) c.classList.add('heute');
+          r.appendChild(c);
+        }
+        k.appendChild(r);
+        k.setAttribute('aria-label', MONATE[m] + ' ' + j + (summe ? ', ' + summe + ' Termine' : ''));
+        k.onclick = function () { monat = new Date(j, m, 1); gewaehlt = (j === heute.getFullYear() && m === heute.getMonth()) ? tagAnfang(heute) : new Date(j, m, 1); kalUmschalten('monat'); };
+        box.appendChild(k);
+      })(m);
+    }
+  }
+  $('jVor').onclick = function () { jahrZahl--; ladeJahr(); };
+  $('jNach').onclick = function () { jahrZahl++; ladeJahr(); };
+
+  // ── Tagesansicht mit Stundenraster ──
+  var tagDatum = tagAnfang(new Date()), tagTermine = [], STD = 52, PXM = STD / 60, tagGescrollt = '';
+  function ladeTagRaster() {
+    var d = tagAnfang(tagDatum);
+    $('tTitel').textContent = tagName(d) + (tagName(d).indexOf(',') < 0 ? ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] : '');
+    var nr = ladeTagRaster.nr = (ladeTagRaster.nr || 0) + 1, stand = terminStand;
+    zeichneTagRaster();
+    return api({ aktion: 'termine', von: d.toISOString(), bis: plusTage(d, 1).toISOString() })
+      .then(function (r) { if (nr !== ladeTagRaster.nr || stand !== terminStand) return; tagTermine = mitOffenen(r.termine || []); zeichneTagRaster(); })
+      .catch(function () { toast('Termine konnten nicht laden. Bist du online?'); });
+  }
+  $('tVor').onclick = function () { tagDatum = plusTage(tagDatum, -1); tagTermine = []; ladeTagRaster(); };
+  $('tNach').onclick = function () { tagDatum = plusTage(tagDatum, 1); tagTermine = []; ladeTagRaster(); };
+  function minutenAm(dt, tag) { return Math.max(0, Math.min(1440, Math.round((dt - tag) / 60000))); }
+  function zeichneTagRaster() {
+    var d = tagAnfang(tagDatum), r = $('zeitraster'), ganz = $('tagGanz');
+    r.textContent = ''; ganz.textContent = '';
+    r.style.setProperty('--std', STD + 'px');
+    for (var h = 0; h < 24; h++) { var z = el('div', 'stunde'); z.style.top = h * STD + 'px'; if (h) z.appendChild(el('span', null, zz(h) + ':00')); r.appendChild(z); }
+    var fl = el('div', 'flaeche'); r.appendChild(fl);
+    var ft = feiertag(d); if (ft) ganz.appendChild(el('span', 'gchip fei', '🎉 ' + ft));
+    var liste = tagTermine.filter(function (t) { return amTag(t, d) || (!t.ganz && new Date(t.start) < d && new Date(t.ende) > d); });
+    liste.filter(function (t) { return t.ganz; }).forEach(function (t) { var c = el('button', 'gchip'), kf = katFarbe(t); if (kf) c.style.boxShadow = 'inset 3px 0 0 ' + kf; c.appendChild(ico('kal')); c.appendChild(document.createTextNode(' ' + t.titel)); c.onclick = function () { oeffneTermin(t); }; ganz.appendChild(c); });
+    var zeit = liste.filter(function (t) { return !t.ganz; }).map(function (t) {
+      return { t: t, a: minutenAm(new Date(t.start), d), e: Math.max(minutenAm(new Date(t.ende), d), minutenAm(new Date(t.start), d) + 15) };
+    }).sort(function (x, y) { return x.a - y.a || y.e - x.e; });
+    // Überlappende nebeneinander: Gruppen bilden, in jeder Gruppe Spalten verteilen
+    var gruppe = [], gEnde = -1;
+    function gruppeFertig() {
+      var spalten = [];
+      gruppe.forEach(function (x) { for (var i = 0; ; i++) { if (!spalten[i] || spalten[i] <= x.a) { spalten[i] = x.e; x.sp = i; break; } } });
+      gruppe.forEach(function (x) { x.n = spalten.length; fl.appendChild(zeitBlock(x, d)); });
+      gruppe = [];
+    }
+    zeit.forEach(function (x) { if (gruppe.length && x.a >= gEnde) gruppeFertig(); gruppe.push(x); gEnde = Math.max(gEnde, x.e); });
+    if (gruppe.length) gruppeFertig();
+    if (gleicherTag(d, new Date())) { var j = el('div', 'jetzt'); j.style.top = minutenAm(new Date(), d) * PXM + 'px'; r.appendChild(j); }
+    // Neu: Tipp auf eine freie Stelle
+    fl.onclick = function (ev) {
+      if (ev.target !== fl) return;
+      var min = Math.floor((ev.clientY - fl.getBoundingClientRect().top) / PXM / 30) * 30;
+      zeigeAnsicht('chat');
+      var feld = $('t'); feld.value = tagWort(d) + ' um ' + zz(Math.floor(min / 60)) + ':' + zz(min % 60) + ' '; feld.focus();
+    };
+    // Beim ersten Öffnen eines Tages zur passenden Uhrzeit scrollen
+    var key = d.toDateString() + (tagTermine.length ? '+' : '');
+    if (tagGescrollt !== key) {
+      tagGescrollt = key;
+      var ziel = gleicherTag(d, new Date()) ? minutenAm(new Date(), d) - 90 : zeit.length ? zeit[0].a - 30 : 7 * 60;
+      var sc = r.closest('.scroll'); requestAnimationFrame(function () { sc.scrollTop = Math.max(0, r.offsetTop + ziel * PXM - $('kalTag').querySelector('.tagkopf').offsetHeight - 30); });
+    }
+  }
+  function zeitBlock(x, tag) {
+    var t = x.t, b = el('div', 'zblock' + (t.serie ? ' serie' : '')), kf = katFarbe(t);
+    if (kf) b.style.setProperty('--kat', kf);
+    var breite = 100 / x.n;
+    b.style.left = 'calc(' + (x.sp * breite) + '% + 2px)'; b.style.width = 'calc(' + breite + '% - 4px)';
+    b.style.top = x.a * PXM + 'px'; b.style.height = Math.max((x.e - x.a) * PXM - 2, 22) + 'px';
+    b.appendChild(el('b', null, t.titel));
+    var kurz = (x.e - x.a) < 50; if (kurz) b.classList.add('kurz');
+    function zeitTextFuer(s1, e1) { return kurz ? hhmm(s1) : hhmm(s1) + '–' + hhmm(e1); }
+    var zeitText = el('span', null, zeitTextFuer(new Date(t.start), new Date(t.ende))); b.appendChild(zeitText);
+    b.tabIndex = 0; b.setAttribute('role', 'button');
+    b.setAttribute('aria-label', t.titel + ', ' + hhmm(new Date(t.start)) + ' Uhr. Umschalt und Pfeil hoch oder runter verschiebt um 15 Minuten');
+    b.onkeydown = function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); oeffneTermin(t); }
+      else if (ev.shiftKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); zeitVerschieben(t, ev.key === 'ArrowDown' ? 15 : -15); }
+    };
+    // Halten (0,3 s) und ziehen = Uhrzeit ändern, in 15-Minuten-Schritten. Kurz tippen = öffnen.
+    var y0 = 0, x0 = 0, uhr = null, zieht = false, bewegt = false, unten = false, delta = 0, top0 = x.a * PXM;
+    function ende() { clearTimeout(uhr); unten = false; }
+    b.addEventListener('pointerdown', function (ev) {
+      unten = true; zieht = false; bewegt = false; delta = 0; y0 = ev.clientY; x0 = ev.clientX;
+      var pid = ev.pointerId;
+      uhr = setTimeout(function () {
+        if (!unten || bewegt) return;
+        zieht = true; b.classList.add('zieht'); try { b.setPointerCapture(pid); } catch (e) {}
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+      }, ev.pointerType === 'mouse' ? 120 : 300);
+    });
+    b.addEventListener('pointermove', function (ev) {
+      if (!unten) return;
+      var dy = ev.clientY - y0;
+      if (!zieht) { if (Math.abs(dy) > 8 || Math.abs(ev.clientX - x0) > 8) { bewegt = true; clearTimeout(uhr); } return; }
+      var neuA = Math.max(0, Math.min(1440 - 15, x.a + Math.round(dy / PXM / 15) * 15));
+      delta = neuA - x.a;
+      b.style.top = neuA * PXM + 'px';
+      var s1 = new Date(new Date(t.start).getTime() + delta * 60000), e1 = new Date(new Date(t.ende).getTime() + delta * 60000);
+      zeitText.textContent = zeitTextFuer(s1, e1);
+    });
+    b.addEventListener('touchmove', function (ev) { if (zieht) ev.preventDefault(); }, { passive: false });
+    b.addEventListener('pointerup', function () {
+      var warZieh = zieht; ende(); zieht = false; b.classList.remove('zieht');
+      if (warZieh) { if (delta) zeitVerschieben(t, delta); else b.style.top = top0 + 'px'; }
+      else if (!bewegt) oeffneTermin(t);
+    });
+    b.addEventListener('pointercancel', function () { ende(); zieht = false; b.classList.remove('zieht'); b.style.top = top0 + 'px'; });
+    b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    return b;
+  }
+  function zeitVerschieben(t, minuten) {
+    var neu = verschoben(t.start, minuten).toISOString();
+    terminVerlegen(t, neu, '„' + t.titel + '“ → ' + hhmm(new Date(neu)) + ' Uhr');
+  }
   function rueckgaengig(text, zurueck) {
     if (window.apRueck) return window.apRueck(text, zurueck);   // gleiche Rückgängig-Leiste wie in den Listen (extras.js)
     var x = $('toast'); x.textContent = text + '  ';
     var b = el('button', 'zurueck', 'Rückgängig');
     b.onclick = function () { b.disabled = true; x.classList.remove('an'); zurueck(); };
     x.appendChild(b); x.classList.add('an');
-    clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, 5000);
+    clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, 8000);   // genug Zeit, auch mit VoiceOver
   }
 
   // ── Blätter (Termin, Suche) ──
@@ -1399,6 +1707,8 @@
     terminStand++;
     if (HEUTE) { HEUTE.termine = fn(HEUTE.termine); cacheSchreiben('heute', HEUTE); zeichneHeute(); }
     if (WOCHE) { WOCHE.termine = fn(WOCHE.termine); cacheSchreiben('woche', WOCHE); if (kalModus === 'woche') zeichneWoche(); }
+    if (tagTermine.length) { tagTermine = fn(tagTermine); if (kalModus === 'tag') zeichneTagRaster(); }
+    jahrTermine = {};
     Object.keys(MONATS_CACHE).forEach(function (n) { MONATS_CACHE[n] = fn(MONATS_CACHE[n]); });
     cacheSchreiben('monate', MONATS_CACHE);
     if (monatStart) { monatsTermine = MONATS_CACHE[tagSchluessel(monatStart)] || fn(monatsTermine); zeichneRaster(monatStart); zeigeTag(); }
@@ -1419,7 +1729,7 @@
     };
   }
   function terminLokalAendern(id, start, aend) { termineAnpassen(function (l) { return l.map(terminAenderung(id, start, aend)); }); }
-  function aktualisieren() { ladeHeute(); if (aktiv === 'kal') ladeKalender(); }
+  function aktualisieren() { ladeHeute(); jahrTermine = {}; if (aktiv === 'kal') ladeKalender(); }
 
   // Suche
   // ── Farben-Blatt ──
