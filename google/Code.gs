@@ -57,7 +57,9 @@ function doPost(e) {
   if (!d.k && e && e.parameter && e.parameter.k) d.k = e.parameter.k;   // Siri-Link: ?k=…
   var r;
   try {
-    if (!apSchluesselOk(d.k)) r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
+    if (typeof d.aktion === 'string' && d.aktion.indexOf('geteilt_') === 0 && !d.k)   // Freund mit Teilen-Link: nur diese eine Liste (Teilen.gs)
+      r = typeof apGeteilt_ === 'function' ? apGeteilt_(d) : { typ: 'text', text: 'Diese Liste ist nicht (mehr) geteilt.', weg: true };
+    else if (!apSchluesselOk(d.k)) r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
     else r = apMitTuer_(function () { return apAntwort_(d); });   // Code stimmt: Tür auf
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
