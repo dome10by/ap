@@ -799,7 +799,7 @@
       .catch(function () { throw netzFehler(); })
       .then(function (r) {
         setzeOffline(false);
-        if (!r.ok) { var f = new Error('HTTP ' + r.status); f.netz = r.status >= 500 || r.status === 429; throw f; }
+        if (!r.ok) { var f = new Error('HTTP ' + r.status); f.wiederholbar = r.status >= 500 || r.status === 429; throw f; }   // Server-Fehler: nicht „offline“, aber ein paar Mal wiederholbar (siehe abarbeiten)
         return r.text();
       })
       .then(function (t) {
@@ -1039,7 +1039,8 @@
     if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
     // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
     einreihen({ aktion: 'nachricht', text: text, vorher: vorher }, {
-      wartet: function () { b.textContent = offline ? '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.' : '⏳ Google antwortet gerade nicht – ich versuch es gleich nochmal.'; uhr(b); },
+      wartet: function () { b.textContent = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.'; uhr(b); },
+      stoerung: function () { b.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; uhr(b); },
       ok: function (r) {
         if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
         zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
@@ -1900,7 +1901,7 @@
     if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); schlangeSpeichern(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
     schlangeLaeuft = true; syncAnzeigen();
     var senden = {};
-    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp') senden[n] = d[n]; });
+    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche') senden[n] = d[n]; });
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
     var rueck = RUECK[d.uid] || {};
     api(senden).then(function (r) {
@@ -1919,11 +1920,13 @@
       abarbeiten.gemeldet = false;
       (rueck.ok || standardOk)(r, d);
     }, function (e) {
-      if (e.netz) {
-        schlangeLaeuft = false;
-        if (rueck.wartet) rueck.wartet();
-        else if (!offline && !abarbeiten.gemeldet) { abarbeiten.gemeldet = true; toast('Google antwortet gerade nicht – ich versuch es gleich nochmal.'); }
-        spaeterNochmal(); syncAnzeigen(); return 'warten';
+      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }   // offline: ohne Limit warten
+      // Server-Fehler: höchstens 3 Versuche, dann wie ein echter Fehler behandeln, damit spätere Änderungen nicht ewig hängen
+      if (e.wiederholbar && (d.versuche = (d.versuche || 0) + 1) < 3) {
+        schlangeLaeuft = false; schlangeSpeichern();
+        if (rueck.stoerung) rueck.stoerung();
+        else if (!abarbeiten.gemeldet) { abarbeiten.gemeldet = true; toast('Google hakt gerade kurz – ich versuche es gleich nochmal.'); }
+        spaeterNochmal(2000 * d.versuche); return 'warten';
       }
       abarbeiten.gemeldet = false;
       SCHLANGE.shift(); delete RUECK[d.uid];
@@ -1949,9 +1952,9 @@
     toast(d.aktion === 'nachricht' ? '„' + d.text + '“ konnte ich nicht eintragen.' : 'Hat nicht geklappt.');
     if (!/^liste/.test(d.aktion)) aktualisieren();
   }
-  function spaeterNochmal() {
+  function spaeterNochmal(ms) {
     clearTimeout(wiederholZeit);
-    wiederholZeit = setTimeout(function () { if (!document.hidden) abarbeiten(); }, 15000);
+    wiederholZeit = setTimeout(function () { if (!document.hidden) abarbeiten(); }, ms || 15000);
   }
   function setzeOffline(an) {
     if (offline === an) return;

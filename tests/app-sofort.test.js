@@ -25,6 +25,7 @@ async function verbinde(ctx, S, url, code, opt = {}) {
   await ctx.route(url + '*', async route => {
     if (opt.netzAus && opt.netzAus()) return route.abort('internetdisconnected');
     const d = JSON.parse(route.request().postData());
+    if (opt.http500 && opt.http500(d)) return route.fulfill({ status: 500, body: 'Fehler', headers: { 'access-control-allow-origin': '*' } });
     (opt.log || []).push(d);
     let r = d.k !== code ? { typ: 'text', text: 'Kein Zugriff.' }
       : (opt.alt && d.aktion === 'start') ? { typ: 'text', text: 'Das verstehe ich nicht.' }
@@ -122,6 +123,19 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
     await p.fill('form[data-liste="einkauf"] input', 'Brot'); await p.press('form[data-liste="einkauf"] input', 'Enter'); await warte(800);
     const text = await p.textContent('#l-einkauf');
     assert.match(text, /Milch/); assert.doesNotMatch(text, /Brot/);
+  });
+
+  await t('Dauerhafter Server-Fehler (500) blockiert spätere Änderungen nicht', async (ctx, p) => {
+    const S = neu({ items: [] }); S.props.AP_LISTE_todo = '[]'; S.props.AP_LISTE_einkauf = '[]';
+    await verbinde(ctx, S, API, CODE, { http500: d => d.aktion === 'liste_neu' && d.name === 'todo' }); await oeffne(p); await warte(1000);
+    await p.click('nav button[data-v="todo"]');
+    await p.fill('form[data-liste="todo"] input', 'Kaputt'); await p.press('form[data-liste="todo"] input', 'Enter');
+    await p.click('nav button[data-v="einkauf"]');
+    await p.fill('form[data-liste="einkauf"] input', 'Brot'); await p.press('form[data-liste="einkauf"] input', 'Enter');
+    await warte(8000);   // 3 Versuche mit 2 s + 4 s Pause
+    assert.equal(JSON.parse(S.props.AP_LISTE_einkauf)[0].text, 'Brot');
+    assert(await p.$eval('#sync', e => e.hidden));
+    assert.doesNotMatch(await p.textContent('#l-todo'), /Kaputt/);
   });
 
   await t('Neue Version: App lädt sich einmal selbst neu', async (ctx, p) => {
