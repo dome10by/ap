@@ -705,12 +705,12 @@
     });
   }
   function ladeHeute() {
-    var h = tagAnfang(new Date()), tag = tagSchluessel(h), nr = ladeHeute.nr = (ladeHeute.nr || 0) + 1;
+    var h = tagAnfang(new Date()), tag = tagSchluessel(h), nr = ladeHeute.nr = (ladeHeute.nr || 0) + 1, stand = terminStand;
     if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
     var erstes = !$('heuteKarten').children.length;
     if (erstes) platzhalter($('heuteKarten'), 'heute', 3);
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
-      if (nr !== ladeHeute.nr || !r.termine) return;   // ältere Antwort überholt
+      if (nr !== ladeHeute.nr || stand !== terminStand || !r.termine) return;   // ältere Antwort überholt
       HEUTE = { tag: tag, termine: r.termine };
       cacheSchreiben('heute', HEUTE);
       zeichneHeute(erstes);
@@ -904,9 +904,13 @@
   }
   function rasterStart(m) { return plusTage(m, -((m.getDay() + 6) % 7)); }   // Wochenstart Montag
   function holeMonat(m) {
-    var start = rasterStart(m), schl = tagSchluessel(start);
+    var start = rasterStart(m), schl = tagSchluessel(start), stand = terminStand;
     return api({ aktion: 'termine', von: start.toISOString(), bis: plusTage(start, 42).toISOString() })
-      .then(function (r) { if (!r.termine) throw new Error('keine Termine'); monatMerken(schl, r.termine); return { schl: schl, termine: r.termine }; });
+      .then(function (r) {
+        if (!r.termine) throw new Error('keine Termine');
+        if (stand === terminStand) monatMerken(schl, r.termine);   // veraltete Antwort nicht speichern
+        return { schl: schl, termine: r.termine };
+      });
   }
   function ladeMonat(richtung) {
     $('mTitel').textContent = MONATE[monat.getMonth()] + ' ' + monat.getFullYear();
@@ -917,9 +921,9 @@
     zeichneRaster(start);
     if (richtung) { var r0 = $('raster'); r0.classList.remove('von-rechts', 'von-links'); void r0.offsetWidth; r0.classList.add(richtung > 0 ? 'von-rechts' : 'von-links'); }
     if (MONATS_CACHE[schl]) zeigeTag(); else { $('tagTitel').textContent = tagName(gewaehlt); platzhalter($('tagTermine'), 'termin', 2); }
-    var m = monat;
+    var m = monat, stand = terminStand;
     holeMonat(m).then(function (x) {
-      if (tagSchluessel(monatStart) !== x.schl) return;   // inzwischen weitergeblättert
+      if (tagSchluessel(monatStart) !== x.schl || stand !== terminStand) return;   // inzwischen weitergeblättert oder geändert
       monatsTermine = x.termine; monatLaedt = false; zeichneRaster(start); zeigeTag();
       // Nachbarmonate still vorladen, damit Blättern sofort geht
       [1, -1].forEach(function (n) {
@@ -993,14 +997,14 @@
     var h = wochenStart(), e = plusTage(h, 6), tag = tagSchluessel(h);
     $('wTitel').textContent = wochenVersatz === 0 ? 'Die nächsten 7 Tage' : h.getDate() + '. ' + MONATE[h.getMonth()].slice(0, 3) + ' – ' + e.getDate() + '. ' + MONATE[e.getMonth()].slice(0, 3);
     $('wVor').disabled = wochenVersatz <= 0; $('wVor').style.opacity = wochenVersatz <= 0 ? .35 : 1;
-    var nr = ladeWoche.nr = (ladeWoche.nr || 0) + 1;
+    var nr = ladeWoche.nr = (ladeWoche.nr || 0) + 1, stand = terminStand;
     // nur die aktuelle Woche liegt im Gerät, beim Weiterblättern wird frisch geholt
     if ((!WOCHE || WOCHE.tag !== tag) && wochenVersatz === 0) { var c = cacheLesen('woche'); WOCHE = c && c.tag === tag ? c : null; }
     if (WOCHE && WOCHE.tag !== tag) WOCHE = null;
     if (WOCHE) zeichneWoche(); else platzhalter($('woche'), 'termin', 4);
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() })
       .then(function (r) {
-        if (nr !== ladeWoche.nr) return;   // inzwischen weitergeblättert
+        if (nr !== ladeWoche.nr || stand !== terminStand) return;   // inzwischen weitergeblättert oder geändert
         WOCHE = { tag: tag, termine: r.termine || [] };
         if (wochenVersatz === 0) cacheSchreiben('woche', WOCHE);
         zeichneWoche();
@@ -1164,7 +1168,11 @@
   }
 
   // ── Termine sofort im Gerät ändern (Heute-Leiste + Kalender), der Server bestätigt später ──
+  // Zählt lokale Änderungen. Antworten auf Abrufe, die VOR einer Änderung losgingen, sind veraltet und werden verworfen
+  // (sonst springt ein verschobener Termin kurz zurück). Nach jeder Änderung wird ohnehin frisch geladen.
+  var terminStand = 0;
   function termineAnpassen(fn) {
+    terminStand++;
     if (HEUTE) { HEUTE.termine = fn(HEUTE.termine); cacheSchreiben('heute', HEUTE); zeichneHeute(); }
     if (WOCHE) { WOCHE.termine = fn(WOCHE.termine); cacheSchreiben('woche', WOCHE); if (kalModus === 'woche') zeichneWoche(); }
     Object.keys(MONATS_CACHE).forEach(function (n) { MONATS_CACHE[n] = fn(MONATS_CACHE[n]); });
@@ -1451,9 +1459,10 @@
     if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
     if (!HEUTE && !$('heuteKarten').children.length) platzhalter($('heuteKarten'), 'heute', 3);
     ['einkauf', 'todo'].forEach(function (n) { if (BASIS[n] && !LISTEN[n]) neuBerechnen(n); else if (!LISTEN[n]) platzhalter($('l-' + n), 'liste', 4); });
+    var stand = terminStand;
     return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
       if (!r || r.typ !== 'start') { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
-      if (r.termine) { HEUTE = { tag: tag, termine: r.termine }; cacheSchreiben('heute', HEUTE); zeichneHeute(); }
+      if (r.termine) { if (stand === terminStand) { HEUTE = { tag: tag, termine: r.termine }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
       else ladeHeute();
       Object.keys(r.listen || {}).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
