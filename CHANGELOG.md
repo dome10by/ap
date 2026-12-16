@@ -1,5 +1,12 @@
 # Was ist neu in AP
 
+## Dezember 2026 – Turbo
+
+- Chat: Ein neuer Termin steht sofort im Chat und in der Heute-Leiste (vorher ~1,3 bzw. 2,6 s Warten). Google bestätigt im Hintergrund.
+- Listen: Schnell hintereinander abgehakt geht in einer Anfrage raus statt einzeln (6 Haken: ~2,8 s statt ~7,6 s bis alles bei Google ist).
+- Kalender: Der aktuelle Monat wird nach dem Start still vorgeladen und öffnet sofort.
+- Verbindung zu Google wird schon beim Öffnen aufgebaut.
+- Google-Teil Version 3 (neue Dateien Code.gs + Robust.gs einspielen). Ohne Update läuft alles wie bisher, nur ohne Bündeln.
 ## Home-Widget in deinen Farben
 - Neues Widget für den Home-Bildschirm (über die Gratis-App Scriptable): nächste Termine, Einkauf und To-dos.
 - Es trägt immer dein AP-Design: Thema, Hell/Dunkel und Akzentfarbe wechseln mit.

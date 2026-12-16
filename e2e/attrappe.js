@@ -31,7 +31,7 @@ class Attrappe {
     this.kaputt = false;      // true → HTTP 500
     this.offline = false;     // true → Netzwerkfehler
     this.skriptFehler = false; // true oder (anfrage) → true: Apps Script wirft intern einen Fehler (Antwort 200 mit Fehlertext, wie doPost)
-    this.version = 2;         // AP_VERSION des Google-Teils (google/Robust.gs)
+    this.version = 3;         // AP_VERSION des Google-Teils (google/Robust.gs); ab 3: 'stapel' + 'heute' mitschicken
     this.eigene = [];         // eigene Listen [{ name: 'l_abc123', titel }]
     this.wetter = { ort: 'Berlin', tage: [] };   // tage: [{ datum: 'JJJJ-MM-TT', icon, text, min, max, regen, tipp }]
     this.naechsteId = 1;
@@ -152,6 +152,22 @@ class Attrappe {
   antwort(d) {
     this.anfragen.push(d);
     const code = this.code || CODE;   // wie google/Code.gs: nach „code_neu“ gilt nur noch der neue Code
+    if (d.aktion === 'stapel' && d.k === code && this.version >= 3) {   // wie apStapel_ in google/Code.gs
+      return { typ: 'stapel', antworten: (d.auftraege || []).slice(0, 25).map((x) => {
+        if (!x || !/^liste_/.test(String(x.aktion))) return { typ: 'text', text: 'Das verstehe ich nicht.', fehler: true };
+        return this.antwortEinzeln(Object.assign({}, x, { k: d.k }));
+      }) };
+    }
+    const r = this.antwortEinzeln(d);
+    // wie apHeuteDazu_: nach Termin-Änderungen die Heute-Leiste gleich mitschicken
+    if (this.version >= 3 && d.heute && r && !r.fehler && (r.typ === 'eingetragen' || r.typ === 'geaendert' || d.aktion === 'loeschen' || d.aktion === 'aendern')) {
+      r.heute = this.zwischen(new Date(d.heute.von), new Date(d.heute.bis));
+    }
+    return r;
+  }
+  antwortEinzeln(d) {
+    if (d !== this.anfragen[this.anfragen.length - 1] && d.aktion !== 'pruefen') this.anfragen.push(Object.assign({ imStapel: true }, d));
+    const code = this.code || CODE;
     if (d.aktion === 'pruefen') return d.k === code ? { ok: true, name: this.name, v: this.version } : { ok: false };
     if (d.k !== code) return d.k && d.k === this.altCode ? { typ: 'text', text: 'Kein Zugriff.', codeAlt: true } : { typ: 'text', text: 'Kein Zugriff.' };
     switch (d.aktion) {

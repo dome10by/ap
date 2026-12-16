@@ -122,6 +122,18 @@
     }
     zeigeVorschau(e.erinnerung ? '🔔' : '🗓️', '<i>' + esc(wannText(e, jetzt)) + '</i> · <b>' + esc(e.titel) + '</b>', annahme);
   }
+  // Schnell: Ist der Satz eindeutig ein neuer, einzelner Termin? Dann zeigt index.html ihn sofort an
+  // (vorläufig), noch bevor Google antwortet. Bei allem anderen (Befehle, Serien, Rückfragen) → null.
+  var GRUSS = /^(hallo|hi|hey|moin|servus|huhu|guten\s+(morgen|tag|abend))\b[\s,!.]*/i;
+  window.apSofortTermin = function (text) {
+    var s = String(text || '').trim().replace(GRUSS, '').replace(/([^\d])[.!]+$/, '$1');
+    if (s.length < 4 || /\?$/.test(s)) return null;
+    for (var i = 0; i < BEFEHLE.length; i++) if (BEFEHLE[i][0].test(s)) return null;
+    if (SERIE.test(' ' + s + ' ')) return null;
+    var jetzt = new Date(), e = parseEintrag(s, jetzt);
+    if (!e || e.fehler || !e.titel || !(e.start instanceof Date)) return null;
+    return { titel: e.titel, start: e.start, ende: e.ende || null, ganz: !!e.ganz, wann: wannText(e, jetzt) };
+  };
   feld.addEventListener('input', aktualisiereVorschau);
   feld.addEventListener('focus', aktualisiereVorschau);   // Feld von außen gefüllt (Kalender „+ Termin“, Pfeil hoch …) – kein input-Ereignis
   var form = document.getElementById('f');
