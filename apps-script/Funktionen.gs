@@ -441,6 +441,7 @@ function apApi(d) {
         else if (a === 'liste_wieder') { if (AP_WIEDER[d.wieder]) x.wieder = d.wieder; else { delete x.wieder; delete x.wiederAb; } }
         else {
           x.erledigt = !x.erledigt;
+          if (x.erledigt) x.erledigtAm = Date.now(); else delete x.erledigtAm;   // für die Wochen-Übersicht in der App
           if (x.erledigt && x.wieder) x.wiederAb = apWiederAb(x.wieder); else delete x.wiederAb;
         }
       }

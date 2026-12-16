@@ -10,6 +10,7 @@
 //  6. Konfetti, wenn alle To-dos erledigt sind
 //  7. Tastaturkürzel am PC (/, 1–4, Strg/⌘+K, Esc, ↑ für letzte Nachricht)
 //  8. Direkt-Start: ?v=einkauf | todo | kal | chat und ?neu=1 (für Homescreen-Kurzbefehle)
+//  9. „Deine Woche“: Überblick über die nächsten 7 Tage (Knopf „Woche ›“ oder Datum im Kopf antippen)
 (function () {
   'use strict';
   if (typeof api !== 'function' || typeof zeichneListe !== 'function') return;   // index.html zu alt → nichts tun
@@ -245,6 +246,104 @@
       return r;
     };
   }
+
+  // ── 9. Deine Woche: Überblick als Blatt ──
+  // Termine der nächsten 7 Tage als Balken, freie Tage, offene Listen und was du zuletzt abgehakt hast.
+  css.textContent += [
+    '', '.woche h2 { margin-bottom: 4px; }',
+    '.woche .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }',
+    '.woche .zahlen div { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 10px; text-align: center; box-shadow: var(--schatten); }',
+    '.woche .zahlen b { display: block; font-size: 26px; line-height: 1.1; color: var(--akzent); }',
+    '.woche .zahlen span { font-size: 12px; color: var(--leise); font-weight: 600; }',
+    '.woche .balken { display: flex; align-items: flex-end; gap: 8px; height: 130px; padding: 10px 4px 0; }',
+    '.woche .balken button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; border: 0; background: none; padding: 0; gap: 5px; }',
+    '.woche .balken i { display: block; width: 100%; max-width: 34px; border-radius: 9px 9px 4px 4px; background: var(--akzent); min-height: 4px; transition: height .5s cubic-bezier(.2,.8,.3,1); }',
+    '.woche .balken i.leer { background: var(--linie); }',
+    '.woche .balken .z { font-size: 12px; font-weight: 700; color: var(--text); }',
+    '.woche .balken .t { font-size: 12px; color: var(--leise); font-weight: 600; }',
+    '.woche .balken .heute .t { color: var(--akzent); }',
+    '.woche .zeilen div { display: flex; justify-content: space-between; padding: 10px 2px; border-top: 1px solid var(--linie); font-size: 15px; }',
+    '.woche .zeilen div:first-child { border-top: 0; }',
+    '.woche .zeilen span:last-child { color: var(--leise); font-weight: 600; }',
+    '.woche .zeilen div.tippbar { cursor: pointer; }'
+  ].join('\n');
+
+  function wocheZeigen() {
+    var b = $('blattWoche');
+    if (!b) { b = el('div', 'blatt woche'); b.id = 'blattWoche'; document.body.appendChild(b); }
+    b.textContent = '';
+    b.appendChild(el('div', 'griff'));
+    b.appendChild(el('h2', null, 'Deine Woche'));
+    b.appendChild(el('div', 'hinweisleise', 'Die nächsten 7 Tage auf einen Blick'));
+    var inhalt = el('div'); b.appendChild(inhalt);
+    inhalt.appendChild(el('div', 'leerhinweis', 'Lade …'));
+    blattAuf(b);
+    var h = tagAnfang(new Date());
+    api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() }).then(function (r) {
+      inhalt.textContent = '';
+      var termine = (r && r.termine) || [];
+      var tage = [];
+      for (var i = 0; i < 7; i++) {
+        var d = plusTage(h, i);
+        tage.push({ d: d, liste: termine.filter(function (t) {
+          var s = new Date(t.start), e = new Date(t.ende);
+          return t.ganz ? s <= d && d < e : gleicherTag(s, d);
+        }) });
+      }
+      var zeitTermine = termine.filter(function (t) { return !t.ganz; });
+      var frei = tage.filter(function (t) { return !t.liste.some(function (x) { return !x.ganz; }); }).length;
+      var stunden = Math.round(zeitTermine.reduce(function (a, t) { return a + (new Date(t.ende) - new Date(t.start)); }, 0) / 360000) / 10;
+
+      var z = el('div', 'zahlen');
+      [[termine.length, termine.length === 1 ? 'Termin' : 'Termine'], [frei, frei === 1 ? 'freier Tag' : 'freie Tage'], [String(stunden).replace('.', ','), 'Std verplant']].forEach(function (x) {
+        var k = el('div'); k.appendChild(el('b', null, String(x[0]))); k.appendChild(el('span', null, x[1])); z.appendChild(k);
+      });
+      inhalt.appendChild(z);
+
+      var max = Math.max.apply(null, tage.map(function (t) { return t.liste.length; }).concat([1]));
+      var bal = el('div', 'balken');
+      tage.forEach(function (t, i) {
+        var k = el('button', i === 0 ? 'heute' : ''); k.type = 'button';
+        k.setAttribute('aria-label', tagName(t.d) + ': ' + t.liste.length + ' Termine');
+        k.appendChild(el('span', 'z', t.liste.length ? String(t.liste.length) : ''));
+        var saeule = el('i', t.liste.length ? '' : 'leer'); saeule.style.height = '4px';
+        k.appendChild(saeule);
+        k.appendChild(el('span', 't', i === 0 ? 'Heute' : TAGE[t.d.getDay()]));
+        k.onclick = function () { blattZu(); gewaehlt = t.d; monat = new Date(t.d.getFullYear(), t.d.getMonth(), 1); zeigeAnsicht('kal'); };
+        bal.appendChild(k);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { saeule.style.height = (t.liste.length ? Math.max(10, t.liste.length / max * 100) : 4) + (t.liste.length ? '%' : 'px'); }); });
+      });
+      inhalt.appendChild(bal);
+
+      var voll = tage.slice().sort(function (a, b) { return b.liste.length - a.liste.length; })[0];
+      var zeilen = el('div', 'zeilen'); zeilen.style.marginTop = '14px';
+      function zeile(links, rechts, klick) {
+        var d = el('div', klick ? 'tippbar' : ''); d.appendChild(el('span', null, links)); d.appendChild(el('span', null, rechts));
+        if (klick) d.onclick = function () { blattZu(); klick(); };
+        zeilen.appendChild(d);
+      }
+      if (voll && voll.liste.length > 1) zeile('Vollster Tag', tagName(voll.d).replace(/, \d+\. \S+$/, '') + ' · ' + voll.liste.length + ' Termine');
+      var naechsterFrei = tage.filter(function (t) { return !t.liste.length; })[0];
+      if (naechsterFrei) zeile('Nächster ganz freier Tag', tagName(naechsterFrei.d).replace(/, \d+\. \S+$/, ''));
+      var wocheVorbei = Date.now() - 7 * 86400000, abgehakt = 0;
+      Object.keys(LISTEN).forEach(function (n) {
+        (LISTEN[n] || []).forEach(function (x) { if (x.erledigtAm && x.erledigtAm > wocheVorbei) abgehakt++; });
+      });
+      var offenE = offen(LISTEN.einkauf).length, offenT = offen(LISTEN.todo).length;
+      zeile('Offene To-dos', String(offenT), function () { zeigeAnsicht('todo'); });
+      zeile('Auf der Einkaufsliste', String(offenE), function () { zeigeAnsicht('einkauf'); });
+      if (abgehakt) zeile('Letzte 7 Tage abgehakt', abgehakt + ' ✓');
+      inhalt.appendChild(zeilen);
+    }).catch(function () { inhalt.textContent = ''; inhalt.appendChild(el('div', 'leerhinweis', FEHLER)); });
+  }
+  (function () {
+    var kalKnopf = $('zumKalender'); if (!kalKnopf) return;
+    var w = el('button', null, 'Woche ›'); w.type = 'button'; w.id = 'zurWoche'; w.style.marginRight = '16px';
+    w.onclick = wocheZeigen;
+    var paar = el('span'); kalKnopf.parentNode.insertBefore(paar, kalKnopf);
+    paar.appendChild(w); paar.appendChild(kalKnopf);
+    var unter = $('unter'); if (unter) { unter.style.cursor = 'pointer'; unter.addEventListener('click', function () { if (K) wocheZeigen(); }); }
+  })();
 
   // ── 6. Konfetti ──
   function konfetti() {
