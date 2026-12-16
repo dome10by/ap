@@ -136,6 +136,10 @@
   .kopftext { flex: 1; min-width: 0; }
   .gruss { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .unter { color: var(--kopfleise); font-size: 14px; margin-top: 2px; }
+  .kopfknopf.sync { width: auto; min-width: 40px; padding: 0 12px; font-size: 15px; font-weight: 700; color: var(--kopfleise); }
+  .kopfknopf.sync:not(.offline) { animation: puls 1.2s ease-in-out infinite; }
+  .kopfknopf.sync.offline { background: rgba(250,194,84,.18); color: var(--gold); animation: none; }
+  @keyframes puls { 50% { opacity: .45; } }
   .kopfknopf { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 18px; flex: none; }
 
   /* ── Ansichten ── */
@@ -482,6 +486,7 @@
     <div class="gruss" id="gruss">Hallo 👋</div>
     <div class="unter" id="unter">Woran soll ich für dich denken?</div>
   </div>
+  <button class="kopfknopf sync" id="sync" hidden aria-label="Wird gesendet"></button>
   <button class="kopfknopf" id="themaKnopf" aria-label="Farben"><svg class="ico" aria-hidden="true"><use href="#i-farbe"/></svg></button>
   <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg></button>
 </header>
@@ -691,13 +696,20 @@
 
   // Anfrage an den Google-Teil. Bricht nach 30 s ab (sonst hängt AP bei Funkloch ewig auf „tippt …“)
   // und meldet offline sofort, statt erst zu warten.
+  // Fehlerarten: e.netz = keine Verbindung (später nochmal versuchen), sonst hat der Server geantwortet.
   function api(daten) {
     daten.k = K;
-    if (navigator.onLine === false) return Promise.reject(new Error('offline'));
+    function netzFehler() { setzeOffline(true); var f = new Error('offline'); f.netz = true; return f; }
+    if (navigator.onLine === false) return Promise.reject(netzFehler());
     var abbruch = window.AbortController ? new AbortController() : null;
     var uhrwerk = abbruch && setTimeout(function () { abbruch.abort(); }, 30000);
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten), signal: abbruch ? abbruch.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .catch(function () { throw netzFehler(); })
+      .then(function (r) {
+        setzeOffline(false);
+        if (!r.ok) { var f = new Error('HTTP ' + r.status); f.netz = r.status >= 500 || r.status === 429; throw f; }
+        return r.text();
+      })
       .then(function (t) {
         var r; try { r = JSON.parse(t); } catch (e) { throw new Error('keine gültige Antwort'); }   // z. B. Google-Fehlerseite
         if (!r || typeof r !== 'object') throw new Error('keine gültige Antwort');
@@ -714,6 +726,19 @@
   function cacheLeeren() {
     try { Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_c_') === 0) localStorage.removeItem(n); }); } catch (e) {}
   }
+  // Der gespeicherte Stand gehört zu genau einem AP (Adresse + Code). Anderes Konto → alles vergessen.
+  function kontoKennung() {
+    var t = API + '|' + (K || ''), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function kontoPruefen() {
+    var jetzt = kontoKennung();
+    if (cacheLesen('konto') === jetzt) return false;
+    cacheLeeren(); cacheSchreiben('konto', jetzt);
+    return true;
+  }
+  kontoPruefen();
 
   // ── Begrüßung ──
   function begruessen() {
@@ -773,7 +798,7 @@
     if (erstes) platzhalter($('heuteKarten'), 'heute', 3);
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
       if (nr !== ladeHeute.nr || stand !== terminStand || !r.termine) return;   // ältere Antwort überholt
-      HEUTE = { tag: tag, termine: r.termine };
+      HEUTE = { tag: tag, termine: mitOffenen(r.termine) };
       cacheSchreiben('heute', HEUTE);
       zeichneHeute(erstes);
     }).catch(function () {
@@ -842,10 +867,12 @@
         var weg = mitIco('button', 'pille rot', 'zurueck', ' Doch nicht');
         weg.onclick = function () {
           weg.disabled = true; kn.hidden = true;
-          terminLokalWeg(r.id, r.serie ? null : r.start);   // sofort weg, Server bestätigt danach
-          api({ aktion: 'loeschen', id: r.id, start: r.serie ? null : termin.start, serie: !!r.serie })   // termin.start: stimmt auch nach „+1 Std“
-            .then(function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren(); })
-            .catch(function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); });
+          var st = r.serie ? null : termin.start;   // termin.start, nicht r.start: evtl. schon verschoben
+          terminLokalWeg(r.id, st);   // sofort weg, Server bestätigt danach
+          einreihen({ aktion: 'loeschen', id: r.id, start: st, serie: !!r.serie }, {
+            ok: function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren(); },
+            fehler: function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); }
+          });
         };
         kn.appendChild(weg);
         b.appendChild(kn);
@@ -886,13 +913,16 @@
     termin.start = neu.toISOString();
     terminLokalAendern(termin.id, alt, { neuStart: termin.start });   // sofort anzeigen
     toast('Verschoben auf ' + tagName(neu) + ', ' + hhmm(neu));
-    api({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }).then(function (r) {
-      if (r.typ !== 'geaendert') { toast(r.text); termin.start = alt; aktualisieren(); return; }
-      termin.start = r.termin.start;
-      var info = b.querySelector('.info'); if (info) { info.textContent = ''; info.appendChild(ico('kal')); info.appendChild(document.createTextNode(r.termin.wann)); }
-      haptik();
-      aktualisieren();
-    }).catch(function () { toast('Verschieben hat nicht geklappt. Bist du online?'); termin.start = alt; aktualisieren(); });
+    einreihen({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }, {
+      ok: function (r) {
+        if (r.typ !== 'geaendert') { toast(r.text); termin.start = alt; aktualisieren(); return; }
+        termin.start = r.termin.start;
+        var info = b.querySelector('.info'); if (info) { info.textContent = ''; info.appendChild(ico('kal')); info.appendChild(document.createTextNode(r.termin.wann)); }
+        haptik();
+        aktualisieren();
+      },
+      fehler: function () { toast('Verschieben hat nicht geklappt.'); termin.start = alt; aktualisieren(); }
+    });
   }
 
   // Erinnerungszeit für den nächsten Eintrag (Knopf über der Eingabe)
@@ -911,18 +941,21 @@
     var b = zeile('ap');
     b.innerHTML = '<span class="tippt"><i></i><i></i><i></i></span>';
     var vorher = ERINN[erinnWahl][1];
-    api({ aktion: 'nachricht', text: text, vorher: vorher })
-      .then(function (r) {
+    if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
+    // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
+    einreihen({ aktion: 'nachricht', text: text, vorher: vorher }, {
+      wartet: function () { b.textContent = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.'; uhr(b); },
+      ok: function (r) {
         if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
         zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
-        if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) ladeHeute();
-        if (r.typ === 'eingetragen' && erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
+        if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) aktualisieren();
         if (r.typ === 'eingetragen' || r.typ === 'geaendert') haptik(true);
-      })
-      .catch(function () {
+      },
+      fehler: function () {
         b.textContent = FEHLER; uhr(b);
         if (!feld.value) feld.value = text;   // Nachricht nicht verlieren: zum nochmal Senden ins Feld
-      });
+      }
+    });
   }
   function sendenZustand() { $('f').classList.toggle('leer', !feld.value.trim()); }
   feld.addEventListener('input', sendenZustand);
@@ -966,11 +999,15 @@
   var gewaehlt = tagAnfang(new Date());
   var monatsTermine = [], monatStart = null, monatLaedt = false, monatFehler = false;
   var MONATS_CACHE = cacheLesen('monate') || {};   // { 'JJJJ-MM-TT' (Rasterstart): [...] }
+  var MONATS_ZEIT = cacheLesen('monate_zeit') || {};   // wann zuletzt gebraucht
+  function monatBenutzt(schl) { MONATS_ZEIT[schl] = Date.now(); cacheSchreiben('monate_zeit', MONATS_ZEIT); }
   function monatMerken(schl, termine) {
     MONATS_CACHE[schl] = termine;
-    var namen = Object.keys(MONATS_CACHE).sort();
-    while (namen.length > 6) delete MONATS_CACHE[namen.shift()];   // nur die letzten paar Monate behalten
-    cacheSchreiben('monate', MONATS_CACHE);
+    if (!MONATS_ZEIT[schl]) MONATS_ZEIT[schl] = Date.now();
+    // nur die 6 zuletzt gebrauchten Monate behalten
+    var namen = Object.keys(MONATS_CACHE).sort(function (a, b) { return (MONATS_ZEIT[a] || 0) - (MONATS_ZEIT[b] || 0); });
+    while (namen.length > 6) { var weg = namen.shift(); delete MONATS_CACHE[weg]; delete MONATS_ZEIT[weg]; }
+    cacheSchreiben('monate', MONATS_CACHE); cacheSchreiben('monate_zeit', MONATS_ZEIT);
   }
   function rasterStart(m) { return plusTage(m, -((m.getDay() + 6) % 7)); }   // Wochenstart Montag
   function holeMonat(m) {
@@ -978,21 +1015,22 @@
     return api({ aktion: 'termine', von: start.toISOString(), bis: plusTage(start, 42).toISOString() })
       .then(function (r) {
         if (!r.termine) throw new Error('keine Termine');
-        if (stand === terminStand) monatMerken(schl, r.termine);   // veraltete Antwort nicht speichern
-        return { schl: schl, termine: r.termine };
+        var t = mitOffenen(r.termine);
+        if (stand === terminStand) monatMerken(schl, t);   // veraltete Antwort nicht speichern
+        return { schl: schl, termine: t };
       });
   }
   function ladeMonat(richtung) {
     $('mTitel').textContent = MONATE[monat.getMonth()] + ' ' + monat.getFullYear();
     var start = rasterStart(monat), schl = tagSchluessel(start);
-    monatStart = start;
+    monatStart = start; monatBenutzt(schl);
     monatsTermine = MONATS_CACHE[schl] || [];
     monatLaedt = !MONATS_CACHE[schl]; monatFehler = false;
     zeichneRaster(start);
     if (richtung) { var r0 = $('raster'); r0.classList.remove('von-rechts', 'von-links'); void r0.offsetWidth; r0.classList.add(richtung > 0 ? 'von-rechts' : 'von-links'); }
     if (MONATS_CACHE[schl]) zeigeTag(); else { $('tagTitel').textContent = tagName(gewaehlt); platzhalter($('tagTermine'), 'termin', 2); }
     var m = monat, stand = terminStand;
-    holeMonat(m).then(function (x) {
+    return holeMonat(m).then(function (x) {
       if (tagSchluessel(monatStart) !== x.schl || stand !== terminStand) return;   // inzwischen weitergeblättert oder geändert
       monatsTermine = x.termine; monatLaedt = false; zeichneRaster(start); zeigeTag();
       // Nachbarmonate still vorladen, damit Blättern sofort geht
@@ -1074,7 +1112,7 @@
     scroll.addEventListener('touchcancel', function () { y0 = null; k.classList.add('zurueck'); k.classList.remove('bereit'); k.style.transform = ''; k.style.opacity = ''; });
   }
   zumAktualisieren($('chatScroll'), function () { return ladeHeute(); });
-  zumAktualisieren(document.querySelector('#v-kal .scroll'), function () { return ladeMonat(); });
+  zumAktualisieren(document.querySelector('#v-kal .scroll'), function () { return ladeKalender(); });
   zumAktualisieren(document.querySelector('#v-einkauf .scroll'), function () { return ladeListe('einkauf'); });
   zumAktualisieren(document.querySelector('#v-todo .scroll'), function () { return ladeListe('todo'); });
 
@@ -1108,7 +1146,7 @@
   var WOCHE = null;   // { tag: 'JJJJ-MM-TT' (erster Tag), termine: [...] }
   var wochenVersatz = 0;            // Versatz in Tagen ab heute (0, 7, 14 …)
   function wochenStart() { return plusTage(tagAnfang(new Date()), wochenVersatz); }
-  function ladeKalender() { if (kalModus === 'woche') ladeWoche(); else ladeMonat(); }
+  function ladeKalender() { return kalModus === 'woche' ? ladeWoche() : ladeMonat(); }
   function kalUmschalten(m) {
     if (m !== kalModus) haptik();
     kalModus = m; try { localStorage.setItem('ap_kalmodus', m); } catch (e) {}
@@ -1132,7 +1170,7 @@
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() })
       .then(function (r) {
         if (nr !== ladeWoche.nr || stand !== terminStand) return;   // inzwischen weitergeblättert oder geändert
-        WOCHE = { tag: tag, termine: r.termine || [] };
+        WOCHE = { tag: tag, termine: mitOffenen(r.termine || []) };
         if (wochenVersatz === 0) cacheSchreiben('woche', WOCHE);
         zeichneWoche();
       })
@@ -1188,21 +1226,25 @@
     return e;
   }
   function verschiebeTag(t, tage) {
-    var alt = t.start, neu = verschoben(t.start, tage * 1440);   // gleiche Uhrzeit, auch über die Zeitumstellung
-    if (neu < tagAnfang(new Date())) { toast('In die Vergangenheit geht nicht.'); zeichneWoche(); return; }
-    terminLokalAendern(t.id, alt, { neuStart: neu.toISOString() });   // sofort zeigen (Woche, Heute, Monat), dann speichern
-    api({ aktion: 'aendern', id: t.id, start: alt, neuStart: neu.toISOString() }).then(function (r) {
-      if (r.typ !== 'geaendert') { toast(r.text || 'Hat nicht geklappt.'); aktualisieren(); return; }
-      haptik(true);
-      var jetzt = (r.termin && r.termin.start) || neu.toISOString();
-      aktualisieren();
-      rueckgaengig('„' + t.titel + '“ → ' + tagName(neu), function () {
-        terminLokalAendern(t.id, jetzt, { neuStart: alt });
-        api({ aktion: 'aendern', id: t.id, start: jetzt, neuStart: alt }).then(function () { aktualisieren(); })
-          .catch(function () { toast('Rückgängig hat nicht geklappt.'); aktualisieren(); });
+    var alt = t.start, neu = verschoben(t.start, tage * 1440).toISOString();   // gleiche Uhrzeit, auch über die Zeitumstellung
+    if (new Date(neu) < tagAnfang(new Date())) { toast('In die Vergangenheit geht nicht.'); zeichneWoche(); return; }
+    // sofort zeigen (Woche, Heute, Monat), dann über die Warteschlange speichern (klappt auch offline)
+    terminLokalAendern(t.id, alt, { neuStart: neu });
+    haptik(true);
+    var zurueck = function (von, nach) { terminLokalAendern(t.id, von, { neuStart: nach }); };
+    einreihen({ aktion: 'aendern', id: t.id, start: alt, neuStart: neu }, {
+      ok: function (r) { if (r.typ !== 'geaendert') { toast(r.text || 'Hat nicht geklappt.'); zurueck(neu, alt); } aktualisieren(); },
+      fehler: function () { toast('Verschieben hat nicht geklappt.'); zurueck(neu, alt); aktualisieren(); }
+    });
+    rueckgaengig('„' + t.titel + '“ → ' + tagName(new Date(neu)), function () {
+      zurueck(neu, alt);
+      einreihen({ aktion: 'aendern', id: t.id, start: neu, neuStart: alt }, {
+        ok: function () { aktualisieren(); },
+        fehler: function () { toast('Rückgängig hat nicht geklappt.'); aktualisieren(); }
       });
-    }).catch(function () { toast('Verschieben hat nicht geklappt. Bist du online?'); terminLokalAendern(t.id, neu.toISOString(), { neuStart: alt }); aktualisieren(); });
+    });
   }
+
   function rueckgaengig(text, zurueck) {
     if (window.apRueck) return window.apRueck(text, zurueck);   // gleiche Rückgängig-Leiste wie in den Listen (extras.js)
     var x = $('toast'); x.textContent = text + '  ';
@@ -1265,7 +1307,7 @@
   });
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
-  function oeffneTermin(t) {
+  function oeffneTermin(t, vorgabe) {   // vorgabe: { titel, zeit, wahl } = Eingaben nach fehlgeschlagenem Speichern
     var b = $('blattTermin'); b.textContent = '';
     var s = new Date(t.start);
     var kopf = el('div', 'blattkopf');
@@ -1275,12 +1317,12 @@
     if (t.serie) b.appendChild(el('div', 'hinweisleise', 'Wiederholt sich – Änderungen gelten nur für diesen Tag.'));
 
     var lName = el('label', null, 'Name'); lName.htmlFor = 'feldName'; b.appendChild(lName);
-    var name = el('input'); name.id = 'feldName'; name.value = t.titel; b.appendChild(name);
+    var name = el('input'); name.id = 'feldName'; name.value = vorgabe ? vorgabe.titel : t.titel; b.appendChild(name);
 
     var zeitFeld = null;
     if (!t.ganz) {
       var lWann = el('label', null, 'Wann'); lWann.htmlFor = 'feldWann'; b.appendChild(lWann);
-      zeitFeld = el('input'); zeitFeld.id = 'feldWann'; zeitFeld.type = 'datetime-local'; zeitFeld.value = lokalWert(s); b.appendChild(zeitFeld);
+      zeitFeld = el('input'); zeitFeld.id = 'feldWann'; zeitFeld.type = 'datetime-local'; zeitFeld.value = vorgabe && vorgabe.zeit ? vorgabe.zeit : lokalWert(s); b.appendChild(zeitFeld);
       var kn = el('div', 'knoepfe');
       [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].forEach(function (x) {
         var p = el('button', 'pille', x[0]);
@@ -1290,7 +1332,7 @@
       b.appendChild(kn);
 
       b.appendChild(el('label', null, 'Erinnerung'));   // Gruppe aus Knöpfen, kein Eingabefeld
-      var wahl = (t.vorher || []).slice();
+      var wahl = (vorgabe && vorgabe.wahl ? vorgabe.wahl : t.vorher || []).slice();
       var kn2 = el('div', 'knoepfe');
       [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]].forEach(function (x) {
         var p = el('button', 'pille' + (wahl.indexOf(x[1]) >= 0 ? ' an' : ''), x[0]);
@@ -1313,12 +1355,17 @@
       if (zeitFeld && zeitFeld.value && lokalWert(s) !== zeitFeld.value && !isNaN(new Date(zeitFeld.value))) d.neuStart = new Date(zeitFeld.value).toISOString();
       if (b.wahl) d.vorher = b.wahl.length ? b.wahl : [0];
       // Sofort schließen und anzeigen, der Server bestätigt im Hintergrund
+      var eingaben = { titel: name.value, zeit: zeitFeld ? zeitFeld.value : null, wahl: b.wahl ? b.wahl.slice() : null };
+      var nochmal = function (text) {   // Eingaben nicht verlieren: Blatt mit den Werten wieder öffnen
+        toast(text); aktualisieren();
+        if (!offenesBlatt) oeffneTermin(t, eingaben);
+      };
       haptik(true); blattZu(); toast('Gespeichert ✨');
       terminLokalAendern(t.id, t.start, { titel: d.titel, neuStart: d.neuStart });
-      api(d).then(function (r) {
-        if (r.typ !== 'geaendert') toast(r.text);
-        aktualisieren();
-      }).catch(function () { toast('Speichern hat nicht geklappt. Bist du online?'); aktualisieren(); });
+      einreihen(d, {
+        ok: function (r) { if (r.typ !== 'geaendert') { nochmal(r.text || 'Das hat nicht geklappt.'); return; } aktualisieren(); },
+        fehler: function () { nochmal('Speichern hat nicht geklappt.'); }
+      });
     };
     b.appendChild(speichern);
 
@@ -1336,10 +1383,12 @@
     }
     blattAuf(b);
   }
-  function loesche(d, knopf) {
+  function loesche(d) {
     haptik(true); blattZu(); terminLokalWeg(d.id, d.serie ? null : d.start);   // sofort weg
-    api(d).then(function (r) { toast(r.text); aktualisieren(); })
-      .catch(function () { toast('Löschen hat nicht geklappt. Bist du online?'); aktualisieren(); });
+    einreihen(d, {
+      ok: function (r) { toast(r.text); aktualisieren(); },
+      fehler: function () { toast('Löschen hat nicht geklappt.'); aktualisieren(); }
+    });
   }
 
   // ── Termine sofort im Gerät ändern (Heute-Leiste + Kalender), der Server bestätigt später ──
@@ -1356,21 +1405,20 @@
   }
   function gleicherTermin(t, id, start) { return t.id === id && (!start || new Date(t.start).getTime() === new Date(start).getTime()); }
   function terminLokalWeg(id, start) { termineAnpassen(function (l) { return l.filter(function (t) { return !gleicherTermin(t, id, start); }); }); }
-  function terminLokalAendern(id, start, aend) {
-    termineAnpassen(function (l) {
-      return l.map(function (t) {
-        if (!gleicherTermin(t, id, start)) return t;
-        var n = Object.assign({}, t);
-        if (aend.titel) n.titel = aend.titel;
-        if (aend.neuStart) {
-          var diff = new Date(aend.neuStart).getTime() - new Date(t.start).getTime();
-          n.start = new Date(aend.neuStart).toISOString();
-          if (t.ende) n.ende = new Date(new Date(t.ende).getTime() + diff).toISOString();
-        }
-        return n;
-      });
-    });
+  function terminAenderung(id, start, aend) {
+    return function (t) {
+      if (!gleicherTermin(t, id, start)) return t;
+      var n = Object.assign({}, t);
+      if (aend.titel) n.titel = aend.titel;
+      if (aend.neuStart) {
+        var diff = new Date(aend.neuStart).getTime() - new Date(t.start).getTime();
+        n.start = new Date(aend.neuStart).toISOString();
+        if (t.ende) n.ende = new Date(new Date(t.ende).getTime() + diff).toISOString();
+      }
+      return n;
+    };
   }
+  function terminLokalAendern(id, start, aend) { termineAnpassen(function (l) { return l.map(terminAenderung(id, start, aend)); }); }
   function aktualisieren() { ladeHeute(); if (aktiv === 'kal') ladeKalender(); }
 
   // Suche
@@ -1445,7 +1493,7 @@
   // ── Listen ──
   // BASIS = letzter Stand vom Server (auch im Gerät gespeichert), SCHLANGE = eigene Änderungen, die noch unterwegs sind.
   // LISTEN = was angezeigt wird: BASIS + SCHLANGE. So erscheint jede Änderung sofort.
-  var BASIS = cacheLesen('listen') || {}, SCHLANGE = [], schlangeLaeuft = false, LISTEN = {};
+  var BASIS = cacheLesen('listen') || {}, SCHLANGE = cacheLesen('schlange') || [], schlangeLaeuft = false, LISTEN = {};
   function zahlen(name, eintraege) {
     var n = eintraege.filter(function (x) { return !x.erledigt; }).length, z = $('z-' + name);
     if (!z) return;   // Liste ohne eigenen Reiter
@@ -1453,7 +1501,7 @@
   }
   function anwenden(l, d) {
     if (d.aktion === 'liste_neu') return l.concat([{ id: d.tmp, text: d.text, erledigt: false }]);
-    if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: !x.erledigt }) : x; });
+    if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt }) : x; });
     if (d.aktion === 'liste_weg') return l.filter(function (x) { return x.id !== d.id; });
     if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt; });
     return l;
@@ -1482,40 +1530,101 @@
     });
   }
   function listeAktion(d) {
-    if (d.aktion === 'liste_neu') d.tmp = 'neu-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-    SCHLANGE.push(d);
+    if (d.aktion === 'liste_neu') d.tmp = d.cid = 'neu-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    if (d.aktion === 'liste_ab') {   // gewünschten Zustand mitschicken: doppelt gesendet bleibt es richtig
+      var x = (LISTEN[d.name] || []).filter(function (e) { return e.id === d.id; })[0];
+      if (x) d.erledigt = !x.erledigt;
+    }
+    einreihen(d);
     neuBerechnen(d.name);
+  }
+
+  // ── Warteschlange: jede Änderung geht der Reihe nach an den Server ──
+  // Sie liegt auch im Gerät. Ohne Netz bleibt sie liegen und wird gesendet, sobald AP wieder online ist.
+  // RUECK hält pro Auftrag, was danach im Bildschirm passieren soll (nur solange die Seite offen ist).
+  var RUECK = {}, offline = false, wiederholZeit = null;
+  function schlangeSpeichern() { cacheSchreiben('schlange', SCHLANGE); syncAnzeigen(); }
+  function einreihen(d, rueck) {
+    d.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    if (rueck) RUECK[d.uid] = rueck;
+    SCHLANGE.push(d); schlangeSpeichern();
+    if (offline && rueck && rueck.wartet) rueck.wartet();
     abarbeiten();
   }
-  // Änderungen nacheinander senden, damit die Reihenfolge stimmt
   function abarbeiten() {
-    if (schlangeLaeuft || !SCHLANGE.length) return;
+    if (schlangeLaeuft || !SCHLANGE.length || !K) { syncAnzeigen(); return; }
     var d = SCHLANGE[0];
-    if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
-    schlangeLaeuft = true;
-    var senden = { aktion: d.aktion, name: d.name };
-    if (d.id) senden.id = d.id;
-    if (d.text) senden.text = d.text;
+    if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); schlangeSpeichern(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
+    schlangeLaeuft = true; syncAnzeigen();
+    var senden = {};
+    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp') senden[n] = d[n]; });
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
+    var rueck = RUECK[d.uid] || {};
     api(senden).then(function (r) {
-      if (!r.eintraege) { var f = new Error('keine Liste'); f.fehlertext = r.text; throw f; }   // z. B. Fehlermeldung vom Google-Teil
-      SCHLANGE.shift();
-      if (d.tmp) {   // vorläufige Nummer durch die echte ersetzen
+      SCHLANGE.shift(); delete RUECK[d.uid];
+      if (d.tmp && r.eintraege) {   // vorläufige Nummer durch die echte ersetzen
         var neu = r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
           || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0; })[0];
         if (neu) SCHLANGE.forEach(function (q) { if (q.id === d.tmp) q.id = neu.id; });
       }
-      listeVomServer(d.name, r.eintraege);
-    }).catch(function (f) {
-      SCHLANGE.shift();
+      schlangeSpeichern();
+      if (/^liste/.test(d.aktion)) {
+        if (r.eintraege) listeVomServer(d.name, r.eintraege);
+        else { toast(r.text || 'Hat nicht geklappt.'); neuBerechnen(d.name); }
+      }
+      (rueck.ok || standardOk)(r, d);
+    }, function (e) {
+      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }
+      SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; });
-      toast((f && f.fehlertext) || 'Hat nicht geklappt. Bist du online?');
-      neuBerechnen(d.name);
-    }).then(function () { schlangeLaeuft = false; abarbeiten(); });
+      schlangeSpeichern();
+      if (d.name) neuBerechnen(d.name);
+      (rueck.fehler || standardFehler)(d);
+    }).then(function (x) { if (x === 'warten') return; schlangeLaeuft = false; abarbeiten(); });
+  }
+  // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
+  function standardOk(r, d) {
+    if (d.aktion === 'nachricht') {
+      var b = zeile('ap'); zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
+      aktualisieren();
+    } else if (d.aktion === 'loeschen' || d.aktion === 'aendern') {
+      if (r.typ === 'text' && r.text) toast(r.text);
+      aktualisieren();
+    }
+  }
+  function standardFehler(d) {
+    toast(d.aktion === 'nachricht' ? '„' + d.text + '“ konnte ich nicht eintragen.' : 'Hat nicht geklappt.');
+    if (!/^liste/.test(d.aktion)) aktualisieren();
+  }
+  function spaeterNochmal() {
+    clearTimeout(wiederholZeit);
+    wiederholZeit = setTimeout(function () { if (!document.hidden) abarbeiten(); }, 15000);
+  }
+  function setzeOffline(an) {
+    if (offline === an) return;
+    offline = an; syncAnzeigen();
+    if (!an) { toast('Wieder online ✨'); abarbeiten(); }
+  }
+  function syncAnzeigen() {
+    var s = $('sync'), n = SCHLANGE.length;
+    if (!s) return;
+    s.hidden = !offline && !n;
+    s.classList.toggle('offline', offline);
+    s.textContent = offline ? '📴' + (n ? ' ' + n : '') : '↻' + (n > 1 ? ' ' + n : '');
+    s.setAttribute('aria-label', offline ? 'Offline' + (n ? ', ' + n + ' Änderungen warten' : '') : 'Wird gesendet');
+  }
+  // Ausstehende Termin-Änderungen auf frisch geladene Termine anwenden (sonst „springen“ sie zurück)
+  function mitOffenen(termine) {
+    SCHLANGE.forEach(function (d) {
+      if (d.aktion === 'loeschen') termine = termine.filter(function (t) { return !gleicherTermin(t, d.id, d.serie ? null : d.start); });
+      if (d.aktion === 'aendern') termine = termine.map(terminAenderung(d.id, d.start, { titel: d.titel, neuStart: d.neuStart }));
+    });
+    return termine;
   }
   var GEZEIGT = {};   // welche Einträge schon zu sehen waren (nur neue fliegen rein)
   function zeichneListe(name) {
-    var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
+    var box = $('l-' + name); if (!box) return;
+    box.textContent = ''; fertigGeladen(box);
     var vorher = GEZEIGT[name], jetzt = {};
     var l = (LISTEN[name] || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
     if (!l.length) { box.appendChild(el('div', 'leerhinweis', name === 'einkauf' ? 'Die Einkaufsliste ist leer. 🛒✨\nSchreib unten, was du brauchst.' : 'Keine To-dos. Stark! 💪')); return; }
@@ -1639,7 +1748,9 @@
       var t = 'Schön, dass du da bist! ✨ Schreib mir einfach, woran ich denken soll.\n\nZum Beispiel:\n• „Morgen 9 Uhr Zahnarzt“\n• „Jeden Montag 19 Uhr Müll rausbringen“\n• „Milch auf die Einkaufsliste“\n• „Zahnarzt auf 10 Uhr verschieben“';
       sag(t); merke({ wer: 'ap', text: t, zeit: Date.now() });
     }
+    zuletztGeholt = Date.now();
     ladeStart();
+    abarbeiten();   // Änderungen von letztem Mal, die noch nicht raus sind
   }
   // Erster Bildschirm: gespeicherten Stand sofort zeigen, dann Heute + beide Listen in EINER Anfrage holen.
   // Ein älteres Apps Script kennt 'start' noch nicht → dann wie früher einzeln laden.
@@ -1651,9 +1762,9 @@
     var stand = terminStand;
     return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
       if (!r || r.typ !== 'start') { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
-      if (r.termine) { if (stand === terminStand) { HEUTE = { tag: tag, termine: r.termine }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
+      if (r.termine) { if (stand === terminStand) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
       else ladeHeute();
-      Object.keys(r.listen || {}).forEach(function (n) {
+      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n); }).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
       });
       if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
@@ -1679,8 +1790,8 @@
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (r.ok) {
-          if (k !== K || test !== API) { cacheLeeren(); BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; }   // anderes Konto: alten Stand vergessen
           K = k; API = test; codeSpeichern(k);
+          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; }   // anderes Konto: alten Stand vergessen
           try { localStorage.setItem('ap_u', test); if (r.name) localStorage.setItem('ap_name', r.name); } catch (e) {}
           begruessen(); hinweis.textContent = ''; mitCode();
         }
@@ -1698,12 +1809,29 @@
   // Beim Zurückkehren in die App: Heute neu laden
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (updateBereit) location.reload(); return; }
-    if (K) { ladeStart(); if (aktiv === 'kal') ladeKalender(); }
+    auffrischen();
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
+  // Im Hintergrund aktuell halten: beim Zurückkommen, wenn das Netz wiederkommt und alle 5 Minuten
+  var zuletztGeholt = 0;
+  function auffrischen(sofort) {
+    if (!K) return;
+    abarbeiten();                                         // wartende Änderungen zuerst
+    if (!sofort && Date.now() - zuletztGeholt < 15000) return;   // nicht bei jedem kurzen Wechsel
+    zuletztGeholt = Date.now();
+    ladeStart(); if (aktiv === 'kal') ladeKalender();
+  }
+  window.addEventListener('online', function () { setzeOffline(false); auffrischen(true); });
+  window.addEventListener('offline', function () { setzeOffline(true); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) auffrischen(); });   // iOS: aus dem Zwischenspeicher zurück
+  setInterval(function () { if (!document.hidden) auffrischen(); }, 5 * 60000);
+  $('sync').onclick = function () {
+    var n = SCHLANGE.length;
+    toast(offline ? (n ? 'Offline – ' + n + (n === 1 ? ' Änderung wartet' : ' Änderungen warten') + ' und geht automatisch raus.' : 'Gerade offline. Du kannst trotzdem weitermachen.')
+      : 'Wird gerade gesendet …');
+    abarbeiten();
+  };
 
-  // Netz wieder da: alles frisch holen
-  window.addEventListener('online', function () { if (K && !document.body.classList.contains('ohne-code')) { toast('Wieder online ✨'); ladeStart(); if (aktiv === 'kal') ladeKalender(); } });
 
   // Start erst, wenn auch extras.js geladen ist (die hängt sich an die Antworten)
   document.addEventListener('DOMContentLoaded', function () { if (K) mitCode(); else ohneCode(); });
@@ -1716,7 +1844,7 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hatteSW) { hatteSW = true; return; }   // allererste Installation: nichts neu laden
       // Nicht mitten im Tippen oder in einem offenen Blatt neu laden, sonst beim nächsten Wegwechseln
-      if (!feld.value && !offenesBlatt && !SCHLANGE.length) location.reload(); else updateBereit = true;
+      if (!feld.value && !offenesBlatt) location.reload(); else updateBereit = true;   // Warteschlange liegt im Gerät, geht nicht verloren
     });
   }
 </script>

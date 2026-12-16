@@ -6,10 +6,13 @@ function neu(opts={}){
   const items=opts.items||[];
   function ev(it){ // CalendarApp-Event aus Item
     const ganz=!!it.start.date;
-    const s=ganz?new Date(it.start.date+'T00:00:00'):new Date(it.start.dateTime), e=ganz?new Date(it.end.date+'T00:00:00'):new Date(it.end.dateTime);
-    return {getId:()=>it.iCalUID,getTitle:()=>it.summary||'',getStartTime:()=>s,getEndTime:()=>e,isAllDayEvent:()=>ganz,
+    const s=()=>ganz?new Date(it.start.date+'T00:00:00'):new Date(it.start.dateTime), e=()=>ganz?new Date(it.end.date+'T00:00:00'):new Date(it.end.dateTime);
+    return {getId:()=>it.iCalUID,getTitle:()=>it.summary||'',getStartTime:s,getEndTime:e,isAllDayEvent:()=>ganz,
       isRecurringEvent:()=>!!it.recurringEventId,getDescription:()=>it.description||'',
-      getPopupReminders:()=>it.reminders.useDefault?[]:(it.reminders.overrides||[]).map(r=>r.minutes)};
+      getPopupReminders:()=>it.reminders.useDefault?[]:(it.reminders.overrides||[]).map(r=>r.minutes),
+      setTitle:t=>{it.summary=t;}, setTime:(a,b)=>{it.start={dateTime:a.toISOString()};it.end={dateTime:b.toISOString()};},
+      deleteEvent:()=>{items.splice(items.indexOf(it),1);}, removeAllReminders:()=>{it.reminders={useDefault:false,overrides:[]};},
+      addPopupReminder:m=>{it.reminders.overrides.push({method:'popup',minutes:m});}};
   }
   const kal={createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
   const ctx={console:{warn:()=>{},log:console.log},
@@ -22,7 +25,7 @@ function neu(opts={}){
     ContentService:{createTextOutput:s=>({s,setMimeType(){return this;}}),MimeType:{JSON:1}},
     ScriptApp:{getService:()=>({getUrl:()=>'x'})},
   };
-  if(!opts.ohneCalendar) ctx.Calendar={Events:{insert:(res,id,o)=>{calls.insert++; if(opts.insertFehler) throw new Error('x'); calls.inserted.push(res); return {id:'neu1',iCalUID:'neu1@google.com'};},list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert');
+  if(!opts.ohneCalendar) ctx.Calendar={Events:{insert:(res,id,o)=>{calls.insert++; if(opts.insertFehler) throw new Error('x'); calls.inserted.push(res); const uid='neu'+calls.insert+'@google.com'; items.push(Object.assign({iCalUID:uid},res)); return {id:'neu'+calls.insert,iCalUID:uid};},list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert');
       const v=new Date(o.timeMin),b=new Date(o.timeMax);
       return {items:items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o.q||x.getTitle().toLowerCase().includes(o.q.toLowerCase()));})};}},
     CalendarList:{get:()=>({defaultReminders:[{method:'popup',minutes:10},{method:'email',minutes:60}]})}};

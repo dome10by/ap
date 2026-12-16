@@ -161,7 +161,23 @@ function check(c, msg) { if (c) { ok++; console.log('  ✓ ' + msg); } else { no
   ({ ctx, page, mock } = await neu({ fail: d => d.aktion === 'nachricht' }));
   await page.goto(URL0); await sleep(500);
   await page.fill('#t', 'Test offline'); await page.press('#t', 'Enter'); await sleep(600);
-  check(await page.inputValue('#t') === 'Test offline', 'Fehlgeschlagene Nachricht bleibt im Feld');
+  check((await page.locator('#chat').textContent()).includes('offline') && await page.locator('#sync:not([hidden])').count() === 1, 'Offline: Nachricht wartet, Sync-Knopf sichtbar');
+  await ctx.close();
+  // 12 Offline-Warteschlange: Änderung offline, Neuladen, wieder online → wird gesendet
+  console.log('Offline-Warteschlange');
+  let netzWeg = false;
+  ({ ctx, page, mock } = await neu({ fail: d => netzWeg }));
+  await page.goto(URL0); await sleep(600);
+  netzWeg = true;
+  await page.click('nav button[data-v="einkauf"]'); await sleep(300);
+  await page.locator('#v-einkauf input').first().fill('Butter'); await page.locator('#v-einkauf input').first().press('Enter'); await sleep(500);
+  check((await page.locator('#l-einkauf').textContent()).includes('Butter'), 'Offline: Butter sofort in der Liste');
+  await page.reload(); await sleep(600);
+  await page.click('nav button[data-v="einkauf"]'); await sleep(300);
+  check((await page.locator('#l-einkauf').textContent()).includes('Butter'), 'Offline + Neuladen: Butter noch da');
+  netzWeg = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await sleep(1200);
+  check(mock.listen.einkauf.filter(x => x.text === 'Butter').length === 1, 'Wieder online: Butter genau einmal beim Backend');
   await ctx.close();
   // 9 PC
   ({ ctx, page, mock } = await neu({}));
