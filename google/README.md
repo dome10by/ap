@@ -11,13 +11,14 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Robust.gs` | Versionsnummer, Wiederholen bei Google-Aussetzern, verständliche Fehlermeldungen |
 | `Parser.gs`, `Plaudern.gs` | Text verstehen, Smalltalk |
 | `Mails.gs` | Morgen- und Wochenmail |
+| `Ziele.gs` | Gewohnheiten (Serien, abgleichen zwischen Geräten) und Wochenrückblick in der Sonntagsmail |
 | `Einrichtung.gs` / `.html` | Einrichtungsseite (Name, Stadt, Geheimcode) |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
 ## Update in 3 Schritten (Dominic)
 
-1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle neun gehören zusammen:
-   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
+1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle zehn gehören zusammen:
+   `Code`, `Funktionen`, `Schnell`, `Robust`, `Ziele` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
    Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
    *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
 2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
@@ -36,6 +37,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 |---|---|
 | 1 (ohne Nummer) | Stand bis Dez 2026 |
 | 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen, Tür gegen Zugriff ohne Code, Auftragsnummer gegen Doppelte, Hinweis bei halbem Update |
+| 3 | Gewohnheiten über alle Geräte (`ziele`, `ziele_speichern`), Wochenrückblick in der Sonntagsmail (Fokus-Zeit, abgehakt, Gewohnheiten) |
 
 ## Was robuster ist
 

@@ -750,6 +750,8 @@ function apApi(d) {
   if (a === 'liste_neu') return apListeHinzu(d.name, d.text, d.cid);
   if (a === 'termin_neu') return apTerminNeu(d);
   if (a === 'wetter') return apWetterApp();
+  if (a === 'ziele') return apZieleLesen();                  // Ziele.gs: Gewohnheiten
+  if (a === 'ziele_speichern') return apZieleSpeichern(d.ziele);
   if (a === 'listen') return apListenUebersicht();
   if (a === 'liste_anlegen') return apListeAnlegen(d.titel);
   if (a === 'liste_loeschen') return apListeEntfernen(d.name);

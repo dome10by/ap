@@ -36,6 +36,7 @@ class Attrappe {
     this.wetter = { ort: 'Berlin', tage: [] };   // tage: [{ datum: 'JJJJ-MM-TT', icon, text, min, max, regen, tipp }]
     this.naechsteId = 1;
     this.versatz = 0;         // ms: gleiche (falsche) Uhrzeit wie im Browser
+    this.ziele = [];          // Gewohnheiten (google/Ziele.gs), null = alter Google-Teil ohne Ziele
   }
   jetzt() { return new Date(Date.now() + this.versatz); }
 
@@ -248,6 +249,15 @@ class Attrappe {
         return r;
       }
       case 'wetter': return { typ: 'wetter', ort: this.wetter.ort, tage: this.wetter.tage };
+      case 'ziele': return this.ziele ? { typ: 'ziele', stand: 1, ziele: this.ziele.filter((z) => !z.weg) } : { typ: 'text', text: 'Das verstehe ich nicht.' };
+      case 'ziele_speichern': {   // wie apZieleSpeichern: pro Gewohnheit gewinnt die neuere Änderung
+        if (!this.ziele) return { typ: 'text', text: 'Das verstehe ich nicht.' };
+        const nachId = {};
+        this.ziele.forEach((z) => { nachId[z.id] = z; });
+        (d.ziele || []).forEach((z) => { if (!nachId[z.id] || (z.geaendert || 0) >= (nachId[z.id].geaendert || 0)) nachId[z.id] = JSON.parse(JSON.stringify(z)); });
+        this.ziele = Object.values(nachId);
+        return { typ: 'ziele', stand: 2, ziele: this.ziele.filter((z) => !z.weg) };
+      }
       case 'liste_weg': this.listen[d.name] = this.listen[d.name].filter((y) => y.id !== d.id); return this.listeAntwort(d.name);
       case 'liste_aufraeumen': this.listen[d.name] = this.listen[d.name].filter((y) => !y.erledigt); return this.listeAntwort(d.name);
       default: return { typ: 'text', text: 'Das verstehe ich nicht.' };
