@@ -26,5 +26,10 @@
 - Wetter und Geburtstage im Überblick, neues Termin-Formular.
 - Chat versteht mehr: Serien („jeden zweiten Montag“), „daran erinnern“, Termine in der Vergangenheit.
 
+**Sicherheit**
+- Geheimcode per Knopf wechseln (Farben → Sicherheit): der alte Link geht sofort nicht mehr, der neue kommt per Mail.
+- „Hier abmelden“ löscht Code, Termine und Verlauf von einem Gerät.
+- Warn-Mail, wenn jemand viele falsche Codes probiert. Fremde Server sind in der App gesperrt.
+
 **Unter der Haube**
 - Viele Fehler behoben, Barrierefreiheit verbessert, Browser-Tests für Handy und PC.

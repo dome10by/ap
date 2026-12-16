@@ -151,9 +151,11 @@ class Attrappe {
   // ── Die Schnittstelle (wie doPost / apApi) ──
   antwort(d) {
     this.anfragen.push(d);
-    if (d.aktion === 'pruefen') return d.k === CODE ? { ok: true, name: this.name, v: this.version } : { ok: false };
-    if (d.k !== CODE) return { typ: 'text', text: 'Kein Zugriff.' };
+    const code = this.code || CODE;   // wie google/Code.gs: nach „code_neu“ gilt nur noch der neue Code
+    if (d.aktion === 'pruefen') return d.k === code ? { ok: true, name: this.name, v: this.version } : { ok: false };
+    if (d.k !== code) return d.k && d.k === this.altCode ? { typ: 'text', text: 'Kein Zugriff.', codeAlt: true } : { typ: 'text', text: 'Kein Zugriff.' };
     switch (d.aktion) {
+      case 'code_neu': this.altCode = code; this.code = 'NEU' + Math.random().toString(36).slice(2).padEnd(30, 'x'); this.mails = (this.mails || 0) + 1; return { ok: true, k: this.code, mailOk: true };
       case 'nachricht': return this.nachricht(d.text, d.vorher);
       case 'start': {
         const r = { typ: 'start', v: this.version, name: this.name, listen: { einkauf: JSON.parse(JSON.stringify(this.listen.einkauf)), todo: JSON.parse(JSON.stringify(this.listen.todo)) } };

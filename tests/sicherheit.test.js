@@ -46,7 +46,7 @@ function welt() {
   const props = c.PropertiesService.getScriptProperties;
   c.PropertiesService.getScriptProperties = () => {
     const p = props();
-    return { getProperty: k => { if (k !== 'AP_SCHLUESSEL') W.zugriffe.push('liest ' + k); return p.getProperty(k); },
+    return { getProperty: k => { if (k !== 'AP_SCHLUESSEL' && k !== 'AP_SCHLUESSEL_ALT') W.zugriffe.push('liest ' + k); return p.getProperty(k); },
              setProperty: (k, v) => { W.zugriffe.push('schreibt ' + k); return p.setProperty(k, v); },
              setProperties: o => { W.zugriffe.push('schreibt ' + Object.keys(o)); Object.keys(o).forEach(k => p.setProperty(k, o[k])); },
              deleteProperty: k => { W.zugriffe.push('löscht ' + k); return p.deleteProperty(k); } };
@@ -144,6 +144,57 @@ t('Einrichtungsseite: ohne Code keine Links, mit Code schon', () => {
   const W = welt();
   W.ctx.doGet({ parameter: { k: 'falsch' } }); assert(/"zustand":"zu"/.test(W.seiten[0]) && !/links":\{/.test(W.seiten[0]));
   W.ctx.doGet({ parameter: { k: SCHLUESSEL } }); assert(/"zustand":"fertig"/.test(W.seiten[1]) && W.seiten[1].includes(SCHLUESSEL));
+});
+
+t('falscher Code: wird gezählt, ab 10 Warn-Mail (1x), ab 20 gesperrt – richtiger Code geht trotzdem', () => {
+  const W = welt();
+  const falsch = () => JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify({ aktion: 'termine', von, bis, k: 'f'.repeat(64) }) } }).s);
+  for (let i = 0; i < 9; i++) assert.equal(falsch().text, 'Kein Zugriff.');
+  assert.equal(W.mails.length, 0);
+  falsch(); assert.equal(W.mails.length, 1); assert.equal(W.mails[0].to, MAIL); assert(/falschem Geheimcode/.test(W.mails[0].body));
+  for (let i = 0; i < 9; i++) assert(!falsch().gesperrt);
+  const r = falsch(); assert.equal(r.gesperrt, true); assert(!GEHEIM.some(g => JSON.stringify(r).includes(g)));
+  assert.equal(W.mails.length, 1, 'nur eine Warn-Mail');
+  assert.equal(W.post({ aktion: 'termine', von, bis }).typ, 'termine', 'Besitzer kommt trotz Sperre rein');
+  W.ctx.doGet({ parameter: { k: SCHLUESSEL } }); assert(/"zustand":"fertig"/.test(W.seiten.at(-1)));
+  W.ctx.doGet({ parameter: { k: 'falsch' } }); assert(/"zustand":"zu"/.test(W.seiten.at(-1)));
+});
+
+t('ohne Code (leer) zählt nicht als Angriff', () => {
+  const W = welt();
+  for (let i = 0; i < 30; i++) W.ctx.doPost({ postData: { contents: JSON.stringify({ aktion: 'termine' }) } });
+  assert.equal(W.mails.length, 0);
+});
+
+t('Code wechseln: neuer Code gilt sofort, alter nicht mehr, Links per Mail, altes Gerät bekommt Hinweis', () => {
+  const W = welt();
+  const r = W.post({ aktion: 'code_neu' });
+  assert.equal(r.ok, true); assert(/^[A-Za-z0-9]{40,}$/.test(r.k), r.k); assert.notEqual(r.k, SCHLUESSEL);
+  assert.equal(W.props.AP_SCHLUESSEL, r.k);
+  assert.equal(W.mails.length, 1); assert.equal(W.mails[0].to, MAIL); assert(W.mails[0].body.includes(r.k)); assert(/neuer AP-Code/.test(W.mails[0].subject));
+  const alt = W.post({ aktion: 'termine', von, bis });   // post() schickt den alten Code
+  assert.equal(alt.text, 'Kein Zugriff.'); assert.equal(alt.codeAlt, true);
+  const neu = JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify({ aktion: 'termine', von, bis, k: r.k }) } }).s);
+  assert.equal(neu.typ, 'termine');
+  for (let i = 0; i < 30; i++) W.post({ aktion: 'termine', von, bis });   // altes Handy fragt weiter: keine Warn-Mail
+  assert.equal(W.mails.length, 1);
+});
+
+t('Code wechseln geht nicht ohne Code (auch nicht über die Einrichtungsseite)', () => {
+  const W = welt();
+  const r = JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify({ aktion: 'code_neu', k: 'falsch' }) } }).s);
+  assert.equal(r.text, 'Kein Zugriff.'); assert.equal(W.props.AP_SCHLUESSEL, SCHLUESSEL);
+  assert.throws(() => W.ctx.neuerCode(), /Besitzer/); assert.equal(W.props.AP_SCHLUESSEL, SCHLUESSEL);
+  W.ctx.Session.getActiveUser = () => ({ getEmail: () => 'fremd@example.com' });
+  assert.throws(() => W.ctx.neuerCode(), /Besitzer/); assert.equal(W.props.AP_SCHLUESSEL, SCHLUESSEL);
+  W.ctx.Session.getActiveUser = () => ({ getEmail: () => MAIL });   // im Editor des Besitzers
+  W.ctx.neuerCode(); assert.notEqual(W.props.AP_SCHLUESSEL, SCHLUESSEL);
+});
+
+t('Morgen-/Wochenmail über die offene Seite: keine Mailflut', () => {
+  const W = welt();
+  for (let i = 0; i < 5; i++) { W.ctx.apMorgenMail(); W.ctx.apWochenMail(); }
+  assert.equal(W.mails.length, 2, W.mails.length + ' Mails');
 });
 
 console.log(ok + ' Sicherheits-Tests ok');
