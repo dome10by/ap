@@ -32,7 +32,7 @@ async function t(name, f) { await f(); ok++; console.log('✓', name); }
       if (opts.alt && /^(listen|liste_anlegen|termin_neu|wetter)$/.test(d.aktion)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ typ: 'text', text: 'Das verstehe ich nicht.' }) });
       r.fulfill({ contentType: 'application/json', body: JSON.stringify(G.post(d)) });
     });
-    await ctx.addInitScript(() => { localStorage.setItem('ap_k', 'x'.repeat(24)); localStorage.setItem('ap_willkommen', '1'); });   // ohne Willkommen-Screen (design.js)
+    await ctx.addInitScript(() => { localStorage.setItem('ap_k', 'x'.repeat(24)); localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', '999'); });   // ohne Willkommen- und Was-ist-neu-Blatt (design.js)
     const p = await ctx.newPage(); p.fehler = []; p.gesendet = gesendet;
     p.on('pageerror', e => p.fehler.push(e.message));
     await p.goto(URL + (opts.pfad || '')); await p.waitForTimeout(900);
