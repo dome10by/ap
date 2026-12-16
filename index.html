@@ -134,6 +134,7 @@
   }
   .wtag .eintrag { margin: 0 0 8px; }
   .wtag .eintrag .vorne { padding: 12px 14px; box-shadow: var(--schatten); cursor: pointer; }
+  .wtag .eintrag .vorne:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
   .wtag .eintrag .hinten.rechts, .wtag .eintrag .hinten.links { background: var(--akzent); }
 
   /* ── Termin-Karten (Kalender, Suche) ── */
@@ -706,6 +707,13 @@
     vorne.appendChild(w); vorne.appendChild(el('span', null, '›'));
     e.appendChild(hinten); e.appendChild(vorne);
     vorne.onclick = function () { if (!vorne.gewischt) oeffneTermin(t); };
+    // Tastatur/VoiceOver: Enter öffnet, Shift + ←/→ verschiebt um einen Tag
+    vorne.tabIndex = 0; vorne.setAttribute('role', 'button');
+    vorne.setAttribute('aria-label', t.titel + ', ' + (t.ganz ? 'ganztägig' : hhmm(s) + ' Uhr') + (t.ganz ? '' : '. Umschalt und Pfeiltaste verschiebt um einen Tag'));
+    vorne.onkeydown = function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); oeffneTermin(t); }
+      else if (!t.ganz && ev.shiftKey && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.preventDefault(); verschiebeTag(t, ev.key === 'ArrowRight' ? 1 : -1); }
+    };
     // Ganztägige nicht wischen: Verschieben würde sie zu normalen Terminen machen
     if (!t.ganz) wischbar(e, vorne, function (r) { verschiebeTag(t, r); }, function (dx) { var z = plusTage(new Date(t.start), dx > 0 ? 1 : -1); return dx > 0 ? '→ ' + tagName(z).split(',')[0] : tagName(z).split(',')[0] + ' ←'; });
     return e;
@@ -732,7 +740,7 @@
     var b = el('button', 'zurueck', 'Rückgängig');
     b.onclick = function () { b.disabled = true; x.classList.remove('an'); zurueck(); };
     x.appendChild(b); x.classList.add('an');
-    clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, 5000);
+    clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, 8000);   // genug Zeit, auch mit VoiceOver
   }
 
   // ── Blätter (Termin, Suche) ──
