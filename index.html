@@ -2,6 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<!-- Sicherheit: Skripte, Bilder und Verbindungen nur von AP selbst und vom eigenen Google-Teil – fremder Code kann nichts nachladen oder wegschicken -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>AP</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1636">
@@ -10,6 +13,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AP">
+<!-- Schnell: Verbindung zu Google schon beim Öffnen aufbauen (spart pro erster Anfrage ~0,2–0,5 s am Handy).
+     Apps Script antwortet über eine Weiterleitung auf script.googleusercontent.com, darum beide. -->
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -172,6 +179,11 @@
   .hkarte .zeit.gold { color: #b07a10; background: rgba(250,194,84,.2); }
   .hkarte .was { margin-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hkarte.vorbei { opacity: .5; }
+  /* Schnell: sofort gezeigt, Google bestätigt gleich (dezentes Pulsieren statt Warten) */
+  .hkarte.vorlaeufig, .karte.vorlaeufig { animation: vorlaeufig 1.1s ease-in-out infinite alternate; }
+  .karte.vorlaeufig .info.speichert { color: var(--leise); }
+  @keyframes vorlaeufig { from { opacity: 1; } to { opacity: .62; } }
+  @media (prefers-reduced-motion: reduce) { .hkarte.vorlaeufig, .karte.vorlaeufig { animation: none; opacity: .75; } }
   .hkarte.leer { width: auto; color: var(--leise); font-size: 15px; }
 
   /* ── Chat ── */
@@ -352,6 +364,21 @@
   .modi button { flex: 1; border: 0; background: none; border-radius: 11px; padding: 9px 4px; font-size: 15px; font-weight: 600; color: var(--leise); }
   .modi button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
   .hinweisleise { font-size: 13px; color: var(--leise); margin-top: 8px; }
+  /* Home-Widget: Vorschau in den echten Theme-Farben (CSS-Variablen) */
+  .widgetbox { display: flex; gap: 14px; align-items: center; }
+  .widgetvorschau { flex: 0 0 128px; height: 128px; border-radius: 26px; padding: 12px; box-sizing: border-box; color: #fff;
+    background: linear-gradient(135deg, var(--kopfglanz), var(--kopf) 75%); box-shadow: var(--schatten); transition: background .35s ease; }
+  :root[data-hell] .widgetvorschau { background: linear-gradient(135deg, var(--karte), var(--bg) 75%); color: var(--text); border: 1px solid var(--linie); }
+  .wv-kopf { display: flex; align-items: center; gap: 5px; font-size: 9px; font-weight: 600; opacity: .9; margin-bottom: 9px; }
+  .wv-kopf b { background: var(--akzent); color: var(--aufakzent, #fff); border-radius: 5px; padding: 1px 4px; font-size: 8px; font-weight: 900; }
+  .wv-zeile { display: flex; gap: 6px; align-items: stretch; margin-bottom: 7px; }
+  .wv-zeile i { width: 3px; border-radius: 2px; background: var(--akzent); }
+  .wv-zeile strong { display: block; font-size: 11px; line-height: 1.2; }
+  .wv-zeile small { display: block; font-size: 9px; font-weight: 600; color: var(--akzent); }
+  .widgettext { font-size: 14px; line-height: 1.4; color: var(--text); }
+  .widgetschritte { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.5; color: var(--leise); }
+  .widgetschritte b { color: var(--text); }
+  #widgetKopieren { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 
   #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--kopf); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px;
            opacity: 0; transition: .25s; z-index: 20; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 90%; text-align: center; }
@@ -686,7 +713,23 @@
   <div class="modi" id="groessen">
     <button data-groesse="klein" style="font-size:13px">Klein</button><button data-groesse="normal">Normal</button><button data-groesse="gross" style="font-size:17px">Groß</button>
   </div>
-  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Alles wird nur auf diesem Gerät gespeichert.</div>
+  <label>Home-Widget</label>
+  <div class="widgetbox">
+    <div class="widgetvorschau" aria-hidden="true">
+      <div class="wv-kopf"><b>AP</b><span id="wvDatum">Heute</span></div>
+      <div class="wv-zeile"><i></i><div><strong>Training</strong><small>15:00</small></div></div>
+      <div class="wv-zeile"><i></i><div><strong>Lernen Mathe</strong><small>18:30</small></div></div>
+    </div>
+    <div class="widgettext">Deine Termine auf dem Home-Bildschirm – immer in deinen AP-Farben. Wechselst du hier das Design, zieht das Widget von selbst nach.</div>
+  </div>
+  <button class="knopf leise" id="widgetKopieren" type="button"><svg class="ico" aria-hidden="true"><use href="#i-ablage"/></svg>Widget-Skript kopieren</button>
+  <ol class="widgetschritte">
+    <li>Gratis-App <b>Scriptable</b> aus dem App Store laden.</li>
+    <li>In Scriptable auf <b>＋</b>, einfügen, oben „AP“ nennen, <b>Fertig</b>.</li>
+    <li>Home-Bildschirm lange drücken → <b>Bearbeiten</b> → <b>Widget hinzufügen</b> → Scriptable → Widget antippen → Script: <b>AP</b>.</li>
+  </ol>
+  <div class="hinweisleise" id="widgetStatus" role="status"></div>
+  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Farben werden auf diesem Gerät gespeichert – mit Home-Widget zusätzlich in deinem eigenen Google-Konto, damit das Widget sie kennt.</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -805,7 +848,11 @@
       .then(function (t) {
         var r; try { r = JSON.parse(t); } catch (e) { throw new Error('keine gültige Antwort'); }   // z. B. Google-Fehlerseite
         if (!r || typeof r !== 'object') throw new Error('keine gültige Antwort');
-        if (r.text === 'Kein Zugriff.') { ohneCode(); throw new Error('kein Zugriff'); }
+        if (r.text === 'Kein Zugriff.') {
+          ohneCode();
+          if (r.codeAlt && $('einrHinweis')) $('einrHinweis').textContent = '🔐 Dein Code wurde gewechselt. Öffne den neuen Link aus deiner Mail „Dein neuer AP-Code“.';
+          throw new Error('kein Zugriff');
+        }
         return r;
       })
       .then(function (r) { clearTimeout(uhrwerk); return r; }, function (e) { clearTimeout(uhrwerk); throw e; });
@@ -877,7 +924,7 @@
     $('heuteTitel').textContent = heute.length ? 'Heute · ' + heute.length + (heute.length === 1 ? ' Termin' : ' Termine') : 'Heute frei ✨ · Morgen';
     if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es! 🌿')); return; }
     zeigen.forEach(function (t) {
-      var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : ''));
+      var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : '') + (t.vorlaeufig ? ' vorlaeufig' : ''));
       k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganztägig' : hhmm(s)));
       k.appendChild(el('div', 'was', t.titel));
       k.onclick = function () { oeffneTermin(t); };
@@ -1043,21 +1090,63 @@
     b.innerHTML = '<span class="tippt"><i></i><i></i><i></i></span>';
     var vorher = ERINN[erinnWahl][1];
     if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
+    // Schnell: Ist es klar ein neuer Termin (gleicher Parser wie bei Google), sofort zeigen – Google bestätigt danach.
+    var vorschau = sofortTermin(text);
+    if (vorschau) { zeigeVorlaeufig(b, vorschau); terminLokalNeu(vorschau); }
+    function vorschauWeg(r) {
+      if (!vorschau) return;
+      var echt = r && r.typ === 'eingetragen' && r.id && r.start && !r.serie
+        ? { id: r.id, titel: r.titel, start: r.start, ende: r.ende || new Date(new Date(r.start).getTime() + 30 * 60000).toISOString(), ganz: !!r.ganz, vonAP: true, vorher: [] } : null;
+      termineAnpassen(function (l) {
+        l = l.filter(function (t) { return t.id !== vorschau.id && (!echt || t.id !== echt.id); });
+        return echt ? l.concat([echt]).sort(function (a, c) { return new Date(a.start) - new Date(c.start); }) : l;
+      });
+      vorschau = null;
+    }
     // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
-    einreihen({ aktion: 'nachricht', text: text, vorher: vorher }, {
-      wartet: function () { b.textContent = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.'; uhr(b); },
-      stoerung: function () { b.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; uhr(b); },
+    einreihen({ aktion: 'nachricht', text: text, vorher: vorher, vorschau: vorschau || undefined }, {
+      wartet: function () {
+        var hinweis = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.';
+        var sp = vorschau && b.querySelector('.info.speichert');
+        if (sp) sp.textContent = hinweis; else { b.textContent = hinweis; uhr(b); }
+      },
+      stoerung: function () {
+        var sp = vorschau && b.querySelector('.info.speichert');
+        if (sp) sp.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; else { b.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; uhr(b); }
+      },
       ok: function (r) {
+        vorschauWeg(r);
         if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
         zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
         if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) aktualisieren();
         if (r.typ === 'eingetragen' || r.typ === 'geaendert') haptik(true);
       },
       fehler: function () {
+        vorschauWeg(null);
         b.textContent = FEHLER; uhr(b);
         if (!feld.value) feld.value = text;   // Nachricht nicht verlieren: zum nochmal Senden ins Feld
       }
     });
+  }
+  // Schnell: lokale Einschätzung aus eingabe.js (gleicher Parser wie im Google-Teil). Nur eindeutige neue Termine.
+  function sofortTermin(text) {
+    try {
+      var x = typeof apSofortTermin === 'function' ? apSofortTermin(text) : null;
+      if (!x || !x.titel || !x.start || isNaN(x.start)) return null;
+      var ende = x.ende && !isNaN(x.ende) ? x.ende : new Date(x.start.getTime() + 30 * 60000);
+      return { id: 'tmp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), titel: x.titel, start: x.start.toISOString(), ende: ende.toISOString(),
+        ganz: !!x.ganz, vonAP: true, vorher: [], vorlaeufig: true, wann: x.wann || '' };
+    } catch (e) { return null; }
+  }
+  function zeigeVorlaeufig(b, t) {
+    b.textContent = '';
+    b.appendChild(document.createTextNode('Trag ich ein …'));
+    var k = el('div', 'karte vorlaeufig');
+    k.appendChild(el('b', null, t.titel));
+    if (t.wann) k.appendChild(mitIco('div', 'info', 'kal', t.wann));
+    k.appendChild(mitIco('div', 'info speichert', 'glocke', 'Wird gespeichert …'));
+    b.appendChild(k);
+    nachUnten();
   }
   function sendenZustand() { $('f').classList.toggle('leer', !feld.value.trim()); }
   feld.addEventListener('input', sendenZustand);
@@ -1077,24 +1166,7 @@
     };
   });
 
-  // ── Spracheingabe ──
-  var Erkenner = window.SpeechRecognition || window.webkitSpeechRecognition;
-  $('mikro').onclick = function () {
-    var knopf = $('mikro');
-    if (!Erkenner) { feld.focus(); toast('Tipp auf das Mikrofon unten auf der Tastatur, um zu sprechen.'); return; }
-    if (knopf.erk) { knopf.erk.stop(); return; }
-    var erk = new Erkenner();
-    erk.lang = 'de-DE'; erk.interimResults = true; erk.maxAlternatives = 1;
-    knopf.erk = erk; knopf.classList.add('hoert'); haptik();
-    var fertig = '';
-    erk.onresult = function (e) {
-      var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      feld.value = t; sendenZustand(); if (e.results[e.results.length - 1].isFinal) fertig = t;
-    };
-    erk.onerror = function () { toast('Ich hab dich nicht verstanden. Tipp auf das 🎙️ der Tastatur.'); };
-    erk.onend = function () { knopf.erk = null; knopf.classList.remove('hoert'); if (fertig.trim()) { feld.value = ''; sendenZustand(); senden(fertig.trim()); } };
-    try { erk.start(); } catch (e) { knopf.erk = null; knopf.classList.remove('hoert'); feld.focus(); toast('Tipp auf das 🎙️ der Tastatur, um zu sprechen.'); }
-  };
+  // ── Spracheingabe: steckt in sprache.js ──
 
   // ── Kalender ──
   var monat = tagAnfang(new Date()); monat.setDate(1);
@@ -1670,6 +1742,7 @@
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
   function oeffneTermin(t, vorgabe) {   // vorgabe: { titel, zeit, wahl } = Eingaben nach fehlgeschlagenem Speichern
+    if (t && t.vorlaeufig) { toast('Wird gerade gespeichert … gleich kannst du ihn öffnen.'); return; }
     var b = $('blattTermin'); b.textContent = ''; b.wahl = null; b.wahlNeu = !!(vorgabe && vorgabe.wahl);   // nichts vom vorigen Termin übernehmen
     var s = new Date(t.start);
     var kopf = el('div', 'blattkopf');
@@ -1783,7 +1856,24 @@
     };
   }
   function terminLokalAendern(id, start, aend) { termineAnpassen(function (l) { return l.map(terminAenderung(id, start, aend)); }); }
-  function aktualisieren() { terminStand++; ladeHeute(); jahrTermine = {}; if (aktiv === 'kal') ladeKalender(); }   // Abrufe von vor der Änderung sind veraltet
+  // Schnell: Hat Google die Heute-Termine gleich mit der Antwort geschickt (HEUTE_MIT), keine zweite Anfrage.
+  var HEUTE_MIT = null;
+  function aktualisieren() {   // Abrufe von vor der Änderung sind veraltet
+    terminStand++;
+    var mit = HEUTE_MIT; HEUTE_MIT = null;
+    if (mit && Array.isArray(mit.termine) && mit.tag === tagSchluessel(tagAnfang(new Date()))) {
+      ladeHeute.nr = (ladeHeute.nr || 0) + 1;   // noch laufende ältere Abrufe verwerfen
+      HEUTE = { tag: mit.tag, termine: mitOffenen(mit.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute();
+    } else ladeHeute();
+    jahrTermine = {}; if (aktiv === 'kal') ladeKalender();
+  }
+  // Schnell: neuer Termin sofort überall sichtbar (vorläufig, bis Google bestätigt)
+  function terminLokalNeu(t) {
+    termineAnpassen(function (l) {
+      return l.filter(function (x) { return x.id !== t.id; }).concat([t])
+        .sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
+    });
+  }
 
   // Suche
   // ── Farben-Blatt ──
@@ -1804,7 +1894,54 @@
     var h = document.documentElement; h.classList.add('wechsel');
     apFarben(); farbenZeigen();
     setTimeout(function () { h.classList.remove('wechsel'); }, 350);
+    if (schluessel !== 'ap_groesse') widgetDesignSenden();
   }
+
+  // ── Home-Widget (Scriptable): das Widget fragt AP nach Terminen + Farben. Ein PWA-Symbol kann iOS nicht umfärben,
+  // darum merkt sich dein Google-Teil die gewählten Farben (aktion 'design') und das Widget liest sie (aktion 'widget').
+  function widgetAn() { try { return localStorage.getItem('ap_widget') === '1'; } catch (e) { return false; } }
+  function widgetDesignSenden(sofort) {
+    if (!widgetAn() && !sofort) return Promise.resolve(null);
+    clearTimeout(widgetDesignSenden.z);
+    return new Promise(function (fertig) {
+      widgetDesignSenden.z = setTimeout(function () {   // mehrere Klicks hintereinander → nur eine Anfrage
+        var f = apFarben();
+        api({ aktion: 'design', thema: f.thema, modus: f.modus, akzent: f.akzent })
+          .then(function (r) { fertig(r); }, function () { fertig(null); });
+      }, sofort ? 0 : 1200);
+    });
+  }
+  var WIDGET_SKRIPT = null;
+  function widgetSkriptLaden() {
+    if (WIDGET_SKRIPT) return;
+    fetch('widget/AP-Widget.js').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { if (t) WIDGET_SKRIPT = t; }, function () {});
+  }
+  function widgetSkript() {
+    var app = location.origin + location.pathname.replace(/index\.html$/, '');
+    return WIDGET_SKRIPT.split('__AP_ADRESSE__').join(API).split('__AP_CODE__').join(K || '').split('__AP_APP__').join(app);
+  }
+  function kopieren(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (ok, nein) {
+      var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+      var geklappt = false; try { geklappt = document.execCommand('copy'); } catch (e) {}
+      t.remove(); geklappt ? ok() : nein();
+    });
+  }
+  $('widgetKopieren').onclick = function () {
+    var st = $('widgetStatus');
+    if (!API || !K) { st.textContent = 'Erst AP mit deinem Link einrichten, dann klappt auch das Widget.'; return; }
+    if (!WIDGET_SKRIPT) { st.textContent = 'Lädt noch … tipp gleich nochmal.'; widgetSkriptLaden(); return; }
+    kopieren(widgetSkript()).then(function () {   // sofort im Klick kopieren (Safari erlaubt es nur da)
+      try { localStorage.setItem('ap_widget', '1'); } catch (e) {}
+      haptik(); toast('Widget-Skript kopiert ✨');
+      st.textContent = 'Kopiert! Jetzt in Scriptable einfügen. Darin steckt dein Geheimcode – nicht weitergeben.';
+      widgetDesignSenden(true).then(function (r) {
+        if (!r || !r.ok) st.textContent += ' Hinweis: Dein Google-Teil braucht noch das Update, damit das Widget deine Farben kennt.';
+      });
+    }, function () { st.textContent = 'Kopieren ging nicht. Bitte nochmal tippen.'; });
+  };
   function farbenZeigen() {
     var jetzt = apFarben(), box = $('themen'); box.textContent = '';
     THEMEN_LISTE.forEach(function (t) {
@@ -1827,7 +1964,7 @@
   }
   document.querySelectorAll('#groessen button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_groesse', b.getAttribute('data-groesse')); }; });
   document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
-  $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
+  $('themaKnopf').onclick = function () { farbenZeigen(); widgetSkriptLaden(); var d = new Date(); $('wvDatum').textContent = ['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; blattAuf($('blattThema')); };
 
   $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); $('sucheFeld').focus({ preventScroll: true }); };
   var sucheNr = 0;
@@ -1923,9 +2060,12 @@
     if (schlangeLaeuft || !SCHLANGE.length || !K) { syncAnzeigen(); return; }
     var d = SCHLANGE[0];
     if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); schlangeSpeichern(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
+    var paket = stapelBilden();
+    if (paket.length > 1) return stapelSenden(paket);
     schlangeLaeuft = true; syncAnzeigen();
-    var senden = { cid: d.uid };   // gleiche Kennung bei jedem Versuch: kam die Änderung schon an, führt der Google-Teil sie nicht nochmal aus
-    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche') senden[n] = d[n]; });
+    var senden = sendeForm(d);
+    var h0 = tagAnfang(new Date());
+    if (/^(nachricht|aendern|loeschen|termin_neu)$/.test(d.aktion)) senden.heute = { von: h0.toISOString(), bis: plusTage(h0, 2).toISOString() };   // Schnell: Google schickt die Heute-Leiste gleich mit
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
     var rueck = RUECK[d.uid] || {};
     api(senden).then(function (r) {   // vorübergehender Fehler im Google-Teil (Sperre, Quota …): nicht wegwerfen, wie ein Server-Fehler nochmal versuchen
@@ -1945,7 +2085,8 @@
         else { toast((r && r.text) || 'Hat nicht geklappt.'); neuBerechnen(d.name); }   // Fehlertext vom Google-Teil: Liste nicht leeren
       }
       abarbeiten.gemeldet = false;
-      (rueck.ok || standardOk)(r, d);
+      HEUTE_MIT = r && Array.isArray(r.heute) ? { tag: tagSchluessel(h0), termine: r.heute } : null;
+      try { (rueck.ok || standardOk)(r, d); } finally { HEUTE_MIT = null; }
     }, function (e) {
       if (e.netz) { schlangeLaeuft = false; if (rueck.wartet && !e.unterwegs) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }   // offline (oder erster Versuch läuft noch bei Google): ohne Limit warten
       // Server-Fehler: höchstens 3 Versuche, dann wie ein echter Fehler behandeln, damit spätere Änderungen nicht ewig hängen
@@ -1965,6 +2106,67 @@
       if (window.console) console.error(e);
       if (SCHLANGE[0] === d) { SCHLANGE.shift(); delete RUECK[d.uid]; schlangeSpeichern(); }   // nie denselben Auftrag endlos wiederholen
     }).then(function (x) { if (x === 'warten') return; schlangeLaeuft = false; abarbeiten(); });
+  }
+  // Was an Google geht: ohne nur-lokale Felder
+  function sendeForm(d) {
+    var senden = { cid: d.uid };   // gleiche Kennung bei jedem Versuch: kam die Änderung schon an, führt der Google-Teil sie nicht nochmal aus
+    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche' && n !== 'vorschau') senden[n] = d[n]; });
+    return senden;
+  }
+  // ── Schnell: mehrere Listen-Änderungen in EINER Anfrage (neuer Google-Teil ab Version 3) ──
+  // Sechs Haken = eine Anfrage (~1 s) statt sechs nacheinander (~7 s). Älterer Google-Teil: wie bisher einzeln.
+  var SERVER_V = 0, STAPEL_MAX = 20;
+  try { SERVER_V = Number(localStorage.getItem('ap_server_v')) || 0; } catch (e) {}
+  function serverVersion(v) { SERVER_V = Number(v) || 0; try { localStorage.setItem('ap_server_v', String(SERVER_V)); } catch (e) {} }
+  function stapelBilden() {
+    if (SERVER_V < 3) return [];
+    var paket = [];
+    for (var i = 0; i < SCHLANGE.length && paket.length < STAPEL_MAX; i++) {
+      var d = SCHLANGE[i];
+      if (!/^liste_/.test(d.aktion) || (d.versuche || 0) > 0) break;   // nur Listen; nach einem Fehler einzeln (genauere Meldungen)
+      if (d.id && /^neu-/.test(d.id)) break;                            // braucht erst die echte Nummer eines neuen Eintrags
+      paket.push(d);
+    }
+    return paket;
+  }
+  function stapelSenden(paket) {
+    schlangeLaeuft = true; syncAnzeigen();
+    var vorher = {};
+    paket.forEach(function (d) { if (!vorher[d.name]) vorher[d.name] = (BASIS[d.name] || []).map(function (x) { return x.id; }); });
+    function weiter() { schlangeLaeuft = false; abarbeiten(); }
+    api({ aktion: 'stapel', auftraege: paket.map(sendeForm) }).then(function (r) {
+      if (!r || r.typ !== 'stapel' || !Array.isArray(r.antworten)) {   // Google-Teil kennt 'stapel' (noch) nicht: einzeln weiter
+        if (r && r.fehler && r.nochmal) { var f = new Error(r.text); f.wiederholbar = true; throw f; }
+        serverVersion(2); weiter(); return;
+      }
+      var zuletzt = {};
+      for (var i = 0; i < r.antworten.length && i < paket.length; i++) {
+        var d = paket[i], a = r.antworten[i] || {};
+        if (SCHLANGE[0] !== d) break;
+        if (a.fehler && (a.nochmal || a.unterwegs)) { schlangeLaeuft = false; spaeterNochmal(2000); syncAnzeigen(); return; }   // Rest gleich nochmal
+        SCHLANGE.shift(); delete RUECK[d.uid];
+        if (d.tmp && a.eintraege) {   // vorläufige Nummer durch die echte ersetzen
+          var neu = a.eintraege.filter(function (x) { return x.cid && x.cid === d.cid; })[0]
+            || a.eintraege.filter(function (x) { return vorher[d.name].indexOf(x.id) < 0 && x.text === d.text; })[0];
+          if (neu) SCHLANGE.forEach(function (q) { if (q.id === d.tmp) q.id = neu.id; });
+        }
+        if (Array.isArray(a.eintraege)) zuletzt[d.name] = a.eintraege;
+        else { toast(a.text || 'Hat nicht geklappt.'); if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; }); }
+      }
+      schlangeSpeichern();
+      // Nur einmal pro Liste neu zeichnen (mit dem letzten Stand), nicht bei jedem Haken
+      Object.keys(zuletzt).forEach(function (n) { if (!SCHLANGE.some(function (q) { return q.name === n; })) listeVomServer(n, zuletzt[n]); else neuBerechnen(n); });
+      paket.forEach(function (d) { if (!zuletzt[d.name] && $('l-' + d.name)) neuBerechnen(d.name); });
+      abarbeiten.gemeldet = false;
+      weiter();
+    }).catch(function (e) {
+      schlangeLaeuft = false;
+      if (e && e.netz) { spaeterNochmal(); syncAnzeigen(); return; }
+      // Server-Fehler: den ersten Auftrag als Fehlversuch zählen → er geht danach einzeln (mit den üblichen 3 Versuchen)
+      if (SCHLANGE[0] === paket[0]) { paket[0].versuche = (paket[0].versuche || 0) + 1; schlangeSpeichern(); }
+      if (!abarbeiten.gemeldet) { abarbeiten.gemeldet = true; toast('Google hakt gerade kurz – ich versuche es gleich nochmal.'); }
+      spaeterNochmal(2000);
+    });
   }
   // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
   function standardOk(r, d) {
@@ -2007,6 +2209,9 @@
     SCHLANGE.forEach(function (d) {
       if (d.aktion === 'loeschen') termine = termine.filter(function (t) { return !gleicherTermin(t, d.id, d.serie ? null : d.start); });
       if (d.aktion === 'aendern') termine = termine.map(terminAenderung(d.id, d.start, { titel: d.titel, neuStart: d.neuStart }));
+      if (d.aktion === 'nachricht' && d.vorschau && !termine.some(function (t) { return t.id === d.vorschau.id; })) {   // noch unterwegs
+        termine = termine.concat([d.vorschau]).sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
+      }
     });
     return termine;
   }
@@ -2165,6 +2370,8 @@
     return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
       if (!r || r.typ !== 'start') { if (!r || !r.fehler) scriptVeraltet(0); ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
       if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
+      serverVersion(r.v);
+      vorladen();
       if (r.termine) { if (stand === terminStand && nr === ladeHeute.nr) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
       else ladeHeute();
       Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n) && Array.isArray(r.listen[n]); }).forEach(function (n) {
@@ -2172,6 +2379,16 @@
       });
       if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
     }).catch(function () { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); });   // einzeln nochmal (zeigt auch den Offline-Hinweis)
+  }
+  // Schnell: Wenn AP gerade nichts zu tun hat, den aktuellen Monat schon holen → Kalender öffnet sofort.
+  function vorladen() {
+    clearTimeout(vorladen.z);
+    vorladen.z = setTimeout(function () {
+      if (document.hidden || offline || aktiv === 'kal') return;
+      var m = tagAnfang(new Date()); m.setDate(1);
+      var schl = tagSchluessel(rasterStart(m));
+      if (!MONATS_CACHE[schl] || Date.now() - (vorladen.zuletzt || 0) > 10 * 60000) { vorladen.zuletzt = Date.now(); holeMonat(m).catch(function () {}); }
+    }, 1500);
   }
   function codePruefen() {
     var v = codeFeld.value.trim();
@@ -2252,10 +2469,15 @@
   }
 </script>
 <script src="extras.js"></script>
+<script src="geteilt.js"></script>
 <script src="listen.js"></script>
 <script src="termin.js"></script>
 <script src="parser.js" defer></script>
 <script src="eingabe.js" defer></script>
+<script src="sprache.js" defer></script>
+<script src="schule.js" defer></script>
 <script src="design.js"></script>
+<script src="sicherheit.js"></script>
+<script src="ziele.js"></script>
 </body>
 </html>

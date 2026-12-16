@@ -13,7 +13,16 @@ function apMorgenEinrichten() {
 }
 
 // Zeitauslöser (oder ▶ im Editor): Mail geht nur an dich, darum darf sie durch die Tür (Code.gs)
-function apMorgenMail() { apMitTuer_(apMorgenMailSenden_); }
+// Auch diese zwei sind von der Einrichtungsseite aus aufrufbar. Damit daraus keine Mailflut wird:
+// höchstens eine Morgenmail pro 20 Stunden und eine Wochenmail pro 5 Tage (im Editor geht es immer).
+function apMailDarf_(art, stunden) {
+  if (apBesitzer_()) return true;
+  var p = PropertiesService.getScriptProperties(), n = 'AP_LETZTE_' + art, letzte = Number(p.getProperty(n) || 0);
+  if (Date.now() - letzte < stunden * 3600000) return false;
+  p.setProperty(n, String(Date.now()));
+  return true;
+}
+function apMorgenMail() { if (apMailDarf_('MORGENMAIL', 20)) apMitTuer_(apMorgenMailSenden_); }
 function apMorgenMailSenden_() {
   const kal = CalendarApp.getDefaultCalendar();
   const jetzt = new Date();
@@ -202,7 +211,7 @@ function apWocheEinrichten() {
     .create();
 }
 
-function apWochenMail() { apMitTuer_(apWochenMailSenden_); }
+function apWochenMail() { if (apMailDarf_('WOCHENMAIL', 120)) apMitTuer_(apWochenMailSenden_); }
 function apWochenMailSenden_() {
   const kal = CalendarApp.getDefaultCalendar();
   const jetzt = new Date();
@@ -215,10 +224,12 @@ function apWochenMailSenden_() {
   }
   const wetter = apWetter_(16);   // reicht bis zum übernächsten Sonntag
   const wetterAm = d => wetter.find(w => w.datum === Utilities.formatDate(d, Session.getScriptTimeZone(), "yyyy-MM-dd")) || null;
-  apSende_(wochenInhalt_(tage, wetterAm, apOffeneTodos_()));
+  let rueck = null;   // Ziele.gs: was in den letzten 7 Tagen geschafft wurde (fehlt die Datei, kommt die Mail ohne)
+  try { if (typeof apWochenRueckblick_ === "function") rueck = apWochenRueckblick_(jetzt); } catch (x) { console.warn("Rückblick: " + x); }
+  apSende_(wochenInhalt_(tage, wetterAm, apOffeneTodos_(), rueck));
 }
 
-function wochenInhalt_(tage, wetterAm, todos) {
+function wochenInhalt_(tage, wetterAm, todos, rueck) {
   const WT = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
   const MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
   const zeit = d => Utilities.formatDate(d, Session.getScriptTimeZone(), "HH:mm");
@@ -238,7 +249,7 @@ function wochenInhalt_(tage, wetterAm, todos) {
       (freie ? ` ${freie} ${freie === 1 ? "Tag ist" : "Tage sind"} frei.` : "");
   const gruss = morgenZufall_(["Schönen Sonntagabend" + apKomma_() + "! 🌙", "Hey" + apLeer_() + ", hier kommt deine Woche! ✨", "Guten Abend! Bereit für die neue Woche? 💪"]);
 
-  const zeilen = [gruss, "", einleitung, ""];
+  const zeilen = [gruss, "", ...(rueck ? apRueckblickText_(rueck) : []), einleitung, ""];
   const html = [];
   tage.forEach(t => {
     const w = wetterAm(t.von);
@@ -272,7 +283,9 @@ function wochenInhalt_(tage, wetterAm, todos) {
   <div style="padding:26px 26px 30px">
    <div style="font-size:23px;font-weight:700;color:#0d1636">${morgenEsc_(gruss)}</div>
    <div style="font-size:14px;color:#7b86a8;margin-top:4px;letter-spacing:.3px">Deine Woche · ${morgenEsc_(spanne)}</div>
-   <div style="font-size:16px;color:#2b3555;margin-top:18px">${morgenEsc_(einleitung)}</div>
+   ${rueck ? apRueckblickHtml_(rueck) : ""}
+   ${rueck ? `<div style="margin-top:24px;font-size:17px;font-weight:700;color:#0d1636">Nächste Woche</div>` : ""}
+   <div style="font-size:16px;color:#2b3555;margin-top:${rueck ? 6 : 18}px">${morgenEsc_(einleitung)}</div>
    ${html.join("")}
    ${todos.length ? apTodoHtml_(todos) : ""}
    <a href="https://dome10by.github.io/ap/" style="display:inline-block;margin-top:22px;background:#0d1636;color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:12px;font-size:15px;font-weight:600">Termin eintragen <span style="color:#fac254">●</span></a>

@@ -6,11 +6,79 @@
 var AP_DAUER_MIN = 30;   // Länge eines Eintrags im Kalender
 var AP_VORHER_MIN = 30;  // Bei Terminen zusätzlich so viele Minuten vorher erinnern
 var AP_MARKE = 'Von AP eingetragen';
-var AP_NUR_LESEN = ['termine', 'liste', 'listen', 'suche', 'wetter'];   // Aktionen, die nichts ändern
+var AP_NUR_LESEN = ['termine', 'liste', 'listen', 'suche', 'wetter', 'ziele'];   // Aktionen, die nichts ändern
 
 function apSchluesselOk(k) {
   var richtig = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL');
-  return !!richtig && richtig.length >= 24 && String(k || '') === richtig;
+  return !!richtig && richtig.length >= 24 && apGleich_(String(k || ''), richtig);
+}
+// Vergleicht Zeichen für Zeichen bis zum Ende – so verrät die Antwortzeit nicht, wie viel vom Code schon stimmt
+function apGleich_(a, b) {
+  if (a.length !== b.length) return false;
+  var x = 0;
+  for (var i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+
+// ── Fehlversuche: Sperre + Alarm-Mail ───────────────────────────────────────
+// Der Code hat 64 zufällige Zeichen – Raten ist praktisch unmöglich. Trotzdem: Kommen in einer Stunde viele
+// falsche Codes, bekommst du eine Warn-Mail (höchstens alle 6 Stunden), und ab 20 meldet AP „gesperrt“.
+// Der RICHTIGE Code geht immer – so kann dich niemand aus deinem eigenen AP aussperren.
+var AP_FEHL_SPERRE = 20;   // ab so vielen falschen Codes pro Stunde: Sperre
+var AP_FEHL_ALARM = 10;    // ab so vielen: Warn-Mail an dich (höchstens alle 6 Stunden)
+function apFehlversuch_(k) {
+  k = String(k || '');
+  if (!k) return 'leer';   // ohne Code (z. B. Link ohne #k) zählt nicht
+  var alt = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL_ALT');
+  if (alt && apGleich_(k, alt)) return 'alt';   // dein altes Gerät nach einem Code-Wechsel – kein Angriff
+  var c = CacheService.getScriptCache(), n = Number(c.get('ap_fehl') || 0) + 1;
+  c.put('ap_fehl', String(n), 3600);
+  if (n >= AP_FEHL_ALARM && !c.get('ap_fehl_mail')) {
+    c.put('ap_fehl_mail', '1', 21600);
+    try { apAlarmMail_(n); } catch (x) { console.log('Warn-Mail ging nicht: ' + x); }
+  }
+  return n >= AP_FEHL_SPERRE ? 'gesperrt' : 'falsch';
+}
+function apAlarmMail_(n) {
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'AP: Viele falsche Zugangsversuche', name: 'AP',
+    body: 'Hallo,\n\nan dein AP kamen in der letzten Stunde ' + n + ' Anfragen mit falschem Geheimcode.' +
+      ' Deine Termine und Listen sind dabei sicher geblieben – ohne richtigen Code kommt niemand rein.\n\n' +
+      'Falls du deinen Link mit Code mal weitergegeben hast oder ein Handy verloren ging: In der AP-App unter' +
+      ' Farben → Sicherheit → „Geheimcode wechseln“. Danach gilt nur noch der neue Link aus der Mail.\n\n' +
+      'Wenn du gerade selbst etwas ausprobiert hast, kannst du diese Mail ignorieren.' });
+}
+
+// ── Geheimcode wechseln ──────────────────────────────────────────────────────
+// Aus der App (Knopf, mit dem alten Code) oder im Editor mit neuerCode(). Der alte Code gilt sofort nicht mehr.
+// Die neuen Links kommen per Mail an dich – für deine anderen Geräte und Siri.
+function apCodeWechseln_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var p = PropertiesService.getScriptProperties(), alt = p.getProperty('AP_SCHLUESSEL');
+    if (!alt) throw new Error('AP ist noch nicht eingerichtet.');
+    var k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    p.setProperties({ AP_SCHLUESSEL: k, AP_SCHLUESSEL_ALT: alt });
+    var links = apLinks_(k), mailOk = true;
+    try { apLinksMail_(links, true); } catch (x) { mailOk = false; console.log('Links-Mail ging nicht: ' + x); }
+    return { k: k, links: links, mailOk: mailOk };
+  } finally {
+    lock.releaseLock();
+  }
+}
+// Läuft nur, wenn du selbst im Editor bist (nicht über die Einrichtungsseite, die jeder öffnen kann).
+function apBesitzer_() {
+  try {
+    var ich = Session.getActiveUser && Session.getActiveUser().getEmail();
+    return !!ich && ich === Session.getEffectiveUser().getEmail();
+  } catch (x) { return false; }
+}
+// ▶ Notfall (z. B. Handy weg): oben „neuerCode“ auswählen und auf „Ausführen“ klicken.
+// Der alte Link geht dann sofort nicht mehr, die neuen stehen unten im Protokoll und kommen per Mail.
+function neuerCode() {
+  if (!apBesitzer_()) throw new Error('Nur im Editor des Besitzers.');
+  var r = apCodeWechseln_();
+  console.log('✅ Neuer Geheimcode ist aktiv. Der alte Link geht nicht mehr.\nAP öffnen:\n' + r.links.app + '\nSiri-Link:\n' + r.links.siri);
 }
 
 // ── Tür: an Termine und Listen nur mit Geheimcode ────────────────────────────
@@ -37,8 +105,9 @@ function apDateienFehlen_() {
   if (typeof apTerminNeu !== 'function' || typeof apListeAktuell !== 'function') fehlt.push('Funktionen');
   if (typeof apNormalisieren !== 'function' || typeof apWannKurz !== 'function') fehlt.push('Parser');
   if (typeof apPlaudern !== 'function' || typeof apOhneGruss !== 'function') fehlt.push('Plaudern');
-  if (typeof apName_ !== 'function' || typeof apEinrichten !== 'function') fehlt.push('Einrichtung');
+  if (typeof apName_ !== 'function' || typeof apEinrichten !== 'function') fehlt.push('Einrichten');
   if (typeof apWetter_ !== 'function' || typeof apMorgenMail !== 'function') fehlt.push('Mails');
+  if (typeof apZieleLesen !== 'function' || typeof apWochenRueckblick_ !== 'function') fehlt.push('Ziele');
   return fehlt;
 }
 function apUnvollstaendigText_(fehlt) {
@@ -57,7 +126,14 @@ function doPost(e) {
   if (!d.k && e && e.parameter && e.parameter.k) d.k = e.parameter.k;   // Siri-Link: ?k=…
   var r;
   try {
-    if (!apSchluesselOk(d.k)) r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
+    if (typeof d.aktion === 'string' && d.aktion.indexOf('geteilt_') === 0 && !d.k)   // Freund mit Teilen-Link: nur diese eine Liste (Teilen.gs)
+      r = typeof apGeteilt_ === 'function' ? apGeteilt_(d) : { typ: 'text', text: 'Diese Liste ist nicht (mehr) geteilt.', weg: true };
+    else if (!apSchluesselOk(d.k)) {
+      var grund = apFehlversuch_(d.k);   // zählt mit, sperrt ab vielen Versuchen, schickt dir dann eine Warnung
+      r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
+      if (grund === 'alt') r.codeAlt = true;   // App sagt dann: Code wurde gewechselt, neuer Link ist in deiner Mail
+      if (grund === 'gesperrt') r.gesperrt = true;
+    }
     else r = apMitTuer_(function () { return apAntwort_(d); });   // Code stimmt: Tür auf
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
@@ -74,15 +150,61 @@ function apAntwort_(d) {
   var fehlt = apDateienFehlen_();
   if (d.aktion === 'pruefen') return { ok: true, name: typeof apName_ === 'function' ? apName_() : '', v: fehlt.length ? 0 : AP_VERSION };
   if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
+  if (d.aktion === 'code_neu') { var w = apCodeWechseln_(); return { ok: true, k: w.k, mailOk: w.mailOk }; }   // nicht doppelt-geschützt: Wiederholung käme mit altem Code
   if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
+  if (typeof apWidget_ === 'function') {   // Widget.gs (Home-Widget)
+    if (d.aktion === 'widget') return apMitWiederholung(function () { return apWidget_(); });
+    if (d.aktion === 'design') return apDesignSpeichern_(d);   // nur Farben merken: Termin-Zwischenspeicher bleibt gültig
+  }
   if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
-  return apNurEinmal_(d, function () {   // alles andere ändert etwas
+  if (d.aktion === 'stapel') return apStapel_(d);
+  var r = apNurEinmal_(d, function () {   // alles andere ändert etwas
     apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
     var r = d.aktion === 'nachricht' ? apNachricht(d.text, d.k, d.vorher)
       : apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
     apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
     return r;
   });
+  return apHeuteDazu_(d, r);
+}
+
+// Schnell: Nach einer Termin-Änderung will die App die Heute-Leiste neu zeichnen. Statt einer
+// zweiten Anfrage (≈ 1 s) schickt AP die Termine gleich mit, wenn die App darum bittet (d.heute = { von, bis }).
+function apHeuteDazu_(d, r) {
+  try {
+    var h = d.heute;
+    if (!h || typeof h !== 'object' || !r || r.fehler || r.heute) return r;
+    if (!(r.typ === 'eingetragen' || r.typ === 'geaendert' || d.aktion === 'loeschen' || d.aktion === 'aendern' || d.aktion === 'termin_neu')) return r;
+    var von = new Date(h.von), bis = new Date(h.bis);
+    if (isNaN(von) || isNaN(bis) || bis <= von || bis - von > 3 * 86400000) return r;
+    r.heute = apTermineLesen(von, bis);   // Schnell.gs (direkt, ohne Zwischenspeicher: gerade geändert)
+  } catch (x) {}   // klappt es nicht, holt die App die Termine selbst
+  return r;
+}
+
+// Schnell: mehrere Listen-Änderungen (Abhaken, Hinzufügen …) in EINER Anfrage statt je ~1 s pro Haken.
+// Jede einzelne behält ihre Auftragsnummer (doppelt gesendet = nur einmal ausgeführt).
+// Bei einem vorübergehenden Fehler hört AP dort auf; die App schickt den Rest später nochmal.
+var AP_STAPEL_MAX = 25;
+function apStapel_(d) {
+  var liste = Array.isArray(d.auftraege) ? d.auftraege.slice(0, AP_STAPEL_MAX) : [], antworten = [];
+  for (var i = 0; i < liste.length; i++) {
+    var x = liste[i], a;
+    if (!x || typeof x !== 'object' || Array.isArray(x) || !/^liste_/.test(String(x.aktion))) {
+      antworten.push({ typ: 'text', text: 'Das verstehe ich nicht.', fehler: true });
+      continue;
+    }
+    x.k = d.k;
+    try { a = apAntwort_(x); }
+    catch (e) {
+      console.error('AP-Fehler im Stapel bei „' + x.aktion + '“: ' + (e && e.stack || e));
+      a = { typ: 'text', text: apFehlerText(e), fehler: true };
+      if (apVoruebergehend_(e) || /lock|zeitüberschreitung|quota|too many/i.test(String(e && e.message || e))) a.nochmal = true;
+    }
+    antworten.push(a);
+    if (a && a.fehler && (a.nochmal || a.unterwegs)) break;   // Rest später nochmal
+  }
+  return { typ: 'stapel', antworten: antworten };
 }
 
 // Schickt die App eine Änderung nochmal (Netz kurz weg, Antwort kam nicht an), hat sie dieselbe

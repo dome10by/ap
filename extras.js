@@ -455,7 +455,9 @@
   setTimeout(wetterHolen, 1500);   // nach dem Start, damit die wichtigen Abfragen zuerst laufen
   document.addEventListener('visibilitychange', function () { if (!document.hidden) wetterHolen(); });
 
-  // ── 6. Konfetti ──
+  // ── 6. Konfetti ── (auch für ziele.js: window.apKonfetti, window.apRueckgaengig)
+  window.apKonfetti = function () { konfetti(); };
+  window.apRueckgaengig = function (text, fn) { rueckZeigen(text, fn); };
   function konfetti() {
     vibrier();
     if (bewegungAus) return;

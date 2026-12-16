@@ -48,4 +48,15 @@ t('Liste wird nie zu groß für die Skripteigenschaft', ()=>{ const N=neu({items
   let l=N.post({aktion:'liste',name:'einkauf'}).eintraege; l.slice(0,60).forEach(x=>N.post({aktion:'liste_ab',name:'einkauf',id:x.id}));
   const roh=N.props.AP_LISTE_einkauf; assert(Buffer.byteLength(roh)<=8000, Buffer.byteLength(roh));
   l=JSON.parse(roh); assert(l.some(x=>!x.erledigt)); assert.equal(l[l.length-1].text,'Sehr langer Einkauf mit Ümläuten Nummer 139'); });
+// Schnell (Version 3): mehrere Listen-Änderungen in einer Anfrage
+t('Stapel: hinzufügen + abhaken in einer Anfrage, Fremdes wird abgelehnt', ()=>{ const S=neu({items:[]});
+  const r=S.post({aktion:'stapel',auftraege:[{aktion:'liste_neu',name:'todo',text:'Eins',auftrag:'st000001'},{aktion:'liste_neu',name:'todo',text:'Zwei',auftrag:'st000002'},{aktion:'nachricht',text:'Morgen 9 Uhr X'},{aktion:'stapel'}]});
+  assert.equal(r.typ,'stapel'); assert.equal(r.antworten.length,4);
+  assert.deepStrictEqual(r.antworten[1].eintraege.map(x=>x.text),['Eins','Zwei']);
+  assert(r.antworten[2].fehler && r.antworten[3].fehler);
+  const id=r.antworten[1].eintraege[0].id;
+  const r2=S.post({aktion:'stapel',auftraege:[{aktion:'liste_ab',name:'todo',id,erledigt:true,auftrag:'st000003'},{aktion:'liste_neu',name:'todo',text:'Eins',auftrag:'st000001'}]});
+  assert(r2.antworten[0].eintraege.find(x=>x.id===id).erledigt); assert.equal(S.post({aktion:'liste',name:'todo'}).eintraege.filter(x=>x.text==='Eins').length,1);   // gleiche Auftragsnummer: nicht doppelt
+  assert.equal(S.post({aktion:'stapel',auftraege:'x'}).antworten.length,0);
+  assert.equal(S.post({aktion:'stapel',k:'falsch',auftraege:[]}).text,'Kein Zugriff.'); });
 console.log(ok+' Tests ok');

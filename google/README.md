@@ -11,17 +11,20 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Robust.gs` | Versionsnummer, Wiederholen bei Google-Aussetzern, verständliche Fehlermeldungen |
 | `Parser.gs`, `Plaudern.gs` | Text verstehen, Smalltalk |
 | `Mails.gs` | Morgen- und Wochenmail |
-| `Einrichtung.gs` / `.html` | Einrichtungsseite (Name, Stadt, Geheimcode) |
+| `Einrichten.gs` + `Einrichtung.html` | Einrichtungsseite (Name, Stadt, Geheimcode). Das Skript heißt „Einrichten“, weil Google keine Skript- und HTML-Datei mit gleichem Namen erlaubt |
+| `Widget.gs` | Home-Widget: Farben aus der App merken, Termine + Listen fürs Widget |
+| `Teilen.gs` | Geteilte Listen: eine eigene Liste mit Freunden gemeinsam abhaken (optional – ohne die Datei läuft alles andere weiter) |
+| `Ziele.gs` | Gewohnheiten (Serien, abgleichen zwischen Geräten) und Wochenrückblick in der Sonntagsmail |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
 ## Update in 3 Schritten (Dominic)
 
-1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle neun gehören zusammen:
-   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
+1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle zwölf gehören zusammen:
+   `Code`, `Funktionen`, `Schnell`, `Robust`, `Widget` *(neu)*, `Teilen` *(neu)*, `Ziele` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichten` (Skript) und `Einrichtung` (HTML). Gibt es noch ein altes Skript `Einrichtung`, dieses löschen, sonst sind die Funktionen doppelt.
    Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
    *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
 2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
-3. **Dein eigenes AP genauso.** Falls es noch die ganz alte Fassung ist (Dateien `Index.html` und `MorgenMail.gs`): diese beiden löschen – sonst gibt es `apMorgenMail` & Co. doppelt – und `Mails`, `Einrichtung` (Skript + HTML) neu anlegen.
+3. **Dein eigenes AP genauso.** Falls es noch die ganz alte Fassung ist (Dateien `Index.html` und `MorgenMail.gs`): diese beiden löschen – sonst gibt es `apMorgenMail` & Co. doppelt – und `Mails`, `Einrichten` (Skript) und `Einrichtung` (HTML) neu anlegen.
 4. **Freunde:** Die App zeigt ihnen von selbst einen Hinweis mit Link auf [anleitung.html#aktualisieren](../anleitung.html) (höchstens alle 3 Tage). Dort steht dasselbe Schritt für Schritt.
 
 Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen im Kalender bzw. in den Skripteigenschaften (die werden beim Kopieren der Vorlage übrigens **nicht** mitkopiert – jeder Freund hat seinen eigenen Code).
@@ -36,6 +39,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 |---|---|
 | 1 (ohne Nummer) | Stand bis Dez 2026 |
 | 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen, Tür gegen Zugriff ohne Code, Auftragsnummer gegen Doppelte, Hinweis bei halbem Update |
+| 3 | Stapel (mehrere Haken in einer Anfrage) + Heute gleich mitschicken, Home-Widget (`widget`, `design`), geteilte Listen (`geteilt_…`), Gewohnheiten (`ziele`, `ziele_speichern`) und Wochenrückblick, Code wechseln (`code_neu`), Sperre und Warn-Mail bei Fehlversuchen |
 
 ## Was robuster ist
 
@@ -51,12 +55,15 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 - **Geheimcode:** 64 Zeichen, steht nur in den Skripteigenschaften (`AP_SCHLUESSEL`). Ohne Code antwortet `doPost` nur „Kein Zugriff.“.
 - **Tür (`apTuer_` in `Code.gs`):** Die Einrichtungsseite (`doGet`) kann jeder öffnen, der die Web-App-Adresse kennt. Von dort lässt sich mit `google.script.run` *jede* Funktion ohne `_` am Ende direkt aufrufen – an `doPost` und am Code vorbei. Darum fragen alle Funktionen, die Termine oder Listen lesen oder ändern, zuerst `apTuer_()`. Offen ist die Tür nur in `doPost` nach richtigem Code und in den Mails (Zeitauslöser, gehen nur an dich).
   **Regel für neue Funktionen:** Wer Kalender, Listen oder Skripteigenschaften anfasst, nimmt `apKal()`, `apTermineLesen()`, `apListeLesen()` usw. (haben die Tür schon) oder ruft selbst `apTuer_()` auf. Hilfsfunktionen, die niemand von außen aufrufen soll, enden auf `_`. `tests/sicherheit.test.js` ruft *alle* öffentlichen Funktionen ohne Code auf und schlägt Alarm, wenn eine an Daten kommt.
-- **Mails** gehen immer nur an dich selbst. „Links nochmal per Mail“ höchstens alle 10 Minuten.
+- **Mails** gehen immer nur an dich selbst. „Links nochmal per Mail“ höchstens alle 10 Minuten, Morgenmail höchstens alle 20 Stunden, Wochenmail höchstens alle 5 Tage (die Einrichtungsseite könnte sie sonst beliebig oft auslösen; im Editor geht es immer).
+- **Code wechseln:** In der App unter Farben → Sicherheit, oder im Editor `neuerCode` ausführen (Notfall, z. B. Handy weg). Der alte Code gilt sofort nicht mehr, die neuen Links kommen per Mail. Geräte mit dem alten Code sehen „Dein Code wurde gewechselt“ (`AP_SCHLUESSEL_ALT`). `neuerCode` läuft nur im Editor des Besitzers (`apBesitzer_`).
+- **Falsche Codes** werden gezählt (`apFehlversuch_`): ab 10 pro Stunde kommt eine Warn-Mail an dich (höchstens alle 6 Stunden), ab 20 antwortet AP mit `gesperrt`. Der richtige Code geht immer, so kann dich niemand aussperren. Der Code wird Zeichen für Zeichen bis zum Ende verglichen (`apGleich_`).
+- **App:** Content-Security-Policy in `index.html` erlaubt Skripte, Bilder und Verbindungen nur von AP selbst und `script.google.com`. Neue Funktionen, die andere Server brauchen, müssen dort in `connect-src` eingetragen werden.
 
 ## Tests
 
 ```
-for f in google listen termin chat-aendern parser sicherheit google-robust; do TZ=Europe/Berlin node tests/$f.test.js || break; done   # Google-Teil
+for f in google listen termin chat-aendern parser sicherheit google-robust teilen widget ziele schule; do TZ=Europe/Berlin node tests/$f.test.js || break; done   # Google-Teil
 TZ=Europe/Berlin node tests/app-sofort.test.js      # App im Browser (Playwright)
 ```
 
@@ -87,3 +94,6 @@ Tests: `TZ=Europe/Berlin node tests/termin.test.js`
 Beispiele, die jetzt klappen: „morgn 10 Zahnarzt“, „Fr 18.12. 20 Uhr Party“, „nächste Woche Freitag Meeting“, „viertel vor 8 Bus“, „morgen 14-16 Uhr Training“, „morgen 18 Uhr Kino 2h lang“, „vom 22. bis 26.12. Urlaub“ (ganztägig), „montags und donnerstags 18 Uhr Training“, „werktags 7 Uhr Bus“, „alle 2 Wochen freitags Putzen“, „täglich 8 Uhr Tabletten bis 31.1.“.
 
 Tests: `TZ=Europe/Berlin node tests/parser.test.js && TZ=Europe/Berlin node tests/google.test.js`
+
+## Home-Widget (`Widget.gs`)
+Ein PWA-Symbol kann iOS nicht umfärben und PWAs dürfen keine Widgets haben. Darum gibt es ein Widget über die kostenlose App **Scriptable** (`widget/AP-Widget.js`). Die App kopiert das Skript mit Adresse und Code (🎨 → „Widget-Skript kopieren“).

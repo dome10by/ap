@@ -532,6 +532,8 @@ function apListenUebersicht(text) {
   var alle = [{ name: 'einkauf', titel: 'Einkauf', eigen: false }, { name: 'todo', titel: 'To-dos', eigen: false }]
     .concat(apEigeneListen().map(function (x) { return { name: x.name, titel: x.titel, eigen: true }; }));
   alle.forEach(function (x) { x.offen = apListeLesen(x.name).filter(function (y) { return !y.erledigt; }).length; });
+  var geteilt = typeof apGeteilteNamen_ === 'function' ? apGeteilteNamen_() : [];   // Teilen.gs
+  alle.forEach(function (x) { if (geteilt.indexOf(x.name) >= 0) x.geteilt = true; });
   return { typ: 'listen', text: text || '', listen: alle };
 }
 // Namen für eigene Listen prüfen: ohne Anführungszeichen und „-Liste“, nicht wie Einkauf/To-dos, nicht doppelt.
@@ -750,8 +752,12 @@ function apApi(d) {
   if (a === 'liste_neu') return apListeHinzu(d.name, d.text, d.cid);
   if (a === 'termin_neu') return apTerminNeu(d);
   if (a === 'wetter') return apWetterApp();
+  if (a === 'ziele') return apZieleLesen();                  // Ziele.gs: Gewohnheiten
+  if (a === 'ziele_speichern') return apZieleSpeichern(d.ziele);
   if (a === 'listen') return apListenUebersicht();
   if (a === 'liste_anlegen') return apListeAnlegen(d.titel);
+  if (a === 'teilen_an' || a === 'teilen_aus' || a === 'teilen_status')   // Teilen.gs
+    return typeof apTeilenApi_ === 'function' ? apTeilenApi_(d) : { typ: 'text', text: 'Zum Teilen fehlt in deinem Google-Projekt die Datei „Teilen“ (siehe „AP aktualisieren“).' };
   if (a === 'liste_loeschen') return apListeEntfernen(d.name);
   if (a === 'liste_umbenennen') return apListeUmbenennen(d.name, d.titel);
   if (a === 'liste_ab' || a === 'liste_weg' || a === 'liste_aufraeumen' || a === 'liste_wieder' || a === 'liste_text') {

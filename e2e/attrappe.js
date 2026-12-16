@@ -31,11 +31,12 @@ class Attrappe {
     this.kaputt = false;      // true → HTTP 500
     this.offline = false;     // true → Netzwerkfehler
     this.skriptFehler = false; // true oder (anfrage) → true: Apps Script wirft intern einen Fehler (Antwort 200 mit Fehlertext, wie doPost)
-    this.version = 2;         // AP_VERSION des Google-Teils (google/Robust.gs)
+    this.version = 3;         // AP_VERSION des Google-Teils (google/Robust.gs); ab 3: 'stapel' + 'heute' mitschicken
     this.eigene = [];         // eigene Listen [{ name: 'l_abc123', titel }]
     this.wetter = { ort: 'Berlin', tage: [] };   // tage: [{ datum: 'JJJJ-MM-TT', icon, text, min, max, regen, tipp }]
     this.naechsteId = 1;
     this.versatz = 0;         // ms: gleiche (falsche) Uhrzeit wie im Browser
+    this.ziele = [];          // Gewohnheiten (google/Ziele.gs), null = alter Google-Teil ohne Ziele
   }
   jetzt() { return new Date(Date.now() + this.versatz); }
 
@@ -151,9 +152,27 @@ class Attrappe {
   // ── Die Schnittstelle (wie doPost / apApi) ──
   antwort(d) {
     this.anfragen.push(d);
-    if (d.aktion === 'pruefen') return d.k === CODE ? { ok: true, name: this.name, v: this.version } : { ok: false };
-    if (d.k !== CODE) return { typ: 'text', text: 'Kein Zugriff.' };
+    const code = this.code || CODE;   // wie google/Code.gs: nach „code_neu“ gilt nur noch der neue Code
+    if (d.aktion === 'stapel' && d.k === code && this.version >= 3) {   // wie apStapel_ in google/Code.gs
+      return { typ: 'stapel', antworten: (d.auftraege || []).slice(0, 25).map((x) => {
+        if (!x || !/^liste_/.test(String(x.aktion))) return { typ: 'text', text: 'Das verstehe ich nicht.', fehler: true };
+        return this.antwortEinzeln(Object.assign({}, x, { k: d.k }));
+      }) };
+    }
+    const r = this.antwortEinzeln(d);
+    // wie apHeuteDazu_: nach Termin-Änderungen die Heute-Leiste gleich mitschicken
+    if (this.version >= 3 && d.heute && r && !r.fehler && (r.typ === 'eingetragen' || r.typ === 'geaendert' || d.aktion === 'loeschen' || d.aktion === 'aendern')) {
+      r.heute = this.zwischen(new Date(d.heute.von), new Date(d.heute.bis));
+    }
+    return r;
+  }
+  antwortEinzeln(d) {
+    if (d !== this.anfragen[this.anfragen.length - 1] && d.aktion !== 'pruefen') this.anfragen.push(Object.assign({ imStapel: true }, d));
+    const code = this.code || CODE;
+    if (d.aktion === 'pruefen') return d.k === code ? { ok: true, name: this.name, v: this.version } : { ok: false };
+    if (d.k !== code) return d.k && d.k === this.altCode ? { typ: 'text', text: 'Kein Zugriff.', codeAlt: true } : { typ: 'text', text: 'Kein Zugriff.' };
     switch (d.aktion) {
+      case 'code_neu': this.altCode = code; this.code = 'NEU' + Math.random().toString(36).slice(2).padEnd(30, 'x'); this.mails = (this.mails || 0) + 1; return { ok: true, k: this.code, mailOk: true };
       case 'nachricht': return this.nachricht(d.text, d.vorher);
       case 'start': {
         const r = { typ: 'start', v: this.version, name: this.name, listen: { einkauf: JSON.parse(JSON.stringify(this.listen.einkauf)), todo: JSON.parse(JSON.stringify(this.listen.todo)) } };
@@ -248,6 +267,15 @@ class Attrappe {
         return r;
       }
       case 'wetter': return { typ: 'wetter', ort: this.wetter.ort, tage: this.wetter.tage };
+      case 'ziele': return this.ziele ? { typ: 'ziele', stand: 1, ziele: this.ziele.filter((z) => !z.weg) } : { typ: 'text', text: 'Das verstehe ich nicht.' };
+      case 'ziele_speichern': {   // wie apZieleSpeichern: pro Gewohnheit gewinnt die neuere Änderung
+        if (!this.ziele) return { typ: 'text', text: 'Das verstehe ich nicht.' };
+        const nachId = {};
+        this.ziele.forEach((z) => { nachId[z.id] = z; });
+        (d.ziele || []).forEach((z) => { if (!nachId[z.id] || (z.geaendert || 0) >= (nachId[z.id].geaendert || 0)) nachId[z.id] = JSON.parse(JSON.stringify(z)); });
+        this.ziele = Object.values(nachId);
+        return { typ: 'ziele', stand: 2, ziele: this.ziele.filter((z) => !z.weg) };
+      }
       case 'liste_weg': this.listen[d.name] = this.listen[d.name].filter((y) => y.id !== d.id); return this.listeAntwort(d.name);
       case 'liste_aufraeumen': this.listen[d.name] = this.listen[d.name].filter((y) => !y.erledigt); return this.listeAntwort(d.name);
       default: return { typ: 'text', text: 'Das verstehe ich nicht.' };
