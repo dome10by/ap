@@ -251,6 +251,16 @@
     wasIstNeu();
   }, 1200);
 
+  // ── Bewegung „Federnd“: Haken ploppt beim Abhaken, :active greift auch auf dem iPhone ──
+  document.addEventListener('touchstart', function () {}, { passive: true });   // sonst kennt iOS-Safari kein :active
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest && e.target.closest('.haken'); if (!h) return;
+    var zeile = h.closest('.eintrag');
+    if (!zeile || !zeile.classList.contains('erledigt')) return;   // nur beim Abhaken, nicht beim Zurücknehmen
+    h.classList.remove('plopp'); void h.offsetWidth; h.classList.add('plopp');
+  });
+  document.addEventListener('animationend', function (e) { if (e.animationName === 'f-plopp') e.target.classList.remove('plopp'); });
+
   // ── Im Farben-Blatt: Einführung nochmal ansehen ──
   var blatt = $('blattThema');
   if (blatt) {

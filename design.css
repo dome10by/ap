@@ -319,3 +319,56 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .neu-liste span:not(.neu-ico) { color: var(--leise); font-size: 14px; line-height: var(--zeilen); }
 .neu-ico { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); display: grid; place-items: center; color: #fff; background: var(--knopf); }
 .neu-ico .ico { width: 20px; height: 20px; }
+
+/* ═══ Bewegung: Stil „Federnd“ (von Dominic gewählt) ═══
+   Knöpfe geben nach und federn zurück, Neues ploppt auf, die Leiste hüpft.
+   Alles nur CSS (plus ein Klick-Helfer in design.js), keine Bibliothek.
+   Bei „Bewegung reduzieren“ schaltet die Regel in index.html alles ab. */
+:root { --feder-weich: cubic-bezier(.3,1.25,.5,1); --feder-stark: cubic-bezier(.3,1.45,.5,1); }
+
+/* Drücken: schnell rein, federnd zurück */
+.rund, .pille, .hkarte, .tkarte, .knopf, #tipps button, .kopfknopf, .tag, .monatkopf button, .karte.tippbar, .neuknopf, .leer-zustand button, .modi button, .thema, .farbpunkt {
+  transition: transform .45s var(--feder), background .2s, opacity .2s, filter .2s; }
+.rund:active, .pille:active, .hkarte:active, .tkarte:active, .knopf:active, #tipps button:active, .kopfknopf:active, .monatkopf button:active, .karte.tippbar:active, .neuknopf:active, .leer-zustand button:active, .modi button:active, .thema:active, .farbpunkt:active {
+  transform: scale(.92); transition-duration: .1s; transition-timing-function: ease; }
+.tag:active { transform: scale(.86); transition-duration: .1s; }
+.haken { transition: background .2s, border-color .2s, transform .45s var(--feder); }
+.haken:active { transform: scale(.82); transition-duration: .1s; }
+
+/* Abhaken: Kreis zieht sich zusammen und springt mit Haken auf (Klasse kommt aus design.js) */
+.haken.plopp { animation: f-plopp .45s var(--feder); }
+@keyframes f-plopp { 0% { transform: scale(1); } 35% { transform: scale(.72); } 100% { transform: scale(1); } }
+.haken .ico { transition: transform .4s var(--feder-stark) .06s; }
+.txt { transition: opacity .3s; }
+
+/* Neue Nachrichten ploppen aus ihrer Ecke auf */
+.zeile { animation: f-blase .5s var(--feder-stark) both; transform-origin: 0 100%; }
+.zeile.ich { transform-origin: 100% 100%; }
+@keyframes f-blase { from { opacity: 0; transform: scale(.6); } 40% { opacity: 1; } }
+
+/* Neue Einträge und Karten federn rein (Verzögerung pro Zeile bleibt) */
+.eintrag.neu, .tkarte.neu, .hkarte.neu { animation: f-rein .5s var(--feder-weich) backwards; }
+@keyframes f-rein { from { opacity: 0; transform: translateY(14px) scale(.9); } 40% { opacity: 1; } }
+
+/* Ansicht wechseln: gleitet mit leichtem Nachschwingen */
+.ansicht.an.von-rechts { animation: f-vonRechts .48s var(--feder-weich); }
+.ansicht.an.von-links { animation: f-vonLinks .48s var(--feder-weich); }
+.raster.von-rechts { animation: f-vonRechts .42s var(--feder-weich); }
+.raster.von-links { animation: f-vonLinks .42s var(--feder-weich); }
+@keyframes f-vonRechts { from { opacity: 0; transform: translateX(44px); } 35% { opacity: 1; } to { transform: none; } }
+@keyframes f-vonLinks { from { opacity: 0; transform: translateX(-44px); } 35% { opacity: 1; } to { transform: none; } }
+
+/* Leiste unten: Symbol hüpft, wenn es aktiv wird */
+nav button span { transition: background .25s, transform .45s var(--feder); }
+nav button:active span { transform: scale(.86); transition-duration: .1s; }
+nav button.an span .ico { animation: f-hops .5s var(--feder); }
+@keyframes f-hops { 30% { transform: translateY(-5px) scale(1.14); } }
+
+/* Hinweis unten federt hoch */
+#toast { transition: opacity .2s, transform .5s var(--feder); transform: translate(-50%, 26px) scale(.9); }
+#toast.an { transform: translate(-50%, 0) scale(1); }
+
+/* Senden-Knopf ploppt, sobald Text drin ist */
+#f .rund:not(.leise) { transition: transform .45s var(--feder), opacity .2s, filter .2s; }
+#f:not(.leer) .rund:not(.leise) { animation: f-bereit .4s var(--feder); }
+@keyframes f-bereit { from { transform: scale(.85); } }
