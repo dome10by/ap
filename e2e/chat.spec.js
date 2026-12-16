@@ -52,8 +52,11 @@ test.describe('Chat', () => {
 
   test('Tipp-Knöpfe füllen das Eingabefeld vor', async ({ page, ap }) => {
     await ap.oeffnen();
-    await page.locator('#tipps button[data-text]').first().click();
-    await expect(page.locator('#t')).toHaveValue(/Morgen 9 Uhr/);
+    // Der erste Tipp passt sich der Tageszeit an (eingabe.js) – erwartet wird genau sein Text
+    const tipp = page.locator('#tipps button[data-text]').first();
+    const text = await tipp.getAttribute('data-text');
+    await tipp.click();
+    await expect(page.locator('#t')).toHaveValue(text);
   });
 
   test('Einkauf per Chat landet auf der Liste und zählt im Reiter', async ({ page, ap, backend }) => {

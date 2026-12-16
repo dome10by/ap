@@ -14,13 +14,17 @@ function neu(opts={}){
       deleteEvent:()=>{items.splice(items.indexOf(it),1);}, removeAllReminders:()=>{it.reminders={useDefault:false,overrides:[]};},
       addPopupReminder:m=>{it.reminders.overrides.push({method:'popup',minutes:m});}};
   }
-  const serie=(t,s,e,regel,o,ganz)=>{calls.serien=(calls.serien||[]); calls.serien.push({t,s,e,regel:regel.art,ganz,o}); const r=[]; return {getId:()=>'serie@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};};
-  const regel=art=>{const x={art,onlyOnWeekday:()=>x,onlyOnMonthDay:()=>x}; return x;};
+  // Kalender-Attrappe für alle Tests: Serien merken Regel-Teile (teile) und die Grundart (art: tag/woche/monat/jahr)
+  calls.serien=[]; calls.ganztags=[]; calls.ganz=calls.ganztags;
+  const ARTEN={addDailyRule:'tag',addWeeklyRule:'woche',addMonthlyRule:'monat',addYearlyRule:'jahr'};
+  const regel=()=>{const r={teile:[],art:null}; const f=n=>(...a)=>{r.teile.push([n,...a]); if(ARTEN[n]&&!r.art) r.art=ARTEN[n]; return r;};
+    ['addWeeklyRule','addDailyRule','addMonthlyRule','addYearlyRule','onlyOnWeekday','onlyOnWeekdays','onlyOnMonthDay','interval','until'].forEach(n=>r[n]=f(n)); return r;};
+  const serie=(t,s,e,r,o,ganz)=>{const x={t,s,e,titel:t,start:s,ende:e,regel:r.teile,art:r.art,ganz,o,erinn:[]}; calls.serien.push(x); return {getId:()=>'serie@google.com',removeAllReminders(){},addPopupReminder:m=>x.erinn.push(m)};};
   const kal={createEventSeries:(t,s,e,r,o)=>serie(t,s,e,r,o,false), createAllDayEventSeries:(t,s,r,o)=>serie(t,s,null,r,o,true),
-    createAllDayEvent:(t,s,e,o)=>{calls.ganz=(calls.ganz||[]); calls.ganz.push({t,s,e:o?e:null}); return {getId:()=>'ganz@google.com'};},
+    createAllDayEvent:(t,s,e,o)=>{calls.ganztags.push({t,s,e:o?e:(e instanceof Date?e:null),o:o||e}); return {getId:()=>'ganz@google.com',removeAllReminders(){},addPopupReminder(){}};},
     createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
   const ctx={console:{warn:()=>{},error:()=>{},log:console.log},
-    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null,Weekday:{},newRecurrence:()=>({addDailyRule:()=>regel('tag'),addWeeklyRule:()=>regel('woche'),addMonthlyRule:()=>regel('monat'),addYearlyRule:()=>regel('jahr')})},
+    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null,newRecurrence:regel,Weekday:{SUNDAY:'SO',MONDAY:'MO',TUESDAY:'DI',WEDNESDAY:'MI',THURSDAY:'DO',FRIDAY:'FR',SATURDAY:'SA'}},
     CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>{cache[k]=v;}})},
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;},deleteProperty:k=>{delete props[k];}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},

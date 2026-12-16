@@ -14,9 +14,9 @@ t('ganztägig', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'termin_ne
 t('mehrere Tage ganztägig', ()=>{ const N=neu({items:[]}); N.post({aktion:'termin_neu',titel:'Urlaub',start:morgen.toISOString(),ganz:true,dauer:3*1440});
   assert.equal((N.calls.ganz[0].e-N.calls.ganz[0].s)/864e5,3); });
 t('wöchentlich als Serie', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'termin_neu',titel:'Training',start:morgen.toISOString(),wieder:'woche'});
-  assert(r.serie); assert.equal(N.calls.serien[0].regel,'woche'); assert(/jede Woche/.test(r.wann)); });
+  assert(r.serie); assert.equal(N.calls.serien[0].art,'woche'); assert(/jede Woche/.test(r.wann)); });
 t('jährlich ganztägig als Serie', ()=>{ const N=neu({items:[]}); N.post({aktion:'termin_neu',titel:'Geburtstag',start:morgen.toISOString(),ganz:true,wieder:'jahr'});
-  assert(N.calls.serien[0].ganz); assert.equal(N.calls.serien[0].regel,'jahr'); });
+  assert(N.calls.serien[0].ganz); assert.equal(N.calls.serien[0].art,'jahr'); });
 t('ohne Titel / kaputte Zeit', ()=>{ const N=neu({items:[]}); assert.equal(N.post({aktion:'termin_neu',titel:'',start:morgen.toISOString()}).typ,'text');
   assert.equal(N.post({aktion:'termin_neu',titel:'a',start:'quatsch'}).typ,'text'); });
 t('Chat: "06:00" mit Null vorne bleibt früh, "um 6" bleibt abends', ()=>{ const N=neu({items:[]});

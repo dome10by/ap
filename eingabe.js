@@ -1,0 +1,209 @@
+// AP – schlauere Chat-Eingabe (läuft nach dem Haupt-Skript, braucht parser.js)
+// • Live-Vorschau beim Tippen: zeigt sofort, wann und was AP eintragen würde
+// • Antippbare Vorschläge, wenn AP nachfragt ("Wann denn?", "schon vorbei")
+// • Annahmen und Überschneidungen sichtbar auf der Bestätigungs-Karte
+// • Tipps über der Eingabe passen sich an Tageszeit und deine häufigsten Einträge an
+(function () {
+  'use strict';
+  var feld = document.getElementById('t');
+  var tipps = document.getElementById('tipps');
+  if (!feld || !tipps || typeof parseEintrag !== 'function') return;
+
+  // ── Stil (nur Farb-Variablen der Themen, keine festen Farben) ──
+  var css = document.createElement('style');
+  css.textContent =
+    '#vorschau { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 14px 2px; padding: 0 12px; max-height: 0; opacity: 0; overflow: hidden;' +
+    ' font-size: 14px; color: var(--leise); transition: max-height .18s ease, opacity .18s ease, padding .18s ease; }' +
+    '#vorschau.an { max-height: 64px; opacity: 1; padding: 6px 12px; }' +
+    '#vorschau .vz { flex: none; font-size: 15px; }' +
+    '#vorschau .vt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+    '#vorschau .vt b { color: var(--text); font-weight: 600; }' +
+    '#vorschau .vt i { font-style: normal; color: var(--akzent); font-weight: 600; }' +
+    '#vorschau.warn .vt { color: var(--leise); }' +
+    '#vorschau .vh { display: block; font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+    '.karte .info.annahme, .karte .info.warnung { font-size: 13px; }' +
+    '.knoepfe.vorschlaege { margin-top: 8px; }' +
+    '@media (min-width: 860px) { #vorschau { width: calc(100% - 28px); max-width: 792px; margin-left: auto; margin-right: auto; } }' +
+    '@media (prefers-reduced-motion: reduce) { #vorschau { transition: none; } }';
+  document.head.appendChild(css);
+
+  // ── Live-Vorschau ──
+  var vorschau = document.createElement('div');
+  vorschau.id = 'vorschau';
+  vorschau.setAttribute('aria-live', 'polite');
+  tipps.parentNode.insertBefore(vorschau, tipps);
+
+  var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  function zz(n) { return (n < 10 ? '0' : '') + n; }
+  function tagWort(d, jetzt) {
+    var h = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
+    var diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - h) / 86400000);
+    if (diff === 0) return 'Heute';
+    if (diff === 1) return 'Morgen';
+    if (diff === 2) return 'Übermorgen';
+    return TAGE[d.getDay()] + ' ' + zz(d.getDate()) + '.' + zz(d.getMonth() + 1) + '.';
+  }
+  function wannText(e, jetzt) {
+    if (e.ganz) {
+      var letzter = new Date(e.ende.getTime() - 86400000);
+      var mehr = letzter.toDateString() !== e.start.toDateString();
+      return tagWort(e.start, jetzt) + (mehr ? ' – ' + tagWort(letzter, jetzt) : '') + ' · ganztägig';
+    }
+    var t = tagWort(e.start, jetzt) + ' · ' + zz(e.start.getHours()) + ':' + zz(e.start.getMinutes());
+    if (e.ende && e.ende.toDateString() === e.start.toDateString()) t += '–' + zz(e.ende.getHours()) + ':' + zz(e.ende.getMinutes());
+    return t;
+  }
+
+  // Befehle, die keine neuen Termine sind (grob, wie apBefehle im Google-Teil)
+  var BEFEHLE = [
+    [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+\S/i, '🛒', 'Kommt auf die Einkaufsliste'],
+    [/^(to-?do|aufgabe|task)[:\s]+\S|\s(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(liste)?)$/i, '✅', 'Kommt auf die To-do-Liste'],
+    [/\s(absagen|löschen|streichen|entfernen|canceln)$|^(sag|sage)\s+.+\s+ab$|^(lösch|lösche|streich|streiche|entferne)\s/i, '🗑️', 'Termin absagen'],
+    [/^(verschieb|verschiebe|leg|lege)\s+.+\s+auf\s|\s+auf\s+.+\s+(verschieben|verlegen|legen)$/i, '📆', 'Termin verschieben'],
+    [/\s+umbenennen\s+in\s|^(benenn|benenne)\s/i, '✏️', 'Termin umbenennen'],
+    [/^wann\s+(ist|war|sind|waren|habe ich|hab ich|hatte ich)\s|^(such|suche|finde|find)\s/i, '🔎', 'Suche in deinem Kalender'],
+    [/\shat\s+.+\s+geburtstag$|^geburtstag\s+(von\s+)?\S+.*\d/i, '🎂', 'Geburtstag – jedes Jahr mit Erinnerung'],
+    [/^(was steht an|was kommt|termine|übersicht|meine termine|was (muss|soll) ich)/i, null, null]
+  ];
+  var SERIE = /(^|\s)(jeden|jede|jedes|täglich|wöchentlich|monatlich|jährlich|werktags|wochenends|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags|alle\s+(\d+|zwei|drei|vier)\s+(tage|wochen|monate|jahre))(\s|$)/i;
+
+  function zeigeVorschau(zeichen, html, hinweis, warn) {
+    vorschau.innerHTML = '';
+    var z = document.createElement('span'); z.className = 'vz'; z.textContent = zeichen;
+    var t = document.createElement('span'); t.className = 'vt'; t.innerHTML = html;
+    if (hinweis) { var h = document.createElement('span'); h.className = 'vh'; h.textContent = hinweis; t.appendChild(h); }
+    vorschau.appendChild(z); vorschau.appendChild(t);
+    vorschau.classList.toggle('warn', !!warn);
+    vorschau.classList.add('an');
+  }
+  function versteckeVorschau() { vorschau.classList.remove('an'); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function aktualisiereVorschau() {
+    var text = feld.value.trim();
+    if (text.length < 4) { versteckeVorschau(); return; }
+    var s = text.replace(/([^\d])[.!]+$/, '$1');
+    for (var i = 0; i < BEFEHLE.length; i++) {
+      if (BEFEHLE[i][0].test(s)) {
+        if (BEFEHLE[i][1]) zeigeVorschau(BEFEHLE[i][1], esc(BEFEHLE[i][2])); else versteckeVorschau();
+        return;
+      }
+    }
+    var jetzt = new Date(), e;
+    try {
+      if (SERIE.test(' ' + s + ' ')) {
+        // Wiederholung: grob vorschauen (der Google-Teil rechnet es genau aus)
+        var ohne = (' ' + s + ' ').replace(/\s(jeden|jede|jedes|immer)\s+(zweiten|zweite|zweites|dritten|dritte)?\s*/gi, ' ')
+          .replace(/\s(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s(?=\s)/gi, ' $1')
+          .replace(/\s(täglich|tag|wöchentlich|woche|monatlich|jährlich|jahr|werktags|werktag|wochenende|wochenends)(?=\s)/gi, ' ')
+          .replace(/\salle\s+\S+\s+(tage|wochen|monate|jahre)(?=\s)/gi, ' ')
+          .replace(/\sbis\s+(zum\s+)?\d{1,2}\.\d{1,2}\.(\d{2,4})?(?=\s)/gi, ' ');
+        e = parseEintrag(ohne.trim(), jetzt);
+        if (e.fehler && /wann/i.test(e.fehler)) e = parseEintrag(ohne.trim() + ' um 9:00', jetzt);
+        if (e.fehler) { versteckeVorschau(); return; }
+        zeigeVorschau('🔁', '<b>' + esc(e.titel) + '</b> · wiederholt sich, ab <i>' + esc(wannText(e, jetzt)) + '</i>');
+        return;
+      }
+      e = parseEintrag(s, jetzt);
+    } catch (x) { versteckeVorschau(); return; }
+    if (e.fehler) {
+      if (e.frage) { versteckeVorschau(); return; }            // "Wann denn?" – noch am Tippen
+      zeigeVorschau('⚠️', esc(e.fehler.replace(/\s*Schreib.*$/, '')), null, true);
+      return;
+    }
+    var annahme = (e.annahmen || [])[0] || '';
+    zeigeVorschau(e.erinnerung ? '🔔' : '🗓️', '<i>' + esc(wannText(e, jetzt)) + '</i> · <b>' + esc(e.titel) + '</b>', annahme);
+  }
+  feld.addEventListener('input', aktualisiereVorschau);
+  var form = document.getElementById('f');
+  if (form) form.addEventListener('submit', function () { setTimeout(versteckeVorschau, 0); });
+
+  // ── Antworten anreichern: Annahmen, Überschneidungen, Vorschläge ──
+  function fuegeVorUhr(b, knoten) {
+    var uhr = b.querySelector(':scope > .uhr');
+    if (uhr) b.insertBefore(knoten, uhr); else b.appendChild(knoten);
+  }
+  function pille(text, klick, klasse) {
+    var p = document.createElement('button');
+    p.className = 'pille' + (klasse ? ' ' + klasse : '');
+    p.textContent = text;
+    p.onclick = klick;
+    return p;
+  }
+  var altZeige = window.zeige;
+  if (typeof altZeige === 'function') {
+    window.zeige = function (b, r, alt) {
+      altZeige.apply(this, arguments);
+      try {
+        if (!r) return;
+        var karte = b.querySelector('.karte');
+        if (karte && r.typ === 'eingetragen') {
+          if (r.warnung) { var w = document.createElement('div'); w.className = 'info warnung'; w.textContent = '⚠️ ' + r.warnung; karte.appendChild(w); }
+          if (r.annahme) { var a = document.createElement('div'); a.className = 'info annahme'; a.textContent = '💡 ' + r.annahme; karte.appendChild(a); }
+        }
+        if (alt) return;   // aus dem Verlauf: keine Knöpfe
+        var liste = (r.vorschlaege || []).filter(Boolean).slice(0, 4);
+        if (liste.length || r.ergaenzen) {
+          // Das Beispiel im Text ist für Siri/ältere Apps – hier stehen die Knöpfe stattdessen
+          var tx = b.firstChild;
+          if (tx && tx.nodeType === 3) tx.nodeValue = tx.nodeValue.replace(/\s*(Schreib\s+)?zum Beispiel:?\s*„[^“]*“\s*$/i, '');
+          var kn = document.createElement('div');
+          kn.className = 'knoepfe vorschlaege';
+          liste.forEach(function (v) {
+            kn.appendChild(pille(v, function () { kn.remove(); if (typeof senden === 'function') senden(v); }));
+          });
+          if (r.ergaenzen) {
+            kn.appendChild(pille('✏️ ' + r.ergaenzen.trim() + ' …', function () {
+              feld.value = r.ergaenzen; feld.focus();
+              try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch (x) {}
+              aktualisiereVorschau();
+            }));
+          }
+          fuegeVorUhr(b, kn);
+        }
+      } catch (x) {}
+    };
+  }
+
+  // ── Tipps passend zur Tageszeit + häufige Einträge ──
+  function tippKnopf(text, fuellen, vorne) {
+    var k = document.createElement('button');
+    k.type = 'button'; k.textContent = text; k.dataset.eingabe = '1';
+    k.onclick = function () {
+      feld.value = fuellen; feld.focus();
+      var pos = vorne ? 0 : feld.value.length;
+      try { feld.setSelectionRange(pos, pos); } catch (x) {}
+      aktualisiereVorschau();
+    };
+    return k;
+  }
+  function tippsAnpassen() {
+    var std = new Date().getHours();
+    var zeitTipp = tipps.querySelector('button[data-text^="Morgen 9 Uhr"], button[data-tageszeit]');
+    if (zeitTipp) {
+      var t = std < 15 ? ['🌆 Heute Abend …', 'Heute 19 Uhr '] : std < 21 ? ['⏰ Morgen 9 Uhr …', 'Morgen 9 Uhr '] : ['🌅 Morgen früh …', 'Morgen 8 Uhr '];
+      zeitTipp.textContent = t[0]; zeitTipp.dataset.text = t[1]; zeitTipp.dataset.tageszeit = '1';
+    }
+    // Häufigste Titel aus dem Verlauf ("🕘 Zahnarzt …" → "Zahnarzt " zum Ergänzen)
+    tipps.querySelectorAll('button[data-oft]').forEach(function (b) { b.remove(); });
+    var verlauf = [];
+    try { verlauf = JSON.parse(localStorage.getItem('ap_verlauf') || '[]'); } catch (x) {}
+    var zaehler = {};
+    verlauf.forEach(function (v) {
+      if (v && v.r && v.r.typ === 'eingetragen' && !v.r.serie && v.r.titel && v.r.titel.length <= 24) zaehler[v.r.titel] = (zaehler[v.r.titel] || 0) + 1;
+    });
+    var oft = Object.keys(zaehler).filter(function (k) { return zaehler[k] >= 2; })
+      .sort(function (a, b) { return zaehler[b] - zaehler[a]; }).slice(0, 3);
+    var vor = tipps.querySelector('button[data-senden]');
+    var anker = vor ? vor.nextSibling : null;
+    oft.forEach(function (titel) {
+      var k = tippKnopf('🕘 ' + titel + ' …', titel + ' ', false);
+      k.dataset.oft = '1';
+      tipps.insertBefore(k, anker);
+    });
+  }
+  tippsAnpassen();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tippsAnpassen(); });
+  // Der Haupt-Code setzt beim Antippen das Feld; danach auch die Vorschau zeigen
+  tipps.addEventListener('click', function () { setTimeout(aktualisiereVorschau, 0); });
+})();
