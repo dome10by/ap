@@ -58,4 +58,5 @@ t('Morgen fällt Training aus', W => { const r = sag(W, 'Morgen fällt Training 
 
 // Kein Befehl: normale Einträge bleiben Einträge
 t('"Zahnarzt ist morgen" bleibt ein Eintrag', W => { const r = sag(W, 'Paket abholen morgen 15 Uhr'); assert.equal(r.typ, 'eingetragen'); });
+t('Fragen mit Tageszeit sind kein Eintrag', W => { for (const q of ['Was hab ich morgen Abend vor?', 'Bin ich morgen Abend frei?', 'was steht heute nachmittag an?']) assert.notEqual(sag(W, q).typ, 'eingetragen', q); });
 console.log(ok, 'Chat-Ändern-Tests ok');

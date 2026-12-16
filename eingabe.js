@@ -45,7 +45,7 @@
   }
   function wannText(e, jetzt) {
     if (e.ganz) {
-      var letzter = new Date(e.ende.getTime() - 86400000);
+      var letzter = new Date(e.ende.getFullYear(), e.ende.getMonth(), e.ende.getDate() - 1);   // nach Kalender, nicht 24 h (Zeitumstellung)
       var mehr = letzter.toDateString() !== e.start.toDateString();
       return tagWort(e.start, jetzt) + (mehr ? ' – ' + tagWort(letzter, jetzt) : '') + ' · ganztägig';
     }
@@ -123,8 +123,12 @@
     zeigeVorschau(e.erinnerung ? '🔔' : '🗓️', '<i>' + esc(wannText(e, jetzt)) + '</i> · <b>' + esc(e.titel) + '</b>', annahme);
   }
   feld.addEventListener('input', aktualisiereVorschau);
+  feld.addEventListener('focus', aktualisiereVorschau);   // Feld von außen gefüllt (Kalender „+ Termin“, Pfeil hoch …) – kein input-Ereignis
   var form = document.getElementById('f');
   if (form) form.addEventListener('submit', function () { setTimeout(versteckeVorschau, 0); });
+  // Jedes Senden (auch Diktat übers Mikro oder Vorschlag antippen): Vorschau passt danach wieder zum Feld
+  var altSenden = window.senden;
+  if (typeof altSenden === 'function') window.senden = function () { var x = altSenden.apply(this, arguments); setTimeout(aktualisiereVorschau, 0); return x; };
 
   // ── Antworten anreichern: Annahmen, Überschneidungen, Vorschläge ──
   function fuegeVorUhr(b, knoten) {
@@ -144,12 +148,7 @@
       altZeige.apply(this, arguments);
       try {
         if (!r) return;
-        var karte = b.querySelector('.karte');
-        if (karte && r.typ === 'eingetragen') {
-          if (r.warnung) { var w = document.createElement('div'); w.className = 'info warnung'; w.textContent = '⚠️ ' + r.warnung; karte.appendChild(w); }
-          if (r.annahme) { var a = document.createElement('div'); a.className = 'info annahme'; a.textContent = '💡 ' + r.annahme; karte.appendChild(a); }
-        }
-        if (alt) return;   // aus dem Verlauf: keine Knöpfe
+        if (alt) return;   // aus dem Verlauf: keine Knöpfe (Annahme/Warnung zeichnet zeige() in index.html selbst)
         var liste = (r.vorschlaege || []).filter(Boolean).slice(0, 4);
         if (liste.length || r.ergaenzen) {
           // Das Beispiel im Text ist für Siri/ältere Apps – hier stehen die Knöpfe stattdessen

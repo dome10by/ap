@@ -27,16 +27,27 @@ function doPost(e) {
     else if (d.aktion === 'start') r = apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
     else if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) r = apMitWiederholung(function () { return apApi(d); });
     else {   // alles andere ändert etwas
-      apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
-      if (d.aktion === 'nachricht') r = apNachricht(d.text, d.k, d.vorher);
-      else r = apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
-      apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
+      // cid = Kennung der App: dieselbe Änderung zweimal (Antwort ging unterwegs verloren) → nur einmal ausführen.
+      // Listen nicht: die sind schon so sicher (liste_neu prüft cid selbst, Haken/Löschen setzen nur einen Zustand) und brauchen den aktuellen Stand.
+      var cache = CacheService.getScriptCache(), cid = d.cid && !/^liste/.test(d.aktion) ? 'ap_cid_' + String(d.cid).slice(0, 80) : '', schon = cid && cache.get(cid);
+      if (schon) r = schon === '…' ? { typ: 'text', text: 'Das ist gerade schon unterwegs …', fehler: true, unterwegs: true } : JSON.parse(schon);
+      else {
+        if (cid) cache.put(cid, '…', 120);
+        try {
+          apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
+          if (d.aktion === 'nachricht') r = apNachricht(d.text, d.k, d.vorher);
+          else r = apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
+          apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
+        } catch (x) { if (cid) cache.remove(cid); throw x; }
+        if (cid) try { cache.put(cid, JSON.stringify(r), 21600); } catch (x) {}
+      }
     }
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
     console.error('AP-Fehler bei „' + d.aktion + '“: ' + (x && x.stack || x));
     var t = apFehlerText(x);   // Robust.gs
     r = { typ: 'text', text: t, fehler: true, sprich: t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim() };
+    if (apVoruebergehend_(x) || /lock|zeitüberschreitung|quota|too many/i.test(String(x && x.message || x))) r.nochmal = true;   // App darf es gleich nochmal versuchen
   }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -160,7 +171,7 @@ function apTagText(d) {
 // "Morgen · 10:00 Uhr", "Morgen · 14:00–16:00 Uhr", "Di 22.12. – Sa 26.12. · ganztägig"
 function apWannText(d, ende, ganz) {
   if (ganz) {
-    var letzter = ende ? new Date(ende.getTime() - 86400000) : d;
+    var letzter = ende ? new Date(ende.getFullYear(), ende.getMonth(), ende.getDate() - 1) : d;   // nicht -24 h (Zeitumstellung)
     var mehr = ende && letzter.toDateString() !== d.toDateString();
     return apTagText(d) + (mehr ? ' – ' + apTagText(letzter) : '') + ' · ganztägig';
   }

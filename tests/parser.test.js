@@ -200,6 +200,28 @@ fall('Montag 8 Uhr Schule', { start: '21.12.2026 08:00' }, SO);
 fall('nächste Woche Freitag Meeting', { start: '25.12.2026 09:00' }, SO);   // Woche beginnt Montag
 fall('heute abend Wochenende', { start: '20.12.2026 21:00' }, SO);
 
+// Review-Funde (Dezember 2026)
+fall('morgen halb 1 Mittagessen', { start: '17.12.2026 12:30' });
+fall('morgen viertel vor 1 Essen', { start: '17.12.2026 12:45' });
+fall('morgen um halb 1 nachts Party', { start: '17.12.2026 00:30' });
+fall('Freitag morgen Joggen', { start: '18.12.2026 08:00', titel: 'Joggen' });
+fall('Samstagabend Party', { start: '19.12.2026 18:00', titel: 'Party' });
+fall('Nachhilfe bei Fr. Müller um 15 Uhr', { start: '16.12.2026 15:00' });
+fall('Treffen mit Lisa so 15 Uhr', { start: '16.12.2026 15:00' });
+fall('Freitag in 2 Wochen Arzt', { start: '01.01.2027 09:00', titel: 'Arzt' });
+fall('vom 24. bis 26. Dezember Urlaub', { start: '24.12.2026 00:00', ende: '27.12.2026 00:00', ganz: true, titel: 'Urlaub' });
+fall('heute zwischen 10 und 12 Handwerker', { fehler: 'vorbei' });
+fall('morgen vormittag Handwerker', { start: '17.12.2026 10:00' });
+fall('heute Nacht um 2 Flug', { start: '17.12.2026 02:00' });
+fall('heute Abend 8 Kino', { start: '16.12.2026 20:00', titel: 'Kino' });
+fall('heute 24 Uhr Party', { start: '17.12.2026 00:00' });
+fall('morgen 10 Uhr Zahnarzt eine halbe Stunde vorher', { titel: 'Zahnarzt', vorher: [30] });
+fall('morgen, Donnerstag, um 9 Uhr Zahnarzt', { titel: 'Zahnarzt' });
+fall('in einem Monat X', { start: '28.02.2027 09:00' }, new Date(2027, 0, 31, 10, 0));
+fall('29.2. Party', { start: '29.02.2028 09:00' }, new Date(2027, 11, 16, 10, 0));
+fall('heute 22 bis 4 Uhr Party', { ende: '25.10.2026 04:00' }, new Date(2026, 9, 24, 10, 0));    // Zeitumstellung
+fall('heute 22 bis 4 Uhr Party', { ende: '28.03.2027 04:00' }, new Date(2027, 2, 27, 10, 0));
+
 // Vorschläge bei Rückfragen
 const w = ctx.parseEintrag('Zahnarzt', MI);
 if (w.vorschlaege.length === 3 && w.vorschlaege.every(v => !ctx.parseEintrag(v, MI).fehler)) ok++; else { fehler++; console.log('✗ Vorschläge bei "wann" nicht eintragbar', w.vorschlaege); }

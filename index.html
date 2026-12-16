@@ -870,8 +870,9 @@
     if (!HEUTE) return;
     var box = $('heuteKarten'); box.textContent = ''; fertigGeladen(box);
     var jetzt = new Date();
-    var heute = HEUTE.termine.filter(function (t) { return gleicherTag(new Date(t.start), jetzt); });
-    var morgen = HEUTE.termine.filter(function (t) { return gleicherTag(new Date(t.start), plusTage(jetzt, 1)); });
+    var h0 = tagAnfang(jetzt);   // wie Monat/Woche: auch laufende mehrtägige und über Nacht gehende Termine
+    var heute = HEUTE.termine.filter(function (t) { return amTag(t, h0); });
+    var morgen = HEUTE.termine.filter(function (t) { return amTag(t, plusTage(h0, 1)); });
     var zeigen = heute.length ? heute : morgen;
     $('heuteTitel').textContent = heute.length ? 'Heute · ' + heute.length + (heute.length === 1 ? ' Termin' : ' Termine') : 'Heute frei ✨ · Morgen';
     if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es! 🌿')); return; }
@@ -944,12 +945,14 @@
       k.appendChild(el('b', null, r.titel));
       k.appendChild(mitIco('div', 'info', 'kal', r.wann));
       k.appendChild(mitIco('div', 'info', 'glocke', r.hinweis));
-      var termin = { id: r.id, start: r.start, titel: r.titel, vonAP: true, serie: !!r.serie, vorher: [] };
+      if (r.warnung) k.appendChild(el('div', 'info warnung', '⚠️ ' + r.warnung));   // hier statt in eingabe.js: das lädt erst nach dem Verlauf
+      if (r.annahme) k.appendChild(el('div', 'info annahme', '💡 ' + r.annahme));
+      var termin = { id: r.id, start: r.start, ende: r.ende, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: [] };
       k.onclick = function () { oeffneTermin(termin); };
       b.appendChild(k);
       if (!alt) {
         var kn = el('div', 'knoepfe');
-        if (!r.serie) {
+        if (!r.serie && !r.ganz) {   // ganztägige nie verschieben: setTime macht sie zu normalen Terminen
           [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]].forEach(function (x) {
             var p = el('button', 'pille', x[0]);
             p.onclick = function () { schnellVerschieben(termin, x[1], b, kn); };
@@ -1004,19 +1007,22 @@
   }
 
   function schnellVerschieben(termin, minuten, b, kn) {
-    var alt = termin.start, neu = verschoben(alt, minuten);
-    termin.start = neu.toISOString();
+    var alt = termin.start, neu = verschoben(alt, minuten), neuIso = neu.toISOString();
+    termin.start = neuIso;
     terminLokalAendern(termin.id, alt, { neuStart: termin.start });   // sofort anzeigen
     toast('Verschoben auf ' + tagName(neu) + ', ' + hhmm(neu));
+    // Antworten nur übernehmen, wenn nicht schon weiter verschoben wurde (sonst rechnet der nächste Tipp vom alten Stand)
+    function letzter() { return termin.start === neuIso; }
     einreihen({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }, {
       ok: function (r) {
-        if (r.typ !== 'geaendert') { toast(r.text); termin.start = alt; aktualisieren(); return; }
+        if (r.typ !== 'geaendert') { toast(r.text); if (letzter()) termin.start = alt; aktualisieren(); return; }
+        if (!letzter()) return;
         termin.start = r.termin.start;
         var info = b.querySelector('.info'); if (info) { info.textContent = ''; info.appendChild(ico('kal')); info.appendChild(document.createTextNode(r.termin.wann)); }
         haptik();
         aktualisieren();
       },
-      fehler: function () { toast('Verschieben hat nicht geklappt.'); termin.start = alt; aktualisieren(); }
+      fehler: function () { toast('Verschieben hat nicht geklappt.'); if (letzter()) termin.start = alt; aktualisieren(); }
     });
   }
 
@@ -1106,14 +1112,15 @@
     cacheSchreiben('monate', MONATS_CACHE); cacheSchreiben('monate_zeit', MONATS_ZEIT);
   }
   function rasterStart(m) { return plusTage(m, -((m.getDay() + 6) % 7)); }   // Wochenstart Montag
+  var MONAT_NR = {};   // neueste Anfrage je Monat: ältere Antworten dürfen nichts mehr überschreiben
   function holeMonat(m) {
-    var start = rasterStart(m), schl = tagSchluessel(start), stand = terminStand;
+    var start = rasterStart(m), schl = tagSchluessel(start), stand = terminStand, nr = MONAT_NR[schl] = (MONAT_NR[schl] || 0) + 1;
     return api({ aktion: 'termine', von: start.toISOString(), bis: plusTage(start, 42).toISOString() })
       .then(function (r) {
         if (!r.termine) throw new Error('keine Termine');
-        var t = mitOffenen(r.termine);
-        if (stand === terminStand) monatMerken(schl, t);   // veraltete Antwort nicht speichern
-        return { schl: schl, termine: t };
+        var t = mitOffenen(r.termine), aktuell = stand === terminStand && nr === MONAT_NR[schl];
+        if (aktuell) monatMerken(schl, t);   // veraltete oder überholte Antwort nicht speichern
+        return { schl: schl, termine: t, aktuell: aktuell };
       });
   }
   function ladeMonat(richtung) {
@@ -1127,7 +1134,7 @@
     if (MONATS_CACHE[schl]) zeigeTag(); else { $('tagTitel').textContent = tagName(gewaehlt); platzhalter($('tagTermine'), 'termin', 2); }
     var m = monat, stand = terminStand;
     return holeMonat(m).then(function (x) {
-      if (tagSchluessel(monatStart) !== x.schl || stand !== terminStand) return;   // inzwischen weitergeblättert oder geändert
+      if (!x.aktuell || tagSchluessel(monatStart) !== x.schl || stand !== terminStand) return;   // inzwischen weitergeblättert, geändert oder neuer geladen
       monatsTermine = x.termine; monatLaedt = false; zeichneRaster(start); zeigeTag();
       // Nachbarmonate still vorladen, damit Blättern sofort geht
       [1, -1].forEach(function (n) {
@@ -1294,8 +1301,10 @@
     }
     r.addEventListener('pointerup', los); r.addEventListener('pointercancel', function () { an = false; });
   })();
-  $('mVor').onclick = function () { haptik(); monat = new Date(monat.getFullYear(), monat.getMonth() - 1, 1); ladeMonat(-1); };
-  $('mNach').onclick = function () { haptik(); monat = new Date(monat.getFullYear(), monat.getMonth() + 1, 1); ladeMonat(1); };
+  // Beim Blättern den Tag mitnehmen (heute oder der 1.), sonst sucht die Tagesliste in den Daten des falschen Monats
+  function blaettern(n) { haptik(); monat = new Date(monat.getFullYear(), monat.getMonth() + n, 1); var h = tagAnfang(new Date()); gewaehlt = h.getFullYear() === monat.getFullYear() && h.getMonth() === monat.getMonth() ? h : new Date(monat); ladeMonat(n); }
+  $('mVor').onclick = function () { blaettern(-1); };
+  $('mNach').onclick = function () { blaettern(1); };
 
   // ── 7-Tage-Ansicht ──
   var kalModus = 'monat';
@@ -1335,7 +1344,8 @@
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() })
       .then(function (r) {
         if (nr !== ladeWoche.nr || stand !== terminStand) return;   // inzwischen weitergeblättert oder geändert
-        WOCHE = { tag: tag, termine: mitOffenen(r.termine || []) };
+        if (!r.termine) throw new Error(r.text || 'keine Termine');   // Fehlerantwort ist nicht „alles frei“
+        WOCHE = { tag: tag, termine: mitOffenen(r.termine) };
         if (wochenVersatz === 0) cacheSchreiben('woche', WOCHE);
         zeichneWoche();
       })
@@ -1422,7 +1432,7 @@
     rueckgaengig(text, function () {
       zurueck();
       einreihen({ aktion: 'aendern', id: t.id, start: neu, neuStart: alt }, {
-        ok: function () { aktualisieren(); },
+        ok: function (r) { if (r.typ !== 'geaendert') toast(r.text || 'Rückgängig hat nicht geklappt.'); aktualisieren(); },
         fehler: function () { toast('Rückgängig hat nicht geklappt.'); aktualisieren(); }
       });
     });
@@ -1433,17 +1443,18 @@
   function ladeJahr() {
     var j = jahrZahl; $('jTitel').textContent = j;
     jahrZeichnen();
-    if (jahrTermine[j]) return;
+    if (jahrTermine[j]) { $('jHinweis').textContent = jahrTermine[j] === ladeJahr.laeuft[j] ? 'Lädt Termine …' : JAHR_HINWEIS; return; }   // Hinweis passend zu DIESEM Jahr
     // Das Skript liefert höchstens 45 Tage pro Abruf → Jahr in Stücken zu 41 Tagen laden, je 2 gleichzeitig
     var zaehl = {}, stuecke = [], fehler = false;
     for (var a = new Date(j, 0, 1); a.getFullYear() === j; a = plusTage(a, 41)) stuecke.push(a);
-    jahrTermine[j] = zaehl;
+    jahrTermine[j] = ladeJahr.laeuft[j] = zaehl;
     $('jHinweis').textContent = 'Lädt Termine …';
     function eins() {
       var a = stuecke.shift(); if (!a) return Promise.resolve();
       var b = plusTage(a, 41); if (b.getFullYear() > j) b = new Date(j + 1, 0, 1);
       return api({ aktion: 'termine', von: a.toISOString(), bis: b.toISOString() }).then(function (r) {
-        (r.termine || []).forEach(function (t) {
+        if (!r.termine) throw new Error('keine Termine');   // Fehlerantwort: Jahr später nochmal laden
+        r.termine.forEach(function (t) {
           var s0 = tagAnfang(new Date(t.start)), e0 = new Date(t.ende);
           for (var d = s0 < a ? a : s0; d < b && (d < e0 || gleicherTag(d, s0)); d = plusTage(d, 1)) {
             if (!amTag(t, d)) continue;
@@ -1452,11 +1463,14 @@
         });
       }).catch(function () { fehler = true; }).then(function () { if (j === jahrZahl && kalModus === 'jahr') jahrZeichnen(); return eins(); });
     }
-    Promise.all([eins(), eins()]).then(function () {
+    return Promise.all([eins(), eins()]).then(function () {   // zurückgeben: „Ziehen zum Aktualisieren“ wartet darauf
+      if (ladeJahr.laeuft[j] === zaehl) delete ladeJahr.laeuft[j];
       if (fehler) { if (jahrTermine[j] === zaehl) delete jahrTermine[j]; toast('Ein Teil konnte nicht laden. Bist du online?'); }
-      if (j === jahrZahl) $('jHinweis').textContent = 'Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn';
+      if (j === jahrZahl) $('jHinweis').textContent = JAHR_HINWEIS;
     });
   }
+  ladeJahr.laeuft = {};   // Jahr → Zähl-Objekt, solange es lädt
+  var JAHR_HINWEIS = 'Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn';
   function jahrZeichnen() {
     var j = jahrZahl, box = $('jahr'), z = jahrTermine[j] || {}, heute = new Date();
     box.textContent = '';
@@ -1491,12 +1505,18 @@
     var nr = ladeTagRaster.nr = (ladeTagRaster.nr || 0) + 1, stand = terminStand;
     zeichneTagRaster();
     return api({ aktion: 'termine', von: d.toISOString(), bis: plusTage(d, 1).toISOString() })
-      .then(function (r) { if (nr !== ladeTagRaster.nr || stand !== terminStand) return; tagTermine = mitOffenen(r.termine || []); zeichneTagRaster(); })
-      .catch(function () { toast('Termine konnten nicht laden. Bist du online?'); });
+      .then(function (r) {
+        if (nr !== ladeTagRaster.nr || stand !== terminStand) return;
+        if (!r.termine) throw new Error('keine Termine');   // Fehlerantwort ist kein leerer Tag
+        tagTermine = mitOffenen(r.termine);
+        if (kalModus === 'tag') zeichneTagRaster();   // versteckt nicht zeichnen: würde die gemeinsame Scrollfläche verschieben
+      })
+      .catch(function () { if (nr === ladeTagRaster.nr) toast('Termine konnten nicht laden. Bist du online?'); });
   }
   $('tVor').onclick = function () { tagDatum = plusTage(tagDatum, -1); tagTermine = []; ladeTagRaster(); };
   $('tNach').onclick = function () { tagDatum = plusTage(tagDatum, 1); tagTermine = []; ladeTagRaster(); };
-  function minutenAm(dt, tag) { return Math.max(0, Math.min(1440, Math.round((dt - tag) / 60000))); }
+  // Uhrzeit wie auf der Uhr (nicht vergangene Minuten): an Tagen der Zeitumstellung hat der Tag 23 bzw. 25 Stunden
+  function minutenAm(dt, tag) { return dt < tag ? 0 : dt >= plusTage(tag, 1) ? 1440 : dt.getHours() * 60 + dt.getMinutes(); }
   function zeichneTagRaster() {
     var d = tagAnfang(tagDatum), r = $('zeitraster'), ganz = $('tagGanz');
     r.textContent = ''; ganz.textContent = '';
@@ -1650,7 +1670,7 @@
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
   function oeffneTermin(t, vorgabe) {   // vorgabe: { titel, zeit, wahl } = Eingaben nach fehlgeschlagenem Speichern
-    var b = $('blattTermin'); b.textContent = '';
+    var b = $('blattTermin'); b.textContent = ''; b.wahl = null; b.wahlNeu = !!(vorgabe && vorgabe.wahl);   // nichts vom vorigen Termin übernehmen
     var s = new Date(t.start);
     var kopf = el('div', 'blattkopf');
     kopf.appendChild(el('div', 'griff'));
@@ -1681,7 +1701,7 @@
         p.setAttribute('aria-pressed', wahl.indexOf(x[1]) >= 0 ? 'true' : 'false');
         p.onclick = function () {
           var i = wahl.indexOf(x[1]);
-          haptik(); if (i >= 0) wahl.splice(i, 1); else wahl.push(x[1]);
+          haptik(); b.wahlNeu = true; if (i >= 0) wahl.splice(i, 1); else wahl.push(x[1]);
           p.classList.toggle('an', i < 0); p.setAttribute('aria-pressed', i < 0 ? 'true' : 'false');
         };
         kn2.appendChild(p);
@@ -1695,9 +1715,9 @@
       var d = { aktion: 'aendern', id: t.id, start: t.start };
       if (name.value.trim() && name.value.trim() !== t.titel) d.titel = name.value.trim();
       if (zeitFeld && zeitFeld.value && lokalWert(s) !== zeitFeld.value && !isNaN(new Date(zeitFeld.value))) d.neuStart = new Date(zeitFeld.value).toISOString();
-      if (b.wahl) d.vorher = b.wahl.length ? b.wahl : [0];
+      if (b.wahl && b.wahlNeu) d.vorher = b.wahl.length ? b.wahl : [0];   // nur wenn angetippt, sonst bleiben die Erinnerungen
       // Sofort schließen und anzeigen, der Server bestätigt im Hintergrund
-      var eingaben = { titel: name.value, zeit: zeitFeld ? zeitFeld.value : null, wahl: b.wahl ? b.wahl.slice() : null };
+      var eingaben = { titel: name.value, zeit: zeitFeld ? zeitFeld.value : null, wahl: b.wahl && b.wahlNeu ? b.wahl.slice() : null };
       var nochmal = function (text) {   // Eingaben nicht verlieren: Blatt mit den Werten wieder öffnen
         toast(text); aktualisieren();
         if (!offenesBlatt) oeffneTermin(t, eingaben);
@@ -1763,7 +1783,7 @@
     };
   }
   function terminLokalAendern(id, start, aend) { termineAnpassen(function (l) { return l.map(terminAenderung(id, start, aend)); }); }
-  function aktualisieren() { ladeHeute(); jahrTermine = {}; if (aktiv === 'kal') ladeKalender(); }
+  function aktualisieren() { terminStand++; ladeHeute(); jahrTermine = {}; if (aktiv === 'kal') ladeKalender(); }   // Abrufe von vor der Änderung sind veraltet
 
   // Suche
   // ── Farben-Blatt ──
@@ -1837,7 +1857,7 @@
   // ── Listen ──
   // BASIS = letzter Stand vom Server (auch im Gerät gespeichert), SCHLANGE = eigene Änderungen, die noch unterwegs sind.
   // LISTEN = was angezeigt wird: BASIS + SCHLANGE. So erscheint jede Änderung sofort.
-  var BASIS = cacheLesen('listen') || {}, SCHLANGE = cacheLesen('schlange') || [], schlangeLaeuft = false, LISTEN = {};
+  var BASIS = cacheLesen('listen') || {}, SCHLANGE = cacheLesen('schlange') || [], schlangeLaeuft = false, LISTEN = {}, LSTAND = {};
   function zahlen(name, eintraege) {
     var n = eintraege.filter(function (x) { return !x.erledigt; }).length, z = $('z-' + name);
     if (!z) return;   // Liste ohne eigenen Reiter
@@ -1856,17 +1876,21 @@
     LISTEN[name] = l;
     zahlen(name, l); zeichneListe(name);
   }
-  function listeVomServer(name, eintraege) {
+  // stand: Zähler beim Losschicken einer Leseabfrage. Kam seitdem schon ein neuerer Server-Stand an, ist die Antwort veraltet.
+  function listeVomServer(name, eintraege, stand) {
+    if (stand != null && stand !== (LSTAND[name] || 0)) return;
+    LSTAND[name] = (LSTAND[name] || 0) + 1;
     BASIS[name] = eintraege; cacheSchreiben('listen', BASIS);
     neuBerechnen(name);
   }
   function ladeListe(name) {
+    var stand = LSTAND[name] || 0;
     if (BASIS[name] && !LISTEN[name]) neuBerechnen(name);
     else if (!LISTEN[name]) platzhalter($('l-' + name), 'liste', 4);
     return api({ aktion: 'liste', name: name }).then(function (r) {
       if (!r.eintraege) throw new Error('keine Liste');
       // Solange eigene Änderungen unterwegs sind, kommt der Stand ohnehin mit deren Antwort
-      if (r && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege);
+      if (r && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege, stand);
     }).catch(function () {
       if (LISTEN[name]) return;   // gespeicherter Stand bleibt stehen
       var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
@@ -1900,14 +1924,18 @@
     var d = SCHLANGE[0];
     if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); schlangeSpeichern(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
     schlangeLaeuft = true; syncAnzeigen();
-    var senden = {};
+    var senden = { cid: d.uid };   // gleiche Kennung bei jedem Versuch: kam die Änderung schon an, führt der Google-Teil sie nicht nochmal aus
     Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche') senden[n] = d[n]; });
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
     var rueck = RUECK[d.uid] || {};
-    api(senden).then(function (r) {
+    api(senden).then(function (r) {   // vorübergehender Fehler im Google-Teil (Sperre, Quota …): nicht wegwerfen, wie ein Server-Fehler nochmal versuchen
+      if (r && r.fehler && (r.nochmal || r.unterwegs)) { var f = new Error(r.text); f.wiederholbar = !r.unterwegs; f.netz = !!r.unterwegs; f.unterwegs = !!r.unterwegs; throw f; }
+      return r;
+    }).then(function (r) {
       SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp && r.eintraege) {   // vorläufige Nummer durch die echte ersetzen
-        var neu = r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
+        var neu = r.eintraege.filter(function (x) { return x.cid && x.cid === d.cid; })[0]   // Google-Teil speichert die Kennung mit: eindeutig
+          || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
           || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0; })[0];
         if (neu) SCHLANGE.forEach(function (q) { if (q.id === d.tmp) q.id = neu.id; });
       }
@@ -1919,7 +1947,7 @@
       abarbeiten.gemeldet = false;
       (rueck.ok || standardOk)(r, d);
     }, function (e) {
-      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }   // offline: ohne Limit warten
+      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet && !e.unterwegs) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }   // offline (oder erster Versuch läuft noch bei Google): ohne Limit warten
       // Server-Fehler: höchstens 3 Versuche, dann wie ein echter Fehler behandeln, damit spätere Änderungen nicht ewig hängen
       if (e.wiederholbar && (d.versuche = (d.versuche || 0) + 1) < 3) {
         schlangeLaeuft = false; schlangeSpeichern();
@@ -2133,14 +2161,14 @@
     if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
     if (!HEUTE && !$('heuteKarten').children.length) platzhalter($('heuteKarten'), 'heute', 3);
     ['einkauf', 'todo'].forEach(function (n) { if (BASIS[n] && !LISTEN[n]) neuBerechnen(n); else if (!LISTEN[n]) platzhalter($('l-' + n), 'liste', 4); });
-    var stand = terminStand;
+    var stand = terminStand, lstand = Object.assign({}, LSTAND), nr = ladeHeute.nr = (ladeHeute.nr || 0) + 1;   // gleiche Zählung wie ladeHeute: nur die neueste Antwort zählt
     return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
       if (!r || r.typ !== 'start') { if (!r || !r.fehler) scriptVeraltet(0); ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
       if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
-      if (r.termine) { if (stand === terminStand) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
+      if (r.termine) { if (stand === terminStand && nr === ladeHeute.nr) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
       else ladeHeute();
       Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n) && Array.isArray(r.listen[n]); }).forEach(function (n) {
-        if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
+        if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n], lstand[n] || 0);
       });
       if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
     }).catch(function () { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); });   // einzeln nochmal (zeigt auch den Offline-Hinweis)
@@ -2183,7 +2211,7 @@
 
   // Beim Zurückkehren in die App: Heute neu laden
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { if (updateBereit) location.reload(); return; }
+    if (document.hidden) { if (updateBereit && !schlangeLaeuft) location.reload(); return; }
     auffrischen();
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
@@ -2218,7 +2246,8 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hatteSW) { hatteSW = true; return; }   // allererste Installation: nichts neu laden
       // Nicht mitten im Tippen oder in einem offenen Blatt neu laden, sonst beim nächsten Wegwechseln
-      if (!feld.value && !offenesBlatt) location.reload(); else updateBereit = true;   // Warteschlange liegt im Gerät, geht nicht verloren
+      var a = document.activeElement;   // nicht beim Tippen (auch Listen), in einem Blatt oder während eine Änderung unterwegs ist (sonst doppelt)
+      if (!feld.value && !offenesBlatt && !schlangeLaeuft && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) location.reload(); else updateBereit = true;
     });
   }
 </script>

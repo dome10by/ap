@@ -73,7 +73,7 @@ function apTagAus(text, jetzt) {
 function apSuchwort(text) {
   var q = String(text || '').toLowerCase().replace(/[„“"?!.,]/g, ' ').replace(/\s+/g, ' ').trim();
   for (var i = 0; i < 3; i++) q = q.replace(/^(den|die|das|dem|der|meinen|meine|mein|meinem|termin|termine|beim|bei|mit|zum|zur|vom|von|um|am|ab|heute|morgen|übermorgen)\s+/, '');
-  q = q.replace(/\s+(termin|von heute|von morgen|um \d{1,2}(:\d{2})?( uhr)?)$/, '').trim();
+  q = q.replace(/\s+(termin|von heute|von morgen|um \d{1,2}(:\d{2})?( uhr)?|abends?|nachmittags?|vormittags?|mittags?|morgens|früh|nachts?)$/, '').trim();
   return /^(termin|termine|alles|alle|alle termine|sämtliche termine|was)$/.test(q) ? '' : q;   // "lösch alles morgen" → nachfragen, nie alles auf einmal
 }
 
@@ -178,7 +178,7 @@ function apBefehle(t, jetzt, vorher) {
   m = s.match(/^(?:und\s+)?(?:was\s+(?:steht|ist|hab\s+ich|habe\s+ich|haben\s+wir|kommt|mach\s+ich|liegt|läuft|geht)|hab\s+ich|habe\s+ich|bin\s+ich|termine|meine\s+termine|zeig\s+(?:mir\s+)?(?:die\s+|meine\s+)?termine(?:\s+für)?|wie\s+sieht(?:'?s|\s+es)\s+aus)\s+(.+?)\??$/i);
   if (m) {
     var tg = apTagAus(m[1], jetzt);
-    var restTg = tg ? tg.rest.replace(/\s(denn|noch|so|eigentlich|alles|an|los|vor|termine|was|etwas|zeit|frei|aus|mit\s+\S+)(?=\s)/gi, ' ').replace(/\s(denn|noch|so|eigentlich|an|los|vor|termine|was|etwas|zeit|frei|aus)(?=\s)/gi, ' ').trim() : 'x';
+    var restTg = tg ? tg.rest.replace(/\s(denn|noch|so|eigentlich|alles|an|los|vor|termine|was|etwas|zeit|frei|aus|mit\s+\S+|abends?|nachmittags?|vormittags?|mittags?|morgens|früh|nachts?)(?=\s)/gi, ' ').replace(/\s(denn|noch|so|eigentlich|an|los|vor|termine|was|etwas|zeit|frei|aus)(?=\s)/gi, ' ').trim() : 'x';
     if (tg && !restTg) return apTagesUebersicht(tg, jetzt, /\s(frei|zeit)(\s|$)/i.test(' ' + m[1] + ' ') || /^bin/i.test(s));
   }
 
@@ -271,8 +271,8 @@ function apWiederholen(s, jetzt, vorher) {
     intervall = parseInt(m[1], 10) || ZW[m[1].toLowerCase()];
     var ers = { tage: ' jeden tag ', wochen: ' jede woche ', monate: ' jeden monat ', jahre: ' jedes jahr ' }[m[2].toLowerCase()];
     t = t.replace(m[0], ers);
-  } else if ((m = t.match(/\s(jeden|jede|jedes)\s+(zweiten|zweite|zweites|dritten|dritte|drittes|vierten|vierte|viertes)\s/i))) {
-    intervall = ZW[m[2].toLowerCase()];
+  } else if ((m = t.match(/\s(jeden|jede|jedes)\s+(zweiten|zweite|zweites|dritten|dritte|drittes|vierten|vierte|viertes|[2-4]\.(?=\s+(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|woche|tag)\s))\s/i))) {
+    intervall = ZW[m[2].toLowerCase()] || parseInt(m[2], 10);   // "jeden 2. Montag" = "jeden zweiten Montag"
     t = t.replace(m[0], ' ' + m[1] + ' ');
   }
   if (!(intervall >= 1 && intervall <= 52)) intervall = 1;
@@ -352,8 +352,9 @@ function apWiederholen(s, jetzt, vorher) {
     text = text.replace(/\s+/g, ' ').trim();
     e = parseEintrag(text, jetzt);
     var ohneUhrzeit = (e.fehler && /wann denn/i.test(e.fehler)) || (!e.fehler && e.ohneZeit);
-    if (ohneUhrzeit) { text += ' um 9:00'; e = parseEintrag(text, jetzt); }   // keine Zeit -> 9 Uhr
-    if (e.fehler && /vorbei/i.test(e.fehler) && spaeter) e = parseEintrag(spaeter.replace(/\s+/g, ' ').trim() + (ohneUhrzeit ? ' um 9:00' : ''), jetzt);
+    if (e.fehler && /wann denn/i.test(e.fehler)) { text += ' um 09:00'; e = parseEintrag(text, jetzt); }   // keine Zeit -> 9 Uhr ("09:00": nie auf 21 Uhr schieben)
+    else if (ohneUhrzeit) { var e9 = parseEintrag(text + ' um 09:00', jetzt); if (!e9.fehler || spaeter) e = e9; }   // heute schon nach 9: lieber der nächste Termin als 21 Uhr
+    if (e.fehler && /vorbei/i.test(e.fehler) && spaeter) e = parseEintrag(spaeter.replace(/\s+/g, ' ').trim() + (ohneUhrzeit ? ' um 09:00' : ''), jetzt);
     if (e.fehler) return { typ: 'text', text: e.fehler };
     if (!e.ende) e.ende = new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
   }
@@ -376,9 +377,9 @@ function apGeburtstag(wer, wann, jetzt) {
   wer = String(wer).replace(/^(mein|meine|meiner)\s+/i, '').trim();
   wer = wer.charAt(0).toUpperCase() + wer.slice(1);
   var datumDa = /\d{1,2}\.\d{1,2}(\.|\s)|\d{1,2}\.?\s+[a-zä]{3}/i.test(wann + ' ');
-  var e = parseEintrag(String(wann).replace(/^am\s+/i, '').replace(/(\d{1,2}\.\d{1,2})$/, '$1.') + ' um 9 Geburtstag', jetzt);
+  var e = parseEintrag(String(wann).replace(/^am\s+/i, '').replace(/(\d{1,2}\.\d{1,2})$/, '$1.') + ' ganztägig Geburtstag', jetzt);
   if (!datumDa || e.fehler) return { typ: 'text', text: 'Wann hat ' + wer + ' Geburtstag? Schreib z. B.: „' + wer + ' hat am 3. Mai Geburtstag“' };
-  var start = e.start;
+  var start = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate(), 9, 0);   // immer 9:00, auch wenn heute schon später ist
   var titel = '🎂 ' + wer + ' hat Geburtstag';
   var serie = apKal().createEventSeries(titel, start, new Date(start.getTime() + 30 * 60000),
     CalendarApp.newRecurrence().addYearlyRule(), { description: AP_MARKE + ' (Geburtstag): ' + wer });
