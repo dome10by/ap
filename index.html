@@ -125,7 +125,13 @@
   .wtag h3 { display: flex; align-items: baseline; gap: 8px; margin: 6px 4px 8px; font-size: 16px; }
   .wtag h3 small { color: var(--leise); font-weight: 500; font-size: 13px; }
   .wtag.heute h3 { color: var(--akzent); }
-  .wtag .frei { color: var(--leise); font-size: 14px; padding: 2px 4px 6px; }
+  .wtag .frei { display: flex; justify-content: space-between; align-items: center; color: var(--leise); font-size: 14px; padding: 2px 4px 6px; }
+  .wtag .plus { border: 1px dashed var(--linie); background: none; color: var(--akzent); border-radius: 12px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
+  .wtag h3 .plus { margin-left: auto; border: 0; padding: 2px 6px; font-size: 18px; line-height: 1; }
+  #wTitel { font-size: 17px; }
+  @media (min-width: 860px) {
+    .woche { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; align-items: start; }
+  }
   .wtag .eintrag { margin: 0 0 8px; }
   .wtag .eintrag .vorne { padding: 12px 14px; box-shadow: var(--schatten); cursor: pointer; }
   .wtag .eintrag .hinten.rechts, .wtag .eintrag .hinten.links { background: var(--akzent); }
@@ -269,7 +275,8 @@
         <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
       </div>
       <div id="kalWoche" hidden>
-        <div class="listenhinweis" style="padding:12px 18px 0">Wischen: → 1 Tag später · ← 1 Tag früher</div>
+        <div class="monatkopf"><button id="wVor" aria-label="Vorherige 7 Tage">‹</button><b id="wTitel"></b><button id="wNach" aria-label="Nächste 7 Tage">›</button></div>
+        <div class="listenhinweis" style="padding:0 18px">Wischen: → 1 Tag später · ← 1 Tag früher</div>
         <div class="woche" id="woche"></div>
       </div>
     </div>
@@ -633,7 +640,8 @@
   // ── 7-Tage-Ansicht ──
   var kalModus = 'monat';
   try { if (localStorage.getItem('ap_kalmodus') === 'woche') kalModus = 'woche'; } catch (e) {}
-  var wochenTermine = [];
+  var wochenTermine = [], wochenVersatz = 0;            // Versatz in Tagen ab heute (0, 7, 14 …)
+  function wochenStart() { return plusTage(tagAnfang(new Date()), wochenVersatz); }
   function ladeKalender() { if (kalModus === 'woche') ladeWoche(); else ladeMonat(); }
   function kalUmschalten(m) {
     kalModus = m; try { localStorage.setItem('ap_kalmodus', m); } catch (e) {}
@@ -646,27 +654,48 @@
   $('kalMonat').hidden = kalModus !== 'monat'; $('kalWoche').hidden = kalModus !== 'woche';
   function amTag(t, d) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= d && d < e : gleicherTag(s, d); }
   function ladeWoche() {
-    var h = tagAnfang(new Date());
-    if (!wochenTermine.length) zeichneWoche();
+    var h = wochenStart(), e = plusTage(h, 6);
+    $('wTitel').textContent = wochenVersatz === 0 ? 'Die nächsten 7 Tage' : h.getDate() + '. ' + MONATE[h.getMonth()].slice(0, 3) + ' – ' + e.getDate() + '. ' + MONATE[e.getMonth()].slice(0, 3);
+    $('wVor').disabled = wochenVersatz <= 0; $('wVor').style.opacity = wochenVersatz <= 0 ? .35 : 1;
+    var nr = ladeWoche.nr = (ladeWoche.nr || 0) + 1;
+    if (wochenTermine.length) zeichneWoche(); else { $('woche').textContent = ''; $('woche').appendChild(el('div', 'leerhinweis', 'Lädt …')); }
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() })
-      .then(function (r) { wochenTermine = r.termine || []; zeichneWoche(); })
+      .then(function (r) { if (nr !== ladeWoche.nr) return; wochenTermine = r.termine || []; zeichneWoche(); })
       .catch(function () { toast('Termine konnten nicht laden. Bist du online?'); });
   }
   function zeichneWoche() {
     var box = $('woche'); box.textContent = '';
-    var h = tagAnfang(new Date());
+    var h = wochenStart(), diff0 = wochenVersatz;
     for (var i = 0; i < 7; i++) {
-      var d = plusTage(h, i), w = el('div', 'wtag' + (i === 0 ? ' heute' : ''));
-      var kopf = el('h3', null, i < 2 ? tagName(d) : TAGE_LANG[d.getDay()]);
+      var d = plusTage(h, i), w = el('div', 'wtag' + (diff0 + i === 0 ? ' heute' : ''));
+      var kopf = el('h3', null, diff0 + i < 2 ? tagName(d) : TAGE_LANG[d.getDay()]);
       kopf.appendChild(el('small', null, d.getDate() + '. ' + MONATE[d.getMonth()]));
       w.appendChild(kopf);
       var liste = wochenTermine.filter(function (t) { return amTag(t, d); })
         .sort(function (a, b) { return (b.ganz ? 1 : 0) - (a.ganz ? 1 : 0) || new Date(a.start) - new Date(b.start); });
-      if (!liste.length) w.appendChild(el('div', 'frei', 'Frei 🌿'));
+      if (!liste.length) {
+        var f = el('div', 'frei', 'Frei 🌿'); f.appendChild(neuKnopf(d, '+ Termin')); w.appendChild(f);
+      } else kopf.appendChild(neuKnopf(d, '＋'));
       liste.forEach(function (t) { w.appendChild(wochenKarte(t)); });
       box.appendChild(w);
     }
   }
+  // „+ Termin“: springt in den Chat, der Tag steht schon drin
+  function tagWort(d) {
+    var diff = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000);
+    return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : diff === 2 ? 'Übermorgen' : 'Am ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  }
+  function neuKnopf(d, text) {
+    var b = el('button', 'plus', text); b.setAttribute('aria-label', 'Neuer Termin ' + tagName(d));
+    b.onclick = function () {
+      zeigeAnsicht('chat');
+      var feld = $('t'); feld.value = tagWort(d) + ' um '; feld.focus();
+      try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch (e) {}
+    };
+    return b;
+  }
+  $('wVor').onclick = function () { if (wochenVersatz > 0) { wochenVersatz -= 7; wochenTermine = []; ladeWoche(); } };
+  $('wNach').onclick = function () { if (wochenVersatz < 35) { wochenVersatz += 7; wochenTermine = []; ladeWoche(); } };
   function wochenKarte(t) {
     var e = el('div', 'eintrag'), hinten = el('div', 'hinten'), vorne = el('div', 'vorne tkarte'), s = new Date(t.start);
     vorne.style.marginBottom = '0';
@@ -678,7 +707,7 @@
     e.appendChild(hinten); e.appendChild(vorne);
     vorne.onclick = function () { if (!vorne.gewischt) oeffneTermin(t); };
     // Ganztägige nicht wischen: Verschieben würde sie zu normalen Terminen machen
-    if (!t.ganz) wischbar(e, vorne, function (r) { verschiebeTag(t, r); }, function (dx) { return dx > 0 ? '1 Tag später →' : '← 1 Tag früher'; });
+    if (!t.ganz) wischbar(e, vorne, function (r) { verschiebeTag(t, r); }, function (dx) { var z = plusTage(new Date(t.start), dx > 0 ? 1 : -1); return dx > 0 ? '→ ' + tagName(z).split(',')[0] : tagName(z).split(',')[0] + ' ←'; });
     return e;
   }
   function verschiebeTag(t, tage) {
