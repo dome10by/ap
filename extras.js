@@ -297,9 +297,12 @@
     inhalt.appendChild(el('div', 'leerhinweis', 'Lade …'));
     blattAuf(b);
     var h = tagAnfang(new Date());
-    api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() }).then(function (r) {
+    // 45 Tage holen (eine Anfrage): 7 davon für die Woche, alle für die nächsten Geburtstage
+    api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 45).toISOString() }).then(function (r) {
       inhalt.textContent = '';
-      var termine = (r && r.termine) || [];
+      var alle = (r && r.termine) || [], grenze = plusTage(h, 7);
+      var termine = alle.filter(function (t) { return new Date(t.start) < grenze; });
+      var geburtstage = alle.filter(function (t) { return /🎂|geburtstag/i.test(t.titel) && new Date(t.ende) > new Date(); }).slice(0, 3);
       var tage = [];
       for (var i = 0; i < 7; i++) {
         var d = plusTage(h, i);
@@ -363,6 +366,11 @@
       zeile('Offene To-dos', String(offenT), function () { zeigeAnsicht('todo'); });
       zeile('Auf der Einkaufsliste', String(offenE), function () { zeigeAnsicht('einkauf'); });
       if (abgehakt) zeile('Letzte 7 Tage abgehakt', abgehakt + ' ✓');
+      geburtstage.forEach(function (t) {
+        var s = new Date(t.start), tage = Math.round((tagAnfang(s) - h) / 86400000);
+        var wer = String(t.titel).replace(/^🎂\s*/, '').replace(/\s*hat Geburtstag$/i, '');
+        zeile('🎂 ' + wer, tage === 0 ? 'Heute!' : tage === 1 ? 'Morgen' : 'in ' + tage + ' Tagen · ' + TAGE[s.getDay()] + ' ' + s.getDate() + '.' + (s.getMonth() + 1) + '.', function () { kalenderAm(tagAnfang(s), 'tag'); });
+      });
       inhalt.appendChild(zeilen);
       var zumKal = el('button', 'knopf leise', 'Im Kalender ansehen'); zumKal.type = 'button';
       zumKal.onclick = function () { blattZu(); kalenderAm(h, 'woche'); };

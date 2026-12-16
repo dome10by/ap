@@ -108,11 +108,12 @@ async function t(name, f) { await f(); ok++; console.log('✓', name); }
     });
 
     await t('Überblick: 7 Balken, Tag antippen öffnet den Kalender', async () => {
-      const items = [[0, 9], [1, 10], [1, 14], [3, 19]].map(([d, s], i) => ({ iCalUID: 'e' + i + '@google.com', summary: 'T' + i, start: { dateTime: um(d, s).toISOString() }, end: { dateTime: um(d, s + 1).toISOString() }, reminders: { useDefault: true } }));
+      const items = [[0, 9], [1, 10], [1, 14], [3, 19], [20, 9, '🎂 Mama hat Geburtstag']].map(([d, s, n], i) => ({ iCalUID: 'e' + i + '@google.com', summary: n || 'T' + i, start: { dateTime: um(d, s).toISOString() }, end: { dateTime: um(d, s + 1).toISOString() }, reminders: { useDefault: true } }));
       const p = await seite(neu({ items }));
       await p.click('#zurWoche'); await p.waitForTimeout(800);
       assert.equal(await p.locator('#blattWoche .balken button').count(), 7);
       assert.match(await p.locator('#blattWoche .zahlen').innerText(), /4\s*Termine/);
+      assert.match(await p.locator('#blattWoche .zeilen').innerText(), /🎂 Mama\s+in 20 Tagen/);
       await p.locator('#blattWoche .balken button').nth(1).click(); await p.waitForTimeout(600);
       assert.equal(await p.evaluate(() => aktiv), 'kal');
       assert.deepStrictEqual(p.fehler, []);
