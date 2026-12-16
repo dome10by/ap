@@ -64,6 +64,7 @@ function doPost(e) {
     console.error('AP-Fehler bei „' + d.aktion + '“: ' + (x && x.stack || x));
     var t = typeof apFehlerText === 'function' ? apFehlerText(x) : 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.';   // Robust.gs
     r = { typ: 'text', text: t, fehler: true, sprich: t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim() };
+    if (apVoruebergehend_(x) || /lock|zeitüberschreitung|quota|too many/i.test(String(x && x.message || x))) r.nochmal = true;   // App darf es gleich nochmal versuchen
   }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }

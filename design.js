@@ -51,16 +51,19 @@
     var vorne = diff === 0 ? 'Heute ' : diff === 1 ? 'Morgen ' : diff === 2 ? 'Übermorgen ' : 'Am ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ';
     if (typeof window.zeigeAnsicht === 'function') window.zeigeAnsicht('chat');
     var f = $('t'); if (!f) return;
-    f.value = vorne; setTimeout(function () { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} }, 60);
+    f.value = vorne; f.dispatchEvent(new Event('input'));   // Senden-Knopf und Live-Vorschau passen sich an (sonst alte Vorschau)
+    setTimeout(function () { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} }, 60);
   }
+  function vorbei() { var d = window.gewaehlt, h = new Date(); h.setHours(0, 0, 0, 0); return d instanceof Date && d < h; }
   function verschoenere(n) {
     if (!n || n.nodeType !== 1 || n.dataset.design) return;
     var eltern = n.parentNode, id = eltern && eltern.id, text = n.textContent || '', neu = null;
     if (n.classList.contains('leerhinweis')) {
       if (istFehler(text)) neu = leerZustand({ icon: 'wolke', titel: 'Keine Verbindung', text: 'Bist du online? Versuch es gleich nochmal.', fehler: true, kompakt: true });
+      else if (/Versuch es .*nochmal/i.test(text)) neu = leerZustand({ icon: 'wolke', titel: 'Hat gerade nicht geklappt', text: text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]️?/gu, '').trim(), fehler: true, kompakt: true });   // Fehlertext vom Google-Teil, nicht „Nichts gefunden“
       else if (id === 'l-einkauf') neu = leerZustand({ icon: 'einkauf', titel: 'Die Einkaufsliste ist leer', text: 'Schreib unten, was du brauchst – z. B. „Milch, Eier und Brot“.', knopf: 'Etwas hinzufügen', los: function () { eingabeFokus('einkauf'); } });
       else if (id === 'l-todo') neu = leerZustand({ icon: 'todo', titel: 'Alles erledigt', text: 'Keine offenen To-dos. Stark! Neue Aufgaben tippst du einfach unten ein.', knopf: 'Neues To-do', los: function () { eingabeFokus('todo'); } });
-      else if (id === 'tagTermine') neu = leerZustand({ icon: 'kal', titel: 'Nichts eingetragen', text: 'Dieser Tag ist noch frei.', kompakt: true, knopf: 'Termin eintragen', los: terminSchreiben });
+      else if (id === 'tagTermine') neu = leerZustand({ icon: 'kal', titel: 'Nichts eingetragen', text: 'Dieser Tag ist noch frei.', kompakt: true, knopf: vorbei() ? null : 'Termin eintragen', los: terminSchreiben });   // „Am 10.12.“ an einem vergangenen Tag hieße nächstes Jahr
       else if (id === 'sucheErgebnis') neu = leerZustand({ icon: 'suche', titel: 'Nichts gefunden', text: text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]️?/gu, '').trim(), kompakt: true });
       else { n.dataset.design = '1'; return; }
     } else if (n.classList.contains('hkarte') && n.classList.contains('leer')) {
@@ -146,7 +149,7 @@
     w.appendChild(bahn);
     var unten = knoten('div', 'w-unten'), weiter = knoten('button', 'weiter', 'Weiter'); weiter.type = 'button';
     unten.appendChild(punkte); unten.appendChild(weiter); w.appendChild(unten);
-    document.body.appendChild(w);
+    document.body.appendChild(w); weiter.focus({ preventScroll: true });   // Tastatur/VoiceOver starten im Dialog, nicht dahinter
     var nr = 0;
     function zeige(i) { nr = i; bahn.scrollTo({ left: i * bahn.clientWidth, behavior: 'smooth' }); }
     function markiere(i) {
@@ -163,7 +166,7 @@
       w.classList.add('zu'); document.removeEventListener('keydown', taste);
       setTimeout(function () { w.remove(); offen = false; var f = $('t'); if (f && window.matchMedia('(min-width: 860px)').matches) f.focus(); }, 340);
     }
-    function taste(e) { if (e.key === 'Escape') fertig(); else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); weiter.click(); } else if (e.key === 'ArrowLeft' && nr > 0) zeige(nr - 1); }
+    function taste(e) { if (e.key === 'Escape') fertig(); else if (e.key === 'ArrowRight' || (e.key === 'Enter' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); weiter.click(); } else if (e.key === 'ArrowLeft' && nr > 0) zeige(nr - 1); }   // Enter auf einem Knopf (z. B. „Überspringen“) drückt diesen Knopf
     weiter.onclick = function () { if (nr >= SEITEN.length - 1) fertig(); else zeige(nr + 1); };
     ueber.onclick = fertig;
     document.addEventListener('keydown', taste);

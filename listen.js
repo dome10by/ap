@@ -103,6 +103,7 @@
     });
   }
   function infoSetzen(listen) {
+    infoSetzen.nr = (infoSetzen.nr || 0) + 1;   // neuerer Stand: ältere „listen“-Antworten zählen nicht mehr
     INFO = listen; INFO_KONTO = konto(); schreib('ap_listen', { konto: INFO_KONTO, listen: INFO }); leisteZeichnen();
     if (aktuell && !INFO.some(function (x) { return x.name === aktuell; })) { aktuell = ''; if (aktiv === 'liste') zeigeAnsicht('todo'); }
     if (aktuell) $('eigenTitel').textContent = titelVon(aktuell);
@@ -110,10 +111,11 @@
   var holtGerade = false;
   function listenHolen() {
     if (holtGerade || listenHolen.alt) return; holtGerade = true;
+    var nr = infoSetzen.nr;
     api({ aktion: 'listen' }).then(function (r) {
       holtGerade = false;
-      if (r && r.typ === 'listen' && r.listen) infoSetzen(r.listen);
-      else { listenHolen.alt = true; if (INFO) { INFO = null; schreib('ap_listen', null); leisteZeichnen(); } }   // alter Google-Teil: in dieser Sitzung nicht nochmal fragen
+      if (r && r.typ === 'listen' && r.listen) { if (nr === infoSetzen.nr) infoSetzen(r.listen); }   // inzwischen neuerer Stand (z. B. Liste angelegt) → alte Antwort verwerfen
+      else if (r && !r.fehler) { listenHolen.alt = true; if (INFO) { INFO = null; schreib('ap_listen', null); leisteZeichnen(); } }   // alter Google-Teil: in dieser Sitzung nicht nochmal fragen
     }).catch(function () { holtGerade = false; });
   }
 
@@ -206,11 +208,11 @@
       if (!schritte.length) return;
       // Direkt senden (die Warteschlange in index.html kennt diese Aktionen nicht) und dann den Server-Stand übernehmen
       var p = Promise.resolve(), letzte = null;
-      schritte.forEach(function (d) { p = p.then(function () { return api(d).then(function (r) { if (r && r.eintraege) letzte = r.eintraege; }); }); });
+      schritte.forEach(function (d) { p = p.then(function () { return api(d).then(function (r) { if (!r || !r.eintraege) throw { text: (r && r.text) || 'Hat nicht geklappt.' }; letzte = r.eintraege; }); }); });
       p.then(function () {
         if (letzte) serverStand(name, letzte);
         toast(wahl && wahl !== (x.wieder || '') ? 'Wiederholt sich jetzt ' + WIEDER_TEXT[wahl] + '.' : 'Gespeichert ✨');
-      }, function () { toast('Hat nicht geklappt. Bist du online?'); });
+      }, function (e) { if (letzte) serverStand(name, letzte); toast(e && e.text ? e.text : 'Hat nicht geklappt. Bist du online?'); });
     };
     b.appendChild(ok);
     if (typeof apNeuerTermin === 'function' && !x.erledigt) {   // termin.js: Erinnerung als Termin im Kalender
@@ -318,4 +320,5 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && K && aktiv === 'liste' && aktuell) ladeListe(aktuell); });
   leisteZeichnen();
   if (K && (aktiv === 'einkauf' || aktiv === 'todo')) listenHolen();   // z. B. Start über ?v=todo, bevor diese Datei geladen war
+  ['einkauf', 'todo'].forEach(function (n) { if (LISTEN[n]) zeichneListe(n); });   // index.html hat beim Start schon gezeichnet, bevor es diese Hülle gab (↻, Antippen)
 })();

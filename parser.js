@@ -75,6 +75,8 @@ function apNormalisieren(text) {
   // Nur vor einem Datum ("Fr. 19.12.") oder einer Uhrzeit ("Mo 9 Uhr") – "Fr. Müller" ist Frau Müller, "so 10 Uhr" ist "ungefähr"
   t = t.replace(/\s(mo|di|mi|do|fr|sa|so)\.?,?(?=\s+\d{1,2}\.\d{1,2}\.)/gi, function (x, k) { return ' ' + AP_KURZTAGE[k.toLowerCase()]; });
   t = t.replace(/\s(mo|di|mi|do|fr|sa)\.?,?(?=\s+(um\s+)?\d{1,2}([:.]\d{2})?\s*(uhr|h)?(?=[\s.,!?]))/gi, function (x, k) { return ' ' + AP_KURZTAGE[k.toLowerCase()]; });
+  // "Freitag morgen", "Samstagabend", "heute Morgen" → Tageszeit, nicht "morgen" = nächster Tag
+  t = t.replace(/\b(heute|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\s*(morgen|vormittag|nachmittag|mittag|abend|nacht)(?=[\s.,!?])/gi, '$1 $2s');
   // "9h" → "9 uhr", aber "in 2h" / "für 2h" / "2h lang" → Stunden;  "9 ur", "9uhr" → "9 uhr"
   t = t.replace(/(\s(?:in|für)\s+)?(\d{1,2}(?:[.,]5)?)\s*h(?=[\s.,!?])(\s+lang)?/gi, function (x, vor, n, lang) {
     return vor || lang ? (vor || ' ') + n + ' stunden' + (lang || '') : n + ' uhr';
@@ -100,6 +102,7 @@ function parseEintrag(text, jetzt) {
   var ganz = false;
   var annahmen = [];
   var gesagtWochentag = null;
+  var inWochen = null;   // "in 2 Wochen" (für "Freitag in 2 Wochen")
   var ohneZeit = false;  // Uhrzeit selbst gewählt
   var m;
   var Z = AP_ZAHL_RE;
@@ -146,6 +149,10 @@ function parseEintrag(text, jetzt) {
     m = rest.match(/\s(?:und\s+|,\s*)?(?:(?:erinner(?:e|n)?\s+(?:mich|uns)\s+)?am\s+vortag(?:\s+erinnern)?|einen\s+tag\s+vorher)(?=[\s.,!?])/i);
     if (m) { vorherMin = 1440; weg(m[0]); }
   }
+  if (vorherMin === null) {   // "eine halbe Stunde vorher", "eine Viertelstunde vorher"
+    m = rest.match(/\s(?:und\s+|,\s*)?(?:erinner(?:e|n)?\s+(?:mich|uns)\s+|sag\s+(?:mir\s+)?)?(?:eine\s+)?(halbe\s+stunde|viertelstunde|viertel\s+stunde)\s+(?:vorher|davor|vorab|früher)(?:\s+(?:erinnern|bescheid(?:\s+(?:sagen|geben))?|erinnert\s+werden))?(?=[\s.,!?])/i);
+    if (m) { vorherMin = /^halb/i.test(m[1]) ? 30 : 15; weg(m[0]); }
+  }
   m = rest.match(/\s(?:und\s+|,\s*)?(ohne\s+erinnerung|nicht\s+erinnern|keine\s+erinnerung)(?=[\s.,!?])/i);
   if (m) { ohneErinnerung = true; weg(m[0]); }
 
@@ -174,9 +181,11 @@ function parseEintrag(text, jetzt) {
     if (m) {
       var anz = Math.floor(apZahl(m[1])), einheit = m[2].toLowerCase();
       if (/^tag/.test(einheit)) datum = plusTage(anz);
-      else if (/^woche/.test(einheit)) datum = plusTage(anz * 7);
-      else if (/^monat/.test(einheit)) datum = new Date(heute.getFullYear(), heute.getMonth() + anz, heute.getDate());
-      else datum = new Date(heute.getFullYear() + anz, heute.getMonth(), heute.getDate());
+      else if (/^woche/.test(einheit)) { datum = plusTage(anz * 7); inWochen = anz; }
+      else {   // 31.1. + 1 Monat → 28.2. (nicht 3.3.)
+        var jm = /^monat/.test(einheit) ? [heute.getFullYear(), heute.getMonth() + anz] : [heute.getFullYear() + anz, heute.getMonth()];
+        datum = new Date(jm[0], jm[1], Math.min(heute.getDate(), new Date(jm[0], jm[1] + 1, 0).getDate()));
+      }
       wegTag(m[0]);
     }
   }
@@ -184,6 +193,10 @@ function parseEintrag(text, jetzt) {
   // 3) Zeitraum über mehrere Tage: "vom 22. bis 26.12.", "22.-26.12.", "vom 22.12. bis 3.1."
   if (!exakt && !datum) {
     m = rest.match(/\s(?:vom\s+|von\s+)?(\d{1,2})\.(?:(\d{1,2})\.)?\s*(?:-|bis(?:\s+zum)?)\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=[\s,!?]|\.\s)/i);
+    // "vom 24. bis 26. Dezember", "vom 28. Dezember bis 3. Januar 2027" → wie oben, Monat als Zahl
+    var mn3 = ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'], MN3 = '(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)';
+    var m3 = !m && rest.match(new RegExp('\\s(?:vom\\s+|von\\s+)?(\\d{1,2})\\.?(?:\\s+' + MN3 + ')?\\s*(?:-|bis(?:\\s+zum)?)\\s*(\\d{1,2})\\.?\\s+' + MN3 + '(?:\\s+(\\d{4}))?' + ENDE, 'i'));
+    if (m3) m = [m3[0], m3[1], m3[2] && String(mn3.indexOf(m3[2].toLowerCase().slice(0, 3)) + 1), m3[3], String(mn3.indexOf(m3[4].toLowerCase().slice(0, 3)) + 1), m3[5]];
     if (m) {
       var j3 = m[5] ? parseInt(m[5], 10) : heute.getFullYear(); if (j3 < 100) j3 += 2000;
       var bm = parseInt(m[4], 10), vm = m[2] ? parseInt(m[2], 10) : bm;
@@ -207,6 +220,7 @@ function parseEintrag(text, jetzt) {
       if (jahr < 100) jahr += 2000;
       if (monat >= 1 && monat <= 12 && tag >= 1 && tag <= 31) {
         datum = new Date(jahr, monat - 1, tag);
+        if (!m[5] && datum.getDate() !== tag) datum = new Date(jahr + 1, monat - 1, tag);   // 29.2. im Dezember → nächstes Jahr
         if (datum.getDate() !== tag) return { fehler: 'Den ' + tag + '.' + monat + '. gibt es nicht. 🙈' };
         if (!m[5] && datum < heute) datum = new Date(jahr + 1, monat - 1, tag);
         wegTag(m[0]);
@@ -222,6 +236,7 @@ function parseEintrag(text, jetzt) {
       var mon = mn.indexOf(m[3].toLowerCase().slice(0, 3));
       var tg = parseInt(m[2], 10), jr = m[5] ? parseInt(m[5], 10) : heute.getFullYear();
       datum = new Date(jr, mon, tg);
+      if (!m[5] && datum.getDate() !== tg) datum = new Date(jr + 1, mon, tg);
       if (datum.getDate() !== tg) return { fehler: 'Den ' + tg + '. ' + AP_MONATE[mon].charAt(0).toUpperCase() + AP_MONATE[mon].slice(1) + ' gibt es nicht. 🙈' };
       if (!m[5] && datum < heute) datum = new Date(jr + 1, mon, tg);
       wegTag(m[0]);
@@ -249,7 +264,8 @@ function parseEintrag(text, jetzt) {
     m = rest.match(/\s(am\s+)?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag),?(?=[\s.,!?])/i);
     if (m) {
       var wt = AP_WOCHENTAGE.indexOf(m[2].toLowerCase());
-      if (wt !== datum.getDay()) annahmen.push('Der ' + datum.getDate() + '.' + (datum.getMonth() + 1) + '. ist ein ' + apGross(AP_WOCHENTAGE[datum.getDay()]) + ', kein ' + apGross(m[2].toLowerCase()) + ' – ich hab das Datum genommen.');
+      if (inWochen !== null) { datum = wochentagAb(wt, true); datum = new Date(datum.getFullYear(), datum.getMonth(), datum.getDate() + 7 * inWochen); }   // "Freitag in 2 Wochen"
+      else if (wt !== datum.getDay()) annahmen.push('Der ' + datum.getDate() + '.' + (datum.getMonth() + 1) + '. ist ein ' + apGross(AP_WOCHENTAGE[datum.getDay()]) + ', kein ' + apGross(m[2].toLowerCase()) + ' – ich hab das Datum genommen.');
       wegTag(m[0]);
     }
   }
@@ -261,6 +277,9 @@ function parseEintrag(text, jetzt) {
       var w = m[1].toLowerCase();
       datum = plusTage(w === 'heute' ? 0 : w === 'morgen' ? 1 : w === 'übermorgen' ? 2 : 3);
       wegTag(m[0]);
+      // "morgen, Donnerstag, um 9" → der passende Wochentag gehört zum Datum, nicht in den Titel
+      m = rest.match(/\s(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag),?(?=[\s.,!?])/i);
+      if (m && AP_WOCHENTAGE.indexOf(m[1].toLowerCase()) === datum.getDay()) wegTag(m[0]);
     }
   }
 
@@ -362,7 +381,7 @@ function parseEintrag(text, jetzt) {
       if (basis !== null && off !== null && off < 60) {
         var gesamt = (m[3] ? (basis - 1) * 60 + 30 : basis * 60) + (m[2].toLowerCase() === 'nach' ? off : -off);
         gesamt = (gesamt + 1440) % 1440;
-        stunde = Math.floor(gesamt / 60); minute = gesamt % 60; weg(m[0]);
+        stunde = Math.floor(gesamt / 60) || 12; minute = gesamt % 60; weg(m[0]);   // "viertel vor 1" = 12:45 (nachts → 0:45, s. u.)
       }
     }
     if (stunde === null) {
@@ -372,6 +391,7 @@ function parseEintrag(text, jetzt) {
         if (b9 !== null) {
           stunde = b9 - 1; minute = art === 'halb' ? 30 : art === 'viertel' ? 15 : 45;
           if (stunde < 0) stunde = 23;
+          if (stunde === 0) stunde = 12;   // "halb 1" = 12:30 ("halb 1 nachts" → 0:30, s. u.)
           weg(m[0]);
         }
       }
@@ -391,6 +411,14 @@ function parseEintrag(text, jetzt) {
       }
     }
   }
+  // 9b2) Zahl nach der Tageszeit, wenn sie dazu passt: "heute Abend 8 Kino", "morgen früh 6 Flug" (nicht "heute Abend 2 Pizzen")
+  if (!exakt && stunde === null && !ganz) {
+    m = rest.match(/\s(abends?|nachmittags?|früh|morgens)\s+(\d{1,2})(?=[\s,!?])(?!\s*(\.|uhr|min|std|stunde|stück|leute|personen))/i);
+    var nz = m ? parseInt(m[2], 10) : 0;
+    if (m && (/^abend/i.test(m[1]) ? nz >= 5 && nz <= 11 : /^nach/i.test(m[1]) ? nz >= 1 && nz <= 6 : nz >= 4 && nz <= 10)) {
+      stunde = nz; minute = 0; rest = rest.replace(m[0], ' ' + m[1]);
+    }
+  }
   // 9c) Nackte Zahl direkt nach dem Tag ("morgen 10 Zahnarzt") oder ganz am Ende ("Zahnarzt morgen 10")
   if (!exakt && stunde === null && datum && !ganz) {
     m = rest.match(/§\s+(\d{1,2})(?=[\s,!?])(?!\s*(\.|uhr|min|std|stunde|tag|woche|monat|mal|x\s|euro|€|%|kg|km|g\s|l\s|leute|personen|stück|seiten|kapitel))/i);
@@ -402,7 +430,7 @@ function parseEintrag(text, jetzt) {
   }
   if (stunde !== null && (stunde > 24 || minute > 59 || (endStunde !== null && (endStunde > 24 || endMinute > 59))))
     return { fehler: 'Die Uhrzeit verstehe ich leider nicht. Schreib sie z. B. so: 14:30' };
-  if (stunde === 24) stunde = 0;
+  if (stunde === 24) { stunde = 0; if (datum && !ganz) datum = new Date(datum.getFullYear(), datum.getMonth(), datum.getDate() + 1); }   // "heute 24 Uhr" = heute Nacht
 
   // 10) Dauer: "für 2 Stunden", "2 Std lang", "für 90 Minuten", "für eine halbe Stunde"
   m = rest.match(/\s(für\s+)?(eine\s+)?halbe\s+stunde(\s+lang)?(?=[\s.,!?])/i);
@@ -423,12 +451,15 @@ function parseEintrag(text, jetzt) {
     if (stunde !== null && stunde === 12 && /nacht/.test(tz)) stunde = 0;
     if (stunde !== null && stunde < 12 && /nacht/.test(tz) && stunde >= 7) stunde += 12;
     if (stunde === null && !exakt && !ganz) {
-      stunde = /abend/.test(tz) ? 18 : /nachmittag/.test(tz) ? 15 : /mittag/.test(tz) ? 12 : /nacht/.test(tz) ? 22 : 8;
+      stunde = /abend/.test(tz) ? 18 : /nachmittag/.test(tz) ? 15 : /^vormittag/.test(tz) ? 10 : /mittag/.test(tz) ? 12 : /nacht/.test(tz) ? 22 : 8;
       // "heute Abend" um 20 Uhr → 21:00 statt schon vorbei
       if ((!datum || datum.getTime() === heute.getTime()) && stunde <= jetzt.getHours() && jetzt.getHours() < 23 &&
           (/abend|nacht/.test(tz) || jetzt.getHours() < stunde + 3)) { stunde = jetzt.getHours() + 1; if (!datum) datum = heute; }
       annahmen.push('„' + apGross(tz) + '“ hab ich als ' + apZweistellig(stunde) + ':00 verstanden.');
     }
+    // "heute Nacht um 2" → nach Mitternacht, also morgen
+    if (stunde !== null && stunde < 6 && /nacht/.test(tz) && datum && datum.getTime() === heute.getTime() &&
+        stunde * 60 + minute <= jetzt.getHours() * 60 + jetzt.getMinutes()) datum = plusTage(1);
     weg(m[0]);
   }
   // "halb 5" / "um 3" meint fast immer nachmittags – außer "früh"/"morgens" steht dabei
@@ -439,7 +470,7 @@ function parseEintrag(text, jetzt) {
     annahmen.push('„' + vorher12 + (minute ? ':' + apZweistellig(minute) : '') + '“ hab ich als ' + apZweistellig(stunde) + ':' + apZweistellig(minute) + ' verstanden (nachmittags).');
   }
   // "heute um 8" um 10:30 → 20:00 (morgens ist schon vorbei)
-  if (stunde !== null && stunde >= 7 && stunde <= 11 && !morgensGesagt && !mitNull && datum && datum.getTime() === heute.getTime() &&
+  if (stunde !== null && stunde >= 7 && stunde <= 11 && !morgensGesagt && !mitNull && datum && datum.getTime() === heute.getTime() && (endStunde === null || endStunde < 12) &&
       (stunde * 60 + minute) <= (jetzt.getHours() * 60 + jetzt.getMinutes()) && (stunde + 12) * 60 + minute > jetzt.getHours() * 60 + jetzt.getMinutes()) {
     annahmen.push('„' + stunde + (minute ? ':' + apZweistellig(minute) : '') + '“ ist heute früh schon vorbei – ich hab ' + (stunde + 12) + ':' + apZweistellig(minute) + ' genommen.');
     stunde += 12; if (endStunde !== null && endStunde < 12) endStunde += 12;
@@ -499,7 +530,7 @@ function parseEintrag(text, jetzt) {
     ende = new Date(letzter.getFullYear(), letzter.getMonth(), letzter.getDate() + 1);
   } else if (endStunde !== null) {
     ende = new Date(start.getFullYear(), start.getMonth(), start.getDate(), endStunde, endMinute);
-    if (ende <= start) ende = new Date(ende.getTime() + 86400000);
+    if (ende <= start) ende = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1, endStunde, endMinute);   // nicht +24 h (Zeitumstellung)
   } else if (dauerMin) {
     ende = new Date(start.getTime() + dauerMin * 60000);
   }
