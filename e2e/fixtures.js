@@ -40,6 +40,7 @@ const test = base.test.extend({
             if (sessionStorage.getItem('ap_test_init')) return;   // nur beim ersten Laden, damit Reload echt bleibt
             sessionStorage.setItem('ap_test_init', '1');
             localStorage.setItem('ap_u', u); localStorage.setItem('ap_k', k); localStorage.setItem('ap_name', 'Testi');
+            localStorage.setItem('ap_willkommen', '1');   // Willkommens-Rundgang (ab PR 9) überspringen
           }, [ADRESSE, CODE]);
         }
         await page.goto(opt.pfad || '/index.html');

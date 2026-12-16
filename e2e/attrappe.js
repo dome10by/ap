@@ -179,11 +179,13 @@ class Attrappe {
   async verbinden(ziel) {
     await ziel.route(/script\.google(usercontent)?\.com/, async (route) => {
       const req = route.request();
-      if (this.verzoegerung) await new Promise((r) => setTimeout(r, this.verzoegerung));
-      if (this.offline) return route.abort('internetdisconnected');
-      if (this.kaputt) return route.fulfill({ status: 500, body: 'Fehler' });
       let d = {};
       try { d = JSON.parse(req.postData() || '{}'); } catch (e) {}
+      // verzoegerung: feste ms oder Funktion (anfrage) → ms, z. B. um langsame/überholte Antworten zu testen
+      const warten = typeof this.verzoegerung === 'function' ? this.verzoegerung(d) : this.verzoegerung;
+      if (warten) await new Promise((r) => setTimeout(r, warten));
+      if (this.offline) return route.abort('internetdisconnected');
+      if (this.kaputt) return route.fulfill({ status: 500, body: 'Fehler' });
       const antwort = this.antwort(d);
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(antwort) });
     });
