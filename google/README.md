@@ -51,7 +51,10 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 - **Geheimcode:** 64 Zeichen, steht nur in den Skripteigenschaften (`AP_SCHLUESSEL`). Ohne Code antwortet `doPost` nur „Kein Zugriff.“.
 - **Tür (`apTuer_` in `Code.gs`):** Die Einrichtungsseite (`doGet`) kann jeder öffnen, der die Web-App-Adresse kennt. Von dort lässt sich mit `google.script.run` *jede* Funktion ohne `_` am Ende direkt aufrufen – an `doPost` und am Code vorbei. Darum fragen alle Funktionen, die Termine oder Listen lesen oder ändern, zuerst `apTuer_()`. Offen ist die Tür nur in `doPost` nach richtigem Code und in den Mails (Zeitauslöser, gehen nur an dich).
   **Regel für neue Funktionen:** Wer Kalender, Listen oder Skripteigenschaften anfasst, nimmt `apKal()`, `apTermineLesen()`, `apListeLesen()` usw. (haben die Tür schon) oder ruft selbst `apTuer_()` auf. Hilfsfunktionen, die niemand von außen aufrufen soll, enden auf `_`. `tests/sicherheit.test.js` ruft *alle* öffentlichen Funktionen ohne Code auf und schlägt Alarm, wenn eine an Daten kommt.
-- **Mails** gehen immer nur an dich selbst. „Links nochmal per Mail“ höchstens alle 10 Minuten.
+- **Mails** gehen immer nur an dich selbst. „Links nochmal per Mail“ höchstens alle 10 Minuten, Morgenmail höchstens alle 20 Stunden, Wochenmail höchstens alle 5 Tage (die Einrichtungsseite könnte sie sonst beliebig oft auslösen; im Editor geht es immer).
+- **Code wechseln:** In der App unter Farben → Sicherheit, oder im Editor `neuerCode` ausführen (Notfall, z. B. Handy weg). Der alte Code gilt sofort nicht mehr, die neuen Links kommen per Mail. Geräte mit dem alten Code sehen „Dein Code wurde gewechselt“ (`AP_SCHLUESSEL_ALT`). `neuerCode` läuft nur im Editor des Besitzers (`apBesitzer_`).
+- **Falsche Codes** werden gezählt (`apFehlversuch_`): ab 10 pro Stunde kommt eine Warn-Mail an dich (höchstens alle 6 Stunden), ab 20 antwortet AP mit `gesperrt`. Der richtige Code geht immer, so kann dich niemand aussperren. Der Code wird Zeichen für Zeichen bis zum Ende verglichen (`apGleich_`).
+- **App:** Content-Security-Policy in `index.html` erlaubt Skripte, Bilder und Verbindungen nur von AP selbst und `script.google.com`. Neue Funktionen, die andere Server brauchen, müssen dort in `connect-src` eingetragen werden.
 
 ## Tests
 
