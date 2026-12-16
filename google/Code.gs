@@ -6,7 +6,7 @@
 var AP_DAUER_MIN = 30;   // Länge eines Eintrags im Kalender
 var AP_VORHER_MIN = 30;  // Bei Terminen zusätzlich so viele Minuten vorher erinnern
 var AP_MARKE = 'Von AP eingetragen';
-var AP_NUR_LESEN = ['termine', 'liste', 'suche'];   // Aktionen, die nichts ändern
+var AP_NUR_LESEN = ['termine', 'liste', 'listen', 'suche', 'wetter'];   // Aktionen, die nichts ändern
 
 function apSchluesselOk(k) {
   var richtig = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL');

@@ -1819,7 +1819,7 @@
     if (d.aktion === 'liste_neu') return l.concat([{ id: d.tmp, text: d.text, erledigt: false }]);
     if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt }) : x; });
     if (d.aktion === 'liste_weg') return l.filter(function (x) { return x.id !== d.id; });
-    if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt; });
+    if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt || x.wieder; });   // Wiederkehrende bleiben
     return l;
   }
   function neuBerechnen(name) {
@@ -2163,8 +2163,7 @@
   };
 
 
-  // Start erst, wenn auch extras.js geladen ist (die hängt sich an die Antworten)
-  document.addEventListener('DOMContentLoaded', function () { if (K) mitCode(); else ohneCode(); });
+  if (K) mitCode(); else ohneCode();
 
   // ── Service Worker: App startet aus dem Speicher. Kommt eine neue Version, lädt AP sich einmal selbst neu ──
   var swReg = null, updateBereit = false;
@@ -2179,5 +2178,7 @@
   }
 </script>
 <script src="extras.js"></script>
+<script src="listen.js"></script>
+<script src="termin.js"></script>
 </body>
 </html>

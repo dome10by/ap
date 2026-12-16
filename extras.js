@@ -10,6 +10,8 @@
 //  6. Konfetti, wenn alle To-dos erledigt sind
 //  7. Tastaturkürzel am PC (/, 1–4, Strg/⌘+K, Esc, ↑ für letzte Nachricht)
 //  8. Direkt-Start: ?v=einkauf | todo | kal | chat und ?neu=1 (für Homescreen-Kurzbefehle)
+// 10. Wetter-Karte in der Heute-Leiste (braucht den neuen Google-Teil + Stadt aus der Einrichtung)
+//  9. „Deine Woche“: Überblick über die nächsten 7 Tage (Knopf „Überblick ›“ oder Datum im Kopf antippen)
 (function () {
   'use strict';
   if (typeof api !== 'function' || typeof zeichneListe !== 'function') return;   // index.html zu alt → nichts tun
@@ -79,12 +81,12 @@
   // ── Zentrale Stelle: alle Antworten vom Google-Teil mitlesen ──
   var heuteDaten = null;                 // letzte Terminliste, die „jetzt“ abdeckt
   var altApi = api;
+  // Server-Stand einer Liste (ohne die sofort angezeigten, noch unterwegs befindlichen Änderungen)
+  function serverListe(name) { return (typeof BASIS !== 'undefined' && BASIS && BASIS[name]) || LISTEN[name] || []; }
   window.api = api = function (d) {
     var vorher = null, aktion = d && d.aktion;
-    // Listen werden sofort im Gerät geändert (LISTEN), der letzte Server-Stand liegt in BASIS
-    var stand = (typeof BASIS !== 'undefined' && BASIS[d && d.name]) || (LISTEN && LISTEN[d && d.name]);
-    if (aktion === 'liste_weg' && stand) vorher = stand.filter(function (x) { return x.id === d.id; })[0] || null;
-    if (aktion === 'liste_ab') vorher = offen(stand).length;
+    if (aktion === 'liste_weg') vorher = serverListe(d.name).filter(function (x) { return x.id === d.id; })[0] || null;
+    if (aktion === 'liste_ab') vorher = offen(serverListe(d.name)).length;
     return altApi.apply(this, arguments).then(function (r) {
       try {
         if ((aktion === 'termine' || aktion === 'start') && r && r.termine) {
@@ -114,10 +116,11 @@
     return 'in ' + h + ' Std' + (m ? ' ' + m + ' Min' : '');
   }
   function naechsterTermin() {
-    var u = $('unter'); if (!u || !heuteDaten) return;
+    var daten = heuteDaten || (typeof HEUTE !== 'undefined' && HEUTE && HEUTE.termine);   // HEUTE: Zwischenspeicher aus index.html
+    var u = $('unter'); if (!u || !daten) return;
     var jetzt = new Date(), d = jetzt;
     var datum = TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()];
-    var kandidaten = heuteDaten.filter(function (t) { return !t.ganz && new Date(t.ende) > jetzt && new Date(t.start) - jetzt < 18 * 3600000; })
+    var kandidaten = daten.filter(function (t) { return !t.ganz && new Date(t.ende) > jetzt && new Date(t.start) - jetzt < 18 * 3600000; })
       .sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
     var t = kandidaten[0];
     u.textContent = datum;
@@ -155,7 +158,7 @@
   function oftLernen(eintraege) {
     var neu = false;
     (eintraege || []).forEach(function (x) {
-      if (!x.id || GESEHEN.indexOf(x.id) >= 0) return;
+      if (!x.id || /^neu-/.test(x.id) || GESEHEN.indexOf(x.id) >= 0) return;   // neu-… = noch unterwegs
       GESEHEN.push(x.id); neu = true;
       var k = schluessel(x.text); if (!k || k.length > 40) return;
       var o = OFT[k] || { t: x.text, n: 0, z: 0 };
@@ -231,7 +234,7 @@
   var altZeichneListe = zeichneListe;
   window.zeichneListe = zeichneListe = function (name) {
     var r = altZeichneListe.apply(this, arguments);
-    if (name === 'einkauf') oftZeichnen();
+    if (name === 'einkauf') { oftLernen(LISTEN.einkauf); oftZeichnen(); }
     return r;
   };
 
@@ -258,6 +261,180 @@
     };
   }
 
+  // ── 9. Deine Woche: Überblick als Blatt ──
+  // Termine der nächsten 7 Tage als Balken, freie Tage, offene Listen und was du zuletzt abgehakt hast.
+  css.textContent += [
+    '', '.woche h2 { margin-bottom: 4px; }',
+    '.woche .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }',
+    '.woche .zahlen div { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 10px; text-align: center; box-shadow: var(--schatten); }',
+    '.woche .zahlen b { display: block; font-size: 26px; line-height: 1.1; color: var(--akzent); }',
+    '.woche .zahlen span { font-size: 12px; color: var(--leise); font-weight: 600; }',
+    '.woche .balken { display: flex; align-items: flex-end; gap: 8px; height: 130px; padding: 10px 4px 0; }',
+    '.woche .balken button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; border: 0; background: none; padding: 0; gap: 5px; }',
+    '.woche .balken i { display: block; width: 100%; max-width: 34px; border-radius: 9px 9px 4px 4px; background: var(--akzent); min-height: 4px; transition: height .5s cubic-bezier(.2,.8,.3,1); }',
+    '.woche .balken i.leer { background: var(--linie); }',
+    '.woche .balken .z { font-size: 12px; font-weight: 700; color: var(--text); }',
+    '.woche .balken .t { font-size: 12px; color: var(--leise); font-weight: 600; }',
+    '.woche .balken .heute .t { color: var(--akzent); }',
+    '.woche .zeilen div { display: flex; justify-content: space-between; padding: 10px 2px; border-top: 1px solid var(--linie); font-size: 15px; }',
+    '.woche .zeilen div:first-child { border-top: 0; }',
+    '.woche .zeilen span:last-child { color: var(--leise); font-weight: 600; }',
+    '.woche .zeilen div.tippbar { cursor: pointer; }'
+  ].join('\n');
+
+  // Passt zur Kalender-Ansicht mit Monat / 7 Tage / Tag, falls vorhanden – sonst Monat mit gewähltem Tag
+  function kalenderAm(d, modus) {
+    gewaehlt = d; monat = new Date(d.getFullYear(), d.getMonth(), 1);
+    if (typeof kalUmschalten === 'function') {
+      try { if (typeof tagDatum !== 'undefined') tagDatum = d; if (typeof wochenVersatz !== 'undefined') wochenVersatz = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000); } catch (e) {}
+      zeigeAnsicht('kal'); kalUmschalten(modus);
+    } else zeigeAnsicht('kal');
+  }
+  function wocheZeigen() {
+    var b = $('blattWoche');
+    if (!b) { b = el('div', 'blatt woche'); b.id = 'blattWoche'; document.body.appendChild(b); }
+    b.textContent = '';
+    b.appendChild(el('div', 'griff'));
+    b.appendChild(el('h2', null, 'Deine Woche'));
+    b.appendChild(el('div', 'hinweisleise', 'Die nächsten 7 Tage auf einen Blick'));
+    var inhalt = el('div'); b.appendChild(inhalt);
+    inhalt.appendChild(el('div', 'leerhinweis', 'Lade …'));
+    blattAuf(b);
+    var h = tagAnfang(new Date());
+    api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() }).then(function (r) {
+      inhalt.textContent = '';
+      var termine = (r && r.termine) || [];
+      var tage = [];
+      for (var i = 0; i < 7; i++) {
+        var d = plusTage(h, i);
+        tage.push({ d: d, liste: termine.filter(function (t) {
+          var s = new Date(t.start), e = new Date(t.ende);
+          return t.ganz ? s <= d && d < e : gleicherTag(s, d);
+        }) });
+      }
+      var zeitTermine = termine.filter(function (t) { return !t.ganz; });
+      var frei = tage.filter(function (t) { return !t.liste.some(function (x) { return !x.ganz; }); }).length;
+      var stunden = Math.round(zeitTermine.reduce(function (a, t) { return a + (new Date(t.ende) - new Date(t.start)); }, 0) / 360000) / 10;
+
+      var z = el('div', 'zahlen');
+      [[termine.length, termine.length === 1 ? 'Termin' : 'Termine'], [frei, frei === 1 ? 'freier Tag' : 'freie Tage'], [String(stunden).replace('.', ','), 'Std verplant']].forEach(function (x) {
+        var k = el('div'); k.appendChild(el('b', null, String(x[0]))); k.appendChild(el('span', null, x[1])); z.appendChild(k);
+      });
+      inhalt.appendChild(z);
+
+      var max = Math.max.apply(null, tage.map(function (t) { return t.liste.length; }).concat([1]));
+      var bal = el('div', 'balken');
+      tage.forEach(function (t, i) {
+        var k = el('button', i === 0 ? 'heute' : ''); k.type = 'button';
+        k.setAttribute('aria-label', tagName(t.d) + ': ' + t.liste.length + ' Termine');
+        k.appendChild(el('span', 'z', t.liste.length ? String(t.liste.length) : ''));
+        var saeule = el('i', t.liste.length ? '' : 'leer'); saeule.style.height = '4px';
+        k.appendChild(saeule);
+        k.appendChild(el('span', 't', i === 0 ? 'Heute' : TAGE[t.d.getDay()]));
+        k.onclick = function () { blattZu(); kalenderAm(t.d, 'tag'); };
+        bal.appendChild(k);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { saeule.style.height = (t.liste.length ? Math.max(10, t.liste.length / max * 100) : 4) + (t.liste.length ? '%' : 'px'); }); });
+      });
+      inhalt.appendChild(bal);
+      var ww = wetterHeute();
+      if (ww) {
+        var w3 = el('div', 'wetter3');
+        ww.rest.slice(0, 3).forEach(function (t, i) {
+          var c = el('div'); c.appendChild(el('b', null, t.icon));
+          c.appendChild(el('strong', null, t.max + '° / ' + t.min + '°'));
+          c.appendChild(el('div', null, (i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE_LANG[new Date(t.datum + 'T12:00').getDay()]) + (t.regen >= 30 ? ' · ☂ ' + t.regen + ' %' : '')));
+          w3.appendChild(c);
+        });
+        inhalt.appendChild(w3);
+        if (ww.heute.tipp) inhalt.appendChild(el('div', 'wettertipp', ww.heute.tipp + (WETTER.ort ? ' (' + WETTER.ort + ')' : '')));
+      }
+
+      var voll = tage.slice().sort(function (a, b) { return b.liste.length - a.liste.length; })[0];
+      var zeilen = el('div', 'zeilen'); zeilen.style.marginTop = '14px';
+      function zeile(links, rechts, klick) {
+        var d = el('div', klick ? 'tippbar' : ''); d.appendChild(el('span', null, links)); d.appendChild(el('span', null, rechts));
+        if (klick) d.onclick = function () { blattZu(); klick(); };
+        zeilen.appendChild(d);
+      }
+      if (voll && voll.liste.length > 1) zeile('Vollster Tag', tagName(voll.d).replace(/, \d+\. \S+$/, '') + ' · ' + voll.liste.length + ' Termine');
+      var naechsterFrei = tage.filter(function (t) { return !t.liste.length; })[0];
+      if (naechsterFrei) zeile('Nächster ganz freier Tag', tagName(naechsterFrei.d).replace(/, \d+\. \S+$/, ''));
+      var wocheVorbei = Date.now() - 7 * 86400000, abgehakt = 0;
+      Object.keys(LISTEN).forEach(function (n) {
+        (LISTEN[n] || []).forEach(function (x) { if (x.erledigtAm && x.erledigtAm > wocheVorbei) abgehakt++; });
+      });
+      var offenE = offen(LISTEN.einkauf).length, offenT = offen(LISTEN.todo).length;
+      zeile('Offene To-dos', String(offenT), function () { zeigeAnsicht('todo'); });
+      zeile('Auf der Einkaufsliste', String(offenE), function () { zeigeAnsicht('einkauf'); });
+      if (abgehakt) zeile('Letzte 7 Tage abgehakt', abgehakt + ' ✓');
+      inhalt.appendChild(zeilen);
+      var zumKal = el('button', 'knopf leise', 'Im Kalender ansehen'); zumKal.type = 'button';
+      zumKal.onclick = function () { blattZu(); kalenderAm(h, 'woche'); };
+      inhalt.appendChild(zumKal);
+    }).catch(function () { inhalt.textContent = ''; inhalt.appendChild(el('div', 'leerhinweis', FEHLER)); });
+  }
+  (function () {
+    var kalKnopf = $('zumKalender'); if (!kalKnopf) return;
+    var w = el('button', null, 'Überblick ›'); w.type = 'button'; w.id = 'zurWoche'; w.style.marginRight = '16px';
+    w.onclick = wocheZeigen;
+    var paar = el('span'); kalKnopf.parentNode.insertBefore(paar, kalKnopf);
+    paar.appendChild(w); paar.appendChild(kalKnopf);
+    var unter = $('unter'); if (unter) { unter.style.cursor = 'pointer'; unter.addEventListener('click', function () { if (K) wocheZeigen(); }); }
+  })();
+
+  // ── 10. Wetter: Karte vorne in der Heute-Leiste + 3 Tage im Überblick (Google-Teil holt es bei Open-Meteo, 0 €) ──
+  css.textContent += [
+    '', '#heuteKarten { scroll-padding: 0 18px; }',
+    '.hkarte.wetterkarte { width: 132px; background: linear-gradient(160deg, rgba(var(--akzent-rgb, 59,108,240), .16), var(--karte) 70%); }',
+    '.wetterkarte .wi { font-size: 26px; line-height: 1; }',
+    '.wetterkarte .wt { font-size: 20px; font-weight: 800; margin-top: 6px; }',
+    '.wetterkarte .wt small { font-size: 14px; font-weight: 600; color: var(--leise); }',
+    '.wetterkarte .wx { font-size: 13px; color: var(--leise); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    '.woche .wetter3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }',
+    '.woche .wetter3 > div { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 10px 8px; text-align: center; font-size: 13px; color: var(--leise); }',
+    '.woche .wetter3 b { display: block; font-size: 24px; line-height: 1.2; }',
+    '.woche .wetter3 strong { color: var(--text); font-size: 15px; }',
+    '.woche .wettertipp { font-size: 14px; margin-top: 8px; color: var(--text); }'
+  ].join('\n');
+  var WETTER = lies('ap_wetter', null);
+  function wetterHolen() {
+    var alt = WETTER && Date.now() - WETTER.zeit, frisch = WETTER && (WETTER.leer ? alt < 6 * 3600000 : alt < 30 * 60000);
+    if (frisch || !K) return;
+    api({ aktion: 'wetter' }).then(function (r) {
+      WETTER = r && r.typ === 'wetter' && r.tage && r.tage.length ? { zeit: Date.now(), ort: r.ort, tage: r.tage } : { zeit: Date.now(), leer: true };
+      schreib('ap_wetter', WETTER);
+      wetterKarte();
+    }).catch(function () {});
+  }
+  function wetterHeute() {
+    if (!WETTER || WETTER.leer || !WETTER.tage) return null;
+    var h = new Date(), key = h.getFullYear() + '-' + zz(h.getMonth() + 1) + '-' + zz(h.getDate());
+    var i = WETTER.tage.map(function (t) { return t.datum; }).indexOf(key);
+    return i < 0 ? null : { heute: WETTER.tage[i], rest: WETTER.tage.slice(i) };
+  }
+  function wetterKarte() {
+    var box = $('heuteKarten'); if (!box) return;
+    var alt = box.querySelector('.wetterkarte'); if (alt) alt.remove();
+    var w = wetterHeute(); if (!w) return;
+    var t = w.heute, k = el('button', 'hkarte wetterkarte'); k.type = 'button';
+    k.setAttribute('aria-label', 'Wetter: ' + t.text + ', ' + t.min + ' bis ' + t.max + ' Grad');
+    k.appendChild(el('div', 'wi', t.icon));
+    var wt = el('div', 'wt', t.max + '°'); wt.appendChild(el('small', null, ' / ' + t.min + '°')); k.appendChild(wt);
+    k.appendChild(el('div', 'wx', t.regen >= 30 ? t.text + ' · ' + t.regen + ' %' : t.text));
+    k.title = t.tipp || '';
+    k.onclick = wocheZeigen;
+    var amAnfang = box.scrollLeft < 8;
+    box.insertBefore(k, box.firstChild);
+    if (amAnfang) { box.scrollLeft = 0; requestAnimationFrame(function () { box.scrollLeft = 0; }); }   // Einrasten würde sonst beim alten ersten Termin bleiben
+  }
+  if (typeof zeichneHeute === 'function') {
+    var altZeichneHeuteW = zeichneHeute;
+    window.zeichneHeute = zeichneHeute = function () { var r = altZeichneHeuteW.apply(this, arguments); wetterKarte(); return r; };
+  }
+  wetterKarte();
+  setTimeout(wetterHolen, 1500);   // nach dem Start, damit die wichtigen Abfragen zuerst laufen
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wetterHolen(); });
+
   // ── 6. Konfetti ──
   function konfetti() {
     vibrier();
@@ -282,7 +459,7 @@
   var nav = document.querySelector('nav');
   if (nav) {
     var hilfe = el('div', 'tastenhilfe');
-    hilfe.innerHTML = '<div><kbd>/</kbd>Schreiben</div><div><kbd>1</kbd>–<kbd>4</kbd> Ansicht wechseln</div><div><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Strg+') + 'K</kbd>Suchen</div><div><kbd>↑</kbd>Letzte Nachricht</div>';
+    hilfe.innerHTML = '<div><kbd>/</kbd>Schreiben</div><div><kbd>T</kbd>Neuer Termin</div><div><kbd>1</kbd>–<kbd>4</kbd> Ansicht wechseln</div><div><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Strg+') + 'K</kbd>Suchen</div><div><kbd>↑</kbd>Letzte Nachricht</div>';
     nav.appendChild(hilfe);
   }
   document.addEventListener('keydown', function (ev) {
@@ -326,6 +503,9 @@
     }
   })();
 
-  // Falls die Listen schon geladen waren, bevor diese Datei lief
+  // AP startet, ohne auf diese Datei zu warten. Die erste Terminabfrage lief also schon ohne uns:
+  // einmal nachladen, damit der nächste Termin sofort im Kopf steht.
+  if (K && typeof HEUTE !== 'undefined') naechsterTermin();          // Stand aus dem Gerät reicht
+  else if (K && !heuteDaten && typeof ladeHeute === 'function') ladeHeute();
   if (LISTEN.einkauf) { oftLernen(LISTEN.einkauf); oftZeichnen(); }
 })();

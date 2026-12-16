@@ -14,16 +14,21 @@ function neu(opts={}){
       deleteEvent:()=>{items.splice(items.indexOf(it),1);}, removeAllReminders:()=>{it.reminders={useDefault:false,overrides:[]};},
       addPopupReminder:m=>{it.reminders.overrides.push({method:'popup',minutes:m});}};
   }
-  const kal={createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
+  const serie=(t,s,e,regel,o,ganz)=>{calls.serien=(calls.serien||[]); calls.serien.push({t,s,e,regel:regel.art,ganz,o}); const r=[]; return {getId:()=>'serie@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};};
+  const regel=art=>{const x={art,onlyOnWeekday:()=>x,onlyOnMonthDay:()=>x}; return x;};
+  const kal={createEventSeries:(t,s,e,r,o)=>serie(t,s,e,r,o,false), createAllDayEventSeries:(t,s,r,o)=>serie(t,s,null,r,o,true),
+    createAllDayEvent:(t,s,e,o)=>{calls.ganz=(calls.ganz||[]); calls.ganz.push({t,s,e:o?e:null}); return {getId:()=>'ganz@google.com'};},
+    createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
   const ctx={console:{warn:()=>{},error:()=>{},log:console.log},
-    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null},
+    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null,Weekday:{},newRecurrence:()=>({addDailyRule:()=>regel('tag'),addWeeklyRule:()=>regel('woche'),addMonthlyRule:()=>regel('monat'),addYearlyRule:()=>regel('jahr')})},
     CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>{cache[k]=v;}})},
-    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;}})},
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;},deleteProperty:k=>{delete props[k];}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
     Utilities:{sleep:()=>{},getUuid:()=>Math.random().toString(16).slice(2)+'abcdef01',parseDate:(s)=>new Date(s+'T00:00:00'),formatDate:(d,tz,f)=>{const z=n=>String(n).padStart(2,'0');return f.replace('dd',z(d.getDate())).replace('MM',z(d.getMonth()+1)).replace('yyyy',d.getFullYear()).replace('HH',z(d.getHours())).replace('mm',z(d.getMinutes()));}},
     Session:{getScriptTimeZone:()=>'Europe/Berlin'},
     ContentService:{createTextOutput:s=>({s,setMimeType(){return this;}}),MimeType:{JSON:1}},
     ScriptApp:{getService:()=>({getUrl:()=>'x'})},
+    UrlFetchApp:{fetch:()=>{calls.wetter=(calls.wetter||0)+1; return {getContentText:()=>JSON.stringify({daily:{time:['2026-12-16','2026-12-17','2026-12-18'],weather_code:[0,61,71],temperature_2m_max:[8.4,6,1],temperature_2m_min:[1,2,-3],precipitation_probability_max:[0,80,40]}})};}},
   };
   if(!opts.ohneCalendar) ctx.Calendar={Events:{insert:(res,id,o)=>{calls.insert++; if(opts.insertFehler) throw new Error('x'); calls.inserted.push(res); const uid='neu'+calls.insert+'@google.com'; items.push(Object.assign({iCalUID:uid},res)); return {id:'neu'+calls.insert,iCalUID:uid};},list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert'); if(opts.aussetzer&&calls.list<=opts.aussetzer) throw new Error(opts.aussetzerText||'Backend Error');
       const v=new Date(o.timeMin),b=new Date(o.timeMax);

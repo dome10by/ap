@@ -101,6 +101,7 @@ function parseEintrag(text, jetzt) {
   }
 
   // 6) Uhrzeit: "um 9", "9 Uhr", "9:30", "14.30 Uhr", "halb 10"
+  var mitNull = false;
   if (!exakt) {
     m = rest.match(/\s(um\s+)?halb\s+(\d{1,2})(\s*uhr)?(?=[\s.,!?])/i);
     if (m) {
@@ -109,6 +110,7 @@ function parseEintrag(text, jetzt) {
       m = rest.match(/\s(um\s+)?(\d{1,2})[:.](\d{2})(\s*uhr)?(?=[\s.,!?])/i);
       if (m && (m[1] || m[4] || m[0].indexOf(':') >= 0)) {
         stunde = parseInt(m[2], 10); minute = parseInt(m[3], 10); weg(m[0]);
+        if (/^0\d$/.test(m[2])) mitNull = true;   // "06:00" ist eindeutig früh
       } else {
         m = rest.match(/\s(um\s+(\d{1,2})(\s*uhr)?|(\d{1,2})\s*uhr)(?=[\s.,!?])/i);
         if (m) { stunde = parseInt(m[2] || m[4], 10); minute = 0; weg(m[0]); }
@@ -129,7 +131,7 @@ function parseEintrag(text, jetzt) {
     weg(m[0]);
   }
   // "halb 5" / "um 3" meint fast immer nachmittags – außer "früh"/"morgens" steht dabei
-  if (stunde !== null && stunde >= 1 && stunde <= 6 && !morgensGesagt) stunde += 12;
+  if (stunde !== null && stunde >= 1 && stunde <= 6 && !morgensGesagt && !mitNull) stunde += 12;
 
   // Zeitpunkt zusammenbauen
   var start;
