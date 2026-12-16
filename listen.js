@@ -317,4 +317,5 @@
 
   document.addEventListener('visibilitychange', function () { if (!document.hidden && K && aktiv === 'liste' && aktuell) ladeListe(aktuell); });
   leisteZeichnen();
+  if (K && (aktiv === 'einkauf' || aktiv === 'todo')) listenHolen();   // z. B. Start über ?v=todo, bevor diese Datei geladen war
 })();
