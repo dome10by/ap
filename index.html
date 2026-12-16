@@ -117,6 +117,18 @@
   .tag .pkt { position: absolute; bottom: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); }
   .tagliste { padding: 0 14px 20px; }
   .tagliste h3 { margin: 8px 4px 8px; font-size: 16px; color: var(--leise); }
+  .umschalter { display: flex; margin: 12px 18px 0; padding: 3px; background: var(--feld); border-radius: 12px; }
+  .umschalter button { flex: 1; border: 0; background: none; padding: 7px 0; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--leise); transition: background .15s, color .15s; }
+  .umschalter button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
+  .woche { padding: 6px 14px 20px; }
+  .wtag { margin-top: 10px; }
+  .wtag h3 { display: flex; align-items: baseline; gap: 8px; margin: 6px 4px 8px; font-size: 16px; }
+  .wtag h3 small { color: var(--leise); font-weight: 500; font-size: 13px; }
+  .wtag.heute h3 { color: var(--akzent); }
+  .wtag .frei { color: var(--leise); font-size: 14px; padding: 2px 4px 6px; }
+  .wtag .eintrag { margin: 0 0 8px; }
+  .wtag .eintrag .vorne { padding: 12px 14px; box-shadow: var(--schatten); cursor: pointer; }
+  .wtag .eintrag .hinten.rechts, .wtag .eintrag .hinten.links { background: var(--akzent); }
 
   /* ── Termin-Karten (Kalender, Suche) ── */
   .tkarte { display: flex; gap: 12px; align-items: center; background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--schatten); width: 100%; text-align: left; }
@@ -165,6 +177,8 @@
   #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: #0d1636; color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px;
            opacity: 0; transition: .25s; z-index: 20; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 90%; text-align: center; }
   #toast.an { opacity: 1; transform: translate(-50%, 0); }
+  #toast .zurueck { border: 0; background: none; color: var(--gold); font-weight: 700; padding: 0 0 0 6px; }
+  #toast.an .zurueck { pointer-events: auto; }
 
   /* ── Einrichtung ── */
   #einrichten { display: none; flex: 1; padding: 20px; }
@@ -248,9 +262,16 @@
   <!-- Kalender -->
   <section class="ansicht" id="v-kal">
     <div class="scroll">
-      <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat">‹</button><b id="mTitel"></b><button id="mNach" aria-label="Nächster Monat">›</button></div>
-      <div class="raster" id="raster"></div>
-      <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
+      <div class="umschalter"><button data-kal="monat" class="an">Monat</button><button data-kal="woche">7 Tage</button></div>
+      <div id="kalMonat">
+        <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat">‹</button><b id="mTitel"></b><button id="mNach" aria-label="Nächster Monat">›</button></div>
+        <div class="raster" id="raster"></div>
+        <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
+      </div>
+      <div id="kalWoche" hidden>
+        <div class="listenhinweis" style="padding:12px 18px 0">Wischen: → 1 Tag später · ← 1 Tag früher</div>
+        <div class="woche" id="woche"></div>
+      </div>
     </div>
   </section>
 
@@ -368,7 +389,7 @@
     aktiv = v;
     document.querySelectorAll('.ansicht').forEach(function (a) { a.classList.toggle('an', a.id === 'v-' + v); });
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('an', b.dataset.v === v); });
-    if (v === 'kal') ladeMonat();
+    if (v === 'kal') ladeKalender();
     if (v === 'einkauf' || v === 'todo') ladeListe(v);
   }
   document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { zeigeAnsicht(b.dataset.v); }; });
@@ -609,6 +630,81 @@
   $('mVor').onclick = function () { monat = new Date(monat.getFullYear(), monat.getMonth() - 1, 1); ladeMonat(); };
   $('mNach').onclick = function () { monat = new Date(monat.getFullYear(), monat.getMonth() + 1, 1); ladeMonat(); };
 
+  // ── 7-Tage-Ansicht ──
+  var kalModus = 'monat';
+  try { if (localStorage.getItem('ap_kalmodus') === 'woche') kalModus = 'woche'; } catch (e) {}
+  var wochenTermine = [];
+  function ladeKalender() { if (kalModus === 'woche') ladeWoche(); else ladeMonat(); }
+  function kalUmschalten(m) {
+    kalModus = m; try { localStorage.setItem('ap_kalmodus', m); } catch (e) {}
+    document.querySelectorAll('[data-kal]').forEach(function (b) { b.classList.toggle('an', b.dataset.kal === m); });
+    $('kalMonat').hidden = m !== 'monat'; $('kalWoche').hidden = m !== 'woche';
+    ladeKalender();
+  }
+  document.querySelectorAll('[data-kal]').forEach(function (b) { b.onclick = function () { kalUmschalten(b.dataset.kal); }; });
+  document.querySelectorAll('[data-kal]').forEach(function (b) { b.classList.toggle('an', b.dataset.kal === kalModus); });
+  $('kalMonat').hidden = kalModus !== 'monat'; $('kalWoche').hidden = kalModus !== 'woche';
+  function amTag(t, d) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= d && d < e : gleicherTag(s, d); }
+  function ladeWoche() {
+    var h = tagAnfang(new Date());
+    if (!wochenTermine.length) zeichneWoche();
+    return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() })
+      .then(function (r) { wochenTermine = r.termine || []; zeichneWoche(); })
+      .catch(function () { toast('Termine konnten nicht laden. Bist du online?'); });
+  }
+  function zeichneWoche() {
+    var box = $('woche'); box.textContent = '';
+    var h = tagAnfang(new Date());
+    for (var i = 0; i < 7; i++) {
+      var d = plusTage(h, i), w = el('div', 'wtag' + (i === 0 ? ' heute' : ''));
+      var kopf = el('h3', null, i < 2 ? tagName(d) : TAGE_LANG[d.getDay()]);
+      kopf.appendChild(el('small', null, d.getDate() + '. ' + MONATE[d.getMonth()]));
+      w.appendChild(kopf);
+      var liste = wochenTermine.filter(function (t) { return amTag(t, d); })
+        .sort(function (a, b) { return (b.ganz ? 1 : 0) - (a.ganz ? 1 : 0) || new Date(a.start) - new Date(b.start); });
+      if (!liste.length) w.appendChild(el('div', 'frei', 'Frei 🌿'));
+      liste.forEach(function (t) { w.appendChild(wochenKarte(t)); });
+      box.appendChild(w);
+    }
+  }
+  function wochenKarte(t) {
+    var e = el('div', 'eintrag'), hinten = el('div', 'hinten'), vorne = el('div', 'vorne tkarte'), s = new Date(t.start);
+    vorne.style.marginBottom = '0';
+    vorne.appendChild(el('span', 'zeit', t.ganz ? '🗓️' : hhmm(s)));
+    var w = el('div', 'was', t.titel);
+    var zusatz = [t.ganz ? 'ganztägig' : '', t.serie ? '🔁 wiederholt sich' : ''].filter(Boolean).join(' · ');
+    if (zusatz) w.appendChild(el('div', 'klein', zusatz));
+    vorne.appendChild(w); vorne.appendChild(el('span', null, '›'));
+    e.appendChild(hinten); e.appendChild(vorne);
+    vorne.onclick = function () { if (!vorne.gewischt) oeffneTermin(t); };
+    // Ganztägige nicht wischen: Verschieben würde sie zu normalen Terminen machen
+    if (!t.ganz) wischbar(e, vorne, function (r) { verschiebeTag(t, r); }, function (dx) { return dx > 0 ? '1 Tag später →' : '← 1 Tag früher'; });
+    return e;
+  }
+  function verschiebeTag(t, tage) {
+    var alt = t.start, neu = new Date(new Date(t.start).getTime() + tage * 86400000);
+    var heute = tagAnfang(new Date());
+    if (neu < heute) { toast('In die Vergangenheit geht nicht.'); zeichneWoche(); return; }
+    var nachher = function (start) { var x = new Date(t.ende) - new Date(t.start); t.start = start.toISOString(); t.ende = new Date(start.getTime() + x).toISOString(); };
+    nachher(neu); zeichneWoche();                                     // sofort zeigen, dann speichern
+    api({ aktion: 'aendern', id: t.id, start: alt, neuStart: neu.toISOString() }).then(function (r) {
+      if (r.typ !== 'geaendert') { toast(r.text || 'Hat nicht geklappt.'); ladeWoche(); return; }
+      if (r.termin) { var i = wochenTermine.indexOf(t); if (i >= 0) wochenTermine[i] = r.termin; t = r.termin; }
+      zeichneWoche(); ladeHeute();
+      rueckgaengig('„' + t.titel + '“ → ' + tagName(neu), function () {
+        api({ aktion: 'aendern', id: t.id, start: t.start, neuStart: alt }).then(function () { ladeWoche(); ladeHeute(); })
+          .catch(function () { toast('Rückgängig hat nicht geklappt.'); });
+      });
+    }).catch(function () { toast('Hat nicht geklappt. Bist du online?'); ladeWoche(); });
+  }
+  function rueckgaengig(text, zurueck) {
+    var x = $('toast'); x.textContent = text + '  ';
+    var b = el('button', 'zurueck', 'Rückgängig');
+    b.onclick = function () { b.disabled = true; x.classList.remove('an'); zurueck(); };
+    x.appendChild(b); x.classList.add('an');
+    clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, 5000);
+  }
+
   // ── Blätter (Termin, Suche) ──
   var offenesBlatt = null;
   function blattAuf(b) { offenesBlatt = b; $('schleier').classList.add('an'); b.classList.add('an'); }
@@ -687,7 +783,7 @@
     api(d).then(function (r) { blattZu(); toast(r.text); aktualisieren(); })
       .catch(function () { toast('Hat nicht geklappt.'); knopf.disabled = false; });
   }
-  function aktualisieren() { ladeHeute(); if (aktiv === 'kal') ladeMonat(); }
+  function aktualisieren() { ladeHeute(); if (aktiv === 'kal') ladeKalender(); }
 
   // Suche
   $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); setTimeout(function () { $('sucheFeld').focus(); }, 250); };
@@ -746,12 +842,12 @@
     });
   }
   // Wischen: rechts = erledigt, links = löschen
-  function wischbar(e, vorne, fertig) {
+  function wischbar(e, vorne, fertig, beschriftung) {
     // Pointer-Ereignisse: funktionieren mit Finger (iPhone) und Maus (Laptop)
     var x0 = 0, y0 = 0, dx = 0, aktivW = false, gesperrt = false, unten = false;
     vorne.addEventListener('pointerdown', function (ev) {
       if (ev.target.closest('button')) return;
-      unten = true; x0 = ev.clientX; y0 = ev.clientY; dx = 0; aktivW = false; gesperrt = false; vorne.style.transition = 'none';
+      unten = true; x0 = ev.clientX; y0 = ev.clientY; dx = 0; aktivW = false; gesperrt = false; vorne.gewischt = false; vorne.style.transition = 'none';
     });
     vorne.addEventListener('pointermove', function (ev) {
       if (!unten || gesperrt) return;
@@ -761,13 +857,13 @@
       if (aktivW) {
         var h = e.querySelector('.hinten');
         h.className = 'hinten ' + (dx > 0 ? 'rechts' : 'links');
-        h.textContent = dx > 0 ? (e.classList.contains('erledigt') ? '↺ Zurück' : '✓ Erledigt') : '🗑 Löschen';
+        h.textContent = beschriftung ? beschriftung(dx) : dx > 0 ? (e.classList.contains('erledigt') ? '↺ Zurück' : '✓ Erledigt') : '🗑 Löschen';
         vorne.style.transform = 'translateX(' + dx + 'px)';
       }
     });
     function los() {
       if (!unten) return; unten = false;
-      vorne.style.transition = '';
+      vorne.style.transition = ''; if (aktivW) vorne.gewischt = true;
       if (aktivW && Math.abs(dx) > 90) {
         vorne.style.transform = 'translateX(' + (dx > 0 ? 110 : -110) + '%)';
         setTimeout(function () { fertig(dx > 0 ? 1 : -1); }, 180);
@@ -844,7 +940,7 @@
   };
 
   // Beim Zurückkehren in die App: Heute neu laden
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && K) { ladeHeute(); if (aktiv === 'kal') ladeMonat(); if (aktiv === 'einkauf' || aktiv === 'todo') ladeListe(aktiv); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && K) { ladeHeute(); if (aktiv === 'kal') ladeKalender(); if (aktiv === 'einkauf' || aktiv === 'todo') ladeListe(aktiv); } });
 
   if (K) mitCode(); else ohneCode();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
