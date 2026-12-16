@@ -30,6 +30,10 @@ class Attrappe {
     this.verzoegerung = 0;    // ms, simuliert langsames Netz
     this.kaputt = false;      // true → HTTP 500
     this.offline = false;     // true → Netzwerkfehler
+    this.skriptFehler = false; // true oder (anfrage) → true: Apps Script wirft intern einen Fehler (Antwort 200 mit Fehlertext, wie doPost)
+    this.version = 2;         // AP_VERSION des Google-Teils (google/Robust.gs)
+    this.eigene = [];         // eigene Listen [{ name: 'l_abc123', titel }]
+    this.wetter = { ort: 'Berlin', tage: [] };   // tage: [{ datum: 'JJJJ-MM-TT', icon, text, min, max, regen, tipp }]
     this.naechsteId = 1;
     this.versatz = 0;         // ms: gleiche (falsche) Uhrzeit wie im Browser
   }
@@ -49,6 +53,26 @@ class Attrappe {
     return x;
   }
   aktionen() { return this.anfragen.map((a) => a.aktion); }
+  eigeneListe(titel) {
+    const name = 'l_' + Math.random().toString(36).slice(2, 8);
+    this.eigene.push({ name, titel }); this.listen[name] = [];
+    return name;
+  }
+  listenTitel(name) {
+    if (name === 'einkauf') return 'Einkauf';
+    if (name === 'todo') return 'To-dos';
+    const e = this.eigene.find((x) => x.name === name);
+    return e ? e.titel : name;
+  }
+  listenUebersicht(text) {
+    const alle = [{ name: 'einkauf', titel: 'Einkauf' }, { name: 'todo', titel: 'To-dos' }].concat(this.eigene.map((x) => ({ name: x.name, titel: x.titel, eigen: true })));
+    alle.forEach((x) => { x.offen = (this.listen[x.name] || []).filter((y) => !y.erledigt).length; });
+    return { typ: 'listen', text: text || '', listen: alle };
+  }
+  wetterTag(tag, werte) {   // Testdaten: Wetter für heute + tag
+    const d = new Date(2026, 11, 16 + tag);
+    this.wetter.tage.push(Object.assign({ datum: d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()), icon: '☀️', text: 'Sonnig', min: 2, max: 7, regen: 0, tipp: '' }, werte || {}));
+  }
 
   // ── Antwortformat wie apEvJson ──
   json(t) { return Object.assign({}, t, { wann: t.ganz ? tagText(new Date(t.start), this.jetzt()) + ' · ganztägig' : wannText(new Date(t.start), this.jetzt()) }); }
@@ -60,7 +84,7 @@ class Attrappe {
     const l = this.listen[name];
     const offen = l.filter((x) => !x.erledigt).length;
     const leer = name === 'einkauf' ? 'Deine Einkaufsliste ist leer. 🛒✨' : 'Keine offenen To-dos – stark! 💪';
-    return { typ: 'liste2', name, titel: text || (offen ? (name === 'einkauf' ? 'Das musst du noch kaufen:' : 'Das steht noch an:') : leer),
+    return { typ: 'liste2', name, listenTitel: this.listenTitel(name), titel: text || (offen ? (name === 'einkauf' ? 'Das musst du noch kaufen:' : 'Das steht noch an:') : leer),
       eintraege: JSON.parse(JSON.stringify(l)) };
   }
   listeHinzu(name, text) {
@@ -120,12 +144,12 @@ class Attrappe {
   // ── Die Schnittstelle (wie doPost / apApi) ──
   antwort(d) {
     this.anfragen.push(d);
-    if (d.aktion === 'pruefen') return d.k === CODE ? { ok: true, name: this.name } : { ok: false };
+    if (d.aktion === 'pruefen') return d.k === CODE ? { ok: true, name: this.name, v: this.version } : { ok: false };
     if (d.k !== CODE) return { typ: 'text', text: 'Kein Zugriff.' };
     switch (d.aktion) {
       case 'nachricht': return this.nachricht(d.text, d.vorher);
       case 'start': {
-        const r = { typ: 'start', name: this.name, listen: JSON.parse(JSON.stringify(this.listen)) };
+        const r = { typ: 'start', v: this.version, name: this.name, listen: { einkauf: JSON.parse(JSON.stringify(this.listen.einkauf)), todo: JSON.parse(JSON.stringify(this.listen.todo)) } };
         const von = new Date(d.von), bis = new Date(d.bis);
         if (!isNaN(von) && !isNaN(bis) && bis > von) r.termine = this.zwischen(von, bis);
         return r;
@@ -163,12 +187,57 @@ class Attrappe {
         return { typ: 'liste', titel: 'Das hab ich zu „' + d.q + '“ gefunden:', mehr: 0, eintraege: l };
       }
       case 'liste': return this.listen[d.name] ? this.listeAntwort(d.name) : { typ: 'text', text: 'Das verstehe ich nicht.' };
-      case 'liste_neu': return this.listeHinzu(d.name, d.text);
+      case 'liste_neu': return this.listen[d.name] ? this.listeHinzu(d.name, d.text) : { typ: 'text', text: 'Diese Liste gibt es nicht (mehr).' };
       case 'liste_ab': {
         const x = this.listen[d.name].find((y) => y.id === d.id);
-        if (x) x.erledigt = !x.erledigt;
+        if (x) x.erledigt = typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt;   // Wunsch-Zustand wie google/Funktionen.gs
         return this.listeAntwort(d.name);
       }
+      case 'liste_text': {
+        const x = this.listen[d.name].find((y) => y.id === d.id);
+        const t = String(d.text || '').trim().slice(0, 120);
+        if (x && t) x.text = t;
+        return this.listeAntwort(d.name);
+      }
+      case 'liste_wieder': {
+        const x = this.listen[d.name].find((y) => y.id === d.id);
+        if (x) { if (['tag', 'woche', 'monat'].includes(d.wieder)) x.wieder = d.wieder; else delete x.wieder; }
+        return this.listeAntwort(d.name);
+      }
+      case 'listen': return this.listenUebersicht();
+      case 'liste_anlegen': {
+        const t = String(d.titel || '').trim();
+        if (!t) return this.listenUebersicht('Wie soll die Liste heißen?');
+        if (/^(einkauf|einkaufsliste|to-?dos?)$/i.test(t)) return this.listenUebersicht('Einkauf und To-dos gibt es schon. Nimm bitte einen anderen Namen.');
+        if (this.eigene.some((x) => x.titel.toLowerCase() === t.toLowerCase())) return this.listenUebersicht('„' + t + '“ gibt es schon.');
+        const name = this.eigeneListe(t);
+        const r = this.listenUebersicht('Neue Liste „' + t + '“ ist da. ✨'); r.neu = name; return r;
+      }
+      case 'liste_umbenennen': {
+        const e = this.eigene.find((x) => x.name === d.name);
+        if (!e) return this.listenUebersicht('Diese Liste gibt es nicht (mehr).');
+        e.titel = String(d.titel || '').trim() || e.titel;
+        return this.listenUebersicht('Umbenannt in „' + e.titel + '“.');
+      }
+      case 'liste_loeschen': {
+        const e = this.eigene.find((x) => x.name === d.name);
+        if (!e) return this.listenUebersicht('Diese Liste gibt es nicht (mehr).');
+        this.eigene = this.eigene.filter((x) => x !== e); delete this.listen[d.name];
+        return this.listenUebersicht('Liste „' + e.titel + '“ ist gelöscht.');
+      }
+      case 'termin_neu': {
+        const titel = String(d.titel || '').trim();
+        if (!titel) return { typ: 'text', text: 'Wie soll der Termin heißen?' };
+        const start = new Date(d.start);
+        if (isNaN(start)) return { typ: 'text', text: 'Die Zeit verstehe ich nicht.' };
+        const dauer = Math.max(5, parseInt(d.dauer, 10) || 30);
+        const ev = this.termin(titel, start, { ende: new Date(start.getTime() + dauer * 60000).toISOString(), ganz: !!d.ganz, serie: !!d.wieder, vorher: d.vorher || [] });
+        const wann = d.ganz ? tagText(start, this.jetzt()) + ' · ganztägig' : wannText(start, this.jetzt());
+        const r = { typ: 'eingetragen', titel, wann: (d.wieder ? '🔁 ' + d.wieder + ' · ab ' : '') + wann, hinweis: d.ganz ? 'Ganztägig, ohne extra Erinnerung.' : 'Ich sag dir pünktlich Bescheid.', id: ev.id, start: ev.start };
+        if (d.wieder) r.serie = true;
+        return r;
+      }
+      case 'wetter': return { typ: 'wetter', ort: this.wetter.ort, tage: this.wetter.tage };
       case 'liste_weg': this.listen[d.name] = this.listen[d.name].filter((y) => y.id !== d.id); return this.listeAntwort(d.name);
       case 'liste_aufraeumen': this.listen[d.name] = this.listen[d.name].filter((y) => !y.erledigt); return this.listeAntwort(d.name);
       default: return { typ: 'text', text: 'Das verstehe ich nicht.' };
@@ -179,11 +248,18 @@ class Attrappe {
   async verbinden(ziel) {
     await ziel.route(/script\.google(usercontent)?\.com/, async (route) => {
       const req = route.request();
-      if (this.verzoegerung) await new Promise((r) => setTimeout(r, this.verzoegerung));
-      if (this.offline) return route.abort('internetdisconnected');
-      if (this.kaputt) return route.fulfill({ status: 500, body: 'Fehler' });
       let d = {};
       try { d = JSON.parse(req.postData() || '{}'); } catch (e) {}
+      // verzoegerung: feste ms oder Funktion (anfrage) → ms, z. B. um langsame/überholte Antworten zu testen
+      const warten = typeof this.verzoegerung === 'function' ? this.verzoegerung(d) : this.verzoegerung;
+      if (warten) await new Promise((r) => setTimeout(r, warten));
+      if (this.offline) return route.abort('internetdisconnected');
+      if (typeof this.kaputt === 'function' ? this.kaputt(d) : this.kaputt) return route.fulfill({ status: 500, body: 'Fehler' });
+      if (typeof this.skriptFehler === 'function' ? this.skriptFehler(d) : this.skriptFehler) {
+        this.anfragen.push(d);
+        return route.fulfill({ status: 200, contentType: 'application/json',
+          body: JSON.stringify({ typ: 'text', text: 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.' }) });
+      }
       const antwort = this.antwort(d);
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(antwort) });
     });
