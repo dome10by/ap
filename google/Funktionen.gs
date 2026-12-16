@@ -22,18 +22,24 @@ function apEvJson(ev) {
 
 // Erinnerungen setzen. vorher = Liste von Minuten (aus der App) oder null = wie bisher
 function apErinnerungen(ev, start, vorher, nurPuenktlich) {
+  var plan = apErinnerungsPlan(start, vorher, nurPuenktlich);
   ev.removeAllReminders();
+  plan.minuten.forEach(function (m) { ev.addPopupReminder(m); });
+  return plan.text;
+}
+// Welche Erinnerungen (Minuten vorher) + Satz für den Chat – ohne den Kalender anzufassen
+function apErinnerungsPlan(start, vorher, nurPuenktlich) {
   if (vorher && vorher.length) {
-    vorher.slice(0, 5).forEach(function (m) { ev.addPopupReminder(Math.max(0, Math.min(40320, parseInt(m, 10) || 0))); });
     var v = vorher.filter(function (m) { return m > 0; });
-    return v.length ? 'Ich sag dir ' + apVorherText(v[0]) + ' vorher Bescheid.' : 'Ich sag dir pünktlich Bescheid.';
+    var min = vorher.slice(0, 5).map(function (m) { return Math.max(0, Math.min(40320, parseInt(m, 10) || 0)); })
+      .filter(function (m, i, a) { return a.indexOf(m) === i; });   // doppelte raus
+    return { minuten: min,
+             text: v.length ? 'Ich sag dir ' + apVorherText(v[0]) + ' vorher Bescheid.' : 'Ich sag dir pünktlich Bescheid.' };
   }
-  ev.addPopupReminder(0);
   if (!nurPuenktlich && (start.getTime() - Date.now()) / 60000 > AP_VORHER_MIN) {
-    ev.addPopupReminder(AP_VORHER_MIN);
-    return 'Ich sag dir ' + AP_VORHER_MIN + ' Minuten vorher Bescheid – und nochmal pünktlich.';
+    return { minuten: [0, AP_VORHER_MIN], text: 'Ich sag dir ' + AP_VORHER_MIN + ' Minuten vorher Bescheid – und nochmal pünktlich.' };
   }
-  return 'Ich sag dir pünktlich Bescheid.';
+  return { minuten: [0], text: 'Ich sag dir pünktlich Bescheid.' };
 }
 function apVorherText(m) {
   if (m >= 1440 && m % 1440 === 0) return m === 1440 ? '1 Tag' : (m / 1440) + ' Tage';

@@ -18,6 +18,7 @@ Der Geheimcode steht **nie** in diesen Dateien, sondern in den Skripteigenschaft
 
 - **Termine in einem Rutsch:** Statt pro Termin rund 8 Einzelanfragen (Titel, Zeit, Beschreibung, Erinnerungen …) holt AP alle Termine mit einer Anfrage über den erweiterten Kalender-Dienst.
 - **Zwischenspeicher:** Gleiche Abfragen innerhalb von 60 Sekunden kommen aus dem Speicher. Jede Änderung über AP macht ihn sofort ungültig.
+- **Eintragen:** Neue Termine samt Erinnerungen mit einer Anfrage, der Chat antwortet schneller.
 - **Start-Abruf:** Die App holt Heute-Leiste, Einkaufsliste, To-dos und Namen mit einer einzigen Anfrage (`aktion: 'start'`).
 
 Ist der Kalender-Dienst nicht eingeschaltet, nimmt AP automatisch den alten Weg. Nichts geht kaputt, es ist nur langsamer. Eine ältere App ohne `start` funktioniert mit dem neuen Script weiter, und die neue App funktioniert auch mit einem älteren Script.

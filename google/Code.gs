@@ -60,11 +60,13 @@ function apNachricht(text, k, vorher) {
   if (e.fehler) return { typ: 'text', text: e.fehler };
 
   var ende = new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
-  var ev = CalendarApp.getDefaultCalendar().createEvent(e.titel, e.start, ende, {
-    description: AP_MARKE + ': "' + t + '"'
-  });
-  var hinweis = apErinnerungen(ev, e.start, vorher, e.erinnerung);
-  return { typ: 'eingetragen', titel: e.titel, wann: apWannText(e.start), hinweis: hinweis, id: ev.getId(), start: e.start.toISOString() };
+  var beschr = AP_MARKE + ': "' + t + '"';
+  var neu = apEintragSchnell(e.titel, e.start, ende, beschr, apErinnerungsPlan(e.start, vorher, e.erinnerung));   // Schnell.gs
+  if (!neu) {   // alter Weg
+    var ev = CalendarApp.getDefaultCalendar().createEvent(e.titel, e.start, ende, { description: beschr });
+    neu = { id: ev.getId(), hinweis: apErinnerungen(ev, e.start, vorher, e.erinnerung) };
+  }
+  return { typ: 'eingetragen', titel: e.titel, wann: apWannText(e.start), hinweis: neu.hinweis, id: neu.id, start: e.start.toISOString() };
 }
 
 // Löscht nur Einträge, die AP selbst angelegt hat.

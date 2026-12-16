@@ -1,7 +1,7 @@
 // Minimaler Nachbau der Apps-Script-Umgebung, um die .gs-Dateien in Node zu testen
 const vm=require('vm'), fs=require('fs'), path=require('path');
 function neu(opts={}){
-  const calls={list:0, getEvents:0};
+  const calls={list:0, getEvents:0, insert:0, createEvent:0, inserted:[]};
   const cache={}; const props={AP_SCHLUESSEL:'x'.repeat(24), AP_NAME:'Lisa'};
   const items=opts.items||[];
   function ev(it){ // CalendarApp-Event aus Item
@@ -11,7 +11,7 @@ function neu(opts={}){
       isRecurringEvent:()=>!!it.recurringEventId,getDescription:()=>it.description||'',
       getPopupReminders:()=>it.reminders.useDefault?[]:(it.reminders.overrides||[]).map(r=>r.minutes)};
   }
-  const kal={getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
+  const kal={createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
   const ctx={console:{warn:()=>{},log:console.log},
     CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null},
     CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>{cache[k]=v;}})},
@@ -22,7 +22,7 @@ function neu(opts={}){
     ContentService:{createTextOutput:s=>({s,setMimeType(){return this;}}),MimeType:{JSON:1}},
     ScriptApp:{getService:()=>({getUrl:()=>'x'})},
   };
-  if(!opts.ohneCalendar) ctx.Calendar={Events:{list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert');
+  if(!opts.ohneCalendar) ctx.Calendar={Events:{insert:(res,id,o)=>{calls.insert++; if(opts.insertFehler) throw new Error('x'); calls.inserted.push(res); return {id:'neu1',iCalUID:'neu1@google.com'};},list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert');
       const v=new Date(o.timeMin),b=new Date(o.timeMax);
       return {items:items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o.q||x.getTitle().toLowerCase().includes(o.q.toLowerCase()));})};}},
     CalendarList:{get:()=>({defaultReminders:[{method:'popup',minutes:10},{method:'email',minutes:60}]})}};
