@@ -944,13 +944,13 @@
       k.appendChild(el('b', null, r.titel));
       k.appendChild(mitIco('div', 'info', 'kal', r.wann));
       k.appendChild(mitIco('div', 'info', 'glocke', r.hinweis));
-      var termin = { id: r.id, start: r.start, titel: r.titel, vonAP: true, serie: !!r.serie, vorher: [] };
+      var termin = { id: r.id, start: r.start, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: [] };
       k.onclick = function () { oeffneTermin(termin); };
       b.appendChild(k);
       if (!alt) {
         var kn = el('div', 'knoepfe');
         if (!r.serie) {
-          [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]].forEach(function (x) {
+          (r.ganz ? [['+1 Tag', 1440]] : [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]]).forEach(function (x) {   // ganztägig: nur ganze Tage
             var p = el('button', 'pille', x[0]);
             p.onclick = function () { schnellVerschieben(termin, x[1], b, kn); };
             kn.appendChild(p);
@@ -1007,7 +1007,7 @@
     var alt = termin.start, neu = verschoben(alt, minuten);
     termin.start = neu.toISOString();
     terminLokalAendern(termin.id, alt, { neuStart: termin.start });   // sofort anzeigen
-    toast('Verschoben auf ' + tagName(neu) + ', ' + hhmm(neu));
+    toast('Verschoben auf ' + tagName(neu) + (termin.ganz ? '' : ', ' + hhmm(neu)));
     einreihen({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }, {
       ok: function (r) {
         if (r.typ !== 'geaendert') { toast(r.text); termin.start = alt; aktualisieren(); return; }
@@ -1889,7 +1889,7 @@
   var RUECK = {}, offline = false, wiederholZeit = null;
   function schlangeSpeichern() { cacheSchreiben('schlange', SCHLANGE); syncAnzeigen(); }
   function einreihen(d, rueck) {
-    d.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    d.auftrag = d.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);   // Auftragsnummer: kommt die Antwort nicht an und AP schickt es nochmal, führt Google es trotzdem nur einmal aus
     if (rueck) RUECK[d.uid] = rueck;
     SCHLANGE.push(d); schlangeSpeichern();
     if (offline && rueck && rueck.wartet) rueck.wartet();

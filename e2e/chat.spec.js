@@ -39,6 +39,21 @@ test.describe('Chat', () => {
     await expect(ap.letzteApBlase().locator('.karte')).toContainText('10:00');
   });
 
+  test('ganztägiger Eintrag: „+1 Tag“ statt „+1 Std“, bleibt ganztägig', async ({ page, ap, backend }) => {
+    await ap.oeffnen();
+    await ap.schreiben('Übermorgen ganztägig Ausflug');
+    const blase = ap.letzteApBlase();
+    await expect(blase.locator('.karte')).toContainText('ganztägig');
+    await expect(blase.getByRole('button', { name: '+1 Std' })).toHaveCount(0);
+    await expect(blase.getByRole('button', { name: 'Morgen gleiche Zeit' })).toHaveCount(0);
+    await blase.getByRole('button', { name: '+1 Tag' }).click();
+    await expect.poll(() => backend.termine[0] && new Date(backend.termine[0].start).getDate()).toBe(19);   // Fr 18.12. → Sa 19.12.
+    expect(backend.termine[0].ganz).toBe(true);
+    expect(new Date(backend.termine[0].start).getHours()).toBe(0);
+    expect(new Date(backend.termine[0].ende).getDate()).toBe(20);
+    await expect(blase.locator('.karte')).toContainText('ganztägig');
+  });
+
   test('Tipp „Was steht an?“ zeigt die nächsten Termine', async ({ page, ap, backend }) => {
     backend.termin('Elternabend', am(1, 18));
     backend.termin('Training', am(3, 17, 30));

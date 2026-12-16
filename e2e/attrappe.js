@@ -117,13 +117,15 @@ class Attrappe {
     }
     if (/^(hallo|hi|hey|danke)!?$/i.test(t)) return { typ: 'text', text: 'Hey! 😊 Woran soll ich denken?' };
 
-    let start = null, titel = t, serie = false;
+    let start = null, titel = t, serie = false, ganz = false;
     if ((m = t.match(/^(?:erinner(?:e)? mich )?in (\d+) (minuten|min|stunden?)\s+(?:an\s+)?(.+)$/i))) {
       const n = Number(m[1]) * (/^stund/i.test(m[2]) ? 60 : 1);
       start = new Date(jetzt.getTime() + n * 60000); start.setSeconds(0, 0); titel = m[3];
     } else if ((m = t.match(/^(heute|morgen|übermorgen)\s+(?:um\s+)?(\d{1,2})(?::(\d{2}))?\s*uhr\s+(.+)$/i))) {
       const tag = plusTage(jetzt, { heute: 0, morgen: 1, 'übermorgen': 2 }[m[1].toLowerCase()]);
       start = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), Number(m[2]), Number(m[3] || 0)); titel = m[4];
+    } else if ((m = t.match(/^(heute|morgen|übermorgen)\s+ganztägig\s+(.+)$/i))) {
+      start = plusTage(jetzt, { heute: 0, morgen: 1, 'übermorgen': 2 }[m[1].toLowerCase()]); titel = m[2]; ganz = true;
     } else if ((m = t.match(/^jeden (\w+)\s+(\d{1,2})(?::(\d{2}))?\s*uhr\s+(.+)$/i)) && WOCHENTAGE[m[1].toLowerCase()] != null) {
       const ziel = WOCHENTAGE[m[1].toLowerCase()];
       let tag = tagAnfang(jetzt);
@@ -131,6 +133,11 @@ class Attrappe {
       start = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), Number(m[2]), Number(m[3] || 0)); titel = m[4]; serie = true;
     }
     if (!start) return { typ: 'text', text: 'Hm, das verstehe ich nicht ganz. 🤔 Schreib z. B. „Morgen 9 Uhr Zahnarzt“.' };
+    if (ganz) {   // wie google/Code.gs: ganztägig, Erinnerung am Vortag um 9:00
+      titel = gross(titel.trim());
+      const ev = this.termin(titel, start, { ganz: true, ende: plusTage(start, 1).toISOString(), vorher: [] });
+      return { typ: 'eingetragen', titel, wann: tagText(start, jetzt) + ' · ganztägig', hinweis: 'Ich erinnere dich am Vortag um 9:00.', id: ev.id, start: ev.start, ende: ev.ende, ganz: true };
+    }
     if (start <= jetzt) return { typ: 'text', text: 'Hoppla, der Zeitpunkt ist schon vorbei. 🙈' };
     titel = gross(titel.trim());
     const minuten = Array.isArray(vorher) ? vorher : [0, 30];
@@ -167,7 +174,10 @@ class Attrappe {
           const n = new Date(d.neuStart);
           if (isNaN(n)) return { typ: 'text', text: 'Die Zeit verstehe ich nicht.' };
           const dauer = new Date(ev.ende) - new Date(ev.start);
-          ev.start = n.toISOString(); ev.ende = new Date(n.getTime() + dauer).toISOString(); ev.ganz = false;
+          if (ev.ganz) {   // wie google/Funktionen.gs: ganztägig bleibt ganztägig, nur um ganze Tage
+            if (n.getHours() || n.getMinutes()) return { typ: 'text', text: 'Ganztägige Termine verschiebe ich nur um ganze Tage.' };
+            ev.start = n.toISOString(); ev.ende = plusTage(n, Math.max(1, Math.round(dauer / 86400000))).toISOString();
+          } else { ev.start = n.toISOString(); ev.ende = new Date(n.getTime() + dauer).toISOString(); }
         }
         if (Array.isArray(d.vorher)) ev.vorher = d.vorher;
         return { typ: 'geaendert', text: 'Gespeichert! ✨', termin: this.json(ev) };
