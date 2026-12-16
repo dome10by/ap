@@ -31,3 +31,13 @@ Ist der Kalender-Dienst nicht eingeschaltet, nimmt AP automatisch den alten Weg.
    Alternativ: Projekteinstellungen → „appsscript.json im Editor anzeigen“ und die Datei ersetzen.
 4. **Bereitstellen → Bereitstellungen verwalten → ✏️ → Version: Neue Version → Bereitstellen.**
    Wichtig: dieselbe Bereitstellung bearbeiten, dann bleibt der Link gleich.
+
+## Eigene Listen und wiederkehrende Einträge (Funktionen.gs)
+
+- **Eigene Listen** (z. B. „Baumarkt“, max. 12): gespeichert in den Skripteigenschaften (`AP_LISTEN_EIGENE`, Einträge in `AP_LISTE_l_…`). Aktionen: `listen`, `liste_anlegen`, `liste_umbenennen`, `liste_loeschen`. Im Chat: „Neue Liste Baumarkt“, „Bohrer auf die Baumarkt-Liste“, „Baumarktliste“.
+- **Wiederholen** (`liste_wieder`: `tag` / `woche` / `monat`): Abgehakte Einträge bekommen `wiederAb` und sind ab dann automatisch wieder offen. „Erledigte weg“ lässt sie stehen.
+- **Text ändern** (`liste_text`) und `erledigtAm` beim Abhaken (für den Wochen-Überblick der App).
+
+Die App merkt selbst, ob das Script das schon kann. Mit einem älteren Script bleibt die Listen-Leiste einfach aus.
+
+Tests: `TZ=Europe/Berlin node tests/listen.test.js`
