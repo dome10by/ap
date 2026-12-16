@@ -183,6 +183,26 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
+  // ── Zusatz-Teile: Zeichen-Plus durch das echte Icon ersetzen, Teilen mit Icon ──
+  ICONS.teilen = '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>';
+  (function () {
+    var v = document.querySelector('svg symbol') && document.querySelector('svg symbol').parentNode;
+    if (v && !$('i-teilen')) { var s = document.createElementNS(NS, 'symbol'); s.setAttribute('id', 'i-teilen'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICONS.teilen; v.appendChild(s); }
+  })();
+  function plusIcon(knopf, text) {
+    if (!knopf || knopf.dataset.design) return; knopf.dataset.design = '1';
+    knopf.textContent = ''; knopf.appendChild(bild('plus')); if (text) knopf.appendChild(document.createTextNode(text));
+  }
+  function zusatzTeile() {
+    var t = $('neuTerminTipp'); if (t && /^[＋+]/.test(t.textContent)) plusIcon(t, 'Termin');
+    var n = document.querySelector('.neuknopf'); if (n && /^[＋+]$/.test(n.textContent.trim())) plusIcon(n);
+    var e = document.querySelector('#eigenForm .rund'); if (e && /^[＋+]$/.test(e.textContent.trim())) plusIcon(e);
+    var te = $('eigenTeilen'); if (te && !te.dataset.design) { te.dataset.design = '1'; te.insertBefore(bild('teilen'), te.firstChild); }
+  }
+  zusatzTeile();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zusatzTeile);
+  setTimeout(zusatzTeile, 400);
+
   // ── Im Farben-Blatt: Einführung nochmal ansehen ──
   var blatt = $('blattThema');
   if (blatt) {
