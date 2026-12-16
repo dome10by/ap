@@ -120,6 +120,21 @@ function parseEintrag(text, jetzt) {
   m = rest.match(/\s(ganztägig|den\s+ganzen\s+tag|ganzer\s+tag|ganzen\s+tag)(?=[\s.,!?])/i);
   if (m) { ganz = true; weg(m[0]); }
 
+  // 0b) Erinnerung im Satz: "1 Stunde vorher erinnern", "erinner mich 10 min vorher", "einen Tag vorher", "ohne Erinnerung"
+  var vorherMin = null, ohneErinnerung = false;
+  m = rest.match(new RegExp('\\s(?:und\\s+|,\\s*)?(?:erinner(?:e|n)?\\s+(?:mich|uns)\\s+|sag\\s+(?:mir\\s+)?)?' + Z + '\\s*(minuten|minute|min|stunden|stunde|std|tage|tag|wochen|woche)\\s+(?:vorher|davor|vorab|früher)(?:\\s+(?:erinnern|bescheid(?:\\s+(?:sagen|geben))?|erinnert\\s+werden))?' + ENDE, 'i'));
+  if (m) {
+    var vn = apZahl(m[1]), ve = m[2].toLowerCase();
+    vorherMin = Math.round(vn * (/^min/.test(ve) ? 1 : /^(std|stunde)/.test(ve) ? 60 : /^tag/.test(ve) ? 1440 : 10080));
+    if (!(vorherMin > 0 && vorherMin <= 40320)) vorherMin = null; else weg(m[0]);
+  }
+  if (vorherMin === null) {
+    m = rest.match(/\s(?:und\s+|,\s*)?(?:(?:erinner(?:e|n)?\s+(?:mich|uns)\s+)?am\s+vortag(?:\s+erinnern)?|einen\s+tag\s+vorher)(?=[\s.,!?])/i);
+    if (m) { vorherMin = 1440; weg(m[0]); }
+  }
+  m = rest.match(/\s(?:und\s+|,\s*)?(ohne\s+erinnerung|nicht\s+erinnern|keine\s+erinnerung)(?=[\s.,!?])/i);
+  if (m) { ohneErinnerung = true; weg(m[0]); }
+
   // 1) "in 20 Minuten", "in 2 Stunden", "in einer halben Stunde", "in anderthalb Stunden", "in einer Viertelstunde"
   m = rest.match(/\sin\s+(einer\s+)?(halben\s+stunde|viertelstunde|viertel\s+stunde|dreiviertelstunde|dreiviertel\s+stunde)(?=[\s.,!?])/i);
   if (m) {
@@ -201,7 +216,7 @@ function parseEintrag(text, jetzt) {
 
   // 4c) Nur Tag im Monat: "am 24." → dieser oder nächster Monat
   if (!exakt && !datum) {
-    m = rest.match(/\s(am|den|zum)\s+(\d{1,2})\.(?=\s|$)/i);
+    m = rest.match(/\s(am|den|dem|zum)\s+(\d{1,2})\.(?=\s|$)/i);
     if (m) {
       var t4 = parseInt(m[2], 10);
       if (t4 >= 1 && t4 <= 31) {
@@ -409,6 +424,12 @@ function parseEintrag(text, jetzt) {
     if (endStunde !== null && endStunde < 12) endStunde += 12;
     annahmen.push('„' + vorher12 + (minute ? ':' + apZweistellig(minute) : '') + '“ hab ich als ' + apZweistellig(stunde) + ':' + apZweistellig(minute) + ' verstanden (nachmittags).');
   }
+  // "heute um 8" um 10:30 → 20:00 (morgens ist schon vorbei)
+  if (stunde !== null && stunde >= 7 && stunde <= 11 && !morgensGesagt && !mitNull && datum && datum.getTime() === heute.getTime() &&
+      (stunde * 60 + minute) <= (jetzt.getHours() * 60 + jetzt.getMinutes()) && (stunde + 12) * 60 + minute > jetzt.getHours() * 60 + jetzt.getMinutes()) {
+    annahmen.push('„' + stunde + (minute ? ':' + apZweistellig(minute) : '') + '“ ist heute früh schon vorbei – ich hab ' + (stunde + 12) + ':' + apZweistellig(minute) + ' genommen.');
+    stunde += 12; if (endStunde !== null && endStunde < 12) endStunde += 12;
+  }
   // Ende vor Beginn: "10-2 Uhr" → 10–14 Uhr; "22-2 Uhr" bleibt 2 Uhr (nächster Tag)
   if (endStunde !== null && stunde !== null && endStunde * 60 + endMinute <= stunde * 60 + minute && endStunde < 12 &&
       (endStunde + 12) * 60 + endMinute > stunde * 60 + minute) endStunde += 12;
@@ -473,6 +494,8 @@ function parseEintrag(text, jetzt) {
   if (!titel) return { fehler: 'Und was soll ich eintragen? 🙂 Zum Beispiel: „' + apWannKurz(start, jetzt) + ' Zahnarzt“', frage: 'was', ergaenzen: apWannKurz(start, jetzt) + ' ' };
   var r = { titel: titel, start: start, erinnerung: erinnerung, annahmen: annahmen };
   if (ohneZeit) r.ohneZeit = true;
+  if (vorherMin !== null) r.vorher = [vorherMin];
+  if (ohneErinnerung) r.vorher = [];
   if (ende) r.ende = ende;
   if (ganz) r.ganz = true;
   return r;
@@ -509,12 +532,16 @@ function apTitel(rest) {
   t = t.replace(/\s(erinner(e|n)?\s+(mich|uns)|denk\s+(dran|daran)|vergiss\s+nicht)(?=[\s.,!?])/gi, ' ');
   t = t.replace(/\s+/g, ' ').trim();
   for (var i = 0; i < 3; i++) {
-    t = t.replace(/^(am|um|an|dass|daran|zu|ich|mich|für|und|von|bis|ab|,|:|-)\s+/i, '');
+    t = t.replace(/^(am|um|an|dass|daran,?|dran,?|zu|ich|mich|für|und|von|bis|ab|,|:|-)\s+/i, '');
+    if (/^\S+\s+\S/.test(t)) t = t.replace(/^(der|die|das|den|dem|meine|meinen|meinem|meiner|mein)\s+/i, '');
     t = t.replace(/^(ich\s+)?(habe|hab|muss|will|möchte|soll|sollte)\s+(ich\s+)?/i, '');
     t = t.replace(/^(einen|ein|eine)\s+/i, '');
     t = t.replace(/^(beim|bei\s+der|bei\s+dem|zum|zur)\s+/i, '');
   }
   t = t.replace(/(\s+(am|um|an|ein|und|von|bis|,))+$/i, '');
+  // "rauszubringen" → "rausbringen", "Mama anzurufen" → "Mama anrufen", "Geschenk zu kaufen" → "Geschenk kaufen"
+  t = t.replace(/(^|\s)(raus|rein|an|ab|auf|aus|ein|mit|zurück|weg|vor|nach|um|her|hin|durch|los|fest|frei|weiter|vorbei|hoch|runter|abzu|zusammen)zu([a-zäöüß]{3,}en)(?=[\s.,!?]|$)/gi, '$1$2$3');
+  t = t.replace(/\s+zu\s+([a-zäöüß]{3,}en)$/i, ' $1');
   t = t.replace(/^[\s.,:!?-]+|[\s.,:!?-]+$/g, '');
   if (/^mit\s+\S/i.test(t)) t = 'Treffen ' + t;       // "Termin mit Lisa" → "Treffen mit Lisa"
   if (!t) return '';

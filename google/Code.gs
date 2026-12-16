@@ -65,7 +65,9 @@ function apNachricht(text, k, vorher) {
 
   var ende = e.ende || new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
   var beschr = AP_MARKE + ': "' + t + '"';
-  var plan = e.ganz ? apGanztagsPlan() : apErinnerungsPlan(e.start, vorher, e.erinnerung);
+  if (e.vorher) vorher = e.vorher;   // im Satz genannt ("1 Stunde vorher erinnern") schlägt den Knopf in der App
+  var plan = e.vorher && !e.vorher.length ? { minuten: [], text: 'Ohne Erinnerung – wie gewünscht.' }
+    : e.ganz ? apGanztagsPlan() : apErinnerungsPlan(e.start, vorher, e.erinnerung);
   var gleichzeitig = e.ganz ? [] : apUeberschneidungen(e.start, ende);   // vor dem Eintragen lesen
   var neu = apEintragSchnell(e.titel, e.start, ende, beschr, plan, e.ganz);   // Schnell.gs
   if (!neu) {   // alter Weg
@@ -76,7 +78,8 @@ function apNachricht(text, k, vorher) {
       neu = { id: ev.getId(), hinweis: plan.text };
     } else {
       ev = kal.createEvent(e.titel, e.start, ende, { description: beschr });
-      neu = { id: ev.getId(), hinweis: apErinnerungen(ev, e.start, vorher, e.erinnerung) };
+      ev.removeAllReminders(); plan.minuten.forEach(function (m) { ev.addPopupReminder(m); });
+      neu = { id: ev.getId(), hinweis: plan.text };
     }
   }
   var r = { typ: 'eingetragen', titel: e.titel, wann: apWannText(e.start, e.ende, e.ganz), hinweis: neu.hinweis, id: neu.id,

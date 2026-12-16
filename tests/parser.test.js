@@ -21,6 +21,7 @@ function fall(text, erwartet, jetzt = MI) {
       if ('ganz' in erwartet) assert.equal(!!r.ganz, erwartet.ganz);
       if ('erinnerung' in erwartet) assert.equal(r.erinnerung, erwartet.erinnerung);
       if (erwartet.annahme) assert(r.annahmen.some(a => new RegExp(erwartet.annahme, 'i').test(a)), 'Annahme fehlt: ' + r.annahmen.join(' | '));
+      if (erwartet.vorher) assert.equal(JSON.stringify(r.vorher), JSON.stringify(erwartet.vorher));
       if (erwartet.keineAnnahme) assert.equal(r.annahmen.length, 0, r.annahmen.join(' | '));
     }
     ok++;
@@ -131,9 +132,51 @@ fall('um ein Geschenk zu kaufen morgen', { start: '17.12.2026 09:00' });   // "u
 // Fehler und Rückfragen
 fall('Zahnarzt', { fehler: 'wann denn' });
 fall('morgen 9 Uhr', { fehler: 'was soll ich' });
-fall('heute 8 Uhr Joggen', { fehler: 'schon vorbei' });
+fall('heute 06:00 Joggen', { fehler: 'schon vorbei' });
+fall('heute 8 Uhr Joggen', { start: '16.12.2026 20:00', annahme: 'früh schon vorbei' });
 fall('31.2. Party', { fehler: 'gibt es nicht' });
 fall('um 25 Uhr Party', { fehler: 'Uhrzeit' });
+
+// Siri-Diktat und Alltag (Schule, Familie)
+fall('Morgen um 9:00 Uhr Zahnarzt.', { start: '17.12.2026 09:00', titel: 'Zahnarzt' });
+fall('Erinnere mich morgen um acht Uhr an den Müll.', { start: '17.12.2026 08:00', titel: 'Müll', erinnerung: true });
+fall('Am Freitag um 15:30 Uhr Friseur.', { start: '18.12.2026 15:30', titel: 'Friseur' });
+fall('Übermorgen um 14 Uhr Treffen mit Paul.', { start: '18.12.2026 14:00', titel: 'Treffen mit Paul' });
+fall('In 10 Minuten Nudeln abgießen.', { start: '16.12.2026 10:40', titel: 'Nudeln abgießen' });
+fall('Heute Abend um 20:00 Uhr Fußball.', { start: '16.12.2026 20:00', titel: 'Fußball' });
+fall('Nächsten Dienstag um 10:30 Uhr Bewerbungsgespräch.', { start: '22.12.2026 10:30', titel: 'Bewerbungsgespräch' });
+fall('Am 3. Januar Zahnarzt um 9:15 Uhr.', { start: '03.01.2027 09:15', titel: 'Zahnarzt' });
+fall('Erinnere mich daran, morgen den Müll rauszubringen.', { start: '17.12.2026 09:00', titel: 'Müll rausbringen', erinnerung: true });
+fall('erinnere mich daran Mama anzurufen morgen', { titel: 'Mama anrufen' });
+fall('Erinnere mich in einer Stunde daran, die Wäsche aufzuhängen.', { start: '16.12.2026 11:30', titel: 'Wäsche aufhängen' });
+fall('Erinner mich bitte morgen früh an meine Tabletten', { start: '17.12.2026 08:00', titel: 'Tabletten' });
+fall('Mathe Klausur Dienstag', { start: '22.12.2026 09:00', titel: 'Mathe Klausur' });
+fall('Englisch Vokabeltest morgen', { titel: 'Englisch Vokabeltest' });
+fall('Bio Referat abgeben Freitag', { start: '18.12.2026 09:00', titel: 'Bio Referat abgeben' });
+fall('Morgen früh um 7 Joggen', { start: '17.12.2026 07:00' });
+fall('Um 18 Uhr Abendessen bei Oma', { start: '16.12.2026 18:00', titel: 'Abendessen bei Oma' });
+fall('Arzttermin am 7.1. um 8:30', { start: '07.01.2027 08:30', titel: 'Arzttermin' });
+fall('Am Montag den 21.12. um 10 Uhr Elternsprechtag', { start: '21.12.2026 10:00', titel: 'Elternsprechtag', keineAnnahme: true });
+fall('Zahnarzt am Donnerstag dem 17. um 11 Uhr', { start: '17.12.2026 11:00', titel: 'Zahnarzt' });
+fall('Kino heute um viertel nach acht', { start: '16.12.2026 20:15', titel: 'Kino' });
+fall('Heute um 17 Uhr 45 Training', { start: '16.12.2026 17:45' });
+fall('Morgen Mittag Essen mit Lena', { start: '17.12.2026 12:00', titel: 'Essen mit Lena' });
+fall('morgen um 7.30 Uhr Bus', { start: '17.12.2026 07:30' });
+fall('Fahrschule Mittwoch 16 bis 17:30 Uhr', { start: '23.12.2026 16:00', ende: '23.12.2026 17:30', titel: 'Fahrschule' });
+fall('Termin beim Friseur am Samstag um 11', { start: '19.12.2026 11:00', titel: 'Friseur' });
+fall('Morgen 9 Uhr Zahnarzt Termin', { titel: 'Zahnarzt' });
+fall('Weihnachtsfeier am 23. Dezember um 19 Uhr', { start: '23.12.2026 19:00', titel: 'Weihnachtsfeier' });
+fall('Silvester Party 31.12. ab 20 Uhr', { start: '31.12.2026 20:00', titel: 'Silvester Party' });
+fall('morgen Geschenk zu kaufen', { titel: 'Geschenk kaufen' });
+fall('Hallo morgen um 10 Uhr Bewerbung abschicken', { start: '17.12.2026 10:00' });
+
+// Erinnerung im Satz
+fall('morgen 10 Uhr Zahnarzt 1 Stunde vorher erinnern', { start: '17.12.2026 10:00', titel: 'Zahnarzt', vorher: [60] });
+fall('morgen 10 Uhr Zahnarzt, erinner mich 15 min vorher', { titel: 'Zahnarzt', vorher: [15] });
+fall('Freitag 20 Uhr Party einen Tag vorher', { titel: 'Party', vorher: [1440] });
+fall('morgen 9 Uhr Zahnarzt und am Vortag erinnern', { titel: 'Zahnarzt', vorher: [1440] });
+fall('morgen 9 Uhr Kaffee ohne Erinnerung', { titel: 'Kaffee', vorher: [] });
+fall('morgen 2 Stunden vorher Wohnung putzen 18 Uhr', { start: '17.12.2026 18:00', titel: 'Wohnung putzen', vorher: [120] });
 
 // Sonntagabend
 fall('am Wochenende Oma', { start: '26.12.2026 09:00' }, SO);
@@ -144,7 +187,7 @@ fall('heute abend Wochenende', { start: '20.12.2026 21:00' }, SO);
 // Vorschläge bei Rückfragen
 const w = ctx.parseEintrag('Zahnarzt', MI);
 if (w.vorschlaege.length === 3 && w.vorschlaege.every(v => !ctx.parseEintrag(v, MI).fehler)) ok++; else { fehler++; console.log('✗ Vorschläge bei "wann" nicht eintragbar', w.vorschlaege); }
-const v = ctx.parseEintrag('heute 8 Uhr Joggen', MI);
+const v = ctx.parseEintrag('heute 06:00 Joggen', MI);
 if (v.vorschlaege.length && v.vorschlaege.every(x => !ctx.parseEintrag(x, MI).fehler)) ok++; else { fehler++; console.log('✗ Vorschläge bei "vorbei" nicht eintragbar', v.vorschlaege); }
 const was = ctx.parseEintrag('morgen 9 Uhr', MI);
 if (was.ergaenzen === 'morgen 09:00 ') ok++; else { fehler++; console.log('✗ ergaenzen', was.ergaenzen); }
