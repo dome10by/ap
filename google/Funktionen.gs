@@ -346,7 +346,9 @@ function apWiederholen(s, jetzt, vorher) {
   beschr += bisText;
 
   var serie = apKal().createEventSeries(e.titel, e.start, e.ende, regel, { description: AP_MARKE + ' (' + beschr + '): "' + s + '"' });
-  var hinweis = apErinnerungen(serie, e.start, vorher, erinnerMich);
+  var hinweis;
+  if (e.vorher && !e.vorher.length) { serie.removeAllReminders(); hinweis = 'Ohne Erinnerung – wie gewünscht.'; }
+  else hinweis = apErinnerungen(serie, e.start, e.vorher || vorher, erinnerMich);
   return { typ: 'eingetragen', serie: true, titel: e.titel, wann: '🔁 ' + beschr + ' · ab ' + apWannText(e.start, e.ende),
            hinweis: hinweis, id: serie.getId(), start: e.start.toISOString(), ende: e.ende.toISOString() };
 }

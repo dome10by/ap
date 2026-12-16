@@ -115,6 +115,11 @@
       return;
     }
     var annahme = (e.annahmen || [])[0] || '';
+    if (e.vorher) {
+      var v = e.vorher[0];
+      var vt = !e.vorher.length ? '🔕 ohne Erinnerung' : '🔔 ' + (v % 1440 === 0 ? (v / 1440 === 1 ? '1 Tag' : v / 1440 + ' Tage') : v % 60 === 0 ? (v / 60 === 1 ? '1 Stunde' : v / 60 + ' Stunden') : v + ' Min') + ' vorher';
+      annahme = annahme ? vt + ' · ' + annahme : vt;
+    }
     zeigeVorschau(e.erinnerung ? '🔔' : '🗓️', '<i>' + esc(wannText(e, jetzt)) + '</i> · <b>' + esc(e.titel) + '</b>', annahme);
   }
   feld.addEventListener('input', aktualisiereVorschau);

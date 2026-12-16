@@ -21,6 +21,7 @@ function fall(text, erwartet, jetzt = MI) {
       if ('ganz' in erwartet) assert.equal(!!r.ganz, erwartet.ganz);
       if ('erinnerung' in erwartet) assert.equal(r.erinnerung, erwartet.erinnerung);
       if (erwartet.annahme) assert(r.annahmen.some(a => new RegExp(erwartet.annahme, 'i').test(a)), 'Annahme fehlt: ' + r.annahmen.join(' | '));
+      if (erwartet.vorher) assert.equal(JSON.stringify(r.vorher), JSON.stringify(erwartet.vorher));
       if (erwartet.keineAnnahme) assert.equal(r.annahmen.length, 0, r.annahmen.join(' | '));
     }
     ok++;
@@ -168,6 +169,14 @@ fall('Weihnachtsfeier am 23. Dezember um 19 Uhr', { start: '23.12.2026 19:00', t
 fall('Silvester Party 31.12. ab 20 Uhr', { start: '31.12.2026 20:00', titel: 'Silvester Party' });
 fall('morgen Geschenk zu kaufen', { titel: 'Geschenk kaufen' });
 fall('Hallo morgen um 10 Uhr Bewerbung abschicken', { start: '17.12.2026 10:00' });
+
+// Erinnerung im Satz
+fall('morgen 10 Uhr Zahnarzt 1 Stunde vorher erinnern', { start: '17.12.2026 10:00', titel: 'Zahnarzt', vorher: [60] });
+fall('morgen 10 Uhr Zahnarzt, erinner mich 15 min vorher', { titel: 'Zahnarzt', vorher: [15] });
+fall('Freitag 20 Uhr Party einen Tag vorher', { titel: 'Party', vorher: [1440] });
+fall('morgen 9 Uhr Zahnarzt und am Vortag erinnern', { titel: 'Zahnarzt', vorher: [1440] });
+fall('morgen 9 Uhr Kaffee ohne Erinnerung', { titel: 'Kaffee', vorher: [] });
+fall('morgen 2 Stunden vorher Wohnung putzen 18 Uhr', { start: '17.12.2026 18:00', titel: 'Wohnung putzen', vorher: [120] });
 
 // Sonntagabend
 fall('am Wochenende Oma', { start: '26.12.2026 09:00' }, SO);

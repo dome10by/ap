@@ -120,6 +120,21 @@ function parseEintrag(text, jetzt) {
   m = rest.match(/\s(ganztägig|den\s+ganzen\s+tag|ganzer\s+tag|ganzen\s+tag)(?=[\s.,!?])/i);
   if (m) { ganz = true; weg(m[0]); }
 
+  // 0b) Erinnerung im Satz: "1 Stunde vorher erinnern", "erinner mich 10 min vorher", "einen Tag vorher", "ohne Erinnerung"
+  var vorherMin = null, ohneErinnerung = false;
+  m = rest.match(new RegExp('\\s(?:und\\s+|,\\s*)?(?:erinner(?:e|n)?\\s+(?:mich|uns)\\s+|sag\\s+(?:mir\\s+)?)?' + Z + '\\s*(minuten|minute|min|stunden|stunde|std|tage|tag|wochen|woche)\\s+(?:vorher|davor|vorab|früher)(?:\\s+(?:erinnern|bescheid(?:\\s+(?:sagen|geben))?|erinnert\\s+werden))?' + ENDE, 'i'));
+  if (m) {
+    var vn = apZahl(m[1]), ve = m[2].toLowerCase();
+    vorherMin = Math.round(vn * (/^min/.test(ve) ? 1 : /^(std|stunde)/.test(ve) ? 60 : /^tag/.test(ve) ? 1440 : 10080));
+    if (!(vorherMin > 0 && vorherMin <= 40320)) vorherMin = null; else weg(m[0]);
+  }
+  if (vorherMin === null) {
+    m = rest.match(/\s(?:und\s+|,\s*)?(?:(?:erinner(?:e|n)?\s+(?:mich|uns)\s+)?am\s+vortag(?:\s+erinnern)?|einen\s+tag\s+vorher)(?=[\s.,!?])/i);
+    if (m) { vorherMin = 1440; weg(m[0]); }
+  }
+  m = rest.match(/\s(?:und\s+|,\s*)?(ohne\s+erinnerung|nicht\s+erinnern|keine\s+erinnerung)(?=[\s.,!?])/i);
+  if (m) { ohneErinnerung = true; weg(m[0]); }
+
   // 1) "in 20 Minuten", "in 2 Stunden", "in einer halben Stunde", "in anderthalb Stunden", "in einer Viertelstunde"
   m = rest.match(/\sin\s+(einer\s+)?(halben\s+stunde|viertelstunde|viertel\s+stunde|dreiviertelstunde|dreiviertel\s+stunde)(?=[\s.,!?])/i);
   if (m) {
@@ -479,6 +494,8 @@ function parseEintrag(text, jetzt) {
   if (!titel) return { fehler: 'Und was soll ich eintragen? 🙂 Zum Beispiel: „' + apWannKurz(start, jetzt) + ' Zahnarzt“', frage: 'was', ergaenzen: apWannKurz(start, jetzt) + ' ' };
   var r = { titel: titel, start: start, erinnerung: erinnerung, annahmen: annahmen };
   if (ohneZeit) r.ohneZeit = true;
+  if (vorherMin !== null) r.vorher = [vorherMin];
+  if (ohneErinnerung) r.vorher = [];
   if (ende) r.ende = ende;
   if (ganz) r.ganz = true;
   return r;

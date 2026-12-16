@@ -67,6 +67,12 @@ t('Überschneidung wird gemeldet', ()=>{ const u=new Date(+h+2*86400000); const 
   const N=neu({items:it}); const r=N.post({aktion:'nachricht',text:'übermorgen 19 Uhr Kino'}); assert(/Training/.test(r.warnung), r.warnung);
   const r2=N.post({aktion:'nachricht',text:'übermorgen 21 Uhr Bar'}); assert(!r2.warnung); });
 
+t('Erinnerung aus dem Satz', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen 10 Uhr Zahnarzt 1 Stunde vorher erinnern',vorher:[10]});
+  assert.equal(JSON.stringify(N.calls.inserted[0].reminders.overrides.map(o=>o.minutes)),'[60]'); assert(/1 Stunde/.test(r.hinweis)); assert.equal(r.titel,'Zahnarzt'); });
+t('Ohne Erinnerung', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen 10 Uhr Kaffee ohne Erinnerung'});
+  assert.equal(N.calls.inserted[0].reminders.overrides.length,0); assert(/Ohne Erinnerung/.test(r.hinweis)); });
+t('Ohne Erinnerung auch ohne Kalender-Dienst', ()=>{ const N=neu({items:[],ohneCalendar:true}); const r=N.post({aktion:'nachricht',text:'übermorgen 10 Uhr Kaffee ohne Erinnerung'}); assert(/Ohne Erinnerung/.test(r.hinweis)); });
+
 // ── Wiederholungen ──
 const serie=(text)=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text}); assert.equal(r.typ,'eingetragen', r.text); assert(r.serie); return {r, s:N.calls.serien[0]}; };
 const regelTeil=(s,n)=>{const x=s.regel.find(x=>x[0]===n); return x&&JSON.parse(JSON.stringify(x[0]==='until'?[x[0],0]:x)).map((v,i)=>x[0]==='until'&&i===1?x[1]:v);};
