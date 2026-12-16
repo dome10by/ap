@@ -260,13 +260,13 @@ function apSuche(q) {
   q = String(q || '').replace(/^(der|die|das|den|mein|meine|meinen|termin|nach)\s+/i, '').replace(/[?„“"]/g, '').trim();
   if (!q) return { typ: 'text', text: 'Wonach soll ich suchen?' };
   var jetzt = new Date();
-  var evs = apKal().getEvents(new Date(jetzt.getTime() - 365 * 86400000), new Date(jetzt.getTime() + 365 * 86400000), { search: q });
+  var evs = apTermineLesen(new Date(jetzt.getTime() - 365 * 86400000), new Date(jetzt.getTime() + 365 * 86400000), q);   // Schnell.gs
   if (!evs.length) return { typ: 'text', text: 'Zu „' + q + '“ finde ich nichts – weder im letzten noch im nächsten Jahr. 🤔' };
-  var kommend = evs.filter(function (e) { return e.getEndTime() >= jetzt; });
-  var vorbei = evs.filter(function (e) { return e.getEndTime() < jetzt; });
+  var kommend = evs.filter(function (e) { return new Date(e.ende) >= jetzt; });
+  var vorbei = evs.filter(function (e) { return new Date(e.ende) < jetzt; });
   var liste = kommend.slice(0, 8).concat(vorbei.slice(-3).reverse());
   return { typ: 'liste', titel: 'Das hab ich zu „' + q + '“ gefunden:', mehr: Math.max(0, evs.length - liste.length),
-           eintraege: liste.map(apEvJson) };
+           eintraege: liste };
 }
 
 // ── Listen (Einkauf / To-do) – gespeichert in den Skripteigenschaften ───────
@@ -309,7 +309,7 @@ function apApi(d) {
   if (a === 'termine') {
     var von = new Date(d.von), bis = new Date(d.bis);
     if (isNaN(von) || isNaN(bis) || bis - von > 45 * 86400000 || bis <= von) return { typ: 'text', text: 'Zeitraum ungültig.' };
-    return { typ: 'termine', termine: apKal().getEvents(von, bis).map(apEvJson) };
+    return { typ: 'termine', termine: apTermineGemerkt(von, bis) };   // Schnell.gs
   }
   if (a === 'aendern') {
     var ev = apHole(d.id, d.start);

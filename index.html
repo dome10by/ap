@@ -922,8 +922,23 @@
       var t = 'Schön, dass du da bist! ✨ Schreib mir einfach, woran ich denken soll.\n\nZum Beispiel:\n• „Morgen 9 Uhr Zahnarzt“\n• „Jeden Montag 19 Uhr Müll rausbringen“\n• „Milch auf die Einkaufsliste“\n• „Zahnarzt auf 10 Uhr verschieben“';
       sag(t); merke({ wer: 'ap', text: t, zeit: Date.now() });
     }
-    ladeHeute();
-    ladeListe('einkauf'); ladeListe('todo');
+    ladeStart();
+  }
+  // Erster Bildschirm: gespeicherten Stand sofort zeigen, dann Heute + beide Listen in EINER Anfrage holen.
+  // Ein älteres Apps Script kennt 'start' noch nicht → dann wie früher einzeln laden.
+  function ladeStart() {
+    var h = tagAnfang(new Date()), tag = tagSchluessel(h);
+    if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
+    ['einkauf', 'todo'].forEach(function (n) { if (BASIS[n] && !LISTEN[n]) neuBerechnen(n); });
+    return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
+      if (!r || r.typ !== 'start') { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
+      if (r.termine) { HEUTE = { tag: tag, termine: r.termine }; cacheSchreiben('heute', HEUTE); zeichneHeute(); }
+      else ladeHeute();
+      Object.keys(r.listen || {}).forEach(function (n) {
+        if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
+      });
+      if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
+    }).catch(function () {});
   }
   function codePruefen() {
     var v = codeFeld.value.trim();
@@ -964,7 +979,7 @@
   // Beim Zurückkehren in die App: Heute neu laden
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (updateBereit) location.reload(); return; }
-    if (K) { ladeHeute(); if (aktiv === 'kal') ladeMonat(); if (aktiv === 'einkauf' || aktiv === 'todo') ladeListe(aktiv); }
+    if (K) { ladeStart(); if (aktiv === 'kal') ladeMonat(); }
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
 

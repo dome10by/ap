@@ -6,6 +6,7 @@
 var AP_DAUER_MIN = 30;   // Länge eines Eintrags im Kalender
 var AP_VORHER_MIN = 30;  // Bei Terminen zusätzlich so viele Minuten vorher erinnern
 var AP_MARKE = 'Von AP eingetragen';
+var AP_NUR_LESEN = ['termine', 'liste', 'suche'];   // Aktionen, die nichts ändern
 
 function apSchluesselOk(k) {
   var richtig = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL');
@@ -23,8 +24,13 @@ function doPost(e) {
   try {
     if (d.aktion === 'pruefen') r = apSchluesselOk(d.k) ? { ok: true, name: apName_() } : { ok: false };
     else if (!apSchluesselOk(d.k)) r = { typ: 'text', text: 'Kein Zugriff.' };
-    else if (d.aktion === 'nachricht') r = apNachricht(d.text, d.k, d.vorher);
-    else r = apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
+    else if (d.aktion === 'start') r = apStart(d);                            // Schnell.gs
+    else {
+      if (AP_NUR_LESEN.indexOf(d.aktion) < 0) apStandNeu();   // Änderung: Zwischenspeicher ungültig (Schnell.gs)
+      if (d.aktion === 'nachricht') r = apNachricht(d.text, d.k, d.vorher);
+      else r = apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
+      if (AP_NUR_LESEN.indexOf(d.aktion) < 0) apStandNeu();   // auch danach, falls parallel gelesen wurde
+    }
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
     r = { typ: 'text', text: 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.', sprich: 'Da ist etwas schiefgelaufen.' };
@@ -75,13 +81,13 @@ function apRueckgaengig(id, k) {
 function apListe() {
   var jetzt = new Date();
   var bis = new Date(jetzt.getTime() + 7 * 24 * 3600000);
-  var evs = CalendarApp.getDefaultCalendar().getEvents(jetzt, bis);
+  var evs = apTermineLesen(jetzt, bis);   // Schnell.gs
   if (!evs.length) return { typ: 'text', text: 'Die nächsten 7 Tage sind frei. Genieß es! 🌿' };
   return {
     typ: 'liste',
     titel: 'Das steht in den nächsten 7 Tagen an:',
     mehr: Math.max(0, evs.length - 15),
-    eintraege: evs.slice(0, 15).map(apEvJson)
+    eintraege: evs.slice(0, 15)
   };
 }
 
