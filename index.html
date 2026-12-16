@@ -16,7 +16,7 @@
 <script>
   // Farbthema sofort setzen, bevor etwas gezeichnet wird (sonst blitzt kurz das Standard-Blau auf)
   (function () {
-    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', wald: '#0b1f16', lila: '#170d30', oled: '#000000' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
+    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', wald: '#0b1f16', lila: '#170d30', oled: '#000000', ozean: '#061c24', rose: '#2a1020', kaffee: '#1e140d', graphit: '#16181c' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
     function lies(k, s) { try { return localStorage.getItem(k) || s; } catch (e) { return s; } }
     window.apFarben = function () {
       var t = lies('ap_thema', 'mitternacht'), m = lies('ap_modus', 'auto');
@@ -26,7 +26,20 @@
       if (hell) h.setAttribute('data-hell', ''); else h.removeAttribute('data-hell');
       h.style.colorScheme = hell ? 'light' : 'dark';
       var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', KOPF[t]);
-      return { thema: t, modus: m };
+      // eigene Akzentfarbe: aus einer Grundfarbe hellere/dunklere Töne für Verlauf und hellen Modus ableiten
+      var a = lies('ap_akzent', '');
+      if (/^#[0-9a-f]{6}$/i.test(a)) {
+        var r = parseInt(a.substr(1, 2), 16), g = parseInt(a.substr(3, 2), 16), b = parseInt(a.substr(5, 2), 16);
+        var mix = function (f) { function c(x) { return Math.max(0, Math.min(255, Math.round(f < 0 ? x * (1 + f) : x + (255 - x) * f))).toString(16).padStart(2, '0'); } return '#' + c(r) + c(g) + c(b); };
+        h.style.setProperty('--ak', a); h.style.setProperty('--ak2', mix(-.3)); h.style.setProperty('--ak3', mix(-.55)); h.style.setProperty('--akh', mix(-.22));
+        h.style.setProperty('--ak-rgb', r + ',' + g + ',' + b); h.setAttribute('data-akzent', '');
+        // sehr helle Farben (z. B. Gelb) bekommen dunkle Schrift, sonst ist weiß kaum lesbar
+        var hellig = (0.299 * r + 0.587 * g + 0.114 * b) > 170;
+        ['--aufakzent', '--aufblase'].forEach(function (n) { if (hellig) h.style.setProperty(n, '#1a1a1a'); else h.style.removeProperty(n); });
+      } else { h.removeAttribute('data-akzent'); h.style.removeProperty('--aufakzent'); h.style.removeProperty('--aufblase'); a = ''; }
+      var gr = lies('ap_groesse', 'normal');
+      if (gr === 'klein' || gr === 'gross') h.setAttribute('data-groesse', gr); else { h.removeAttribute('data-groesse'); gr = 'normal'; }
+      return { thema: t, modus: m, akzent: a, groesse: gr };
     };
     apFarben();
     if (mq) { var neu = function () { if (lies('ap_modus', 'auto') === 'auto') apFarben(); }; mq.addEventListener ? mq.addEventListener('change', neu) : mq.addListener(neu); }
@@ -42,19 +55,19 @@
   :root[data-hell] { --bg: #f2f4fa; --bg2: #e8ecf7; --karte: #ffffff; --karte2: #f5f7fc; --feld: #e9edf8; --linie: #dde3f2;
           --text: #0d1636; --leise: #66729a; --schatten: 0 6px 20px rgba(13,22,54,.08); }
   /* Sonnenuntergang */
-  :root[data-thema="sonne"] { --kopf: #2a0f24; --kopfglanz: #a8366a; --kopfleise: #f2b9c4;
+  :root[data-thema="sonne"] { --aufakzent: #2a0f24; --kopf: #2a0f24; --kopfglanz: #a8366a; --kopfleise: #f2b9c4;
           --bg: #1f0f1c; --bg2: #180b16; --karte: #2e1629; --karte2: #371b31; --feld: #351a2f; --linie: #522843;
           --text: #fff1ec; --leise: #d4a5b2; --akzent: #ff7a4d; --akzent2: #d9472b; --akzent-rgb: 255,122,77;
           --ichblase: linear-gradient(135deg, #ff8a4d, #e0457b); --knopf: linear-gradient(135deg, #ff8a4d, #b8306a); }
-  :root[data-thema="sonne"][data-hell] { --bg: #fdf3ef; --bg2: #f8e6df; --karte: #ffffff; --karte2: #fff7f3; --feld: #f9ebe5; --linie: #f0d6cc;
-          --text: #2a0f24; --leise: #8c6272; --akzent: #e8572b; --akzent-rgb: 232,87,43; --schatten: 0 6px 20px rgba(42,15,36,.08); }
+  :root[data-thema="sonne"][data-hell] { --aufakzent: #fff; --bg: #fdf3ef; --bg2: #f8e6df; --karte: #ffffff; --karte2: #fff7f3; --feld: #f9ebe5; --linie: #f0d6cc;
+          --text: #2a0f24; --leise: #8c6272; --akzent: #c9461c; --akzent-rgb: 201,70,28; --schatten: 0 6px 20px rgba(42,15,36,.08); }
   /* Wald */
-  :root[data-thema="wald"] { --kopf: #0b1f16; --kopfglanz: #1f6a45; --kopfleise: #a6d8bb;
+  :root[data-thema="wald"] { --aufakzent: #0b1f16; --kopf: #0b1f16; --kopfglanz: #1f6a45; --kopfleise: #a6d8bb;
           --bg: #0c1d15; --bg2: #091710; --karte: #14301f; --karte2: #1a3a27; --feld: #183624; --linie: #255039;
           --text: #eafaf0; --leise: #9cc7ad; --akzent: #34c77a; --akzent2: #1e8a50; --akzent-rgb: 52,199,122;
           --ichblase: linear-gradient(135deg, #3ad37f, #1a8f55); --knopf: linear-gradient(135deg, #3ad37f, #135f3a); }
-  :root[data-thema="wald"][data-hell] { --bg: #f1f7f2; --bg2: #e4efe6; --karte: #ffffff; --karte2: #f6faf7; --feld: #e6f1e9; --linie: #d3e6d8;
-          --text: #0b1f16; --leise: #5f8270; --akzent: #1f9a5c; --akzent-rgb: 31,154,92; --schatten: 0 6px 20px rgba(11,31,22,.08); }
+  :root[data-thema="wald"][data-hell] { --aufakzent: #fff; --bg: #f1f7f2; --bg2: #e4efe6; --karte: #ffffff; --karte2: #f6faf7; --feld: #e6f1e9; --linie: #d3e6d8;
+          --text: #0b1f16; --leise: #5f8270; --akzent: #17804b; --akzent-rgb: 23,128,75; --schatten: 0 6px 20px rgba(11,31,22,.08); }
   /* Lila Nacht */
   :root[data-thema="lila"] { --kopf: #170d30; --kopfglanz: #5a2fb0; --kopfleise: #c4b5ee;
           --bg: #160e2c; --bg2: #110a24; --karte: #221743; --karte2: #2a1d51; --feld: #281b4c; --linie: #3b2b6e;
@@ -68,7 +81,41 @@
           --text: #f4f4f6; --leise: #8e8e96; --akzent: #0a84ff; --akzent2: #0060d0; --akzent-rgb: 10,132,255;
           --ichblase: linear-gradient(135deg, #1a8cff, #0060d0); --knopf: linear-gradient(135deg, #1a8cff, #0a3f8a); --schatten: none; }
   :root[data-thema="oled"][data-hell] { --kopf: #111114; --bg: #f4f4f6; --bg2: #eaeaee; --karte: #ffffff; --karte2: #f8f8fa; --feld: #ececf0; --linie: #dedee4;
-          --text: #111114; --leise: #6c6c76; --akzent: #007aff; --akzent-rgb: 0,122,255; --schatten: 0 6px 20px rgba(0,0,0,.07); }
+          --text: #111114; --leise: #6c6c76; --akzent: #0068d9; --akzent-rgb: 0,104,217; --schatten: 0 6px 20px rgba(0,0,0,.07); }
+  /* Ozean */
+  :root[data-thema="ozean"] { --aufakzent: #061c24; --kopf: #061c24; --kopfglanz: #0f6475; --kopfleise: #9fd3dc;
+          --bg: #071b22; --bg2: #05151b; --karte: #0e2c36; --karte2: #133540; --feld: #12333d; --linie: #1e4b58;
+          --text: #e8fbff; --leise: #93c2cc; --akzent: #22c3d6; --akzent2: #0f8a9a; --akzent-rgb: 34,195,214;
+          --ichblase: linear-gradient(135deg, #2fd2e0, #0e8aa8); --knopf: linear-gradient(135deg, #2fd2e0, #0a5a70); }
+  :root[data-thema="ozean"][data-hell] { --aufakzent: #fff; --bg: #eef8fa; --bg2: #e0f0f4; --karte: #ffffff; --karte2: #f5fbfc; --feld: #e3f2f5; --linie: #cde5eb;
+          --text: #061c24; --leise: #557d88; --akzent: #0b7889; --akzent-rgb: 11,120,137; --schatten: 0 6px 20px rgba(6,28,36,.08); }
+  /* Rosé */
+  :root[data-thema="rose"] { --aufakzent: #2a1020; --kopf: #2a1020; --kopfglanz: #9c3a6e; --kopfleise: #f0b8d2;
+          --bg: #241019; --bg2: #1d0c14; --karte: #341827; --karte2: #3d1e2e; --feld: #3a1c2c; --linie: #5a2c44;
+          --text: #fff0f6; --leise: #d9a4bd; --akzent: #ff6fae; --akzent2: #d63d84; --akzent-rgb: 255,111,174;
+          --ichblase: linear-gradient(135deg, #ff86ba, #d63d84); --knopf: linear-gradient(135deg, #ff86ba, #a3285f); }
+  :root[data-thema="rose"][data-hell] { --aufakzent: #fff; --bg: #fdf2f6; --bg2: #f9e4ec; --karte: #ffffff; --karte2: #fff7fa; --feld: #fae8ef; --linie: #f1d3df;
+          --text: #2a1020; --leise: #8e6077; --akzent: #d63d84; --akzent-rgb: 214,61,132; --schatten: 0 6px 20px rgba(42,16,32,.08); }
+  /* Kaffee */
+  :root[data-thema="kaffee"] { --aufakzent: #1e140d; --kopf: #1e140d; --kopfglanz: #6e4a2c; --kopfleise: #dcc3a8;
+          --bg: #1c140e; --bg2: #16100b; --karte: #2a1f17; --karte2: #33261c; --feld: #30241b; --linie: #4a3828;
+          --text: #fbf3ea; --leise: #c4ad96; --akzent: #e0a05a; --akzent2: #b0733a; --akzent-rgb: 224,160,90;
+          --ichblase: linear-gradient(135deg, #e8ad68, #a86a32); --knopf: linear-gradient(135deg, #e8ad68, #7a4a22); }
+  :root[data-thema="kaffee"][data-hell] { --aufakzent: #fff; --bg: #faf5ef; --bg2: #f2e9de; --karte: #ffffff; --karte2: #fdf9f4; --feld: #f4ece2; --linie: #e8dccd;
+          --text: #1e140d; --leise: #806a56; --akzent: #a8652a; --akzent-rgb: 168,101,42; --schatten: 0 6px 20px rgba(30,20,13,.08); }
+  /* Graphit */
+  :root[data-thema="graphit"] { --aufakzent: #16181c; --kopf: #16181c; --kopfglanz: #3a3f48; --kopfleise: #b4bac4;
+          --bg: #17191d; --bg2: #121417; --karte: #22252b; --karte2: #2a2d34; --feld: #272a30; --linie: #363a42;
+          --text: #f1f3f6; --leise: #a1a7b1; --akzent: #8fa3bf; --akzent2: #5f7390; --akzent-rgb: 143,163,191;
+          --ichblase: linear-gradient(135deg, #7d8ea8, #4f5f78); --knopf: linear-gradient(135deg, #7d8ea8, #3c475a); }
+  :root[data-thema="graphit"][data-hell] { --aufakzent: #fff; --bg: #f3f4f6; --bg2: #e8eaee; --karte: #ffffff; --karte2: #f8f9fa; --feld: #eceef1; --linie: #dcdfe4;
+          --text: #16181c; --leise: #686e78; --akzent: #4f6380; --akzent-rgb: 79,99,128; --schatten: 0 6px 20px rgba(22,24,28,.08); }
+  /* eigene Akzentfarbe (überschreibt die des Themas) */
+  :root[data-akzent] { --akzent: var(--ak); --akzent2: var(--ak2); --akzent-rgb: var(--ak-rgb); --ichblase: linear-gradient(135deg, var(--ak), var(--ak2)); --knopf: linear-gradient(135deg, var(--ak), var(--ak3)); }
+  :root[data-akzent][data-hell] { --akzent: var(--akh, var(--ak)); }
+  /* Schriftgröße */
+  :root[data-groesse="klein"] main, :root[data-groesse="klein"] .blatt { zoom: .92; }
+  :root[data-groesse="gross"] main, :root[data-groesse="gross"] .blatt { zoom: 1.12; }
   /* sanfter Übergang beim Wechseln */
   html.wechsel, html.wechsel * { transition: background-color .3s, border-color .3s, color .3s !important; }
 
@@ -118,7 +165,7 @@
   .zeile.folge .mini { visibility: hidden; }
   .msg { max-width: 80%; padding: 10px 14px 7px; border-radius: 20px; white-space: pre-wrap; line-height: 1.42; word-wrap: break-word; }
   .ap .msg { background: var(--karte); border: 1px solid var(--linie); border-bottom-left-radius: 6px; box-shadow: var(--schatten); }
-  .ich .msg { background: var(--ichblase); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.35); }
+  .ich .msg { background: var(--ichblase); color: var(--aufblase, #fff); border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.35); }
   .uhr { display: block; text-align: right; font-size: 11px; opacity: .55; margin-top: 3px; }
   @keyframes rein { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 
@@ -128,7 +175,7 @@
   .karte .info { color: var(--leise); font-size: 14px; margin-top: 3px; }
   .knoepfe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
   .pille { border: 1px solid var(--linie); background: var(--feld); border-radius: 14px; padding: 6px 11px; font-size: 14px; }
-  .pille.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  .pille.an { background: var(--akzent); border-color: var(--akzent); color: var(--aufakzent, #fff); }
   .pille.rot { color: var(--rot); }
   .termin { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--linie); cursor: pointer; }
   .termin:first-child { border-top: 0; }
@@ -149,7 +196,7 @@
   .eingabe { flex: none; display: flex; gap: 8px; align-items: center; padding: 8px 12px 10px; }
   .eingabe input { flex: 1; min-width: 0; font-size: 17px; padding: 12px 16px; border: 1px solid var(--linie); border-radius: 24px; background: var(--karte); color: var(--text); outline: none; box-shadow: var(--schatten); }
   .eingabe input::placeholder { color: var(--leise); }
-  .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 19px; color: #fff; background: var(--knopf); box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.4); }
+  .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 19px; color: var(--aufakzent, #fff); background: var(--knopf); box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.4); }
   .rund.leise { background: var(--karte); color: var(--text); border: 1px solid var(--linie); box-shadow: var(--schatten); }
   .rund.hoert { background: var(--rot); color: #fff; animation: puls 1.2s infinite; }
   @keyframes puls { 50% { box-shadow: 0 0 0 10px rgba(255,107,125,.2); } }
@@ -163,7 +210,7 @@
   .tag { position: relative; aspect-ratio: 1; border: 0; border-radius: 14px; background: none; font-size: 16px; display: grid; place-items: center; }
   .tag.fremd { opacity: .3; }
   .tag.heute { color: var(--akzent); font-weight: 800; }
-  .tag.gewaehlt { background: var(--akzent); color: #fff; font-weight: 700; }
+  .tag.gewaehlt { background: var(--akzent); color: var(--aufakzent, #fff); font-weight: 700; }
   .tag .pkt { position: absolute; bottom: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); }
   .tagliste { padding: 0 14px 20px; }
   .tagliste h3 { margin: 8px 4px 8px; font-size: 16px; color: var(--leise); }
@@ -207,15 +254,18 @@
   .blatt h2 { margin: 4px 0 14px; font-size: 20px; }
   .blatt label { display: block; font-size: 13px; font-weight: 700; color: var(--leise); text-transform: uppercase; letter-spacing: .5px; margin: 14px 0 6px; }
   .blatt input { width: 100%; padding: 12px 14px; border: 1px solid var(--linie); border-radius: 14px; background: var(--karte); color: var(--text); font-size: 17px; outline: none; }
-  .knopf { width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: 600; color: #fff; background: var(--knopf); margin-top: 18px; }
+  .knopf { width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: 600; color: var(--aufakzent, #fff); background: var(--knopf); margin-top: 18px; }
   .knopf.rot { background: none; color: var(--rot); border: 1px solid var(--linie); margin-top: 10px; }
   .knopf.leise { background: var(--karte); color: var(--text); border: 1px solid var(--linie); margin-top: 10px; }
   /* ── Farben-Blatt ── */
   .themen { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
   .thema { hyphens: manual; overflow-wrap: anywhere; border: 2px solid var(--linie); background: var(--karte); border-radius: 18px; padding: 8px 8px 10px; text-align: center; font-size: 13px; font-weight: 600; }
-  .thema i { display: block; height: 54px; border-radius: 12px; margin-bottom: 7px; position: relative; overflow: hidden; }
-  .thema i::after { content: ''; position: absolute; right: 8px; bottom: 8px; width: 34%; height: 12px; border-radius: 7px; background: var(--b); }
+  .thema i { display: block; height: 40px; border-radius: 12px; margin-bottom: 7px; position: relative; overflow: hidden; }
+  .thema i::after { content: ''; position: absolute; right: 7px; bottom: 7px; width: 34%; height: 10px; border-radius: 7px; background: var(--b); }
   .thema.an { border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(var(--akzent-rgb),.25); }
+  .akzente { display: flex; flex-wrap: wrap; gap: 8px; }
+  .farbpunkt { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--linie); padding: 0; font-size: 14px; font-weight: 800; color: var(--leise); background: var(--feld); }
+  .farbpunkt.an { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); border-color: transparent; }
   .modi { display: flex; background: var(--feld); border-radius: 14px; padding: 4px; gap: 4px; }
   .modi button { flex: 1; border: 0; background: none; border-radius: 11px; padding: 9px 4px; font-size: 15px; font-weight: 600; color: var(--leise); }
   .modi button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
@@ -357,7 +407,13 @@
   <div class="modi" id="modi">
     <button data-modus="hell">☀️ Hell</button><button data-modus="dunkel">🌙 Dunkel</button><button data-modus="auto">⚙️ Auto</button>
   </div>
-  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Wird nur auf diesem Gerät gespeichert.</div>
+  <label>Akzentfarbe</label>
+  <div class="akzente" id="akzente"></div>
+  <label>Schriftgröße</label>
+  <div class="modi" id="groessen">
+    <button data-groesse="klein" style="font-size:13px">Klein</button><button data-groesse="normal">Normal</button><button data-groesse="gross" style="font-size:17px">Groß</button>
+  </div>
+  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Alles wird nur auf diesem Gerät gespeichert.</div>
 </div>
 <div id="toast"></div>
 
@@ -767,8 +823,13 @@
     { id: 'sonne', name: 'Sonnen\u00ADuntergang', a: '#2a0f24', b: '#ff7a4d', c: '#a8366a' },
     { id: 'wald', name: 'Wald', a: '#0b1f16', b: '#34c77a', c: '#1f6a45' },
     { id: 'lila', name: 'Lila Nacht', a: '#170d30', b: '#9b6bff', c: '#5a2fb0' },
-    { id: 'oled', name: 'OLED-Schwarz', a: '#000000', b: '#0a84ff', c: '#1c1c22' }
+    { id: 'oled', name: 'OLED-Schwarz', a: '#000000', b: '#0a84ff', c: '#1c1c22' },
+    { id: 'ozean', name: 'Ozean', a: '#061c24', b: '#22c3d6', c: '#0f6475' },
+    { id: 'rose', name: 'Rosé', a: '#2a1020', b: '#ff6fae', c: '#9c3a6e' },
+    { id: 'kaffee', name: 'Kaffee', a: '#1e140d', b: '#e0a05a', c: '#6e4a2c' },
+    { id: 'graphit', name: 'Graphit', a: '#16181c', b: '#8fa3bf', c: '#3a3f48' }
   ];
+  var AKZENTE = ['', '#3b6cf0', '#22c3d6', '#2fbf71', '#f5b40a', '#ff7a2f', '#ff4d5e', '#ff5fa8', '#9b6bff'];
   function farbenSetzen(schluessel, wert) {
     try { localStorage.setItem(schluessel, wert); } catch (e) {}
     var h = document.documentElement; h.classList.add('wechsel');
@@ -785,7 +846,17 @@
       box.appendChild(k);
     });
     document.querySelectorAll('#modi button').forEach(function (b) { b.classList.toggle('an', b.getAttribute('data-modus') === jetzt.modus); });
+    document.querySelectorAll('#groessen button').forEach(function (b) { b.classList.toggle('an', b.getAttribute('data-groesse') === jetzt.groesse); });
+    var ak = $('akzente'); ak.textContent = '';
+    AKZENTE.forEach(function (f) {
+      var k = document.createElement('button'); k.className = 'farbpunkt' + (f === jetzt.akzent ? ' an' : '') + (f ? '' : ' auto');
+      k.setAttribute('aria-label', f ? 'Akzentfarbe ' + f : 'Farbe vom Thema');
+      if (f) k.style.background = f; else k.textContent = 'A';
+      k.onclick = function () { farbenSetzen('ap_akzent', f); };
+      ak.appendChild(k);
+    });
   }
+  document.querySelectorAll('#groessen button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_groesse', b.getAttribute('data-groesse')); }; });
   document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
   $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
 
