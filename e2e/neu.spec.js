@@ -4,8 +4,9 @@ const { test, expect, am } = require('./fixtures');
 
 async function gibtEs(page, selektor) { return (await page.locator(selektor).count()) > 0; }
 async function wischen(page, element, dx) {
-  await element.waitFor();
-  const box = await element.boundingBox();
+  // Liste kann zwischendurch neu gezeichnet werden → Position erst holen, wenn sie stabil da ist
+  let box = null;
+  await expect.poll(async () => (box = await element.boundingBox().catch(() => null)) && box.width > 0).toBe(true);
   const y = box.y + box.height / 2, x = box.x + box.width / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
