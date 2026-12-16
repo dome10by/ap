@@ -118,7 +118,8 @@ test.describe('Chat', () => {
     await ap.oeffnen();
     backend.kaputt = true;
     await ap.schreiben('Morgen 9 Uhr Zahnarzt');
-    await expect(ap.letzteApBlase()).toContainText('nicht geklappt');
+    // Serverfehler (5xx) gelten als vorübergehend: die Nachricht wartet und wird später nochmal gesendet
+    await expect(ap.letzteApBlase()).toContainText(/nicht geklappt|antwortet gerade nicht/);
   });
 
   test('ohne Internet zeigt der Chat eine freundliche Meldung', async ({ page, ap, backend }) => {

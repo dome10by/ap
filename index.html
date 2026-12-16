@@ -361,6 +361,7 @@
 
   /* ── Eigene Icons (SVG, Farbe = Textfarbe) ── */
   .ico { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.14em; }
+  [hidden] { display: none !important; }   /* hidden gewinnt immer, auch gegen display-Regeln */
   .kopfknopf, .rund, .monatkopf button { display: inline-grid; place-items: center; }
   .kopfknopf .ico { width: 20px; height: 20px; }
   .rund .ico { width: 22px; height: 22px; }
@@ -1012,7 +1013,7 @@
     if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
     // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
     einreihen({ aktion: 'nachricht', text: text, vorher: vorher }, {
-      wartet: function () { b.textContent = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.'; uhr(b); },
+      wartet: function () { b.textContent = offline ? '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.' : '⏳ Google antwortet gerade nicht – ich versuch es gleich nochmal.'; uhr(b); },
       ok: function (r) {
         if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
         zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
@@ -1888,9 +1889,16 @@
         if (r.eintraege) listeVomServer(d.name, r.eintraege);
         else { toast(r.text || 'Hat nicht geklappt.'); neuBerechnen(d.name); }
       }
+      abarbeiten.gemeldet = false;
       (rueck.ok || standardOk)(r, d);
     }, function (e) {
-      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }
+      if (e.netz) {
+        schlangeLaeuft = false;
+        if (rueck.wartet) rueck.wartet();
+        else if (!offline && !abarbeiten.gemeldet) { abarbeiten.gemeldet = true; toast('Google antwortet gerade nicht – ich versuch es gleich nochmal.'); }
+        spaeterNochmal(); syncAnzeigen(); return 'warten';
+      }
+      abarbeiten.gemeldet = false;
       SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; });
       schlangeSpeichern();

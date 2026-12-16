@@ -89,6 +89,6 @@ test('Fehler beim Speichern: Liste wird neu geladen und Hinweis erscheint', asyn
   const feld = page.locator('form[data-liste="einkauf"] input');
   await feld.fill('Butter');
   await feld.press('Enter');
-  await expect(page.locator('#toast')).toContainText(/nicht geklappt|offline|später/i);
+  await expect(page.locator('#toast')).toContainText(/nicht geklappt|offline|später|nochmal/i);
   backend.kaputt = false;
 });
