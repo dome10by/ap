@@ -35,7 +35,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 | Version | Neu |
 |---|---|
 | 1 (ohne Nummer) | Stand bis Dez 2026 |
-| 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen, Tür gegen Zugriff ohne Code, Kennung (`cid`) gegen Doppelte, Hinweis bei halbem Update |
+| 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen, Tür gegen Zugriff ohne Code, Auftragsnummer gegen Doppelte, Hinweis bei halbem Update |
 
 ## Was robuster ist
 
@@ -43,7 +43,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 - **Klare Meldungen:** Statt „etwas ist schiefgelaufen“ sagt AP, ob Google bremst, der Kalender-Zugriff fehlt oder Google gerade nicht antwortet. Details stehen im Ausführungsprotokoll.
 - **Rückfall:** Ist der Kalender-Dienst nicht eingeschaltet, nimmt AP automatisch den alten (langsameren) Weg.
 
-- **Nur einmal ausführen:** Die App schickt bei jeder Änderung eine Kennung (`cid`) mit. Kommt die Antwort nicht an (Netz weg, Handy gesperrt) und die App schickt es nochmal, antwortet AP mit dem ersten Ergebnis statt den Termin doppelt einzutragen (6 Std im Zwischenspeicher). Läuft der erste Versuch noch, kommt `unterwegs` zurück und die App fragt später nochmal.
+- **Nur einmal ausführen:** Die App schickt bei jeder Änderung eine Auftragsnummer (`auftrag`) mit. Kommt die Antwort nicht an (Netz weg, Handy gesperrt) und die App schickt es nochmal, antwortet AP mit dem ersten Ergebnis statt den Termin doppelt einzutragen (6 Std im Zwischenspeicher).
 - **Ganztägig bleibt ganztägig:** `aendern` mit `neuStart` verschiebt ganztägige Termine nur um ganze Tage (vorher wurde daraus ein 24-Stunden-Termin).
 
 ## Sicherheit

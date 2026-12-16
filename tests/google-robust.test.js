@@ -74,39 +74,39 @@ t('kaputte Anfragen ("null", kein Inhalt) bekommen eine Antwort', () => {
 });
 
 // ── Doppelt gesendet (Netz weg, App wiederholt): nur einmal ausführen ──
-t('gleiche Kennung (cid) zweimal: Termin nur einmal, gleiche Antwort', () => {
+t('gleiche Auftragsnummer zweimal: Termin nur einmal, gleiche Antwort', () => {
   const W = neu({ items: [] }); mitCache(W);
-  const d = { aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', cid: 'mq1x2y3abcd' };
+  const d = { aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', auftrag: 'mq1x2y3abcd' };
   const r1 = W.post(d), r2 = W.post(d);
   assert.equal(r1.typ, 'eingetragen'); assert.equal(W.calls.insert, 1); assert.deepStrictEqual(r2, r1);
 });
-t('andere oder keine Kennung (Siri, alte App): wie bisher', () => {
+t('andere Nummer oder ohne Nummer (Siri, alte App): wie bisher', () => {
   const W = neu({ items: [] }); mitCache(W);
-  W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', cid: 'nummer-1' });
-  W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', cid: 'nummer-2' });
+  W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', auftrag: 'nummer-1' });
+  W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', auftrag: 'nummer-2' });
   W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur' }); W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur' });
   assert.equal(W.calls.insert, 4);
 });
-t('Listen-Eintrag mit gleicher Kennung zweimal: nur einmal drauf', () => {
+t('Listen-Eintrag mit gleicher Nummer zweimal: nur einmal drauf', () => {
   const W = neu({ items: [] }); mitCache(W);
-  W.post({ aktion: 'liste_neu', name: 'todo', text: 'Putzen', cid: 'abcdef12' }); const r = W.post({ aktion: 'liste_neu', name: 'todo', text: 'Putzen', cid: 'abcdef12' });
+  W.post({ aktion: 'liste_neu', name: 'todo', text: 'Putzen', auftrag: 'abcdef12' }); const r = W.post({ aktion: 'liste_neu', name: 'todo', text: 'Putzen', auftrag: 'abcdef12' });
   assert.equal(r.eintraege.length, 1);
 });
 t('erster Versuch läuft noch: kein zweiter Termin, freundlicher Hinweis', () => {
-  const W = neu({ items: [] }); const roh = mitCache(W); roh['ap_cid_laeuft01'] = '…';
-  const r = W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', cid: 'laeuft01' });
-  assert(r.unterwegs && r.fehler); assert.equal(W.calls.insert, 0);   // App wartet wie bei Funkloch und fragt später nochmal
+  const W = neu({ items: [] }); const roh = mitCache(W); roh['ap_auftrag_nachricht_laeuft01'] = 'laeuft';
+  const r = W.post({ aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', auftrag: 'laeuft01' });
+  assert(/bearbeite ich gerade/.test(r.text)); assert.equal(W.calls.insert, 0);
 });
 t('erster Versuch scheitert: Wiederholung darf nochmal eintragen', () => {
   const W = neu({ items: [] }); mitCache(W); const ins = W.ctx.Calendar.Events.insert; let n = 0;
   W.ctx.Calendar.Events.insert = function () { if (++n === 1) throw new Error('timed out'); return ins.apply(this, arguments); };
-  const d = { aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', cid: 'wieder-123' };
+  const d = { aktion: 'nachricht', text: 'übermorgen 9 Uhr Friseur', auftrag: 'wieder-123' };
   assert(W.post(d).fehler); const r = W.post(d); assert.equal(r.typ, 'eingetragen'); assert.equal(n, 2);
 });
-t('Lese-Aktionen werden nie aus dem Kennungs-Speicher beantwortet', () => {
+t('Lese-Aktionen werden nie aus dem Auftrags-Speicher beantwortet', () => {
   const W = neu({ items: [] }); mitCache(W);
-  W.post({ aktion: 'liste', name: 'todo', cid: 'lesen-123' }); W.post({ aktion: 'liste_neu', name: 'todo', text: 'A' });
-  assert.equal(W.post({ aktion: 'liste', name: 'todo', cid: 'lesen-123' }).eintraege.length, 1);
+  W.post({ aktion: 'liste', name: 'todo', auftrag: 'lesen-123' }); W.post({ aktion: 'liste_neu', name: 'todo', text: 'A' });
+  assert.equal(W.post({ aktion: 'liste', name: 'todo', auftrag: 'lesen-123' }).eintraege.length, 1);
 });
 
 console.log(ok + ' Robust-Tests ok');

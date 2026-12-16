@@ -953,7 +953,7 @@
       if (!alt) {
         var kn = el('div', 'knoepfe');
         if (!r.serie) {
-          (r.ganz ? [['+1 Tag', 1440]] : [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]]).forEach(function (x) {   // ganztägig: nur ganze Tage (Google-Teil verschiebt sie ab #12 ganztägig)
+          (r.ganz ? [['+1 Tag', 1440]] : [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]]).forEach(function (x) {   // ganztägig: nur ganze Tage
             var p = el('button', 'pille', x[0]);
             p.onclick = function () { schnellVerschieben(termin, x[1], b, kn); };
             kn.appendChild(p);
@@ -1913,7 +1913,7 @@
   var RUECK = {}, offline = false, wiederholZeit = null;
   function schlangeSpeichern() { cacheSchreiben('schlange', SCHLANGE); syncAnzeigen(); }
   function einreihen(d, rueck) {
-    d.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    d.auftrag = d.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);   // Auftragsnummer: kommt die Antwort nicht an und AP schickt es nochmal, führt Google es trotzdem nur einmal aus
     if (rueck) RUECK[d.uid] = rueck;
     SCHLANGE.push(d); schlangeSpeichern();
     if (offline && rueck && rueck.wartet) rueck.wartet();
