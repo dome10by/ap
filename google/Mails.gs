@@ -12,7 +12,9 @@ function apMorgenEinrichten() {
     .create();
 }
 
-function apMorgenMail() {
+// Zeitauslöser (oder ▶ im Editor): Mail geht nur an dich, darum darf sie durch die Tür (Code.gs)
+function apMorgenMail() { apMitTuer_(apMorgenMailSenden_); }
+function apMorgenMailSenden_() {
   const kal = CalendarApp.getDefaultCalendar();
   const jetzt = new Date();
   const heute = morgenTag_(jetzt, 0), morgen = morgenTag_(jetzt, 1);
@@ -200,7 +202,8 @@ function apWocheEinrichten() {
     .create();
 }
 
-function apWochenMail() {
+function apWochenMail() { apMitTuer_(apWochenMailSenden_); }
+function apWochenMailSenden_() {
   const kal = CalendarApp.getDefaultCalendar();
   const jetzt = new Date();
   // Die kommende Woche: nächster Montag bis Sonntag (sonntags = ab morgen)

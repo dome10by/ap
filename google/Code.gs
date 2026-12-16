@@ -13,32 +13,110 @@ function apSchluesselOk(k) {
   return !!richtig && richtig.length >= 24 && String(k || '') === richtig;
 }
 
+// ── Tür: an Termine und Listen nur mit Geheimcode ────────────────────────────
+// Die Einrichtungsseite (doGet) kann jeder öffnen, der die Web-App-Adresse kennt. Von dort lässt sich
+// mit google.script.run JEDE Funktion ohne "_" am Ende direkt aufrufen – an doPost und am Code vorbei.
+// Darum fragen alle Funktionen, die Termine oder Listen lesen oder ändern, zuerst apTuer_().
+// Offen ist die Tür nur in doPost nach richtigem Code und in den Mails (Zeitauslöser, gehen nur an dich).
+var AP_TUER = false;
+function apMitTuer_(fn) {
+  var vorher = AP_TUER;
+  AP_TUER = true;
+  try { return fn(); } finally { AP_TUER = vorher; }
+}
+function apTuer_() {
+  if (!AP_TUER) throw new Error('AP: Zugriff nur mit Geheimcode.');
+}
+
+// Nach einem Update fehlt manchmal eine Datei (oder sie ist noch alt). Dann klar sagen, welche –
+// statt dass jede Anfrage mit einer Google-Fehlerseite scheitert. typeof geht auch bei fehlenden Namen.
+function apDateienFehlen_() {
+  var fehlt = [];
+  if (typeof apMitWiederholung !== 'function' || typeof apFehlerText !== 'function' || typeof AP_VERSION === 'undefined') fehlt.push('Robust');
+  if (typeof apStart !== 'function' || typeof apTermineLesen !== 'function') fehlt.push('Schnell');
+  if (typeof apTerminNeu !== 'function' || typeof apListeAktuell !== 'function') fehlt.push('Funktionen');
+  if (typeof apNormalisieren !== 'function' || typeof apWannKurz !== 'function') fehlt.push('Parser');
+  if (typeof apPlaudern !== 'function' || typeof apOhneGruss !== 'function') fehlt.push('Plaudern');
+  if (typeof apName_ !== 'function' || typeof apEinrichten !== 'function') fehlt.push('Einrichtung');
+  if (typeof apWetter_ !== 'function' || typeof apMorgenMail !== 'function') fehlt.push('Mails');
+  return fehlt;
+}
+function apUnvollstaendigText_(fehlt) {
+  var mehr = fehlt.length > 1;
+  return 'Dein AP-Update ist noch nicht ganz fertig: In deinem Google-Projekt ' + (mehr ? 'fehlen die Dateien' : 'fehlt die Datei') +
+    ' „' + fehlt.join('“, „') + '“ (oder ' + (mehr ? 'sie sind' : 'sie ist') + ' noch alt). Kopier sie aus der AP-Vorlage' +
+    ' und stell eine neue Version bereit (Anleitung: „AP aktualisieren“). 🛠️';
+}
 
 // Schnittstelle für die AP-App (eigene Web-App mit Symbol). Erwartet JSON:
-// { aktion: 'nachricht' | 'pruefen' | 'termine' | 'aendern' | 'loeschen' | 'suche' | 'liste…', k, … }
+// { aktion: 'nachricht' | 'pruefen' | 'termine' | 'aendern' | 'loeschen' | 'suche' | 'liste…', k, auftrag?, … }
 function doPost(e) {
   var d = {};
   try { d = JSON.parse(e.postData.contents); } catch (x) {}
+  if (!d || typeof d !== 'object') d = {};   // z. B. "null" als Inhalt
   if (!d.k && e && e.parameter && e.parameter.k) d.k = e.parameter.k;   // Siri-Link: ?k=…
   var r;
   try {
-    if (d.aktion === 'pruefen') r = apSchluesselOk(d.k) ? { ok: true, name: apName_(), v: AP_VERSION } : { ok: false };
-    else if (!apSchluesselOk(d.k)) r = { typ: 'text', text: 'Kein Zugriff.' };
-    else if (d.aktion === 'start') r = apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
-    else if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) r = apMitWiederholung(function () { return apApi(d); });
-    else {   // alles andere ändert etwas
-      apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
-      if (d.aktion === 'nachricht') r = apNachricht(d.text, d.k, d.vorher);
-      else r = apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
-      apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
-    }
+    if (!apSchluesselOk(d.k)) r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
+    else r = apMitTuer_(function () { return apAntwort_(d); });   // Code stimmt: Tür auf
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
     console.error('AP-Fehler bei „' + d.aktion + '“: ' + (x && x.stack || x));
-    var t = apFehlerText(x);   // Robust.gs
+    var t = typeof apFehlerText === 'function' ? apFehlerText(x) : 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.';   // Robust.gs
     r = { typ: 'text', text: t, fehler: true, sprich: t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim() };
   }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Antwort auf eine Anfrage mit richtigem Code (Tür ist offen)
+function apAntwort_(d) {
+  var fehlt = apDateienFehlen_();
+  if (d.aktion === 'pruefen') return { ok: true, name: typeof apName_ === 'function' ? apName_() : '', v: fehlt.length ? 0 : AP_VERSION };
+  if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
+  if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
+  if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
+  return apNurEinmal_(d, function () {   // alles andere ändert etwas
+    apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
+    var r = d.aktion === 'nachricht' ? apNachricht(d.text, d.k, d.vorher)
+      : apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
+    apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
+    return r;
+  });
+}
+
+// Schickt die App eine Änderung nochmal (Netz kurz weg, Antwort kam nicht an), hat sie dieselbe
+// Auftragsnummer. Dann nicht nochmal ausführen, sondern die erste Antwort schicken – sonst stünde
+// der Termin doppelt im Kalender. Ohne Nummer (ältere App, Siri) läuft alles wie bisher.
+function apNurEinmal_(d, fn) {
+  var nr = typeof d.auftrag === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(d.auftrag) ? d.auftrag : '';
+  if (!nr) return fn();
+  var c = CacheService.getScriptCache(), schl = 'ap_auftrag_' + String(d.aktion).slice(0, 30) + '_' + nr, alt;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);   // nur kurz: prüfen und als "läuft" markieren, damit zwei gleiche nicht zugleich starten
+  try { alt = c.get(schl); if (!alt) c.put(schl, 'laeuft', 120); } finally { lock.releaseLock(); }
+  for (var i = 0; alt === 'laeuft' && i < 15; i++) { Utilities.sleep(1000); alt = c.get(schl); }   // der erste Versuch läuft noch
+  if (alt === 'laeuft') return { typ: 'text', text: 'Das bearbeite ich gerade noch … ⏳ Schau gleich nochmal nach.', fehler: true };
+  if (alt) { try { return JSON.parse(alt); } catch (x) {} }
+  var r;
+  try { r = fn(); } catch (x) { c.remove(schl); throw x; }
+  try { var s = JSON.stringify(r); if (s.length < 90000) c.put(schl, s, 21600); else c.remove(schl); } catch (x) {}
+  return r;
+}
+
+// ▶ Nach einem Update: oben „updatePruefen“ auswählen und auf „Ausführen“ klicken.
+// Unten im Ausführungsprotokoll steht, ob alles da ist. Gibt nichts zurück (die Einrichtungsseite kann jeder öffnen).
+function updatePruefen() {
+  var fehlt = apDateienFehlen_();
+  console.log(fehlt.length ? '❌ ' + apUnvollstaendigText_(fehlt) : '✅ Alle Dateien sind da (Version ' + AP_VERSION + ').');
+  var dienst = false;
+  try { dienst = typeof Calendar !== 'undefined' && !!Calendar.CalendarList.get('primary'); } catch (x) {}
+  console.log(dienst ? '✅ Kalender-Dienst ist an (schneller Weg).'
+    : '⚠️ Kalender-Dienst fehlt: links bei „Dienste“ auf ＋ → „Google Calendar API“ → Hinzufügen. AP läuft auch ohne, nur langsamer.');
+  console.log(PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL') ? '✅ AP ist eingerichtet.'
+    : '⚠️ AP ist noch nicht eingerichtet: Web-App-Link öffnen und Name + Stadt eingeben.');
+  var ausloeser = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  console.log(ausloeser.indexOf('apMorgenMail') >= 0 ? '✅ Morgenmail ist an.' : 'ℹ️ Morgenmail ist aus.');
+  console.log('Zum Schluss: „Bereitstellen“ → „Bereitstellungen verwalten“ → ✏️ → Version „Neue Version“ → „Bereitstellen“. Sonst läuft noch die alte Fassung.');
 }
 
 // Wird von der Chat-Seite aufgerufen.
@@ -160,7 +238,7 @@ function apTagText(d) {
 // "Morgen · 10:00 Uhr", "Morgen · 14:00–16:00 Uhr", "Di 22.12. – Sa 26.12. · ganztägig"
 function apWannText(d, ende, ganz) {
   if (ganz) {
-    var letzter = ende ? new Date(ende.getTime() - 86400000) : d;
+    var letzter = ende ? new Date(ende.getFullYear(), ende.getMonth(), ende.getDate() - 1) : d;   // nach Kalender, nicht −24 h (Zeitumstellung)
     var mehr = ende && letzter.toDateString() !== d.toDateString();
     return apTagText(d) + (mehr ? ' – ' + apTagText(letzter) : '') + ' · ganztägig';
   }

@@ -97,7 +97,11 @@ function apLinksMail_(links) {
 function apLinksNochmal() {
   var k = apEinstellung_('AP_SCHLUESSEL');
   if (!k) throw new Error('AP ist noch nicht eingerichtet.');
+  // Höchstens alle 10 Minuten: Den Knopf kann jeder drücken, der die Adresse kennt – so wird daraus keine Mailflut
+  var c = CacheService.getScriptCache();
+  if (c.get('ap_links_mail')) throw new Error('Die Mail ist schon unterwegs. Schau in ein paar Minuten in dein Postfach – auch unter „Gesendet“.');
   apLinksMail_(apLinks_(k));
+  c.put('ap_links_mail', '1', 600);
   return true;   // keine Mailadresse zurückgeben – die Seite kann jeder öffnen
 }
 
@@ -109,6 +113,8 @@ function meineLinks() {
   var links = apLinks_(k);
   console.log('AP öffnen (diesen Link am Handy/PC öffnen):\n' + links.app);
   console.log('Siri-Link:\n' + links.siri);
-  try { apLinksMail_(links); console.log('Die Links sind auch per Mail unterwegs an ' + Session.getEffectiveUser().getEmail()); }
+  var c = CacheService.getScriptCache();
+  if (c.get('ap_links_mail')) { console.log('Die Links-Mail ging vor ein paar Minuten schon raus.'); return; }
+  try { apLinksMail_(links); c.put('ap_links_mail', '1', 600); console.log('Die Links sind auch per Mail unterwegs an ' + Session.getEffectiveUser().getEmail()); }
   catch (x) { console.log('Mail ging nicht: ' + x); }
 }

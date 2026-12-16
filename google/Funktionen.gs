@@ -5,7 +5,7 @@ var AP_SUCHFENSTER_TAGE = 90;   // so weit voraus sucht "verschieben"/"absagen"
 var AP_LISTEN = { einkauf: 'Einkaufsliste', todo: 'To-do-Liste' };
 
 // ── Hilfen ───────────────────────────────────────────────────────────────────
-function apKal() { return CalendarApp.getDefaultCalendar(); }
+function apKal() { apTuer_(); return CalendarApp.getDefaultCalendar(); }   // Tür: Code.gs
 function apVonAP(ev) { return String(ev.getDescription() || '').indexOf(AP_MARKE) === 0; }
 
 function apEvJson(ev) {
@@ -129,6 +129,7 @@ function apFinde(suchtext, jetztArg) {
 
 // Termin zu id (+ Startzeit bei Serien) holen
 function apHole(id, startIso) {
+  apTuer_();
   id = String(id || '');
   if (startIso) {
     var s = new Date(startIso);
@@ -477,7 +478,7 @@ function apVerschiebenUm(was, zahl, einheit, richtung, jetzt, nurWennGefunden) {
   var neu = new Date(alt.getTime() + Math.round(min) * 60000);
   if (min % 1440 === 0) neu = new Date(alt.getFullYear(), alt.getMonth(), alt.getDate() + min / 1440, alt.getHours(), alt.getMinutes());   // Zeitumstellung
   if (neu <= jetzt) return { typ: 'text', text: 'Dann wäre er schon vorbei. 🙈' };
-  if (f.ev.isAllDayEvent()) f.ev.setAllDayDates(neu, new Date(neu.getTime() + dauer));
+  if (f.ev.isAllDayEvent()) f.ev.setAllDayDates(neu, new Date(neu.getFullYear(), neu.getMonth(), neu.getDate() + Math.max(1, Math.round(dauer / 86400000))));
   else f.ev.setTime(neu, new Date(neu.getTime() + dauer));
   return { typ: 'geaendert', text: (min > 0 ? 'Nach hinten geschoben! ⏩' : 'Vorgezogen! ⏪'), termin: apEvJson(f.ev) };
 }
@@ -511,10 +512,11 @@ function apSuche(q) {
 // Eigene Listen stehen in AP_LISTEN_EIGENE als [{ name: 'l_ab12cd', titel: 'Baumarkt' }].
 var AP_EIGENE_MAX = 12;
 function apEigeneListen() {
+  apTuer_();
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTEN_EIGENE');
   try { var l = roh ? JSON.parse(roh) : []; return Array.isArray(l) ? l : []; } catch (x) { return []; }
 }
-function apEigeneSchreiben(l) { PropertiesService.getScriptProperties().setProperty('AP_LISTEN_EIGENE', JSON.stringify(l)); }
+function apEigeneSchreiben(l) { apTuer_(); PropertiesService.getScriptProperties().setProperty('AP_LISTEN_EIGENE', JSON.stringify(l)); }
 function apEigene(name) { return apEigeneListen().filter(function (x) { return x.name === name; })[0] || null; }
 function apListeGibts(name) { return !!AP_LISTEN[name] || !!apEigene(name); }
 function apListeTitel(name) { var e = apEigene(name); return AP_LISTEN[name] || (e ? e.titel : 'Liste'); }
@@ -604,6 +606,7 @@ function apListeAktuell(name) {
   return l;
 }
 function apListeLesen(name) {
+  apTuer_();
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTE_' + name);
   try { return roh ? JSON.parse(roh) : []; } catch (x) { return []; }
 }
@@ -612,6 +615,7 @@ function apListeLesen(name) {
 var AP_LISTE_MAX_BYTES = 8000;
 function apBytes_(t) { return unescape(encodeURIComponent(t)).length; }
 function apListeSchreiben(name, liste) {
+  apTuer_();
   var l = liste.slice(-150), json = JSON.stringify(l);
   while (l.length && apBytes_(json) > AP_LISTE_MAX_BYTES) {
     var i = -1, j;
@@ -692,6 +696,7 @@ function apTerminNeu(d) {
 
 // ── Wetter für die App (Open-Meteo über Mails.gs, kostenlos) – 30 Min im Zwischenspeicher ──
 function apWetterApp() {
+  apTuer_();
   var c = CacheService.getScriptCache(), roh = c.get('ap_wetter');
   if (roh) { try { return JSON.parse(roh); } catch (x) {} }
   var tage = apOrt_() ? apWetter_(3) : [];
@@ -702,6 +707,7 @@ function apWetterApp() {
 
 // ── Schnittstelle für die App (von doPost aufgerufen) ───────────────────────
 function apApi(d) {
+  apTuer_();
   var a = d.aktion;
   if (a === 'termine') {
     var von = new Date(d.von), bis = new Date(d.bis);
@@ -715,7 +721,11 @@ function apApi(d) {
     if (d.neuStart) {
       var n = new Date(d.neuStart), dauer = ev.getEndTime() - ev.getStartTime();
       if (isNaN(n)) return { typ: 'text', text: 'Die Zeit verstehe ich nicht.' };
-      ev.setTime(n, new Date(n.getTime() + dauer));
+      if (ev.isAllDayEvent()) {   // ganztägig bleibt ganztägig (setTime machte daraus einen 24-Stunden-Termin)
+        if (n.getHours() || n.getMinutes()) return { typ: 'text', text: 'Ganztägige Termine verschiebe ich nur um ganze Tage.' };
+        var tage = Math.max(1, Math.round(dauer / 86400000));
+        ev.setAllDayDates(n, new Date(n.getFullYear(), n.getMonth(), n.getDate() + tage));
+      } else ev.setTime(n, new Date(n.getTime() + dauer));
     }
     if (d.vorher) apErinnerungen(ev, ev.getStartTime(), d.vorher, true);
     return { typ: 'geaendert', text: 'Gespeichert! ✨', termin: apEvJson(ev) };

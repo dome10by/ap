@@ -52,7 +52,7 @@ t('Eintragen wird bei Zeitüberschreitung nicht wiederholt (kein Doppel)', ()=>{
   const r=N.post({aktion:'nachricht',text:'übermorgen 9 Uhr Friseur'}); assert.equal(n,1); assert(r.fehler); assert.equal(N.calls.createEvent,0); assert(/antwortet gerade nicht/.test(r.text)); });
 t('Liste: wird nie größer als 9 KB, erledigte fliegen zuerst raus', ()=>{ const N=neu({items:[]});
   const offen={id:'o',text:'Wichtig',erledigt:false,zeit:1}; const alt=[offen].concat(Array.from({length:149},(_,i)=>({id:'e'+i,text:'Erledigt '+'ü'.repeat(60)+i,erledigt:true,zeit:i})));
-  N.props.AP_LISTE_einkauf=JSON.stringify(alt.slice(0,1)); N.ctx.apListeSchreiben('einkauf',alt);
+  N.props.AP_LISTE_einkauf=JSON.stringify(alt.slice(0,1)); N.ctx.apMitTuer_(()=>N.ctx.apListeSchreiben('einkauf',alt));   // direkt aufgerufen: Tür wie in doPost öffnen
   const r=N.post({aktion:'liste_neu',name:'einkauf',text:'Brot'}); assert(!r.fehler, r.text);
   assert(Buffer.byteLength(N.props.AP_LISTE_einkauf)<=9216); assert(r.eintraege.some(x=>x.text==='Wichtig')); assert(r.eintraege.some(x=>x.text==='Brot')); });
 // ── Chat schlauer: Zeiträume, ganztägig, Annahmen, Vorschläge, Überschneidungen ──

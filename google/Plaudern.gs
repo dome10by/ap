@@ -116,7 +116,7 @@ function apTageszeitGruss(jetzt) {
 // Was heute noch ansteht – damit die Antwort jedes Mal etwas Echtes sagt.
 function apHeuteText(jetzt) {
   var ende = new Date(jetzt); ende.setHours(23, 59, 59, 999);
-  var evs = CalendarApp.getDefaultCalendar().getEvents(jetzt, ende).filter(function (ev) { return !ev.isAllDayEvent(); });
+  var evs = apKal().getEvents(jetzt, ende).filter(function (ev) { return !ev.isAllDayEvent(); });
   if (!evs.length) {
     var frei = ['Heute steht nichts mehr an – freie Bahn! 🌿', 'Dein Kalender ist für heute leer. Genieß es! ☕', 'Heute ist nichts mehr eingetragen. 😌'];
     return frei[Math.floor(Math.random() * frei.length)];
@@ -130,7 +130,7 @@ function apHeuteText(jetzt) {
 function apMorgenText(jetzt) {
   var a = new Date(jetzt); a.setDate(a.getDate() + 1); a.setHours(0, 0, 0, 0);
   var b = new Date(a); b.setHours(23, 59, 59, 999);
-  var evs = CalendarApp.getDefaultCalendar().getEvents(a, b).filter(function (ev) { return !ev.isAllDayEvent(); });
+  var evs = apKal().getEvents(a, b).filter(function (ev) { return !ev.isAllDayEvent(); });
   if (!evs.length) return 'Morgen ist noch nichts eingetragen.';
   var zeit = Utilities.formatDate(evs[0].getStartTime(), Session.getScriptTimeZone(), 'HH:mm');
   return 'Morgen geht’s um ' + zeit + ' Uhr los mit „' + evs[0].getTitle() + '“.';

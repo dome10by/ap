@@ -43,6 +43,7 @@ function apItemJson_(it, tz, std) {
 
 // Alle Termine zwischen von und bis (optional mit Suchwort q), sortiert nach Beginn
 function apTermineLesen(von, bis, q) {
+  apTuer_();   // Code.gs
   if (apSchnellDa_()) {
     try {
       var tz = Session.getScriptTimeZone(), items = [], seite = null, std = null;
@@ -71,6 +72,7 @@ function apTermineLesen(von, bis, q) {
 // Neuen Termin samt Erinnerungen mit EINER Anfrage anlegen (statt anlegen + 3–4 Erinnerungs-Anfragen).
 // Gibt { id, hinweis } zurück, oder null → dann legt Code.gs ihn auf dem alten Weg an.
 function apEintragSchnell(titel, start, ende, beschr, plan, ganz) {
+  apTuer_();
   if (!apSchnellDa_()) return null;
   try {
     var tz = Session.getScriptTimeZone();
@@ -96,6 +98,7 @@ function apStand_() { return CacheService.getScriptCache().get('ap_stand') || '0
 function apStandNeu() { try { CacheService.getScriptCache().put('ap_stand', String(Date.now()), 21600); } catch (x) {} }
 
 function apTermineGemerkt(von, bis) {
+  apTuer_();   // auch der Zwischenspeicher enthält Termine
   var c = CacheService.getScriptCache();
   var schl = 'ap_t_' + apStand_() + '_' + von.getTime() + '_' + bis.getTime();
   try { var roh = c.get(schl); if (roh) return JSON.parse(roh); } catch (x) {}
@@ -107,6 +110,7 @@ function apTermineGemerkt(von, bis) {
 // ── Start: alles für den ersten Bildschirm in einer Anfrage ──────────────────
 // Heute-Leiste (von/bis aus der App) + Einkaufs- und To-do-Liste + Name
 function apStart(d) {
+  apTuer_();
   var von = new Date(d.von), bis = new Date(d.bis);
   var r = { typ: 'start', v: AP_VERSION, name: apName_(), listen: { einkauf: apListeAktuell('einkauf'), todo: apListeAktuell('todo') } };
   if (!isNaN(von) && !isNaN(bis) && bis > von && bis - von <= 45 * 86400000) r.termine = apTermineGemerkt(von, bis);
