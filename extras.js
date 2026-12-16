@@ -383,7 +383,7 @@
   var nav = document.querySelector('nav');
   if (nav) {
     var hilfe = el('div', 'tastenhilfe');
-    hilfe.innerHTML = '<div><kbd>/</kbd>Schreiben</div><div><kbd>1</kbd>–<kbd>4</kbd> Ansicht wechseln</div><div><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Strg+') + 'K</kbd>Suchen</div><div><kbd>↑</kbd>Letzte Nachricht</div>';
+    hilfe.innerHTML = '<div><kbd>/</kbd>Schreiben</div><div><kbd>T</kbd>Neuer Termin</div><div><kbd>1</kbd>–<kbd>4</kbd> Ansicht wechseln</div><div><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Strg+') + 'K</kbd>Suchen</div><div><kbd>↑</kbd>Letzte Nachricht</div>';
     nav.appendChild(hilfe);
   }
   document.addEventListener('keydown', function (ev) {

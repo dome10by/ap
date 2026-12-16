@@ -400,6 +400,45 @@ function apListeHinzu(name, text) {
   return apListeAntwort(name, was + (AP_LISTEN[name] ? ' auf der ' + AP_LISTEN[name] : ' auf „' + apListeTitel(name) + '“') + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
 }
 
+// ── Termin aus dem Formular der App (ohne Text-Verstehen) ───────────────────
+// { titel, start (ISO), dauer (Min), ganz, vorher: [Min], wieder: 'tag'|'woche'|'monat'|'jahr' }
+function apTerminNeu(d) {
+  var titel = String(d.titel || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!titel) return { typ: 'text', text: 'Wie soll der Termin heißen?' };
+  var start = new Date(d.start);
+  if (isNaN(start)) return { typ: 'text', text: 'Die Zeit verstehe ich nicht.' };
+  var ganz = !!d.ganz;
+  if (ganz) start = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  var dauer = Math.max(5, Math.min(14 * 1440, parseInt(d.dauer, 10) || AP_DAUER_MIN));
+  var ende = new Date(start.getTime() + dauer * 60000);
+  var vorher = Array.isArray(d.vorher) && d.vorher.length ? d.vorher : null;
+  var kal = apKal(), regel = null, beschrW = '';
+  if (d.wieder === 'tag') { regel = CalendarApp.newRecurrence().addDailyRule(); beschrW = 'jeden Tag'; }
+  else if (d.wieder === 'woche') { regel = CalendarApp.newRecurrence().addWeeklyRule(); beschrW = 'jede Woche'; }
+  else if (d.wieder === 'monat') { regel = CalendarApp.newRecurrence().addMonthlyRule(); beschrW = 'jeden Monat'; }
+  else if (d.wieder === 'jahr') { regel = CalendarApp.newRecurrence().addYearlyRule(); beschrW = 'jedes Jahr'; }
+  var beschr = AP_MARKE + (beschrW ? ' (' + beschrW + ')' : '') + ': Formular in der App';
+  var wann = ganz ? apTagText(start) + ' · ganztägig' : apWannText(start);
+  if (regel) {
+    var serie = ganz ? kal.createAllDayEventSeries(titel, start, regel, { description: beschr })
+                     : kal.createEventSeries(titel, start, ende, regel, { description: beschr });
+    var h = ganz ? 'Ganztägig, ohne extra Erinnerung.' : apErinnerungen(serie, start, vorher, false);
+    return { typ: 'eingetragen', serie: true, titel: titel, wann: '🔁 ' + beschrW + ' · ab ' + wann, hinweis: h, id: serie.getId(), start: start.toISOString() };
+  }
+  if (ganz) {
+    var tage = Math.max(1, Math.round(dauer / 1440));
+    var ev = tage > 1 ? kal.createAllDayEvent(titel, start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + tage), { description: beschr })
+                      : kal.createAllDayEvent(titel, start, { description: beschr });
+    return { typ: 'eingetragen', titel: titel, wann: wann, hinweis: 'Ganztägig, ohne extra Erinnerung.', id: ev.getId(), start: start.toISOString() };
+  }
+  var neu = apEintragSchnell(titel, start, ende, beschr, apErinnerungsPlan(start, vorher, false));   // Schnell.gs
+  if (!neu) {
+    var e2 = kal.createEvent(titel, start, ende, { description: beschr });
+    neu = { id: e2.getId(), hinweis: apErinnerungen(e2, start, vorher, false) };
+  }
+  return { typ: 'eingetragen', titel: titel, wann: wann, hinweis: neu.hinweis, id: neu.id, start: start.toISOString() };
+}
+
 // ── Schnittstelle für die App (von doPost aufgerufen) ───────────────────────
 function apApi(d) {
   var a = d.aktion;
@@ -437,6 +476,7 @@ function apApi(d) {
   if (a === 'suche') return apSuche(d.q);
   if (a === 'liste') return apListeAntwort(d.name);
   if (a === 'liste_neu') return apListeHinzu(d.name, d.text);
+  if (a === 'termin_neu') return apTerminNeu(d);
   if (a === 'listen') return apListenUebersicht();
   if (a === 'liste_anlegen') return apListeAnlegen(d.titel);
   if (a === 'liste_loeschen') return apListeEntfernen(d.name);

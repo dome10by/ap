@@ -14,9 +14,13 @@ function neu(opts={}){
       deleteEvent:()=>{items.splice(items.indexOf(it),1);}, removeAllReminders:()=>{it.reminders={useDefault:false,overrides:[]};},
       addPopupReminder:m=>{it.reminders.overrides.push({method:'popup',minutes:m});}};
   }
-  const kal={createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
+  const serie=(t,s,e,regel,o,ganz)=>{calls.serien=(calls.serien||[]); calls.serien.push({t,s,e,regel:regel.art,ganz,o}); const r=[]; return {getId:()=>'serie@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};};
+  const regel=art=>{const x={art,onlyOnWeekday:()=>x,onlyOnMonthDay:()=>x}; return x;};
+  const kal={createEventSeries:(t,s,e,r,o)=>serie(t,s,e,r,o,false), createAllDayEventSeries:(t,s,r,o)=>serie(t,s,null,r,o,true),
+    createAllDayEvent:(t,s,e,o)=>{calls.ganz=(calls.ganz||[]); calls.ganz.push({t,s,e:o?e:null}); return {getId:()=>'ganz@google.com'};},
+    createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
   const ctx={console:{warn:()=>{},log:console.log},
-    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null},
+    CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null,Weekday:{},newRecurrence:()=>({addDailyRule:()=>regel('tag'),addWeeklyRule:()=>regel('woche'),addMonthlyRule:()=>regel('monat'),addYearlyRule:()=>regel('jahr')})},
     CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>{cache[k]=v;}})},
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;},deleteProperty:k=>{delete props[k];}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
