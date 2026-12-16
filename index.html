@@ -1040,6 +1040,7 @@
     }).catch(function () { toast('Verschieben hat nicht geklappt. Bist du online?'); terminLokalAendern(t.id, neu.toISOString(), { neuStart: alt }); aktualisieren(); });
   }
   function rueckgaengig(text, zurueck) {
+    if (window.apRueck) return window.apRueck(text, zurueck);   // gleiche Rückgängig-Leiste wie in den Listen (extras.js)
     var x = $('toast'); x.textContent = text + '  ';
     var b = el('button', 'zurueck', 'Rückgängig');
     b.onclick = function () { b.disabled = true; x.classList.remove('an'); zurueck(); };
@@ -1463,7 +1464,8 @@
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
 
-  if (K) mitCode(); else ohneCode();
+  // Start erst, wenn auch extras.js geladen ist (die hängt sich an die Antworten)
+  document.addEventListener('DOMContentLoaded', function () { if (K) mitCode(); else ohneCode(); });
 
   // ── Service Worker: App startet aus dem Speicher. Kommt eine neue Version, lädt AP sich einmal selbst neu ──
   var swReg = null, updateBereit = false;
@@ -1477,5 +1479,6 @@
     });
   }
 </script>
+<script src="extras.js"></script>
 </body>
 </html>
