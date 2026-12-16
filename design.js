@@ -91,13 +91,13 @@
     if (!gruss) return;
     gruss.style.removeProperty('--gruss-groesse');
     var g = 20;
-    while (gruss.scrollWidth > gruss.clientWidth + 1 && g > 15) { g--; gruss.style.setProperty('--gruss-groesse', g + 'px'); }
+    while (gruss.scrollWidth > gruss.clientWidth - 6 && g > 14) { g--; gruss.style.setProperty('--gruss-groesse', g + 'px'); }
   }
   if (gruss) {
     new MutationObserver(gruessPassen).observe(gruss, { childList: true, characterData: true, subtree: true });
     window.addEventListener('resize', gruessPassen);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(gruessPassen);
-    gruessPassen();
+    gruessPassen(); setTimeout(gruessPassen, 600);
   }
 
   // ── Willkommen: kurze Einführung beim allerersten Start ──
@@ -167,7 +167,6 @@
     weiter.onclick = function () { if (nr >= SEITEN.length - 1) fertig(); else zeige(nr + 1); };
     ueber.onclick = fertig;
     document.addEventListener('keydown', taste);
-    setTimeout(function () { weiter.focus({ preventScroll: true }); }, 50);
   }
   window.apWillkommen = willkommen;
   function vielleichtWillkommen() {

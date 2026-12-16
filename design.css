@@ -135,6 +135,14 @@ header { padding: calc(var(--a3) + env(safe-area-inset-top)) var(--rand) var(--a
 .tag .pkt { width: 5px; height: 5px; margin-left: -2.5px; bottom: 6px; }
 .tag.gewaehlt .pkt { background: var(--aufakzent, #fff); }
 .tagliste { padding: 0 var(--a3) var(--a5); }
+.umschalter { margin: var(--a3) var(--rand) 0; border-radius: var(--r-m); padding: 3px; }
+.umschalter button { border-radius: var(--r-s); font-size: var(--t-2); }
+.umschalter button.an { box-shadow: var(--sch-1); }
+.wtag h3 { font-family: var(--schrift-titel); font-size: var(--t-3); font-weight: 700; }
+.wtag h3 small { font-size: var(--t-2); }
+.wtag .frei { font-size: var(--t-2); }
+.wtag .plus { border-radius: var(--r-voll); }
+.wtag .eintrag .vorne { box-shadow: var(--sch-1); }
 
 /* ── Listen ── */
 .eintrag { margin: 0 var(--a3) var(--a2); border-radius: var(--r-l); }
@@ -223,10 +231,10 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .w-bild .logo-gross { width: 120px; height: 120px; border-radius: 30px; box-shadow: 0 24px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); animation: schweben 5s ease-in-out infinite; }
 .w-bild .glanz { position: absolute; inset: 20px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--akzent-rgb), .45), transparent 65%); filter: blur(10px); }
 /* Mini-Chat */
-.w-chat { width: 250px; display: flex; flex-direction: column; gap: var(--a2); }
-.w-chat i { font-style: normal; font-size: var(--t-3); padding: 9px 13px; border-radius: 16px; max-width: 85%; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.w-chat { width: 280px; display: flex; flex-direction: column; gap: var(--a2); }
+.w-chat i { font-style: normal; font-size: var(--t-4); padding: 9px 13px; border-radius: 16px; max-width: 85%; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .w-chat .w-ich { align-self: flex-end; background: var(--ichblase); color: var(--aufblase, #fff); border-bottom-right-radius: 5px; }
-.w-chat .w-ap { align-self: flex-start; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.12); border-bottom-left-radius: 5px; }
+.w-chat .w-ap { align-self: flex-start; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom-left-radius: 5px; }
 .w-chat .w-ap small { display: flex; align-items: center; gap: 5px; margin-top: 6px; padding: 6px 9px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: var(--t-2); color: var(--kopfleise); }
 .w-chat .w-ap small .ico { width: 13px; height: 13px; }
 .w-seite.an .w-chat i { animation: rein .5s var(--raus) backwards; }
@@ -263,7 +271,7 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
   :root nav button:hover { background: rgba(var(--akzent-rgb), .08); }
   nav button.an span { background: none; }
   /* Kalender: Tage nicht riesig, Tagesliste gleich daneben sichtbar */
-  #v-kal .scroll > .raster, #v-kal .scroll > .monatkopf { max-width: 640px; }
+  #v-kal .scroll > .umschalter { max-width: 300px; margin-top: var(--a4); }
   .tag { aspect-ratio: auto; height: 58px; }
   .tag .pkt { bottom: 8px; }
   .hkarte.leer { width: auto; }
@@ -271,11 +279,13 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
   .w-seite h1 { font-size: 36px; }
 }
 @media (min-width: 1200px) {
-  /* breiter Bildschirm: Kalender links, Tag rechts */
-  #v-kal .scroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); grid-template-rows: auto 1fr; column-gap: var(--a6); padding: 0 var(--a6); align-content: start; }
-  #v-kal .scroll > .monatkopf { grid-column: 1; grid-row: 1; width: 100%; max-width: none; margin: 0; }
-  #v-kal .scroll > .raster { grid-column: 1; grid-row: 2; width: 100%; max-width: none; margin: 0; align-self: start; }
-  #v-kal .scroll > .tagliste { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-width: none; margin: 0; padding-top: var(--a5); }
+  /* breiter Bildschirm: Monat links, gewählter Tag rechts */
+  #kalMonat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-rows: auto 1fr; column-gap: var(--a6); max-width: 1100px; align-content: start; }
+  #kalMonat > .monatkopf { grid-column: 1; grid-row: 1; }
+  #kalMonat > .raster { grid-column: 1; grid-row: 2; align-self: start; }
+  #kalMonat > .tagliste { grid-column: 2; grid-row: 1 / span 2; padding-top: var(--a4); }
+  #v-kal .scroll > .umschalter { margin: var(--a4) auto 0; }
+  #kalMonat { margin: 0 auto; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
