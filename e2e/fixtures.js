@@ -41,6 +41,10 @@ const test = base.test.extend({
             sessionStorage.setItem('ap_test_init', '1');
             localStorage.setItem('ap_u', u); localStorage.setItem('ap_k', k); localStorage.setItem('ap_name', 'Testi');
             localStorage.setItem('ap_willkommen', '1'); if (!neu) localStorage.setItem('ap_neu', '999');   // Willkommens-Rundgang + Was-ist-neu (ab PR 9) überspringen
+            if (!neu) {   // „Neu: Schule“-Karte (schule.js) ist schon gesehen, damit die Heute-Leiste nur Termine zeigt
+              let h = 5381; const t = u + '|' + k; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+              localStorage.setItem('ap_schule', JSON.stringify({ [h.toString(36)]: { gesehen: true } }));
+            }
           }, [ADRESSE, CODE, !!opt.neu]);
         }
         // Willkommen-Screen (design.js) nur zeigen, wenn ein Test ihn ausdrücklich will

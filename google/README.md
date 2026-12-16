@@ -12,12 +12,15 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Parser.gs`, `Plaudern.gs` | Text verstehen, Smalltalk |
 | `Mails.gs` | Morgen- und Wochenmail |
 | `Einrichten.gs` + `Einrichtung.html` | Einrichtungsseite (Name, Stadt, Geheimcode). Das Skript heißt „Einrichten“, weil Google keine Skript- und HTML-Datei mit gleichem Namen erlaubt |
+| `Widget.gs` | Home-Widget: Farben aus der App merken, Termine + Listen fürs Widget |
+| `Teilen.gs` | Geteilte Listen: eine eigene Liste mit Freunden gemeinsam abhaken (optional – ohne die Datei läuft alles andere weiter) |
+| `Ziele.gs` | Gewohnheiten (Serien, abgleichen zwischen Geräten) und Wochenrückblick in der Sonntagsmail |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
 ## Update in 3 Schritten (Dominic)
 
-1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle neun gehören zusammen:
-   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichten` (Skript, *neuer Name*) und `Einrichtung` (HTML). Gibt es noch ein altes Skript `Einrichtung`, dieses löschen, sonst sind die Funktionen doppelt.
+1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle zwölf gehören zusammen:
+   `Code`, `Funktionen`, `Schnell`, `Robust`, `Widget` *(neu)*, `Teilen` *(neu)*, `Ziele` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichten` (Skript) und `Einrichtung` (HTML). Gibt es noch ein altes Skript `Einrichtung`, dieses löschen, sonst sind die Funktionen doppelt.
    Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
    *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
 2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
@@ -36,6 +39,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 |---|---|
 | 1 (ohne Nummer) | Stand bis Dez 2026 |
 | 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen, Tür gegen Zugriff ohne Code, Auftragsnummer gegen Doppelte, Hinweis bei halbem Update |
+| 3 | Stapel (mehrere Haken in einer Anfrage) + Heute gleich mitschicken, Home-Widget (`widget`, `design`), geteilte Listen (`geteilt_…`), Gewohnheiten (`ziele`, `ziele_speichern`) und Wochenrückblick, Code wechseln (`code_neu`), Sperre und Warn-Mail bei Fehlversuchen |
 
 ## Was robuster ist
 
@@ -59,7 +63,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 ## Tests
 
 ```
-for f in google listen termin chat-aendern parser sicherheit google-robust; do TZ=Europe/Berlin node tests/$f.test.js || break; done   # Google-Teil
+for f in google listen termin chat-aendern parser sicherheit google-robust teilen widget ziele schule; do TZ=Europe/Berlin node tests/$f.test.js || break; done   # Google-Teil
 TZ=Europe/Berlin node tests/app-sofort.test.js      # App im Browser (Playwright)
 ```
 
@@ -90,3 +94,6 @@ Tests: `TZ=Europe/Berlin node tests/termin.test.js`
 Beispiele, die jetzt klappen: „morgn 10 Zahnarzt“, „Fr 18.12. 20 Uhr Party“, „nächste Woche Freitag Meeting“, „viertel vor 8 Bus“, „morgen 14-16 Uhr Training“, „morgen 18 Uhr Kino 2h lang“, „vom 22. bis 26.12. Urlaub“ (ganztägig), „montags und donnerstags 18 Uhr Training“, „werktags 7 Uhr Bus“, „alle 2 Wochen freitags Putzen“, „täglich 8 Uhr Tabletten bis 31.1.“.
 
 Tests: `TZ=Europe/Berlin node tests/parser.test.js && TZ=Europe/Berlin node tests/google.test.js`
+
+## Home-Widget (`Widget.gs`)
+Ein PWA-Symbol kann iOS nicht umfärben und PWAs dürfen keine Widgets haben. Darum gibt es ein Widget über die kostenlose App **Scriptable** (`widget/AP-Widget.js`). Die App kopiert das Skript mit Adresse und Code (🎨 → „Widget-Skript kopieren“).
