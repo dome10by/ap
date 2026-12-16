@@ -846,8 +846,7 @@
   // Beim Zurückkehren in die App: Heute neu laden
   document.addEventListener('visibilitychange', function () { if (!document.hidden && K) { ladeHeute(); if (aktiv === 'kal') ladeMonat(); if (aktiv === 'einkauf' || aktiv === 'todo') ladeListe(aktiv); } });
 
-  // Start erst, wenn auch extras.js geladen ist (die hängt sich an die Antworten)
-  document.addEventListener('DOMContentLoaded', function () { if (K) mitCode(); else ohneCode(); });
+  if (K) mitCode(); else ohneCode();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 <script src="extras.js"></script>

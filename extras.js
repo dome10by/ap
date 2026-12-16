@@ -219,7 +219,7 @@
   var altZeichneListe = zeichneListe;
   window.zeichneListe = zeichneListe = function (name) {
     var r = altZeichneListe.apply(this, arguments);
-    if (name === 'einkauf') oftZeichnen();
+    if (name === 'einkauf') { oftLernen(LISTEN.einkauf); oftZeichnen(); }
     return r;
   };
 
@@ -314,6 +314,8 @@
     }
   })();
 
-  // Falls die Listen schon geladen waren, bevor diese Datei lief
+  // AP startet, ohne auf diese Datei zu warten. Die erste Terminabfrage lief also schon ohne uns:
+  // einmal nachladen, damit der nächste Termin sofort im Kopf steht.
+  if (K && !heuteDaten && typeof ladeHeute === 'function') ladeHeute();
   if (LISTEN.einkauf) { oftLernen(LISTEN.einkauf); oftZeichnen(); }
 })();
