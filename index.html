@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="AP">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192">
 <script>
   // Farbthema sofort setzen, bevor etwas gezeichnet wird (sonst blitzt kurz das Standard-Blau auf)
   (function () {
@@ -392,6 +393,7 @@
     .zeile .msg { max-width: 70%; }
   }
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -428,8 +430,13 @@
 </header>
 
 <div id="einrichten">
+  <div class="einr-held">
+    <img src="icon-192.png" alt="">
+    <h1>Willkommen bei AP</h1>
+    <p>Dein Assistent für Termine, Erinnerungen und Listen.</p>
+  </div>
   <div class="einr">
-    <h2>Einmal einrichten ✨</h2>
+    <h2>Einmal einrichten</h2>
     <p>Öffne den Knopf „AP öffnen“ aus deiner Mail <b>„Deine AP-Links“</b> – oder füge den Link hier ein. Danach merkt sich AP ihn auf diesem Gerät.</p>
     <p class="klein">Noch kein eigenes AP? <a href="anleitung.html">So richtest du es ein ›</a></p>
     <input id="codeFeld" aria-label="Dein AP-Link" placeholder="Dein AP-Link" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -437,6 +444,11 @@
     <button class="knopf leise" id="codeEinfuegen"><svg class="ico"><use href="#i-ablage"/></svg> Aus Zwischenablage einfügen</button>
     <div id="einrHinweis"></div>
   </div>
+  <ul class="einr-vorteile">
+    <li><svg class="ico"><use href="#i-chat"/></svg><span><b>Einfach schreiben</b> – „Morgen 9 Uhr Zahnarzt“</span></li>
+    <li><svg class="ico"><use href="#i-glocke"/></svg><span><b>Pünktlich erinnert</b> – direkt über Google Kalender</span></li>
+    <li><svg class="ico"><use href="#i-schloss"/></svg><span><b>Deine Daten</b> bleiben in deinem Google-Konto</span></li>
+  </ul>
 </div>
 
 <main>
@@ -512,18 +524,18 @@
 <div class="blatt" id="blattTermin" role="dialog" aria-modal="true" aria-label="Termin"></div>
 <div class="blatt" id="blattSuche" role="dialog" aria-modal="true" aria-label="Suchen">
   <div class="griff"></div>
-  <h2>Suchen</h2>
+  <h2><svg class="ico"><use href="#i-suche"/></svg>Suchen</h2>
   <form id="sucheForm" role="search"><input id="sucheFeld" type="search" aria-label="Termine suchen" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search"></form>
   <div id="sucheErgebnis" style="margin-top:14px"></div>
 </div>
 <div class="blatt" id="blattThema">
   <div class="griff"></div>
-  <h2>Farben</h2>
+  <h2><svg class="ico"><use href="#i-palette"/></svg>Farben</h2>
   <label>Thema</label>
   <div class="themen" id="themen"></div>
   <label>Modus</label>
   <div class="modi" id="modi">
-    <button data-modus="hell">☀️ Hell</button><button data-modus="dunkel">🌙 Dunkel</button><button data-modus="auto">⚙️ Auto</button>
+    <button data-modus="hell"><svg class="ico"><use href="#i-sonne"/></svg>Hell</button><button data-modus="dunkel"><svg class="ico"><use href="#i-mond"/></svg>Dunkel</button><button data-modus="auto"><svg class="ico"><use href="#i-auto"/></svg>Auto</button>
   </div>
   <label>Akzentfarbe</label>
   <div class="akzente" id="akzente"></div>
@@ -1532,5 +1544,6 @@
   }
 </script>
 <script src="extras.js"></script>
+<script src="design.js"></script>
 </body>
 </html>
