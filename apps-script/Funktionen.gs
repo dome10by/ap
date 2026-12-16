@@ -84,6 +84,15 @@ function apBefehle(t, jetzt, vorher) {
   if (/^(was (muss|soll) ich (noch )?(tun|machen|erledigen)|to-?dos?|meine to-?dos?|aufgaben|meine aufgaben|to-?do-?liste|zeig (mir )?(die |meine )?(to-?dos?|aufgaben))\??$/i.test(s))
     return apListeAntwort('todo');
 
+  // Eigene Listen: "neue Liste Baumarkt", "Baumarkt-Liste", "Bohrer auf die Baumarkt-Liste"
+  m = s.match(/^(?:neue|erstelle|leg)\s+(?:eine\s+)?(?:neue\s+)?liste\s+(?:an\s+)?[„"]?(.+?)[“"]?(?:\s+an)?$/i);
+  if (m) return apListeAnlegen(m[1]);
+  m = s.match(/^(?:zeig\s+(?:mir\s+)?(?:die\s+|meine\s+)?)?(?:liste\s+)?(.+?)(?:-?\s*liste)?\??$/i);
+  if (m && apListeFinden(m[1]) && (/liste/i.test(s))) return apListeAntwort(apListeFinden(m[1]));
+  m = s.match(/^(.+?)\s+(?:auf|in|zur)\s+(?:die\s+|meine\s+)?(?:liste\s+)?(.+?)(?:-?\s*liste)$/i)
+    || s.match(/^(.+?)\s+(?:auf|in|zur)\s+(?:die\s+|meine\s+)?liste\s+(.+)$/i);
+  if (m && apListeFinden(m[2])) return apListeHinzu(apListeFinden(m[2]), m[1]);
+
   // Auf die Einkaufsliste
   m = s.match(/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$/i)
     || s.match(/^(?:kaufen|einkaufen|kauf|einkauf)[:\s]+(.+)$/i);
@@ -269,7 +278,82 @@ function apSuche(q) {
            eintraege: liste.map(apEvJson) };
 }
 
-// ── Listen (Einkauf / To-do) – gespeichert in den Skripteigenschaften ───────
+// ── Listen (Einkauf / To-do / eigene) – gespeichert in den Skripteigenschaften ─
+// Eigene Listen stehen in AP_LISTEN_EIGENE als [{ name: 'l_ab12cd', titel: 'Baumarkt' }].
+var AP_EIGENE_MAX = 12;
+function apEigeneListen() {
+  var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTEN_EIGENE');
+  try { var l = roh ? JSON.parse(roh) : []; return Array.isArray(l) ? l : []; } catch (x) { return []; }
+}
+function apEigeneSchreiben(l) { PropertiesService.getScriptProperties().setProperty('AP_LISTEN_EIGENE', JSON.stringify(l)); }
+function apEigene(name) { return apEigeneListen().filter(function (x) { return x.name === name; })[0] || null; }
+function apListeGibts(name) { return !!AP_LISTEN[name] || !!apEigene(name); }
+function apListeTitel(name) { var e = apEigene(name); return AP_LISTEN[name] || (e ? e.titel : 'Liste'); }
+// Liste per Titel finden: "Baumarkt", "baumarkt-liste", "Baumarktliste"
+function apListeFinden(titel) {
+  var q = String(titel || '').toLowerCase().replace(/[„“"]/g, '').replace(/-?\s*liste$/, '').trim();
+  if (!q) return null;
+  var e = apEigeneListen().filter(function (x) { return x.titel.toLowerCase() === q; })[0];
+  return e ? e.name : null;
+}
+function apListenUebersicht(text) {
+  var alle = [{ name: 'einkauf', titel: 'Einkauf', eigen: false }, { name: 'todo', titel: 'To-dos', eigen: false }]
+    .concat(apEigeneListen().map(function (x) { return { name: x.name, titel: x.titel, eigen: true }; }));
+  alle.forEach(function (x) { x.offen = apListeLesen(x.name).filter(function (y) { return !y.erledigt; }).length; });
+  return { typ: 'listen', text: text || '', listen: alle };
+}
+function apListeAnlegen(titel) {
+  titel = String(titel || '').replace(/[„“"]/g, '').replace(/-?\s*liste$/i, '').trim().slice(0, 30);
+  if (!titel) return { typ: 'text', text: 'Wie soll die Liste heißen?' };
+  titel = titel.charAt(0).toUpperCase() + titel.slice(1);
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var l = apEigeneListen();
+    if (/^(einkauf|einkaufsliste|to-?dos?|to-?do-?liste)$/i.test(titel) || l.some(function (x) { return x.titel.toLowerCase() === titel.toLowerCase(); }))
+      return apListenUebersicht('Die Liste „' + titel + '“ gibt es schon.');
+    if (l.length >= AP_EIGENE_MAX) return apListenUebersicht('Mehr als ' + AP_EIGENE_MAX + ' eigene Listen gehen leider nicht.');
+    var name = 'l_' + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
+    l.push({ name: name, titel: titel }); apEigeneSchreiben(l);
+  } finally { lock.releaseLock(); }
+  var r = apListenUebersicht('Neue Liste „' + titel + '“ ist da. ✨'); r.neu = name; return r;
+}
+function apListeEntfernen(name) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  var titel;
+  try {
+    var l = apEigeneListen(), e = l.filter(function (x) { return x.name === name; })[0];
+    if (!e) return apListenUebersicht('Diese Liste gibt es nicht (mehr).');
+    titel = e.titel;
+    apEigeneSchreiben(l.filter(function (x) { return x.name !== name; }));
+    PropertiesService.getScriptProperties().deleteProperty('AP_LISTE_' + name);
+  } finally { lock.releaseLock(); }
+  return apListenUebersicht('Liste „' + titel + '“ ist gelöscht.');
+}
+function apListeUmbenennen(name, titel) {
+  titel = String(titel || '').trim().slice(0, 30);
+  if (!titel) return apListenUebersicht();
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var l = apEigeneListen(); l.forEach(function (x) { if (x.name === name) x.titel = titel; }); apEigeneSchreiben(l);
+  } finally { lock.releaseLock(); }
+  return apListenUebersicht('Umbenannt in „' + titel + '“.');
+}
+
+// Wiederkehrende Einträge: abgehakt → tauchen am nächsten Tag / in einer Woche / im nächsten Monat wieder auf
+var AP_WIEDER = { tag: 'täglich', woche: 'wöchentlich', monat: 'monatlich' };
+function apWiederAb(wieder) {
+  var d = new Date(); d.setHours(0, 0, 0, 0);
+  if (wieder === 'tag') d.setDate(d.getDate() + 1);
+  else if (wieder === 'woche') d.setDate(d.getDate() + 7);
+  else d.setMonth(d.getMonth() + 1);
+  return d.getTime();
+}
+function apWiederFaellig(l) {
+  var jetzt = Date.now(), geaendert = false;
+  l.forEach(function (x) { if (x.erledigt && x.wieder && x.wiederAb && x.wiederAb <= jetzt) { x.erledigt = false; delete x.wiederAb; geaendert = true; } });
+  return geaendert;
+}
+
 function apListeLesen(name) {
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTE_' + name);
   try { return roh ? JSON.parse(roh) : []; } catch (x) { return []; }
@@ -278,7 +362,7 @@ function apListeSchreiben(name, liste) {
   PropertiesService.getScriptProperties().setProperty('AP_LISTE_' + name, JSON.stringify(liste.slice(-150)));
 }
 function apListeAendern(name, fn) {
-  if (!AP_LISTEN[name]) throw new Error('unbekannte Liste');
+  if (!apListeGibts(name)) throw new Error('unbekannte Liste');
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try { var l = apListeLesen(name); var r = fn(l); apListeSchreiben(name, l); return r; }
@@ -286,9 +370,11 @@ function apListeAendern(name, fn) {
 }
 function apListeAntwort(name, text) {
   var l = apListeLesen(name);
-  var offen = l.filter(function (x) { return !x.erledigt; }).length;
-  var leer = name === 'einkauf' ? 'Deine Einkaufsliste ist leer. 🛒✨' : 'Keine offenen To-dos – stark! 💪';
-  return { typ: 'liste2', name: name, titel: text || (offen ? (name === 'einkauf' ? 'Das musst du noch kaufen:' : 'Das steht noch an:') : leer),
+  if (apWiederFaellig(l)) { apListeAendern(name, apWiederFaellig); l = apListeLesen(name); }
+  var offen = l.filter(function (x) { return !x.erledigt; }).length, eigen = !AP_LISTEN[name], lt = apListeTitel(name);
+  var leer = name === 'einkauf' ? 'Deine Einkaufsliste ist leer. 🛒✨' : eigen ? 'Auf „' + lt + '“ steht nichts mehr. ✨' : 'Keine offenen To-dos – stark! 💪';
+  return { typ: 'liste2', name: name, listenTitel: lt,
+           titel: text || (offen ? (name === 'einkauf' ? 'Das musst du noch kaufen:' : eigen ? 'Auf „' + lt + '“ steht:' : 'Das steht noch an:') : leer),
            eintraege: l };
 }
 function apListeHinzu(name, text) {
@@ -300,7 +386,7 @@ function apListeHinzu(name, text) {
     teile.forEach(function (x) { l.push({ id: Utilities.getUuid().slice(0, 8), text: x.slice(0, 120), erledigt: false, zeit: Date.now() }); });
   });
   var was = teile.length === 1 ? '„' + teile[0] + '“ ist' : teile.length + ' Sachen sind';
-  return apListeAntwort(name, was + ' auf der ' + AP_LISTEN[name] + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
+  return apListeAntwort(name, was + (AP_LISTEN[name] ? ' auf der ' + AP_LISTEN[name] : ' auf „' + apListeTitel(name) + '“') + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
 }
 
 // ── Schnittstelle für die App (von doPost aufgerufen) ───────────────────────
@@ -340,11 +426,23 @@ function apApi(d) {
   if (a === 'suche') return apSuche(d.q);
   if (a === 'liste') return apListeAntwort(d.name);
   if (a === 'liste_neu') return apListeHinzu(d.name, d.text);
-  if (a === 'liste_ab' || a === 'liste_weg' || a === 'liste_aufraeumen') {
+  if (a === 'listen') return apListenUebersicht();
+  if (a === 'liste_anlegen') return apListeAnlegen(d.titel);
+  if (a === 'liste_loeschen') return apListeEntfernen(d.name);
+  if (a === 'liste_umbenennen') return apListeUmbenennen(d.name, d.titel);
+  if (a === 'liste_ab' || a === 'liste_weg' || a === 'liste_aufraeumen' || a === 'liste_wieder' || a === 'liste_text') {
     apListeAendern(d.name, function (l) {
       for (var i = l.length - 1; i >= 0; i--) {
-        if (a === 'liste_aufraeumen') { if (l[i].erledigt) l.splice(i, 1); }
-        else if (l[i].id === d.id) { if (a === 'liste_weg') l.splice(i, 1); else l[i].erledigt = !l[i].erledigt; }
+        var x = l[i];
+        if (a === 'liste_aufraeumen') { if (x.erledigt && !x.wieder) l.splice(i, 1); }   // Wiederkehrende bleiben
+        else if (x.id !== d.id) continue;
+        else if (a === 'liste_weg') l.splice(i, 1);
+        else if (a === 'liste_text') { var t = String(d.text || '').trim().slice(0, 120); if (t) x.text = t; }
+        else if (a === 'liste_wieder') { if (AP_WIEDER[d.wieder]) x.wieder = d.wieder; else { delete x.wieder; delete x.wiederAb; } }
+        else {
+          x.erledigt = !x.erledigt;
+          if (x.erledigt && x.wieder) x.wiederAb = apWiederAb(x.wieder); else delete x.wiederAb;
+        }
       }
     });
     return apListeAntwort(d.name);
@@ -359,6 +457,7 @@ function apSprich(r) {
   if (r.typ === 'eingetragen') return 'Erledigt: ' + r.titel.replace('🎂 ', '') + ', ' + w(r.wann) + '.';
   if (r.typ === 'geaendert') return r.text.replace(/[^\wäöüÄÖÜß!.,: ]/g, '').trim() + ' ' + r.termin.titel + ', ' + w(r.termin.wann) + '.';
   if (r.typ === 'liste') return (r.eintraege.length ? r.eintraege.slice(0, 5).map(function (e) { return w(e.wann) + ': ' + e.titel; }).join('. ') : 'Nichts gefunden') + '.';
+  if (r.typ === 'listen') return String(r.text || '').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim() || r.listen.map(function (x) { return x.titel; }).join(', ') + '.';
   if (r.typ === 'liste2') {
     var o = r.eintraege.filter(function (x) { return !x.erledigt; }).map(function (x) { return x.text; });
     return r.titel.replace(/[^\wäöüÄÖÜß!.,:„“ -]/g, '').trim() + (o.length ? ' ' + o.join(', ') + '.' : '');

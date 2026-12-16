@@ -1,7 +1,7 @@
 // AP – lässt die App auch bei schlechtem Netz sofort starten.
 // Gespeichert wird nur die App selbst, keine Termine und kein Geheimcode.
-var VERSION = 'ap-7';
-var DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+var VERSION = 'ap-8';
+var DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'extras.js', 'listen.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(DATEIEN); }));
