@@ -358,7 +358,8 @@
       .then(function (r) { clearTimeout(uhrZeit); return r; }, function (e) { clearTimeout(uhrZeit); setzeOffline(true); var f = new Error('offline'); f.netz = true; throw f; })
       .then(function (r) {
         setzeOffline(false);
-        if (!r.ok) { var f = new Error('HTTP ' + r.status); f.netz = r.status >= 500 || r.status === 429; throw f; }
+        // Server-Fehler (5xx/429): nicht „offline“, aber ein paar Mal wiederholbar (siehe abarbeiten)
+        if (!r.ok) { var f = new Error('HTTP ' + r.status); f.wiederholbar = r.status >= 500 || r.status === 429; throw f; }
         return r.json();
       })
       .then(function (r) { if (r && r.text === 'Kein Zugriff.') { ohneCode(); throw new Error('kein Zugriff'); } return r; });
@@ -888,7 +889,7 @@
     if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); schlangeSpeichern(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
     schlangeLaeuft = true; syncAnzeigen();
     var senden = {};
-    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp') senden[n] = d[n]; });
+    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche') senden[n] = d[n]; });
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
     var rueck = RUECK[d.uid] || {};
     api(senden).then(function (r) {
@@ -905,7 +906,11 @@
       }
       (rueck.ok || standardOk)(r, d);
     }, function (e) {
-      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }
+      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }   // offline: ohne Limit warten
+      // Server-Fehler: höchstens 3 Versuche, dann wie ein echter Fehler behandeln, damit spätere Änderungen nicht ewig hängen
+      if (e.wiederholbar && (d.versuche = (d.versuche || 0) + 1) < 3) {
+        schlangeLaeuft = false; schlangeSpeichern(); spaeterNochmal(2000 * d.versuche); return 'warten';
+      }
       SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; });
       schlangeSpeichern();
@@ -929,9 +934,9 @@
     toast(d.aktion === 'nachricht' ? '„' + d.text + '“ konnte ich nicht eintragen.' : 'Hat nicht geklappt.');
     if (!/^liste/.test(d.aktion)) aktualisieren();
   }
-  function spaeterNochmal() {
+  function spaeterNochmal(ms) {
     clearTimeout(wiederholZeit);
-    wiederholZeit = setTimeout(function () { if (!document.hidden) abarbeiten(); }, 15000);
+    wiederholZeit = setTimeout(function () { if (!document.hidden) abarbeiten(); }, ms || 15000);
   }
   function setzeOffline(an) {
     if (offline === an) return;
