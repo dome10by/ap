@@ -39,4 +39,8 @@ t('Doch nicht nach Verschieben trifft den verschobenen Termin', ()=>{ const N=ne
   const neuStart=new Date(new Date(r.start).getTime()+3600e3).toISOString();
   assert.equal(N.post({aktion:'aendern',id:r.id,start:r.start,neuStart}).typ,'geaendert');
   assert.equal(N.post({aktion:'loeschen',id:r.id,start:neuStart}).text.indexOf('ist wieder raus')>0,true); });
+t('Liste: doppelt gesendeter Eintrag landet nur einmal', ()=>{ const N=neu({items:[]}); N.post({aktion:'liste_neu',name:'todo',text:'Putzen',cid:'neu-1'}); const r=N.post({aktion:'liste_neu',name:'todo',text:'Putzen',cid:'neu-1'}); assert.equal(r.eintraege.length,1); });
+t('Liste: abhaken mit Wunsch-Zustand ist wiederholbar', ()=>{ const N=neu({items:[]}); const id=N.post({aktion:'liste_neu',name:'todo',text:'A'}).eintraege[0].id;
+  N.post({aktion:'liste_ab',name:'todo',id,erledigt:true}); const r=N.post({aktion:'liste_ab',name:'todo',id,erledigt:true}); assert.equal(r.eintraege[0].erledigt,true);
+  assert.equal(N.post({aktion:'liste_ab',name:'todo',id}).eintraege[0].erledigt,false); });
 console.log(ok,'Tests ok');
