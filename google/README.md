@@ -40,8 +40,8 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 ## Tests
 
 ```
-TZ=Europe/Berlin node tests/google.test.js   # Google-Teil, 23 Tests
-TZ=Europe/Berlin node tests/app.test.js      # App im Browser (Playwright), 7 Tests
+TZ=Europe/Berlin node tests/google.test.js   # Google-Teil, 24 Tests
+TZ=Europe/Berlin node tests/app.test.js      # App im Browser (Playwright), 8 Tests
 ```
 
 Beides läuft ohne Google mit einer nachgebauten Apps-Script-Umgebung (`tests/gs-umgebung.js`). Die Browser-Tests nutzen den echten Google-Teil darin.

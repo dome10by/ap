@@ -532,7 +532,7 @@
         p.onclick = function () { zeigeAnsicht(r.name); };
         b.appendChild(p);
       }
-      if (!alt && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege);
+      if (!alt && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege);
     } else {
       b.textContent = r.text;
     }
@@ -857,7 +857,7 @@
     if (BASIS[name] && !LISTEN[name]) neuBerechnen(name);
     return api({ aktion: 'liste', name: name }).then(function (r) {
       // Solange eigene Änderungen unterwegs sind, kommt der Stand ohnehin mit deren Antwort
-      if (!SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege);
+      if (r && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege);
     }).catch(function () {});
   }
   function listeAktion(d) {
@@ -900,7 +900,7 @@
       }
       schlangeSpeichern();
       if (/^liste/.test(d.aktion)) {
-        if (r.eintraege) listeVomServer(d.name, r.eintraege);
+        if (r && Array.isArray(r.eintraege)) listeVomServer(d.name, r.eintraege);   // Fehler ohne Liste: alten Stand behalten
         else { toast(r.text || 'Hat nicht geklappt.'); neuBerechnen(d.name); }
       }
       (rueck.ok || standardOk)(r, d);
@@ -1068,7 +1068,7 @@
       if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
       if (r.termine) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); }
       else ladeHeute();
-      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n); }).forEach(function (n) {
+      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n) && Array.isArray(r.listen[n]); }).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
       });
       if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }

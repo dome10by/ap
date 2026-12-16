@@ -28,6 +28,7 @@ async function verbinde(ctx, S, url, code, opt = {}) {
     (opt.log || []).push(d);
     let r = d.k !== code ? { typ: 'text', text: 'Kein Zugriff.' }
       : (opt.alt && d.aktion === 'start') ? { typ: 'text', text: 'Das verstehe ich nicht.' }
+      : (opt.fehlerBei === d.aktion) ? { typ: 'text', text: 'Da ist bei mir etwas schiefgelaufen.', fehler: true }
       : S.post(Object.assign({}, d, { k: 'x'.repeat(24) }));
     await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r) });
   });
@@ -112,6 +113,15 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
     assert.match(await p.textContent('#heuteKarten'), /Yoga/);
     assert.match(await p.textContent('#chat'), /nicht mehr ganz aktuell/);
     assert(log.some(d => d.aktion === 'termine') && log.some(d => d.aktion === 'liste'));
+  });
+
+  await t('Script-Fehler ohne Liste leert die Liste nicht', async (ctx, p) => {
+    const S = neu({ items: [] }); S.props.AP_LISTE_einkauf = '[{"id":"m","text":"Milch","erledigt":false}]';
+    await verbinde(ctx, S, API, CODE, { fehlerBei: 'liste_neu' }); await oeffne(p); await warte(1000);
+    await p.click('nav button[data-v="einkauf"]'); await warte(800);
+    await p.fill('form[data-liste="einkauf"] input', 'Brot'); await p.press('form[data-liste="einkauf"] input', 'Enter'); await warte(800);
+    const text = await p.textContent('#l-einkauf');
+    assert.match(text, /Milch/); assert.doesNotMatch(text, /Brot/);
   });
 
   await t('Neue Version: App lädt sich einmal selbst neu', async (ctx, p) => {
