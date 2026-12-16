@@ -1,5 +1,10 @@
 # Was ist neu in AP
 
+## Home-Widget in deinen Farben
+- Neues Widget für den Home-Bildschirm (über die Gratis-App Scriptable): nächste Termine, Einkauf und To-dos.
+- Es trägt immer dein AP-Design: Thema, Hell/Dunkel und Akzentfarbe wechseln mit.
+- Einrichten: 🎨 → „Widget-Skript kopieren“.
+
 ## Dezember 2026 – das große Update
 
 **Schneller & offline**
