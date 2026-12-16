@@ -575,6 +575,7 @@
     // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
     einreihen({ aktion: 'nachricht', text: text, vorher: vorher }, {
       wartet: function () { b.textContent = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.'; uhr(b); },
+      stoerung: function () { b.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; uhr(b); },
       ok: function (r) {
         if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
         zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
@@ -909,7 +910,7 @@
       if (e.netz) { schlangeLaeuft = false; if (rueck.wartet) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }   // offline: ohne Limit warten
       // Server-Fehler: höchstens 3 Versuche, dann wie ein echter Fehler behandeln, damit spätere Änderungen nicht ewig hängen
       if (e.wiederholbar && (d.versuche = (d.versuche || 0) + 1) < 3) {
-        schlangeLaeuft = false; schlangeSpeichern(); spaeterNochmal(2000 * d.versuche); return 'warten';
+        schlangeLaeuft = false; schlangeSpeichern(); if (rueck.stoerung) rueck.stoerung(); spaeterNochmal(2000 * d.versuche); return 'warten';
       }
       SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; });
