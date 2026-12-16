@@ -206,6 +206,51 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zusatzTeile);
   setTimeout(zusatzTeile, 400);
 
+  // ── „Was ist neu“: einmal nach dem großen Update zeigen (nur wer AP schon kannte) ──
+  var NEU = 1;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  var PUNKTE = [
+    ['blitz', 'Schneller & offline', 'AP startet sofort und merkt sich Änderungen ohne Netz. Sie werden geschickt, sobald du wieder online bist.'],
+    ['kal', 'Neue Kalenderansichten', 'Tag, 7 Tage, Monat und Jahr. Wischen zum Blättern, Termine am PC einfach ziehen. Mit Feiertagen.'],
+    ['palette', 'Farbthemen & Hell/Dunkel', 'Such dir dein Lieblingsthema aus. Weiche Übergänge überall.'],
+    ['todo', 'Eigene Listen', 'Neben Einkauf und To-dos jetzt beliebig viele eigene Listen, auch zum Teilen.'],
+    ['sonne', 'Wetter im Überblick', 'Heute auf einen Blick: Termine, Geburtstage und ob du einen Schirm brauchst.'],
+    ['chat', 'Chat versteht mehr', 'Serien wie „jeden zweiten Montag“, „daran erinnern“ und Termine in der Vergangenheit.']
+  ];
+  function wasIstNeu() {
+    if (typeof blattAuf !== 'function') return;
+    var b = $('blattNeu');
+    if (!b) {
+      b = knoten('div', 'blatt'); b.id = 'blattNeu'; b.hidden = true;
+      b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'neuTitel');
+      b.appendChild(knoten('div', 'griff'));
+      var h = knoten('h2', null, 'Was ist neu in AP ✨'); h.id = 'neuTitel'; b.appendChild(h);
+      b.appendChild(knoten('p', 'neu-unter', 'Ein großes Update ist da. Das Wichtigste in Kürze:'));
+      var ul = knoten('ul', 'neu-liste');
+      PUNKTE.forEach(function (p) {
+        var li = knoten('li'); var i = knoten('span', 'neu-ico'); i.appendChild(bild(p[0])); li.appendChild(i);
+        var t = knoten('div'); t.appendChild(knoten('b', null, p[1])); t.appendChild(knoten('span', null, p[2])); li.appendChild(t);
+        ul.appendChild(li);
+      });
+      b.appendChild(ul);
+      var ok = knoten('button', 'knopf', 'Los geht’s'); ok.type = 'button';
+      ok.onclick = function () { tipp(true); if (typeof blattZu === 'function') blattZu(); };
+      b.appendChild(ok);
+      document.body.appendChild(b);
+    }
+    schreib('ap_neu', String(NEU));
+    blattAuf(b);
+  }
+  window.apWasIstNeu = wasIstNeu;
+  var warNeuling = !lies('ap_willkommen');
+  setTimeout(function () {
+    if ((+lies('ap_neu') || 0) >= NEU) return;
+    var verlauf = []; try { verlauf = JSON.parse(lies('ap_verlauf') || '[]'); } catch (e) {}
+    // Wer gerade zum ersten Mal da ist, bekommt die Einführung – die zeigt schon alles
+    if ($('willkommen') || (warNeuling && verlauf.length <= 2)) { schreib('ap_neu', String(NEU)); return; }
+    if (document.body.classList.contains('ohne-code') || (typeof offenesBlatt !== 'undefined' && offenesBlatt)) return;
+    wasIstNeu();
+  }, 1200);
+
   // ── Im Farben-Blatt: Einführung nochmal ansehen ──
   var blatt = $('blattThema');
   if (blatt) {
@@ -214,5 +259,10 @@
     nochmal.style.display = 'flex'; nochmal.style.alignItems = 'center'; nochmal.style.justifyContent = 'center'; nochmal.style.gap = '8px'; nochmal.style.marginTop = '20px';
     nochmal.onclick = function () { if (typeof window.blattZu === 'function') window.blattZu(); setTimeout(willkommen, 280); };
     blatt.appendChild(nochmal);
+    var neuK = knoten('button', 'knopf leise'); neuK.type = 'button';
+    neuK.appendChild(bild('stern')); neuK.appendChild(document.createTextNode(' Was ist neu?'));
+    neuK.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px';
+    neuK.onclick = function () { if (typeof blattZu === 'function') blattZu(); setTimeout(wasIstNeu, 280); };
+    blatt.appendChild(neuK);
   }
 })();

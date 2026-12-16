@@ -15,7 +15,7 @@ function check(c, msg) { if (c) { ok++; console.log('  ✓ ' + msg); } else { no
     await ctx.route(/script\.google\.com/, async r => { const d = JSON.parse(r.request().postData() || '{}'); if (opts && opts.delay) await sleep(opts.delay);
       const res = mock.handle(d); if (!res) return r.abort(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(res) }); });
     // Willkommen-Screen nur zeigen, wenn der Test ihn ausdrücklich will
-    if (!(opts && opts.willkommen)) await ctx.addInitScript(() => { try { localStorage.setItem('ap_willkommen', '1'); } catch (e) {} });
+    if (!(opts && opts.willkommen)) await ctx.addInitScript(() => { try { localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', '999'); } catch (e) {} });
     const page = await ctx.newPage();
     page.on('pageerror', e => fehler.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) fehler.push('console: ' + m.text()); });

@@ -310,3 +310,12 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 @media (prefers-reduced-motion: reduce) {
   .einr-held img, .w-bild .logo-gross { animation: none; }
 }
+
+/* ── „Was ist neu“-Blatt ── */
+.neu-unter { margin: -6px 0 14px; color: var(--leise); }
+.neu-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.neu-liste li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--karte); border: 1px solid var(--linie); border-radius: var(--r-l); }
+.neu-liste b { display: block; margin-bottom: 2px; }
+.neu-liste span:not(.neu-ico) { color: var(--leise); font-size: 14px; line-height: var(--zeilen); }
+.neu-ico { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); display: grid; place-items: center; color: #fff; background: var(--knopf); }
+.neu-ico .ico { width: 20px; height: 20px; }
