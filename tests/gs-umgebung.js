@@ -15,17 +15,17 @@ function neu(opts={}){
       addPopupReminder:m=>{it.reminders.overrides.push({method:'popup',minutes:m});}};
   }
   const kal={createEvent:(t,s,e,o)=>{calls.createEvent++; const r=[]; return {getId:()=>'neu@google.com',removeAllReminders(){},addPopupReminder:m=>r.push(m)};},getEvents:(v,b,o)=>{calls.getEvents++; return items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o||x.getTitle().toLowerCase().includes(o.search.toLowerCase()));}).map(ev);}};
-  const ctx={console:{warn:()=>{},log:console.log},
+  const ctx={console:{warn:()=>{},error:()=>{},log:console.log},
     CalendarApp:{getDefaultCalendar:()=>kal,getEventById:()=>null},
     CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>{cache[k]=v;}})},
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
-    Utilities:{getUuid:()=>Math.random().toString(16).slice(2)+'abcdef01',parseDate:(s)=>new Date(s+'T00:00:00'),formatDate:(d,tz,f)=>{const z=n=>String(n).padStart(2,'0');return f.replace('dd',z(d.getDate())).replace('MM',z(d.getMonth()+1)).replace('yyyy',d.getFullYear()).replace('HH',z(d.getHours())).replace('mm',z(d.getMinutes()));}},
+    Utilities:{sleep:()=>{},getUuid:()=>Math.random().toString(16).slice(2)+'abcdef01',parseDate:(s)=>new Date(s+'T00:00:00'),formatDate:(d,tz,f)=>{const z=n=>String(n).padStart(2,'0');return f.replace('dd',z(d.getDate())).replace('MM',z(d.getMonth()+1)).replace('yyyy',d.getFullYear()).replace('HH',z(d.getHours())).replace('mm',z(d.getMinutes()));}},
     Session:{getScriptTimeZone:()=>'Europe/Berlin'},
     ContentService:{createTextOutput:s=>({s,setMimeType(){return this;}}),MimeType:{JSON:1}},
     ScriptApp:{getService:()=>({getUrl:()=>'x'})},
   };
-  if(!opts.ohneCalendar) ctx.Calendar={Events:{insert:(res,id,o)=>{calls.insert++; if(opts.insertFehler) throw new Error('x'); calls.inserted.push(res); const uid='neu'+calls.insert+'@google.com'; items.push(Object.assign({iCalUID:uid},res)); return {id:'neu'+calls.insert,iCalUID:uid};},list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert');
+  if(!opts.ohneCalendar) ctx.Calendar={Events:{insert:(res,id,o)=>{calls.insert++; if(opts.insertFehler) throw new Error('x'); calls.inserted.push(res); const uid='neu'+calls.insert+'@google.com'; items.push(Object.assign({iCalUID:uid},res)); return {id:'neu'+calls.insert,iCalUID:uid};},list:(id,o)=>{calls.list++; if(opts.calendarFehler) throw new Error('nicht aktiviert'); if(opts.aussetzer&&calls.list<=opts.aussetzer) throw new Error(opts.aussetzerText||'Backend Error');
       const v=new Date(o.timeMin),b=new Date(o.timeMax);
       return {items:items.filter(it=>{const x=ev(it);return x.getEndTime()>v&&x.getStartTime()<b&&(!o.q||x.getTitle().toLowerCase().includes(o.q.toLowerCase()));})};}},
     CalendarList:{get:()=>({defaultReminders:[{method:'popup',minutes:10},{method:'email',minutes:60}]})}};

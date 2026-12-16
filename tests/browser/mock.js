@@ -18,7 +18,7 @@ module.exports = function makeMock(opts) {
     log.push(d.aktion);
     if (opts.fail && opts.fail(d)) return null;
     switch (d.aktion) {
-      case 'start': { if (opts.alt) return { typ: 'text', text: 'Unbekannt' }; const v = new Date(d.von), b = new Date(d.bis); return { typ: 'start', name: 'Dominic', termine: termine.filter(t => new Date(t.ende) > v && new Date(t.start) < b).map(mitWann), listen }; }
+      case 'start': { if (opts.alt) return { typ: 'text', text: 'Unbekannt' }; const v = new Date(d.von), b = new Date(d.bis); return { typ: 'start', v: 99, name: 'Dominic', termine: termine.filter(t => new Date(t.ende) > v && new Date(t.start) < b).map(mitWann), listen }; }
       case 'pruefen': return { ok: true, name: 'Dominic' };
       case 'termine': { const v = new Date(d.von), b = new Date(d.bis); return { typ: 'termine', termine: termine.filter(t => new Date(t.ende) > v && new Date(t.start) < b).map(mitWann) }; }
       case 'aendern': {
