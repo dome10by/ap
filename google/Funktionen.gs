@@ -22,18 +22,24 @@ function apEvJson(ev) {
 
 // Erinnerungen setzen. vorher = Liste von Minuten (aus der App) oder null = wie bisher
 function apErinnerungen(ev, start, vorher, nurPuenktlich) {
+  var plan = apErinnerungsPlan(start, vorher, nurPuenktlich);
   ev.removeAllReminders();
+  plan.minuten.forEach(function (m) { ev.addPopupReminder(m); });
+  return plan.text;
+}
+// Welche Erinnerungen (Minuten vorher) + Satz für den Chat – ohne den Kalender anzufassen
+function apErinnerungsPlan(start, vorher, nurPuenktlich) {
   if (vorher && vorher.length) {
-    vorher.slice(0, 5).forEach(function (m) { ev.addPopupReminder(Math.max(0, Math.min(40320, parseInt(m, 10) || 0))); });
     var v = vorher.filter(function (m) { return m > 0; });
-    return v.length ? 'Ich sag dir ' + apVorherText(v[0]) + ' vorher Bescheid.' : 'Ich sag dir pünktlich Bescheid.';
+    var min = vorher.slice(0, 5).map(function (m) { return Math.max(0, Math.min(40320, parseInt(m, 10) || 0)); })
+      .filter(function (m, i, a) { return a.indexOf(m) === i; });   // doppelte raus
+    return { minuten: min,
+             text: v.length ? 'Ich sag dir ' + apVorherText(v[0]) + ' vorher Bescheid.' : 'Ich sag dir pünktlich Bescheid.' };
   }
-  ev.addPopupReminder(0);
   if (!nurPuenktlich && (start.getTime() - Date.now()) / 60000 > AP_VORHER_MIN) {
-    ev.addPopupReminder(AP_VORHER_MIN);
-    return 'Ich sag dir ' + AP_VORHER_MIN + ' Minuten vorher Bescheid – und nochmal pünktlich.';
+    return { minuten: [0, AP_VORHER_MIN], text: 'Ich sag dir ' + AP_VORHER_MIN + ' Minuten vorher Bescheid – und nochmal pünktlich.' };
   }
-  return 'Ich sag dir pünktlich Bescheid.';
+  return { minuten: [0], text: 'Ich sag dir pünktlich Bescheid.' };
 }
 function apVorherText(m) {
   if (m >= 1440 && m % 1440 === 0) return m === 1440 ? '1 Tag' : (m / 1440) + ' Tage';
@@ -269,13 +275,13 @@ function apSuche(q) {
   q = String(q || '').replace(/^(der|die|das|den|mein|meine|meinen|termin|nach)\s+/i, '').replace(/[?„“"]/g, '').trim();
   if (!q) return { typ: 'text', text: 'Wonach soll ich suchen?' };
   var jetzt = new Date();
-  var evs = apKal().getEvents(new Date(jetzt.getTime() - 365 * 86400000), new Date(jetzt.getTime() + 365 * 86400000), { search: q });
+  var evs = apTermineLesen(new Date(jetzt.getTime() - 365 * 86400000), new Date(jetzt.getTime() + 365 * 86400000), q);   // Schnell.gs
   if (!evs.length) return { typ: 'text', text: 'Zu „' + q + '“ finde ich nichts – weder im letzten noch im nächsten Jahr. 🤔' };
-  var kommend = evs.filter(function (e) { return e.getEndTime() >= jetzt; });
-  var vorbei = evs.filter(function (e) { return e.getEndTime() < jetzt; });
+  var kommend = evs.filter(function (e) { return new Date(e.ende) >= jetzt; });
+  var vorbei = evs.filter(function (e) { return new Date(e.ende) < jetzt; });
   var liste = kommend.slice(0, 8).concat(vorbei.slice(-3).reverse());
   return { typ: 'liste', titel: 'Das hab ich zu „' + q + '“ gefunden:', mehr: Math.max(0, evs.length - liste.length),
-           eintraege: liste.map(apEvJson) };
+           eintraege: liste };
 }
 
 // ── Listen (Einkauf / To-do / eigene) – gespeichert in den Skripteigenschaften ─
@@ -354,6 +360,12 @@ function apWiederFaellig(l) {
   return geaendert;
 }
 
+// Liste lesen und fällige Wiederholungen dabei wieder öffnen
+function apListeAktuell(name) {
+  var l = apListeLesen(name);
+  if (apWiederFaellig(l)) { apListeAendern(name, apWiederFaellig); l = apListeLesen(name); }
+  return l;
+}
 function apListeLesen(name) {
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTE_' + name);
   try { return roh ? JSON.parse(roh) : []; } catch (x) { return []; }
@@ -369,8 +381,7 @@ function apListeAendern(name, fn) {
   finally { lock.releaseLock(); }
 }
 function apListeAntwort(name, text) {
-  var l = apListeLesen(name);
-  if (apWiederFaellig(l)) { apListeAendern(name, apWiederFaellig); l = apListeLesen(name); }
+  var l = apListeAktuell(name);
   var offen = l.filter(function (x) { return !x.erledigt; }).length, eigen = !AP_LISTEN[name], lt = apListeTitel(name);
   var leer = name === 'einkauf' ? 'Deine Einkaufsliste ist leer. 🛒✨' : eigen ? 'Auf „' + lt + '“ steht nichts mehr. ✨' : 'Keine offenen To-dos – stark! 💪';
   return { typ: 'liste2', name: name, listenTitel: lt,
@@ -395,7 +406,7 @@ function apApi(d) {
   if (a === 'termine') {
     var von = new Date(d.von), bis = new Date(d.bis);
     if (isNaN(von) || isNaN(bis) || bis - von > 45 * 86400000 || bis <= von) return { typ: 'text', text: 'Zeitraum ungültig.' };
-    return { typ: 'termine', termine: apKal().getEvents(von, bis).map(apEvJson) };
+    return { typ: 'termine', termine: apTermineGemerkt(von, bis) };   // Schnell.gs
   }
   if (a === 'aendern') {
     var ev = apHole(d.id, d.start);

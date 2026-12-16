@@ -10,7 +10,7 @@
 //  6. Konfetti, wenn alle To-dos erledigt sind
 //  7. Tastaturkürzel am PC (/, 1–4, Strg/⌘+K, Esc, ↑ für letzte Nachricht)
 //  8. Direkt-Start: ?v=einkauf | todo | kal | chat und ?neu=1 (für Homescreen-Kurzbefehle)
-//  9. „Deine Woche“: Überblick über die nächsten 7 Tage (Knopf „Woche ›“ oder Datum im Kopf antippen)
+//  9. „Deine Woche“: Überblick über die nächsten 7 Tage (Knopf „Überblick ›“ oder Datum im Kopf antippen)
 (function () {
   'use strict';
   if (typeof api !== 'function' || typeof zeichneListe !== 'function') return;   // index.html zu alt → nichts tun
@@ -79,13 +79,15 @@
   // ── Zentrale Stelle: alle Antworten vom Google-Teil mitlesen ──
   var heuteDaten = null;                 // letzte Terminliste, die „jetzt“ abdeckt
   var altApi = api;
+  // Server-Stand einer Liste (ohne die sofort angezeigten, noch unterwegs befindlichen Änderungen)
+  function serverListe(name) { return (typeof BASIS !== 'undefined' && BASIS && BASIS[name]) || LISTEN[name] || []; }
   window.api = api = function (d) {
     var vorher = null, aktion = d && d.aktion;
-    if (aktion === 'liste_weg' && LISTEN[d.name]) vorher = LISTEN[d.name].filter(function (x) { return x.id === d.id; })[0] || null;
-    if (aktion === 'liste_ab') vorher = offen(LISTEN[d.name]).length;
+    if (aktion === 'liste_weg') vorher = serverListe(d.name).filter(function (x) { return x.id === d.id; })[0] || null;
+    if (aktion === 'liste_ab') vorher = offen(serverListe(d.name)).length;
     return altApi.apply(this, arguments).then(function (r) {
       try {
-        if (aktion === 'termine' && r && r.termine) {
+        if ((aktion === 'termine' || aktion === 'start') && r && r.termine) {
           var von = new Date(d.von), bis = new Date(d.bis), jetzt = Date.now();
           if (von <= jetzt && bis - jetzt >= 20 * 3600000) { heuteDaten = r.termine; naechsterTermin(); }
         }
@@ -112,10 +114,11 @@
     return 'in ' + h + ' Std' + (m ? ' ' + m + ' Min' : '');
   }
   function naechsterTermin() {
-    var u = $('unter'); if (!u || !heuteDaten) return;
+    var daten = heuteDaten || (typeof HEUTE !== 'undefined' && HEUTE && HEUTE.termine);   // HEUTE: Zwischenspeicher aus index.html
+    var u = $('unter'); if (!u || !daten) return;
     var jetzt = new Date(), d = jetzt;
     var datum = TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()];
-    var kandidaten = heuteDaten.filter(function (t) { return !t.ganz && new Date(t.ende) > jetzt && new Date(t.start) - jetzt < 18 * 3600000; })
+    var kandidaten = daten.filter(function (t) { return !t.ganz && new Date(t.ende) > jetzt && new Date(t.start) - jetzt < 18 * 3600000; })
       .sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
     var t = kandidaten[0];
     u.textContent = datum;
@@ -144,7 +147,7 @@
   function oftLernen(eintraege) {
     var neu = false;
     (eintraege || []).forEach(function (x) {
-      if (!x.id || GESEHEN.indexOf(x.id) >= 0) return;
+      if (!x.id || /^neu-/.test(x.id) || GESEHEN.indexOf(x.id) >= 0) return;   // neu-… = noch unterwegs
       GESEHEN.push(x.id); neu = true;
       var k = schluessel(x.text); if (!k || k.length > 40) return;
       var o = OFT[k] || { t: x.text, n: 0, z: 0 };
@@ -268,6 +271,14 @@
     '.woche .zeilen div.tippbar { cursor: pointer; }'
   ].join('\n');
 
+  // Passt zur Kalender-Ansicht mit Monat / 7 Tage / Tag, falls vorhanden – sonst Monat mit gewähltem Tag
+  function kalenderAm(d, modus) {
+    gewaehlt = d; monat = new Date(d.getFullYear(), d.getMonth(), 1);
+    if (typeof kalUmschalten === 'function') {
+      try { if (typeof tagDatum !== 'undefined') tagDatum = d; if (typeof wochenVersatz !== 'undefined') wochenVersatz = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000); } catch (e) {}
+      zeigeAnsicht('kal'); kalUmschalten(modus);
+    } else zeigeAnsicht('kal');
+  }
   function wocheZeigen() {
     var b = $('blattWoche');
     if (!b) { b = el('div', 'blatt woche'); b.id = 'blattWoche'; document.body.appendChild(b); }
@@ -309,7 +320,7 @@
         var saeule = el('i', t.liste.length ? '' : 'leer'); saeule.style.height = '4px';
         k.appendChild(saeule);
         k.appendChild(el('span', 't', i === 0 ? 'Heute' : TAGE[t.d.getDay()]));
-        k.onclick = function () { blattZu(); gewaehlt = t.d; monat = new Date(t.d.getFullYear(), t.d.getMonth(), 1); zeigeAnsicht('kal'); };
+        k.onclick = function () { blattZu(); kalenderAm(t.d, 'tag'); };
         bal.appendChild(k);
         requestAnimationFrame(function () { requestAnimationFrame(function () { saeule.style.height = (t.liste.length ? Math.max(10, t.liste.length / max * 100) : 4) + (t.liste.length ? '%' : 'px'); }); });
       });
@@ -334,11 +345,14 @@
       zeile('Auf der Einkaufsliste', String(offenE), function () { zeigeAnsicht('einkauf'); });
       if (abgehakt) zeile('Letzte 7 Tage abgehakt', abgehakt + ' ✓');
       inhalt.appendChild(zeilen);
+      var zumKal = el('button', 'knopf leise', 'Im Kalender ansehen'); zumKal.type = 'button';
+      zumKal.onclick = function () { blattZu(); kalenderAm(h, 'woche'); };
+      inhalt.appendChild(zumKal);
     }).catch(function () { inhalt.textContent = ''; inhalt.appendChild(el('div', 'leerhinweis', FEHLER)); });
   }
   (function () {
     var kalKnopf = $('zumKalender'); if (!kalKnopf) return;
-    var w = el('button', null, 'Woche ›'); w.type = 'button'; w.id = 'zurWoche'; w.style.marginRight = '16px';
+    var w = el('button', null, 'Überblick ›'); w.type = 'button'; w.id = 'zurWoche'; w.style.marginRight = '16px';
     w.onclick = wocheZeigen;
     var paar = el('span'); kalKnopf.parentNode.insertBefore(paar, kalKnopf);
     paar.appendChild(w); paar.appendChild(kalKnopf);
@@ -415,6 +429,7 @@
 
   // AP startet, ohne auf diese Datei zu warten. Die erste Terminabfrage lief also schon ohne uns:
   // einmal nachladen, damit der nächste Termin sofort im Kopf steht.
-  if (K && !heuteDaten && typeof ladeHeute === 'function') ladeHeute();
+  if (K && typeof HEUTE !== 'undefined') naechsterTermin();          // Stand aus dem Gerät reicht
+  else if (K && !heuteDaten && typeof ladeHeute === 'function') ladeHeute();
   if (LISTEN.einkauf) { oftLernen(LISTEN.einkauf); oftZeichnen(); }
 })();

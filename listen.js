@@ -123,8 +123,7 @@
   // Zähler: eigene Listen haben keinen Zähler unten in der Leiste
   var altZahlen = zahlen;
   window.zahlen = zahlen = function (name, eintraege) {
-    if (!$('z-' + name)) { LISTEN[name] = eintraege; }
-    else altZahlen.apply(this, arguments);
+    altZahlen.apply(this, arguments);
     if (INFO) INFO.forEach(function (x) { if (x.name === name) x.offen = (eintraege || []).filter(function (y) { return !y.erledigt; }).length; });
     leisteZeichnen();
   };
@@ -157,6 +156,11 @@
     return diff <= 0 ? 'heute' : diff === 1 ? 'morgen' : TAGE[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
   }
 
+  function serverStand(name, eintraege) {
+    if (typeof listeVomServer === 'function') listeVomServer(name, eintraege);
+    else { LISTEN[name] = eintraege; zahlen(name, eintraege); zeichneListe(name); }
+  }
+
   // ── Eintrag antippen → Blatt ──
   function eintragBlatt(name, x) {
     var b = $('blattEintrag');
@@ -182,9 +186,13 @@
       if (wahl !== (x.wieder || '')) schritte.push({ aktion: 'liste_wieder', name: name, id: x.id, wieder: wahl });
       blattZu();
       if (!schritte.length) return;
-      var p = Promise.resolve();
-      schritte.forEach(function (d) { p = p.then(function () { return listeAktion(d); }); });
-      p.then(function () { toast(wahl && wahl !== (x.wieder || '') ? 'Wiederholt sich jetzt ' + WIEDER_TEXT[wahl] + '.' : 'Gespeichert ✨'); });
+      // Direkt senden (die Warteschlange in index.html kennt diese Aktionen nicht) und dann den Server-Stand übernehmen
+      var p = Promise.resolve(), letzte = null;
+      schritte.forEach(function (d) { p = p.then(function () { return api(d).then(function (r) { if (r && r.eintraege) letzte = r.eintraege; }); }); });
+      p.then(function () {
+        if (letzte) serverStand(name, letzte);
+        toast(wahl && wahl !== (x.wieder || '') ? 'Wiederholt sich jetzt ' + WIEDER_TEXT[wahl] + '.' : 'Gespeichert ✨');
+      }, function () { toast('Hat nicht geklappt. Bist du online?'); });
     };
     b.appendChild(ok);
     var weg = el('button', 'knopf rot', 'Löschen'); weg.type = 'button';
@@ -198,7 +206,7 @@
     var e = txt.closest('.eintrag'), box = e.parentNode, name = box && box.id ? box.id.slice(2) : '';
     if (e.querySelector('.vorne').style.transform) return;   // war ein Wischen
     var x = (LISTEN[name] || []).filter(function (y) { return y.id === e.dataset.id; })[0];
-    if (x) eintragBlatt(name, x);
+    if (x && !/^neu-/.test(x.id)) eintragBlatt(name, x);   // noch unterwegs → erst nach dem Speichern bearbeitbar
   });
 
   // ── Neue Liste / Liste bearbeiten ──
@@ -252,7 +260,7 @@
       return api({ aktion: 'liste_umbenennen', name: name, titel: titel }).then(function (r) { if (r && r.listen) infoSetzen(r.listen); });
     }, function () {
       return api({ aktion: 'liste_loeschen', name: name }).then(function (r) {
-        if (r && r.listen) { delete LISTEN[name]; infoSetzen(r.listen); toast(r.text); zeigeAnsicht('todo'); }
+        if (r && r.listen) { delete LISTEN[name]; if (typeof BASIS !== 'undefined' && BASIS) delete BASIS[name]; infoSetzen(r.listen); toast(r.text); zeigeAnsicht('todo'); }
       });
     });
   };
