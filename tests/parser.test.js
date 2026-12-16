@@ -178,6 +178,22 @@ fall('morgen 9 Uhr Zahnarzt und am Vortag erinnern', { titel: 'Zahnarzt', vorher
 fall('morgen 9 Uhr Kaffee ohne Erinnerung', { titel: 'Kaffee', vorher: [] });
 fall('morgen 2 Stunden vorher Wohnung putzen 18 Uhr', { start: '17.12.2026 18:00', titel: 'Wohnung putzen', vorher: [120] });
 
+// Aus der Code-Prüfung
+fall('Zahnarzt bei Fr. Müller um 10', { start: '17.12.2026 10:00', titel: 'Zahnarzt bei Fr. Müller' });
+fall('morgen Termin bei Fr. Schmidt 10 Uhr', { start: '17.12.2026 10:00' });
+fall('Treffen so 10 Uhr', { start: '17.12.2026 10:00' });   // "so" = ungefähr, kein Sonntag
+fall('Training ab 9.05', { start: '17.12.2026 09:05', annahme: 'schon vorbei' });
+fall('morgen ab 8.10 Sport', { start: '17.12.2026 08:10', titel: 'Sport' });
+fall('Fr. 18.12. 20 Uhr Party', { start: '18.12.2026 20:00', titel: 'Party' });
+
+// Vergangenheit
+fall('Gestern 9 Uhr Sport', { fehler: 'Vergangenheit' });
+fall('Vorgestern 18 Uhr Kino', { fehler: 'Vergangenheit' });
+fall('Letzten Montag 9 Uhr Arzt', { fehler: 'Vergangenheit' });
+fall('vergangene Woche Steuer', { fehler: 'Vergangenheit' });
+fall('Letzte Prüfung morgen 8 Uhr', { start: '17.12.2026 08:00', titel: 'Letzte Prüfung' });
+fall('morgen Reste von gestern essen 12 Uhr', { start: '17.12.2026 12:00' });
+
 // Sonntagabend
 fall('am Wochenende Oma', { start: '26.12.2026 09:00' }, SO);
 fall('Montag 8 Uhr Schule', { start: '21.12.2026 08:00' }, SO);
@@ -189,6 +205,10 @@ const w = ctx.parseEintrag('Zahnarzt', MI);
 if (w.vorschlaege.length === 3 && w.vorschlaege.every(v => !ctx.parseEintrag(v, MI).fehler)) ok++; else { fehler++; console.log('✗ Vorschläge bei "wann" nicht eintragbar', w.vorschlaege); }
 const v = ctx.parseEintrag('heute 06:00 Joggen', MI);
 if (v.vorschlaege.length && v.vorschlaege.every(x => !ctx.parseEintrag(x, MI).fehler)) ok++; else { fehler++; console.log('✗ Vorschläge bei "vorbei" nicht eintragbar', v.vorschlaege); }
+const g = ctx.parseEintrag('Gestern 9 Uhr Sport', MI);
+if (g.vorschlaege[0] === 'Morgen 9 uhr Sport' || g.vorschlaege[0] === 'Morgen 9 Uhr Sport') ok++; else { fehler++; console.log('✗ Vorschlag gestern', g.vorschlaege); }
+const lm = ctx.parseEintrag('Letzten Montag 9 Uhr Arzt', MI);
+if (!ctx.parseEintrag(lm.vorschlaege[0], MI).fehler) ok++; else { fehler++; console.log('✗ Vorschlag letzten', lm.vorschlaege); }
 const was = ctx.parseEintrag('morgen 9 Uhr', MI);
 if (was.ergaenzen === 'morgen 09:00 ') ok++; else { fehler++; console.log('✗ ergaenzen', was.ergaenzen); }
 

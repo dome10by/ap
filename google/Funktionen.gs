@@ -77,6 +77,12 @@ function apSuchwort(text) {
   return /^(termin|termine|alles|alle|alle termine|sämtliche termine|was)$/.test(q) ? '' : q;   // "lösch alles morgen" → nachfragen, nie alles auf einmal
 }
 
+// Steckt nach Abzug der Tagesangabe noch ein Termin-Name drin? ("Training morgen" ja, "Morgen" nein)
+function apHatSuchwort(text, jetzt) {
+  var tag = apTagAus(text, jetzt || new Date());
+  return !!apSuchwort(tag ? tag.rest : text);
+}
+
 // Nächsten passenden Termin zu einem Suchwort finden (z. B. "Zahnarzt", "das Training morgen", "den Termin am Freitag")
 // Rückgabe { ev, q } – ev null, wenn nichts passt; bei mehreren Treffern am genannten Tag zusätzlich mehrere: [..]
 function apFinde(suchtext, jetztArg) {
@@ -116,7 +122,7 @@ function apFinde(suchtext, jetztArg) {
   }
   var name = q || (tag ? 'am ' + tag.name : '');
   if (!treffer.length) return { ev: null, q: name, tag: tag };
-  var r = { ev: apHole(treffer[0].id, treffer[0].ganz ? null : treffer[0].start) || null, q: name, json: treffer[0] };
+  var r = { ev: apHole(treffer[0].id, treffer[0].start) || null, q: name, json: treffer[0] };
   if (treffer.length > 1 && (!q || tag)) r.mehrere = treffer.slice(0, 6);
   return r;
 }
@@ -181,16 +187,16 @@ function apBefehle(t, jetzt, vorher) {
   var EH = '(minuten|minute|min|stunden|stunde|std|h|tage|tag|wochen|woche)';
   m = s.match(new RegExp('^(?:verschieb|verschiebe|verleg|verlege|schieb|schiebe)\\s+(.+?)\\s+um\\s+' + ZE + '\\s+' + EH + '(?:\\s+(nach\\s+hinten|später|nach\\s+vorne|vor|früher|eher))?$', 'i'))
     || s.match(new RegExp('^(.+?)\\s+' + ZE + '\\s+' + EH + '\\s+(später|früher|eher|nach\\s+hinten|nach\\s+vorne)(?:\\s+(?:verschieben|legen|schieben))?$', 'i'));
-  if (m) { var um = apVerschiebenUm(m[1], m[2] === 'halbe' ? '0.5' : m[2], m[3], m[4], jetzt); if (um) return um; }
+  if (m) { var um = apVerschiebenUm(m[1], m[2] === 'halbe' ? '0.5' : m[2], m[3], m[4], jetzt, !/^(verschieb|verleg|schieb)/i.test(s)); if (um) return um; }
 
   // "Zahnarzt ist jetzt am Freitag", "Training ist doch um 19 Uhr"
   m = s.match(/^(.+?)\s+ist\s+(?:jetzt|doch|erst|neu|nun|stattdessen)\s+(.+)$/i);
-  if (m && /\d|heute|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|halb|viertel|abends|früh|nachmittags/i.test(m[2]))
+  if (m && apHatSuchwort(m[1], jetzt) && /\d|heute|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|halb|viertel|abends|früh|nachmittags/i.test(m[2]))
     return apVerschieben(m[1], m[2].replace(/^(am|um|auf)\s+(?=\S)/i, function (x) { return /^um/i.test(x) ? x : ''; }), jetzt);
 
   // "Training morgen fällt aus", "das Treffen fällt aus"
   m = s.match(/^(.+?)\s+fällt\s+(.*?)\s*aus$/i);
-  if (m) return apAbsagen((m[1] + ' ' + m[2]).trim());
+  if (m && apHatSuchwort((m[1] + ' ' + m[2]).trim(), jetzt)) return apAbsagen((m[1] + ' ' + m[2]).trim());
 
   // Absagen: "Friseur absagen", "sag Friseur ab", "lösche Friseur"
   m = s.match(/^(.+?)\s+(absagen|löschen|streichen|entfernen|canceln)$/i)
@@ -284,6 +290,7 @@ function apWiederholen(s, jetzt, vorher) {
       var i = TAGE.indexOf(w.toLowerCase()); if (tage.indexOf(i) < 0) tage.push(i);
     });
     tage.sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); });   // Montag zuerst
+    t = t.replace(/\s(jede\s+woche|wöchentlich)(?=\s)/i, ' ');   // Platzhalter von "alle 2 Wochen"
     var namen = tage.map(function (i) { return grossW(TAGE[i]); });
     beschr = 'jeden ' + (namen.length > 1 ? namen.slice(0, -1).join(', ') + ' und ' + namen[namen.length - 1] : namen[0]);
     if (intervall > 1) beschr = 'alle ' + intervall + ' Wochen ' + tage.map(function (i) { return KURZ[i]; }).join('+');
@@ -300,13 +307,15 @@ function apWiederholen(s, jetzt, vorher) {
     // Uhrzeit und Titel aus dem Rest, dann den ersten passenden Tag ab jetzt suchen
     var rest = t.replace(/\s+/g, ' ').trim();
     var basis = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate(), 0, 0, 1);
-    e = parseEintrag('heute ' + rest, basis);
-    if (e.fehler && /wann denn|vorbei/i.test(e.fehler)) e = parseEintrag('heute ' + rest + ' um 9:00', basis);
-    if (!e.fehler && e.ohneZeit) e = parseEintrag('heute ' + rest + ' um 9:00', basis);
+    e = parseEintrag(rest, basis);   // "täglich ab morgen 8 Uhr", "werktags ab 1.2. 7 Uhr" – sonst ab heute
+    if (e.fehler && /wann denn/i.test(e.fehler)) e = parseEintrag(rest + ' um 9:00', basis);
+    else if (!e.fehler && e.ohneZeit) e = parseEintrag(rest + ' um 9:00', basis);
+    if (e.fehler) e = parseEintrag('heute ' + rest + (/\d/.test(rest) ? '' : ' um 9:00'), basis);
     if (e.fehler) return { typ: 'text', text: e.fehler };
+    var abTag = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
     var h = e.start.getHours(), mi = e.start.getMinutes();
     for (var off = 0; off <= 14; off++) {
-      var d = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() + off, h, mi);
+      var d = new Date(abTag.getFullYear(), abTag.getMonth(), abTag.getDate() + off, h, mi);
       if (d > jetzt && (!tage || tage.indexOf(d.getDay()) >= 0)) { start = d; break; }
     }
     var dauer = e.ende ? e.ende - e.start : AP_DAUER_MIN * 60000;
@@ -342,9 +351,9 @@ function apWiederholen(s, jetzt, vorher) {
     }
     text = text.replace(/\s+/g, ' ').trim();
     e = parseEintrag(text, jetzt);
-    if (e.fehler && /wann denn/i.test(e.fehler)) { text += ' um 9:00'; e = parseEintrag(text, jetzt); }   // keine Zeit -> 9 Uhr
-    else if (!e.fehler && e.ohneZeit) e = parseEintrag(text + ' um 9:00', jetzt);
-    if (e.fehler && /vorbei/i.test(e.fehler) && spaeter) e = parseEintrag(spaeter.replace(/\s+/g, ' ').trim() + ' um 9:00', jetzt);
+    var ohneUhrzeit = (e.fehler && /wann denn/i.test(e.fehler)) || (!e.fehler && e.ohneZeit);
+    if (ohneUhrzeit) { text += ' um 9:00'; e = parseEintrag(text, jetzt); }   // keine Zeit -> 9 Uhr
+    if (e.fehler && /vorbei/i.test(e.fehler) && spaeter) e = parseEintrag(spaeter.replace(/\s+/g, ' ').trim() + (ohneUhrzeit ? ' um 9:00' : ''), jetzt);
     if (e.fehler) return { typ: 'text', text: e.fehler };
     if (!e.ende) e.ende = new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
   }
@@ -399,7 +408,7 @@ function apWelcher(f, verb, nachsatz) {
   return { typ: 'text', text: 'Da passen mehrere – welchen meinst du?',
            vorschlaege: f.mehrere.slice(0, 4).map(function (e) {
              var d = new Date(e.start);
-             return verb + ' ' + e.titel + ' ' + apWannKurz(d, new Date()).replace(/ \d{2}:\d{2}$/, '') + (e.ganz ? '' : ' um ' + apDatumText(d).split(' um ')[1]) + (nachsatz || '');
+             return (verb ? verb + ' ' : '') + e.titel + ' ' + apWannKurz(d, new Date()).replace(/ \d{2}:\d{2}$/, '') + (e.ganz ? '' : ' um ' + apDatumText(d).split(' um ')[1]) + (nachsatz || '');
            }) };
 }
 
@@ -416,6 +425,7 @@ function apAbsagen(was) {
 function apUmbenennen(was, neu) {
   var f = apFinde(was);
   if (!f || !f.ev) return apNichtGefunden(f ? f.q : was, f);
+  if (f.mehrere) return apWelcher(f, '', ' umbenennen in ' + neu);
   var titel = apTitel(' ' + neu + ' ');
   if (!titel) return { typ: 'text', text: 'Wie soll der Termin denn heißen?' };
   f.ev.setTitle(titel);
@@ -453,12 +463,13 @@ function apVerschieben(was, wohin, jetzt) {
 }
 
 // "verschieb Zahnarzt um eine Stunde", "Zahnarzt 30 Minuten später", "Training 2 Tage früher"
-function apVerschiebenUm(was, zahl, einheit, richtung, jetzt) {
+function apVerschiebenUm(was, zahl, einheit, richtung, jetzt, nurWennGefunden) {
   var n = apZahl(zahl), e = String(einheit).toLowerCase();
   if (!n) return null;
   var min = n * (/^min/.test(e) ? 1 : /^(std|stunde|h)/.test(e) ? 60 : /^tag/.test(e) ? 1440 : 10080);
   if (/früher|vor|eher/i.test(richtung || '')) min = -min;
   var f = apFinde(was, jetzt);
+  if ((!f || !f.ev) && nurWennGefunden) return null;   // "Zahnarzt 1 Stunde früher" kann auch ein neuer Eintrag sein
   if (!f || !f.ev) return apNichtGefunden(f ? f.q : was, f);
   if (f.mehrere) return apWelcher(f, 'Verschieb', ' um ' + zahl + ' ' + einheit + (richtung ? ' ' + richtung : ''));
   if (f.ev.isAllDayEvent() && min % 1440) return { typ: 'text', text: 'Ganztägige Termine verschiebe ich nur um ganze Tage.' };

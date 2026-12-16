@@ -72,7 +72,9 @@ function apNormalisieren(text) {
     return w;
   });
   // "Fr. 19.12.", "Mo 9 Uhr", "Sa, 10:00" → ausgeschriebener Wochentag (nur vor Zahl oder mit Punkt)
-  t = t.replace(/\s(mo|di|mi|do|fr|sa|so)(\.|,?(?=\s+\d))(?=[\s,])/gi, function (x, k) { return ' ' + AP_KURZTAGE[k.toLowerCase()]; });
+  // Nur vor einem Datum ("Fr. 19.12.") oder einer Uhrzeit ("Mo 9 Uhr") – "Fr. Müller" ist Frau Müller, "so 10 Uhr" ist "ungefähr"
+  t = t.replace(/\s(mo|di|mi|do|fr|sa|so)\.?,?(?=\s+\d{1,2}\.\d{1,2}\.)/gi, function (x, k) { return ' ' + AP_KURZTAGE[k.toLowerCase()]; });
+  t = t.replace(/\s(mo|di|mi|do|fr|sa)\.?,?(?=\s+(um\s+)?\d{1,2}([:.]\d{2})?\s*(uhr|h)?(?=[\s.,!?]))/gi, function (x, k) { return ' ' + AP_KURZTAGE[k.toLowerCase()]; });
   // "9h" → "9 uhr", aber "in 2h" / "für 2h" / "2h lang" → Stunden;  "9 ur", "9uhr" → "9 uhr"
   t = t.replace(/(\s(?:in|für)\s+)?(\d{1,2}(?:[.,]5)?)\s*h(?=[\s.,!?])(\s+lang)?/gi, function (x, vor, n, lang) {
     return vor || lang ? (vor || ' ') + n + ' stunden' + (lang || '') : n + ' uhr';
@@ -115,6 +117,18 @@ function parseEintrag(text, jetzt) {
   function stdZahl(w) { var n = apZahl(w); return n === null ? null : Math.floor(n); }
 
   var erinnerung = /\s(erinner(e|n)?\s+(mich|uns)|denk\s+(dran|daran)|vergiss\s+nicht)(?=[\s.,!?])/i.test(rest);
+
+  // Vergangenheit: "gestern", "vorgestern", "letzten Montag" → nicht still in die Zukunft legen
+  var VERG = /\s(vorgestern|gestern)(?=[\s.,!?])|\s(letzten|letzte|letztes|vergangenen|vergangene|vergangenes|vorigen|vorige|voriges)\s+(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|woche|wochenende|monat|jahr)(?=[\s.,!?])/i;
+  m = rest.match(VERG);
+  if (m && !(m[1] && /\s(heute|morgen|übermorgen|\d{1,2}\.\d{1,2}\.)/i.test(rest))) {
+    var ersatz = m[1] ? ' morgen ' : ' nächsten ' + m[3] + ' ';
+    var orig = ' ' + String(text).replace(/\s+/g, ' ').trim() + ' ';
+    var neuText = (VERG.test(orig) ? orig.replace(VERG, ersatz) : rest.replace(m[0], ersatz)).replace(/\s+/g, ' ').trim();
+    var wort = m[1] ? apGross(m[1].toLowerCase()) : apGross(m[2].toLowerCase()) + ' ' + apGross(m[3].toLowerCase());
+    return { fehler: '„' + wort + '“ liegt in der Vergangenheit. 🙈 Eintragen kann ich nur, was noch kommt.', frage: 'vergangenheit',
+             vorschlaege: [neuText.charAt(0).toUpperCase() + neuText.slice(1)] };
+  }
 
   // 0) Ganztägig
   m = rest.match(/\s(ganztägig|den\s+ganzen\s+tag|ganzer\s+tag|ganzen\s+tag)(?=[\s.,!?])/i);
@@ -186,7 +200,7 @@ function parseEintrag(text, jetzt) {
   // 4) Datum: "24.12.", "am 24.12.2026", "24.12.26", "24.12" (ohne Punkt, wenn es keine Uhrzeit ist)
   if (!exakt && !datum) {
     m = rest.match(/\s(am\s+|den\s+|ab\s+)?(\d{1,2})\.(\d{1,2})(\.(\d{2,4})?)?(?=[\s,!?]|\.\s)/i);
-    if (m && !/\s(um|ab|gegen|von|bis)\s*$/i.test(rest.slice(0, m.index + 1)) && (m[4] || m[1] || /^\s+(um|ab|von|ganztägig)\s/i.test(rest.slice(m.index + m[0].length))) &&
+    if (m && !/\s(um|ab|gegen|von|bis)\s*$/i.test(rest.slice(0, m.index + 1)) && (m[4] || /^am\s/i.test(m[1] || '') || /^\s+(um|ab|von|ganztägig)\s/i.test(rest.slice(m.index + m[0].length))) &&
         !/^\s*uhr/i.test(rest.slice(m.index + m[0].length))) {
       var tag = parseInt(m[2], 10), monat = parseInt(m[3], 10);
       var jahr = m[5] ? parseInt(m[5], 10) : heute.getFullYear();
