@@ -118,6 +118,18 @@ function parseEintrag(text, jetzt) {
 
   var erinnerung = /\s(erinner(e|n)?\s+(mich|uns)|denk\s+(dran|daran)|vergiss\s+nicht)(?=[\s.,!?])/i.test(rest);
 
+  // Vergangenheit: "gestern", "vorgestern", "letzten Montag" → nicht still in die Zukunft legen
+  var VERG = /\s(vorgestern|gestern)(?=[\s.,!?])|\s(letzten|letzte|letztes|vergangenen|vergangene|vergangenes|vorigen|vorige|voriges)\s+(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|woche|wochenende|monat|jahr)(?=[\s.,!?])/i;
+  m = rest.match(VERG);
+  if (m && !(m[1] && /\s(heute|morgen|übermorgen|\d{1,2}\.\d{1,2}\.)/i.test(rest))) {
+    var ersatz = m[1] ? ' morgen ' : ' nächsten ' + m[3] + ' ';
+    var orig = ' ' + String(text).replace(/\s+/g, ' ').trim() + ' ';
+    var neuText = (VERG.test(orig) ? orig.replace(VERG, ersatz) : rest.replace(m[0], ersatz)).replace(/\s+/g, ' ').trim();
+    var wort = m[1] ? apGross(m[1].toLowerCase()) : apGross(m[2].toLowerCase()) + ' ' + apGross(m[3].toLowerCase());
+    return { fehler: '„' + wort + '“ liegt in der Vergangenheit. 🙈 Eintragen kann ich nur, was noch kommt.', frage: 'vergangenheit',
+             vorschlaege: [neuText.charAt(0).toUpperCase() + neuText.slice(1)] };
+  }
+
   // 0) Ganztägig
   m = rest.match(/\s(ganztägig|den\s+ganzen\s+tag|ganzer\s+tag|ganzen\s+tag)(?=[\s.,!?])/i);
   if (m) { ganz = true; weg(m[0]); }
