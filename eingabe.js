@@ -110,7 +110,7 @@
       e = parseEintrag(s, jetzt);
     } catch (x) { versteckeVorschau(); return; }
     if (e.fehler) {
-      if (e.frage) { versteckeVorschau(); return; }            // "Wann denn?" – noch am Tippen
+      if (e.frage && e.frage !== 'vergangenheit') { versteckeVorschau(); return; }   // "Wann denn?" – noch am Tippen
       zeigeVorschau('⚠️', esc(e.fehler.replace(/\s*Schreib.*$/, '')), null, true);
       return;
     }
