@@ -711,7 +711,8 @@
     return e;
   }
   function verschiebeTag(t, tage) {
-    var alt = t.start, neu = new Date(new Date(t.start).getTime() + tage * 86400000);
+    var alt = t.start, s0 = new Date(t.start);
+    var neu = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + tage, s0.getHours(), s0.getMinutes(), s0.getSeconds()); // Kalendertag, nicht 24 h (Sommer-/Winterzeit)
     var heute = tagAnfang(new Date());
     if (neu < heute) { toast('In die Vergangenheit geht nicht.'); zeichneWoche(); return; }
     var nachher = function (start) { var x = new Date(t.ende) - new Date(t.start); t.start = start.toISOString(); t.ende = new Date(start.getTime() + x).toISOString(); };
