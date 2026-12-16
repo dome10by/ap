@@ -861,7 +861,8 @@
   document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
   // 🎨-Knopf im Kopf, links neben der Suche
   (function () {
-    var k = document.createElement('button'); k.className = 'kopfknopf'; k.id = 'themaKnopf'; k.setAttribute('aria-label', 'Farben'); k.textContent = '🎨';
+    var k = document.createElement('button'); k.className = 'kopfknopf'; k.id = 'themaKnopf'; k.setAttribute('aria-label', 'Farben');
+    k.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg>';
     var su = $('sucheKnopf'); su.parentNode.insertBefore(k, su);
   })();
   $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
