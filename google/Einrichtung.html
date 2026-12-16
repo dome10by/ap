@@ -107,7 +107,7 @@
   $('nochmal').onclick = function () {
     $('nochmal').disabled = true; $('nochmalInfo').style.color = '#a9b6e6'; $('nochmalInfo').textContent = 'Einen Moment …';
     google.script.run
-      .withSuccessHandler(function (mail) { $('nochmalInfo').textContent = '✅ Unterwegs an ' + mail + ' – schau auch unter „Gesendet“.'; })
+      .withSuccessHandler(function () { $('nochmalInfo').textContent = '✅ Unterwegs an deine Google-Mailadresse – schau auch unter „Gesendet“.'; })
       .withFailureHandler(function (e) { $('nochmal').disabled = false; $('nochmalInfo').style.color = ''; $('nochmalInfo').textContent = String(e && e.message || e); })
       .apLinksNochmal();
   };
@@ -118,6 +118,12 @@
     $('los').disabled = true; $('los').textContent = 'Einen Moment …'; $('fehler').textContent = '';
     google.script.run
       .withSuccessHandler(function (r) {
+        if (!r.links) {   // Normalfall: Links kommen nur per Mail
+          $('neu').hidden = true; $('zu').hidden = false;
+          $('zu').querySelector('h1').textContent = 'Fertig' + (r.name ? ', ' + r.name : '') + '! 🎉';
+          $('zu').querySelector('p').textContent = 'Deine Links sind per Mail unterwegs („Deine AP-Links“). Öffne die Mail auf dem Handy und tippe auf „AP öffnen“. Nicht gefunden? Schau auch unter „Gesendet“ nach – AP schickt die Mail von dir an dich.';
+          return;
+        }
         zeigeFertig(r.links, r.name);
         if (!r.mailOk) $('fertigTitel').insertAdjacentHTML('afterend', '<p style="color:#ffcf7a">⚠️ Die Mail ging leider nicht raus. Öffne jetzt „AP jetzt öffnen“ und kopier dir den Siri-Link – oder speicher diese Seite als Lesezeichen.</p>');
       })

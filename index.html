@@ -357,6 +357,19 @@
   function cacheLeeren() {
     try { Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_c_') === 0) localStorage.removeItem(n); }); } catch (e) {}
   }
+  // Der gespeicherte Stand gehört zu genau einem AP (Adresse + Code). Anderes Konto → alles vergessen.
+  function kontoKennung() {
+    var t = API + '|' + (K || ''), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function kontoPruefen() {
+    var jetzt = kontoKennung();
+    if (cacheLesen('konto') === jetzt) return false;
+    cacheLeeren(); cacheSchreiben('konto', jetzt);
+    return true;
+  }
+  kontoPruefen();
 
   // ── Begrüßung ──
   function begruessen() {
@@ -469,8 +482,9 @@
         var weg = el('button', 'pille rot', '↩︎ Doch nicht');
         weg.onclick = function () {
           weg.disabled = true; kn.hidden = true;
-          terminLokalWeg(r.id, r.serie ? null : r.start);   // sofort weg, Server bestätigt danach
-          api({ aktion: 'loeschen', id: r.id, start: r.serie ? null : r.start, serie: !!r.serie })
+          var st = r.serie ? null : termin.start;   // termin.start, nicht r.start: evtl. schon verschoben
+          terminLokalWeg(r.id, st);   // sofort weg, Server bestätigt danach
+          api({ aktion: 'loeschen', id: r.id, start: st, serie: !!r.serie })
             .then(function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren(); })
             .catch(function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); });
         };
@@ -584,11 +598,15 @@
   var gewaehlt = tagAnfang(new Date());
   var monatsTermine = [], monatStart = null;
   var MONATS_CACHE = cacheLesen('monate') || {};   // { 'JJJJ-MM-TT' (Rasterstart): [...] }
+  var MONATS_ZEIT = cacheLesen('monate_zeit') || {};   // wann zuletzt gebraucht
+  function monatBenutzt(schl) { MONATS_ZEIT[schl] = Date.now(); cacheSchreiben('monate_zeit', MONATS_ZEIT); }
   function monatMerken(schl, termine) {
     MONATS_CACHE[schl] = termine;
-    var namen = Object.keys(MONATS_CACHE).sort();
-    while (namen.length > 6) delete MONATS_CACHE[namen.shift()];   // nur die letzten paar Monate behalten
-    cacheSchreiben('monate', MONATS_CACHE);
+    if (!MONATS_ZEIT[schl]) MONATS_ZEIT[schl] = Date.now();
+    // nur die 6 zuletzt gebrauchten Monate behalten
+    var namen = Object.keys(MONATS_CACHE).sort(function (a, b) { return (MONATS_ZEIT[a] || 0) - (MONATS_ZEIT[b] || 0); });
+    while (namen.length > 6) { var weg = namen.shift(); delete MONATS_CACHE[weg]; delete MONATS_ZEIT[weg]; }
+    cacheSchreiben('monate', MONATS_CACHE); cacheSchreiben('monate_zeit', MONATS_ZEIT);
   }
   function rasterStart(m) { return plusTage(m, -((m.getDay() + 6) % 7)); }   // Wochenstart Montag
   function holeMonat(m) {
@@ -599,7 +617,7 @@
   function ladeMonat() {
     $('mTitel').textContent = MONATE[monat.getMonth()] + ' ' + monat.getFullYear();
     var start = rasterStart(monat), schl = tagSchluessel(start);
-    monatStart = start;
+    monatStart = start; monatBenutzt(schl);
     monatsTermine = MONATS_CACHE[schl] || [];
     zeichneRaster(start); zeigeTag();
     var m = monat;
@@ -658,7 +676,7 @@
   $('schleier').onclick = blattZu;
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
-  function oeffneTermin(t) {
+  function oeffneTermin(t, vorgabe) {   // vorgabe: { titel, zeit, wahl } = Eingaben nach fehlgeschlagenem Speichern
     var b = $('blattTermin'); b.textContent = '';
     var s = new Date(t.start);
     b.appendChild(el('div', 'griff'));
@@ -666,12 +684,12 @@
     if (t.serie) b.appendChild(el('div', 'hinweisleise', '🔁 Wiederholt sich – Änderungen gelten nur für diesen Tag.'));
 
     b.appendChild(el('label', null, 'Name'));
-    var name = el('input'); name.value = t.titel; b.appendChild(name);
+    var name = el('input'); name.value = vorgabe ? vorgabe.titel : t.titel; b.appendChild(name);
 
     var zeitFeld = null;
     if (!t.ganz) {
       b.appendChild(el('label', null, 'Wann'));
-      zeitFeld = el('input'); zeitFeld.type = 'datetime-local'; zeitFeld.value = lokalWert(s); b.appendChild(zeitFeld);
+      zeitFeld = el('input'); zeitFeld.type = 'datetime-local'; zeitFeld.value = vorgabe && vorgabe.zeit ? vorgabe.zeit : lokalWert(s); b.appendChild(zeitFeld);
       var kn = el('div', 'knoepfe');
       [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].forEach(function (x) {
         var p = el('button', 'pille', x[0]);
@@ -681,7 +699,7 @@
       b.appendChild(kn);
 
       b.appendChild(el('label', null, 'Erinnerung'));
-      var wahl = (t.vorher || []).slice();
+      var wahl = (vorgabe && vorgabe.wahl ? vorgabe.wahl : t.vorher || []).slice();
       var kn2 = el('div', 'knoepfe');
       [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]].forEach(function (x) {
         var p = el('button', 'pille' + (wahl.indexOf(x[1]) >= 0 ? ' an' : ''), x[0]);
@@ -703,12 +721,17 @@
       if (zeitFeld && zeitFeld.value && lokalWert(s) !== zeitFeld.value) d.neuStart = new Date(zeitFeld.value).toISOString();
       if (b.wahl) d.vorher = b.wahl.length ? b.wahl : [0];
       // Sofort schließen und anzeigen, der Server bestätigt im Hintergrund
+      var eingaben = { titel: name.value, zeit: zeitFeld ? zeitFeld.value : null, wahl: b.wahl ? b.wahl.slice() : null };
+      var nochmal = function (text) {   // Eingaben nicht verlieren: Blatt mit den Werten wieder öffnen
+        toast(text); aktualisieren();
+        if (!offenesBlatt) oeffneTermin(t, eingaben);
+      };
       blattZu(); toast('Gespeichert ✨');
       terminLokalAendern(t.id, t.start, { titel: d.titel, neuStart: d.neuStart });
       api(d).then(function (r) {
-        if (r.typ !== 'geaendert') toast(r.text);
+        if (r.typ !== 'geaendert') { nochmal(r.text || 'Das hat nicht geklappt.'); return; }
         aktualisieren();
-      }).catch(function () { toast('Speichern hat nicht geklappt. Bist du online?'); aktualisieren(); });
+      }).catch(function () { nochmal('Speichern hat nicht geklappt. Bist du online?'); });
     };
     b.appendChild(speichern);
 
@@ -785,6 +808,7 @@
   var BASIS = cacheLesen('listen') || {}, SCHLANGE = [], schlangeLaeuft = false, LISTEN = {};
   function zahlen(name, eintraege) {
     var n = eintraege.filter(function (x) { return !x.erledigt; }).length, z = $('z-' + name);
+    if (!z) return;   // Liste ohne eigenen Reiter
     z.hidden = !n; z.textContent = n;
   }
   function anwenden(l, d) {
@@ -843,7 +867,8 @@
     }).then(function () { schlangeLaeuft = false; abarbeiten(); });
   }
   function zeichneListe(name) {
-    var box = $('l-' + name); box.textContent = '';
+    var box = $('l-' + name); if (!box) return;
+    box.textContent = '';
     var l = (LISTEN[name] || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
     if (!l.length) { box.appendChild(el('div', 'leerhinweis', name === 'einkauf' ? 'Die Einkaufsliste ist leer. 🛒✨\nSchreib unten, was du brauchst.' : 'Keine To-dos. Stark! 💪')); return; }
     l.forEach(function (x) {
@@ -934,7 +959,7 @@
       if (!r || r.typ !== 'start') { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
       if (r.termine) { HEUTE = { tag: tag, termine: r.termine }; cacheSchreiben('heute', HEUTE); zeichneHeute(); }
       else ladeHeute();
-      Object.keys(r.listen || {}).forEach(function (n) {
+      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n); }).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n]);
       });
       if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
@@ -960,8 +985,8 @@
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (r.ok) {
-          if (k !== K || test !== API) { cacheLeeren(); BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; }   // anderes Konto: alten Stand vergessen
           K = k; API = test; codeSpeichern(k);
+          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; }   // anderes Konto: alten Stand vergessen
           try { localStorage.setItem('ap_u', test); if (r.name) localStorage.setItem('ap_name', r.name); } catch (e) {}
           begruessen(); hinweis.textContent = ''; mitCode();
         }

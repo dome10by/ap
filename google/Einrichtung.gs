@@ -24,7 +24,8 @@ function doGet(e) {
   var k = e && e.parameter ? e.parameter.k : '';
   var seite = HtmlService.createTemplateFromFile('Einrichtung');
   var zustand = !apEinstellung_('AP_SCHLUESSEL') ? 'neu' : apSchluesselOk(k) ? 'fertig' : 'zu';
-  seite.daten = JSON.stringify({ zustand: zustand, links: zustand === 'fertig' ? apLinks_(k) : null, name: zustand === 'fertig' ? apName_() : '' });
+  // '<' maskieren, damit ein Name mit </script> die Seite nicht kaputt macht
+  seite.daten = JSON.stringify({ zustand: zustand, links: zustand === 'fertig' ? apLinks_(k) : null, name: zustand === 'fertig' ? apName_() : '' }).replace(/</g, '\\u003c');
   return seite.evaluate().setTitle('AP einrichten')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -55,7 +56,9 @@ function apEinrichten(eingabe) {
     var links = apLinks_(k);
     var mailOk = true;
     try { apLinksMail_(links); } catch (x) { mailOk = false; console.log('Links-Mail ging nicht: ' + x); }
-    return { links: links, name: name, ort: ort ? ort.name : '', mailOk: mailOk };
+    // Die Links (mit Geheimcode) gehen nur per Mail an den Besitzer. So bringt es einem Fremden nichts,
+    // falls er die Einrichtungsseite vor dir öffnet. Nur wenn die Mail nicht rausging, zeigt die Seite sie.
+    return { links: mailOk ? null : links, name: name, ort: ort ? ort.name : '', mailOk: mailOk };
   } finally {
     lock.releaseLock();
   }
@@ -95,7 +98,7 @@ function apLinksNochmal() {
   var k = apEinstellung_('AP_SCHLUESSEL');
   if (!k) throw new Error('AP ist noch nicht eingerichtet.');
   apLinksMail_(apLinks_(k));
-  return Session.getEffectiveUser().getEmail();
+  return true;   // keine Mailadresse zurückgeben – die Seite kann jeder öffnen
 }
 
 // ▶ Notfall: Links verloren? Oben diese Funktion auswählen und auf „Ausführen“ klicken.
