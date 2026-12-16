@@ -520,15 +520,26 @@ function apListenUebersicht(text) {
   alle.forEach(function (x) { x.offen = apListeLesen(x.name).filter(function (y) { return !y.erledigt; }).length; });
   return { typ: 'listen', text: text || '', listen: alle };
 }
+// Namen für eigene Listen prüfen: ohne Anführungszeichen und „-Liste“, nicht wie Einkauf/To-dos, nicht doppelt.
+// Liefert { titel } oder { fehler }.
+var AP_LISTEN_RESERVIERT = /^(einkauf|einkaufs|einkaufsliste|einkaufszettel|einkaufen|liste|listen|to-?dos?|to-?do-?liste|aufgabe|aufgaben|aufgabenliste)$/i;
+function apListenName_(roh, ausser) {
+  var t = String(roh || '').replace(/[„“"]/g, '').replace(/\s+/g, ' ').trim();
+  var ohne = t.replace(/-?\s*liste$/i, '').trim().slice(0, 30);
+  if (!ohne || /^(an|eine?|neue?)$/i.test(ohne)) return { fehler: 'Wie soll die Liste heißen? Zum Beispiel: „Neue Liste Baumarkt“.' };
+  if (AP_LISTEN_RESERVIERT.test(t) || AP_LISTEN_RESERVIERT.test(ohne)) return { fehler: 'Einkauf und To-dos gibt es schon. Nimm bitte einen anderen Namen.' };
+  ohne = ohne.charAt(0).toUpperCase() + ohne.slice(1);
+  if (apEigeneListen().some(function (x) { return x.name !== ausser && x.titel.toLowerCase() === ohne.toLowerCase(); }))
+    return { fehler: 'Die Liste „' + ohne + '“ gibt es schon.' };
+  return { titel: ohne };
+}
 function apListeAnlegen(titel) {
-  titel = String(titel || '').replace(/[„“"]/g, '').replace(/-?\s*liste$/i, '').trim().slice(0, 30);
-  if (!titel) return { typ: 'text', text: 'Wie soll die Liste heißen?' };
-  titel = titel.charAt(0).toUpperCase() + titel.slice(1);
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
+    var pr = apListenName_(titel);
+    if (pr.fehler) return apListenUebersicht(pr.fehler);
+    titel = pr.titel;
     var l = apEigeneListen();
-    if (/^(einkauf|einkaufsliste|to-?dos?|to-?do-?liste)$/i.test(titel) || l.some(function (x) { return x.titel.toLowerCase() === titel.toLowerCase(); }))
-      return apListenUebersicht('Die Liste „' + titel + '“ gibt es schon.');
     if (l.length >= AP_EIGENE_MAX) return apListenUebersicht('Mehr als ' + AP_EIGENE_MAX + ' eigene Listen gehen leider nicht.');
     var name = 'l_' + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
     l.push({ name: name, titel: titel }); apEigeneSchreiben(l);
@@ -548,11 +559,14 @@ function apListeEntfernen(name) {
   return apListenUebersicht('Liste „' + titel + '“ ist gelöscht.');
 }
 function apListeUmbenennen(name, titel) {
-  titel = String(titel || '').trim().slice(0, 30);
-  if (!titel) return apListenUebersicht();
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    var l = apEigeneListen(); l.forEach(function (x) { if (x.name === name) x.titel = titel; }); apEigeneSchreiben(l);
+    var l = apEigeneListen();
+    if (!l.some(function (x) { return x.name === name; })) return apListenUebersicht('Diese Liste gibt es nicht (mehr).');
+    var pr = apListenName_(titel, name);
+    if (pr.fehler) return apListenUebersicht(pr.fehler);
+    titel = pr.titel;
+    l.forEach(function (x) { if (x.name === name) x.titel = titel; }); apEigeneSchreiben(l);
   } finally { lock.releaseLock(); }
   return apListenUebersicht('Umbenannt in „' + titel + '“.');
 }
@@ -582,19 +596,21 @@ function apListeLesen(name) {
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTE_' + name);
   try { return roh ? JSON.parse(roh) : []; } catch (x) { return []; }
 }
-// Eine Skripteigenschaft darf höchstens 9 KB groß sein. Wird es zu viel, fliegen zuerst die ältesten
-// erledigten Einträge raus, dann die ältesten offenen – statt dass das Speichern scheitert.
-var AP_LISTE_MAX_BYTES = 8500;
+// Eine Skripteigenschaft fasst nur ~9 KB. Wird es zu groß, fallen zuerst alte erledigte Einträge weg
+// (wiederkehrende bleiben möglichst), damit Speichern nie scheitert.
+var AP_LISTE_MAX_BYTES = 8000;
+function apBytes_(t) { return unescape(encodeURIComponent(t)).length; }
 function apListeSchreiben(name, liste) {
-  var l = liste.slice(-150);
-  var groesse = function () { return Utilities.newBlob(JSON.stringify(l)).getBytes().length; };
-  while (l.length && groesse() > AP_LISTE_MAX_BYTES) {
-    var i = -1;
-    for (var j = 0; j < l.length; j++) if (l[j].erledigt) { i = j; break; }
-    l.splice(i >= 0 ? i : 0, 1);
+  var l = liste.slice(-150), json = JSON.stringify(l);
+  while (l.length && apBytes_(json) > AP_LISTE_MAX_BYTES) {
+    var i = -1, j;
+    for (j = 0; j < l.length && i < 0; j++) if (l[j].erledigt && !l[j].wieder) i = j;
+    for (j = 0; j < l.length && i < 0; j++) if (l[j].erledigt) i = j;
+    l.splice(i < 0 ? 0 : i, 1);
+    json = JSON.stringify(l);
   }
-  if (l.length !== liste.length) { liste.length = 0; Array.prototype.push.apply(liste, l); }   // Antwort zeigt den echten Stand
-  PropertiesService.getScriptProperties().setProperty('AP_LISTE_' + name, JSON.stringify(l));
+  if (l.length !== liste.length) { liste.length = 0; Array.prototype.push.apply(liste, l); }
+  PropertiesService.getScriptProperties().setProperty('AP_LISTE_' + name, json);
 }
 function apListeAendern(name, fn) {
   if (!apListeGibts(name)) throw new Error('unbekannte Liste');
@@ -724,7 +740,10 @@ function apApi(d) {
         else if (x.id !== d.id) continue;
         else if (a === 'liste_weg') l.splice(i, 1);
         else if (a === 'liste_text') { var t = String(d.text || '').trim().slice(0, 120); if (t) x.text = t; }
-        else if (a === 'liste_wieder') { if (AP_WIEDER[d.wieder]) x.wieder = d.wieder; else { delete x.wieder; delete x.wiederAb; } }
+        else if (a === 'liste_wieder') {
+          if (AP_WIEDER[d.wieder]) { x.wieder = d.wieder; if (x.erledigt) x.wiederAb = apWiederAb(d.wieder); }   // schon abgehakt: ab jetzt zählen
+          else { delete x.wieder; delete x.wiederAb; }
+        }
         else {
           x.erledigt = typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt;   // App schickt den Wunsch-Zustand mit (doppelt gesendet bleibt richtig)
           if (x.erledigt) x.erledigtAm = Date.now(); else delete x.erledigtAm;   // für die Wochen-Übersicht in der App

@@ -16,7 +16,11 @@
   var WIEDER = [['', 'Nie'], ['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich']];
   var WIEDER_TEXT = { tag: 'täglich', woche: 'wöchentlich', monat: 'monatlich' };
 
-  var INFO = lies('ap_listen', null);   // [{name, titel, offen, eigen}] – null = Google-Teil kann (noch) keine eigenen Listen
+  // Gespeichertes gehört zu genau einem AP-Konto (wie der Zwischenspeicher in index.html)
+  function konto() { try { return typeof kontoKennung === 'function' ? kontoKennung() : ''; } catch (e) { return ''; } }
+  var gespeichert = lies('ap_listen', null);
+  var INFO = gespeichert && gespeichert.konto === konto() ? gespeichert.listen : null;   // [{name, titel, offen, eigen}] – null = Google-Teil kann (noch) keine eigenen Listen
+  var INFO_KONTO = konto();
   var aktuell = '';                       // gerade offene eigene Liste
 
   // ── Stil ──
@@ -67,6 +71,7 @@
     leisten.push(l);
   });
   function leisteZeichnen() {
+    if (INFO && INFO_KONTO !== konto()) { INFO = null; listenHolen.alt = false; schreib('ap_listen', null); }   // Konto gewechselt
     var an = aktiv === 'liste' || eigen(aktiv) ? aktuell : aktiv;
     leisten.forEach(function (l) {
       l.textContent = '';
@@ -83,11 +88,22 @@
       var neu = el('button', 'neu', '+ Neue Liste'); neu.type = 'button';
       neu.onclick = neueListe;
       l.appendChild(neu);
-      var aktivKnopf = l.querySelector('.an'); if (aktivKnopf && aktivKnopf.scrollIntoView) try { aktivKnopf.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+      // nur die Leiste waagerecht scrollen und nur beim Wechsel – sonst springt eine lange Liste nach oben
+      var aktivKnopf = l.querySelector('.an');
+      if (aktivKnopf && l.dataset.an !== an) {
+        var links = aktivKnopf.offsetLeft - l.offsetLeft - 14, rechts = links + aktivKnopf.offsetWidth + 28;
+        if (links < l.scrollLeft || rechts > l.scrollLeft + l.clientWidth) l.scrollLeft = Math.max(0, links);
+      }
+      l.dataset.an = an || '';
+    });
+    ['v-einkauf', 'v-todo'].forEach(function (id) {   // Hinweis: Antippen geht nur mit neuem Google-Teil
+      var h = document.querySelector('#' + id + ' .listenhinweis'); if (!h) return;
+      if (!h.dataset.basis) h.dataset.basis = h.textContent;
+      h.textContent = h.dataset.basis + (INFO ? ' · Antippen: bearbeiten' : '');
     });
   }
   function infoSetzen(listen) {
-    INFO = listen; schreib('ap_listen', INFO); leisteZeichnen();
+    INFO = listen; INFO_KONTO = konto(); schreib('ap_listen', { konto: INFO_KONTO, listen: INFO }); leisteZeichnen();
     if (aktuell && !INFO.some(function (x) { return x.name === aktuell; })) { aktuell = ''; if (aktiv === 'liste') zeigeAnsicht('todo'); }
     if (aktuell) $('eigenTitel').textContent = titelVon(aktuell);
   }
@@ -111,6 +127,8 @@
       eigenBox.id = 'l-' + v;
       $('eigenTitel').textContent = titelVon(v);
       eigenBox.textContent = '';
+      if (LISTEN[v]) zeichneListe(v);                                              // schon bekannt: sofort zeigen (auch offline)
+      else if (typeof BASIS !== 'undefined' && BASIS && BASIS[v] && typeof neuBerechnen === 'function') neuBerechnen(v);
       ladeListe(v);
       leisteZeichnen();
       return;
@@ -195,6 +213,14 @@
       }, function () { toast('Hat nicht geklappt. Bist du online?'); });
     };
     b.appendChild(ok);
+    if (typeof apNeuerTermin === 'function' && !x.erledigt) {   // termin.js: Erinnerung als Termin im Kalender
+      var erinn = el('button', 'knopf leise', 'Daran erinnern …'); erinn.type = 'button';
+      erinn.onclick = function () {
+        blattZu();
+        setTimeout(function () { apNeuerTermin(null, { titel: x.text, vorher: [0], kopf: 'Erinnerung für „' + x.text + '“' }); }, 300);
+      };
+      b.appendChild(erinn);
+    }
     var weg = el('button', 'knopf rot', 'Löschen'); weg.type = 'button';
     weg.onclick = function () { blattZu(); listeAktion({ aktion: 'liste_weg', name: name, id: x.id }); };
     b.appendChild(weg);
@@ -291,4 +317,5 @@
 
   document.addEventListener('visibilitychange', function () { if (!document.hidden && K && aktiv === 'liste' && aktuell) ladeListe(aktuell); });
   leisteZeichnen();
+  if (K && (aktiv === 'einkauf' || aktiv === 'todo')) listenHolen();   // z. B. Start über ?v=todo, bevor diese Datei geladen war
 })();

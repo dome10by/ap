@@ -1904,6 +1904,7 @@
     var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
     var rueck = RUECK[d.uid] || {};
     api(senden).then(function (r) {
+      if (!r || !r.eintraege) { if (/^liste/.test(d.aktion)) throw new Error((r && r.text) || 'keine Liste'); }   // Fehlertext vom Google-Teil: Liste nicht leeren
       SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp && r.eintraege) {   // vorläufige Nummer durch die echte ersetzen
         var neu = r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]

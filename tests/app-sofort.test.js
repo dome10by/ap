@@ -1,5 +1,5 @@
 // Browser-Tests für die App gegen den echten Google-Teil (in nachgebauter Umgebung).
-// Start: TZ=Europe/Berlin node tests/app.test.js   (braucht Playwright + Chromium)
+// Start: TZ=Europe/Berlin node tests/app-sofort.test.js   (braucht Playwright + Chromium)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const neu = require('./gs-umgebung');

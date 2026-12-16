@@ -41,7 +41,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 
 ```
 TZ=Europe/Berlin node tests/google.test.js   # Google-Teil, 24 Tests
-TZ=Europe/Berlin node tests/app.test.js      # App im Browser (Playwright), 8 Tests
+TZ=Europe/Berlin node tests/app-sofort.test.js      # App im Browser (Playwright), 8 Tests
 ```
 
 Läuft ohne Google mit einer nachgebauten Apps-Script-Umgebung (`tests/gs-umgebung.js`).
