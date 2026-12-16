@@ -326,7 +326,8 @@
   .punktliste .ico { width: 16px; height: 16px; color: var(--leise); }
   .listenkopf b { display: inline-flex; align-items: center; gap: 9px; }
   .listenkopf b .ico { width: 24px; height: 24px; color: var(--akzent); }
-  .eintrag .hinten { gap: 8px; }
+  .eintrag .hinten { gap: 8px; opacity: 0; }
+  .eintrag.wischt .hinten { opacity: 1; }
   .eintrag .hinten .ico { width: 20px; height: 20px; transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
   .eintrag .hinten.bereit .ico { transform: scale(1.35); }
   nav button span { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 15px; filter: none; transition: background .25s, transform .25s cubic-bezier(.3,1.5,.5,1); }
@@ -334,7 +335,7 @@
   nav button.an span { background: rgba(var(--akzent-rgb),.16); transform: scale(1.06); }
 
   /* ── Drück-Gefühl: alles Tippbare gibt kurz nach ── */
-  .rund, .pille, .hkarte, .tkarte, .knopf, #tipps button, .kopfknopf, .tag, .monatkopf button, .haken, .karte.tippbar, nav button span { transition: transform .14s ease, background .2s, opacity .2s; }
+  .rund, .pille, .hkarte, .tkarte, .knopf, #tipps button, .kopfknopf, .tag, .monatkopf button, .haken, .karte.tippbar { transition: transform .14s ease, background .2s, opacity .2s; }
   .rund:active, .pille:active, .hkarte:active, .tkarte:active, .knopf:active, #tipps button:active, .kopfknopf:active, .monatkopf button:active, .karte.tippbar:active { transform: scale(.96); }
   .tag:active, .haken:active { transform: scale(.88); }
   nav button:active span { transform: scale(.9); }
@@ -364,13 +365,70 @@
   @keyframes plopp { from { transform: scale(0); } to { transform: scale(1); } }
   .eintrag.neu, .tkarte.neu, .hkarte.neu { animation: rein .3s cubic-bezier(.2,.8,.3,1.2) backwards; }
   .eintrag { transition: height .22s ease, margin .22s ease, opacity .22s ease; }
+  /* Lange Listen: was nicht zu sehen ist, wird nicht gezeichnet */
+  .eintrag:not(.neu):not(.wischt):not(.weg) { content-visibility: auto; contain-intrinsic-size: auto 54px; }
   .eintrag.weg { height: 0 !important; margin-bottom: 0; opacity: 0; }
   .haken .ico { transform: scale(0); transition: transform .22s cubic-bezier(.3,1.7,.5,1); }
   .erledigt .haken .ico { transform: scale(1); }
   .haken { transition: background .2s, border-color .2s, transform .14s; }
   .txt { transition: opacity .25s; }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    .skel { animation: none; background: var(--feld); }
+  }
+
+  /* ── Zum Aktualisieren nach unten ziehen ── */
+  .ziehen { position: absolute; top: 0; left: 50%; z-index: 2; width: 38px; height: 38px; margin: 0 0 0 -19px; border-radius: 50%; display: grid; place-items: center;
+            background: var(--karte); border: 1px solid var(--linie); box-shadow: var(--schatten); color: var(--akzent); opacity: 0; transform: translateY(-46px); pointer-events: none; }
+  .ziehen .ico { width: 20px; height: 20px; }
+  .ziehen.zurueck { transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+  .ziehen.bereit .ico { color: var(--gruen); }
+  .ziehen.laedt .ico { animation: drehen .8s linear infinite; }
+  @keyframes drehen { to { transform: rotate(360deg); } }
+
+  /* ── Wie eine echte iPhone-App ── */
+  .scroll { overscroll-behavior-y: contain; }
+  button, nav, header, .abschnitt, .listenkopf, .listenhinweis, .monatkopf, .raster { -webkit-user-select: none; user-select: none; }
+  img, button { -webkit-touch-callout: none; }
+  button, input, .tag, .eintrag .vorne { touch-action: manipulation; }
+  .eintrag .vorne { touch-action: pan-y; }
+
+  /* ── Blatt: am Griff nach unten wegwischen ── */
+  .blatt.zieht { transition: none; }
+  .griff { position: relative; }
+  .griff::after { content: ''; position: absolute; left: -40px; right: -40px; top: -14px; bottom: -14px; }   /* größere Greif-Fläche */
+  .blattkopf { touch-action: none; cursor: grab; }
+  .blatt:focus, .blatt:focus-visible { outline: none; }
+
+  /* ── Tastatur-Fokus sichtbar (nur bei Tastatur, nicht beim Tippen) ── */
+  :focus { outline: none; }
+  :focus-visible { outline: 2.5px solid var(--akzent); outline-offset: 2px; }
+  .eingabe input:focus-visible, .blatt input:focus-visible, .einr input:focus-visible { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(59,108,240,.25); }
+  .eingabe input:focus, .blatt input:focus, .einr input:focus { border-color: var(--akzent); }
+  .unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ── Senden-Knopf: leise, solange nichts drinsteht ── */
+  #f .rund:not(.leise) { transition: transform .14s ease, opacity .2s, filter .2s; }
+  #f.leer .rund:not(.leise) { opacity: .45; filter: saturate(.6); }
+
+  /* ── Tipp-Leiste blendet an den Rändern weich aus ── */
+  #tipps, #heuteKarten { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%); }
+
+  /* ── Kalender: Wischen zum Blättern ── */
+  .raster { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+  /* ── iPhone quer: Abstand zu Notch und Rand ── */
+  header { padding-left: calc(18px + env(safe-area-inset-left)); padding-right: calc(18px + env(safe-area-inset-right)); }
+  .ansicht { left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
+  nav { padding-left: calc(6px + env(safe-area-inset-left)); padding-right: calc(6px + env(safe-area-inset-right)); }
+  .blatt { padding-left: calc(18px + env(safe-area-inset-left)); padding-right: calc(18px + env(safe-area-inset-right)); }
+  @media (max-height: 500px) and (orientation: landscape) {
+    header { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; border-radius: 0 0 18px 18px; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; }
+    .gruss { font-size: 17px; } .unter { font-size: 12px; }
+    #heute { padding-top: 8px; }
+    nav button { padding: 3px 0 1px; }
+    #toast { bottom: calc(64px + env(safe-area-inset-bottom)); }
   }
 
   /* ── PC / Tablet quer: Menü links, Inhalt mittig ── */
@@ -394,7 +452,7 @@
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 20.5 11.5z"/></symbol>
   <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-einkauf" viewBox="0 0 24 24"><path d="M5.5 8h13l-1.1 11.2a1.5 1.5 0 0 1-1.5 1.3H8.1a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol>
@@ -414,6 +472,7 @@
   <symbol id="i-wieder" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></symbol>
   <symbol id="i-kuchen" viewBox="0 0 24 24"><path d="M4 20.5h16M5.5 20.5V14a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6.5M5.5 16c2 1.3 3.3 1.3 4.3 0 1 1.3 3.3 1.3 4.4 0 1 1.3 2.3 1.3 4.3 0M12 12V9"/><path d="M12 6.5c-.9 0-1.4-.9 0-3 1.4 2.1.9 3 0 3z"/></symbol>
   <symbol id="i-kreis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></symbol>
+  <symbol id="i-neu" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-ablage" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="13" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/></symbol>
   <symbol id="i-farbe" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.2-1-1.6-1-2.6 0-.9.8-1.6 1.8-1.6h2.1a3.7 3.7 0 0 0 3.7-3.7C20.5 6.7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.4" cy="7.4" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/></symbol>
 </svg>
@@ -423,8 +482,8 @@
     <div class="gruss" id="gruss">Hallo 👋</div>
     <div class="unter" id="unter">Woran soll ich für dich denken?</div>
   </div>
-  <button class="kopfknopf" id="themaKnopf" aria-label="Farben"><svg class="ico"><use href="#i-farbe"/></svg></button>
-  <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen"><svg class="ico"><use href="#i-suche"/></svg></button>
+  <button class="kopfknopf" id="themaKnopf" aria-label="Farben"><svg class="ico" aria-hidden="true"><use href="#i-farbe"/></svg></button>
+  <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg></button>
 </header>
 
 <div id="einrichten">
@@ -434,7 +493,7 @@
     <p class="klein">Noch kein eigenes AP? <a href="anleitung.html">So richtest du es ein ›</a></p>
     <input id="codeFeld" aria-label="Dein AP-Link" placeholder="Dein AP-Link" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button class="knopf" id="codeOk">Los geht's</button>
-    <button class="knopf leise" id="codeEinfuegen"><svg class="ico"><use href="#i-ablage"/></svg> Aus Zwischenablage einfügen</button>
+    <button class="knopf leise" id="codeEinfuegen"><svg class="ico" aria-hidden="true"><use href="#i-ablage"/></svg> Aus Zwischenablage einfügen</button>
     <div id="einrHinweis"></div>
   </div>
 </div>
@@ -445,23 +504,23 @@
     <div class="scroll" id="chatScroll">
       <div id="heute">
         <div class="abschnitt"><span id="heuteTitel">Heute</span><button id="zumKalender">Kalender ›</button></div>
-        <div id="heuteKarten"></div>
+        <div id="heuteKarten" aria-live="polite"></div>
       </div>
-      <div id="chat"></div>
+      <div id="chat" role="log" aria-live="polite" aria-label="Unterhaltung"></div>
     </div>
     <div id="tipps">
-      <button id="erinnKnopf" class="erinn"><svg class="ico"><use href="#i-glocke"/></svg><span>Standard</span></button>
-      <button data-senden="Was steht an?"><svg class="ico"><use href="#i-kal"/></svg>Was steht an?</button>
-      <button data-text="Morgen 9 Uhr "><svg class="ico"><use href="#i-uhr"/></svg>Morgen 9 Uhr …</button>
-      <button data-text="Erinner mich in 20 Minuten an "><svg class="ico"><use href="#i-sanduhr"/></svg>In 20 Min …</button>
-      <button data-text="Jeden Montag 19 Uhr "><svg class="ico"><use href="#i-wieder"/></svg>Jeden Montag …</button>
-      <button data-text=" auf die Einkaufsliste" data-vorne="1"><svg class="ico"><use href="#i-einkauf"/></svg>Auf die Liste …</button>
-      <button data-text=" hat am  Geburtstag" data-vorne="1"><svg class="ico"><use href="#i-kuchen"/></svg>Geburtstag …</button>
+      <button id="erinnKnopf" class="erinn"><svg class="ico" aria-hidden="true"><use href="#i-glocke"/></svg><span>Standard</span></button>
+      <button data-senden="Was steht an?"><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg>Was steht an?</button>
+      <button data-text="Morgen 9 Uhr "><svg class="ico" aria-hidden="true"><use href="#i-uhr"/></svg>Morgen 9 Uhr …</button>
+      <button data-text="Erinner mich in 20 Minuten an "><svg class="ico" aria-hidden="true"><use href="#i-sanduhr"/></svg>In 20 Min …</button>
+      <button data-text="Jeden Montag 19 Uhr "><svg class="ico" aria-hidden="true"><use href="#i-wieder"/></svg>Jeden Montag …</button>
+      <button data-text=" auf die Einkaufsliste" data-vorne="1"><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Auf die Liste …</button>
+      <button data-text=" hat am  Geburtstag" data-vorne="1"><svg class="ico" aria-hidden="true"><use href="#i-kuchen"/></svg>Geburtstag …</button>
     </div>
-    <form class="eingabe" id="f">
-      <button type="button" class="rund leise" id="mikro" aria-label="Sprechen"><svg class="ico"><use href="#i-mikro"/></svg></button>
-      <input id="t" aria-label="Nachricht an AP" placeholder="Schreib mir einfach …" autocomplete="off" enterkeyhint="send">
-      <button class="rund" aria-label="Senden"><svg class="ico"><use href="#i-senden"/></svg></button>
+    <form class="eingabe leer" id="f">
+      <button type="button" class="rund leise" id="mikro" aria-label="Sprechen"><svg class="ico" aria-hidden="true"><use href="#i-mikro"/></svg></button>
+      <input id="t" placeholder="Schreib mir einfach …" autocomplete="off" enterkeyhint="send" aria-label="Nachricht an AP">
+      <button class="rund" aria-label="Senden"><svg class="ico" aria-hidden="true"><use href="#i-senden"/></svg></button>
     </form>
   </section>
 
@@ -470,12 +529,12 @@
     <div class="scroll">
       <div class="umschalter"><button data-kal="monat" class="an">Monat</button><button data-kal="woche">7 Tage</button></div>
       <div id="kalMonat">
-        <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat"><svg class="ico"><use href="#i-links"/></svg></button><b id="mTitel"></b><button id="mNach" aria-label="Nächster Monat"><svg class="ico"><use href="#i-rechts"/></svg></button></div>
-        <div class="raster" id="raster"></div>
+        <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="mTitel" aria-live="polite"></b><button id="mNach" aria-label="Nächster Monat"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
+        <div class="raster" id="raster" aria-label="Tage im Monat"></div>
         <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
       </div>
       <div id="kalWoche" hidden>
-        <div class="monatkopf"><button id="wVor" aria-label="Vorherige 7 Tage"><svg class="ico"><use href="#i-links"/></svg></button><b id="wTitel"></b><button id="wNach" aria-label="Nächste 7 Tage"><svg class="ico"><use href="#i-rechts"/></svg></button></div>
+        <div class="monatkopf"><button id="wVor" aria-label="Vorherige 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="wTitel"></b><button id="wNach" aria-label="Nächste 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
         <div class="listenhinweis" style="padding:0 18px">Wischen: → 1 Tag später · ← 1 Tag früher</div>
         <div class="woche" id="woche"></div>
       </div>
@@ -485,40 +544,40 @@
   <!-- Listen -->
   <section class="ansicht" id="v-einkauf">
     <div class="scroll">
-      <div class="listenkopf"><b><svg class="ico"><use href="#i-einkauf"/></svg>Einkauf</b><button data-aufraeumen="einkauf">Erledigte weg</button></div>
+      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Einkauf</b><button data-aufraeumen="einkauf">Erledigte weg</button></div>
       <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
-      <div id="l-einkauf"></div>
+      <div id="l-einkauf" role="list" aria-label="Einkaufsliste"></div>
     </div>
-    <form class="eingabe" data-liste="einkauf"><input aria-label="Zur Einkaufsliste hinzufügen" placeholder="z. B. Milch, Eier und Brot" autocomplete="off" enterkeyhint="done"><button class="rund" aria-label="Hinzufügen"><svg class="ico"><use href="#i-plus"/></svg></button></form>
+    <form class="eingabe" data-liste="einkauf"><input placeholder="z. B. Milch, Eier und Brot" autocomplete="off" enterkeyhint="done" aria-label="Neu auf die Einkaufsliste"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
   <section class="ansicht" id="v-todo">
     <div class="scroll">
-      <div class="listenkopf"><b><svg class="ico"><use href="#i-todo"/></svg>To-dos</b><button data-aufraeumen="todo">Erledigte weg</button></div>
+      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg>To-dos</b><button data-aufraeumen="todo">Erledigte weg</button></div>
       <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
-      <div id="l-todo"></div>
+      <div id="l-todo" role="list" aria-label="To-dos"></div>
     </div>
-    <form class="eingabe" data-liste="todo"><input aria-label="Neues To-do" placeholder="z. B. Steuer machen" autocomplete="off" enterkeyhint="done"><button class="rund" aria-label="Hinzufügen"><svg class="ico"><use href="#i-plus"/></svg></button></form>
+    <form class="eingabe" data-liste="todo"><input placeholder="z. B. Steuer machen" autocomplete="off" enterkeyhint="done" aria-label="Neues To-do"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
 </main>
 
-<nav>
-  <button data-v="chat" class="an"><span aria-hidden="true"><svg class="ico"><use href="#i-chat"/></svg></span>Chat</button>
-  <button data-v="kal"><span aria-hidden="true"><svg class="ico"><use href="#i-kal"/></svg></span>Kalender</button>
-  <button data-v="einkauf"><span aria-hidden="true"><svg class="ico"><use href="#i-einkauf"/></svg></span>Einkauf<i class="zahl" id="z-einkauf" hidden></i></button>
-  <button data-v="todo"><span aria-hidden="true"><svg class="ico"><use href="#i-todo"/></svg></span>To-dos<i class="zahl" id="z-todo" hidden></i></button>
+<nav aria-label="Ansichten">
+  <button data-v="chat" class="an" aria-current="page"><span><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>Chat</button>
+  <button data-v="kal"><span><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg></span>Kalender</button>
+  <button data-v="einkauf"><span><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg></span>Einkauf<i class="zahl" id="z-einkauf" hidden></i></button>
+  <button data-v="todo"><span><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span>To-dos<i class="zahl" id="z-todo" hidden></i></button>
 </nav>
 
-<div id="schleier" aria-hidden="true"></div>
-<div class="blatt" id="blattTermin" role="dialog" aria-modal="true" aria-label="Termin"></div>
-<div class="blatt" id="blattSuche" role="dialog" aria-modal="true" aria-label="Suchen">
-  <div class="griff"></div>
-  <h2>Suchen</h2>
-  <form id="sucheForm" role="search"><input id="sucheFeld" type="search" aria-label="Termine suchen" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search"></form>
-  <div id="sucheErgebnis" style="margin-top:14px"></div>
+<div id="schleier"></div>
+<div class="blatt" id="blattTermin" role="dialog" aria-modal="true" aria-labelledby="blattTerminTitel" hidden></div>
+<div class="blatt" id="blattSuche" role="dialog" aria-modal="true" aria-labelledby="sucheTitel" hidden>
+  <div class="blattkopf"><div class="griff"></div>
+  <h2 id="sucheTitel">Suchen</h2></div>
+  <form id="sucheForm" role="search"><input id="sucheFeld" type="search" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search" aria-label="Termine suchen"></form>
+  <div id="sucheErgebnis" style="margin-top:14px" aria-live="polite"></div>
 </div>
-<div class="blatt" id="blattThema">
-  <div class="griff"></div>
-  <h2>Farben</h2>
+<div class="blatt" id="blattThema" role="dialog" aria-modal="true" aria-labelledby="themaTitel" hidden>
+  <div class="blattkopf"><div class="griff"></div>
+  <h2 id="themaTitel">Farben</h2></div>
   <label>Thema</label>
   <div class="themen" id="themen"></div>
   <label>Modus</label>
@@ -565,7 +624,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   // Eigenes Icon aus dem SVG-Vorrat oben
   var SVGNS = 'http://www.w3.org/2000/svg';
-  function ico(name) { var s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('class', 'ico'); var u = document.createElementNS(SVGNS, 'use'); u.setAttribute('href', '#i-' + name); s.appendChild(u); return s; }
+  function ico(name) { var s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true'); var u = document.createElementNS(SVGNS, 'use'); u.setAttribute('href', '#i-' + name); s.appendChild(u); return s; }
   function mitIco(tag, cls, name, text) { var e = el(tag, cls); e.appendChild(ico(name)); if (text != null) e.appendChild(document.createTextNode(text)); return e; }
   // Kurzes Vibrieren: Android über navigator.vibrate, iPhone (ab iOS 18) über den versteckten Schalter-Trick
   function haptik(stark) {
@@ -578,15 +637,18 @@
   }
   // Schimmernde Platzhalter, solange Daten laden
   function platzhalter(box, art, n) {
-    box.textContent = '';
+    box.textContent = ''; box.setAttribute('aria-busy', 'true');
+    var sr = el('span', 'unsichtbar', 'Lädt …'); box.appendChild(sr);
     for (var i = 0; i < n; i++) {
       var p;
       if (art === 'heute') { p = el('div', 'hkarte platz'); p.appendChild(el('i', 'skel')); p.appendChild(el('i', 'skel')); }
       else if (art === 'termin') { p = el('div', 'tkarte platz'); p.appendChild(el('i', 'skel')); p.appendChild(el('i', 'skel')); }
       else { p = el('div', 'eintrag platz'); var v = el('div', 'vorne'); v.appendChild(el('i', 'skel')); v.appendChild(el('i', 'skel')); p.appendChild(v); }
+      p.setAttribute('aria-hidden', 'true');
       box.appendChild(p);
     }
   }
+  function fertigGeladen(box) { box.removeAttribute('aria-busy'); }
   function zz(n) { return (n < 10 ? '0' : '') + n; }
   function hhmm(d) { return zz(d.getHours()) + ':' + zz(d.getMinutes()); }
   var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], TAGE_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
@@ -689,7 +751,7 @@
   function tagSchluessel(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()); }
   function zeichneHeute(neu) {
     if (!HEUTE) return;
-    var box = $('heuteKarten'); box.textContent = '';
+    var box = $('heuteKarten'); box.textContent = ''; fertigGeladen(box);
     var jetzt = new Date();
     var heute = HEUTE.termine.filter(function (t) { return gleicherTag(new Date(t.start), jetzt); });
     var morgen = HEUTE.termine.filter(function (t) { return gleicherTag(new Date(t.start), plusTage(jetzt, 1)); });
@@ -707,14 +769,20 @@
   function ladeHeute() {
     var h = tagAnfang(new Date()), tag = tagSchluessel(h), nr = ladeHeute.nr = (ladeHeute.nr || 0) + 1, stand = terminStand;
     if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
-    var erstes = !$('heuteKarten').children.length;
+    var erstes = !$('heuteKarten').children.length || !!$('heuteKarten').querySelector('.platz, .fehlt');
     if (erstes) platzhalter($('heuteKarten'), 'heute', 3);
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
       if (nr !== ladeHeute.nr || stand !== terminStand || !r.termine) return;   // ältere Antwort überholt
       HEUTE = { tag: tag, termine: r.termine };
       cacheSchreiben('heute', HEUTE);
       zeichneHeute(erstes);
-    }).catch(function () { if (!HEUTE) { var box = $('heuteKarten'); box.textContent = ''; box.appendChild(el('div', 'hkarte leer', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.')); } });
+    }).catch(function () {
+      var box = $('heuteKarten');
+      if (nr !== ladeHeute.nr || HEUTE) return;   // gespeicherter Stand bleibt stehen
+      box.textContent = ''; fertigGeladen(box);
+      box.appendChild(el('div', 'hkarte leer fehlt', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
+      clearTimeout(ladeHeute.nochmal); ladeHeute.nochmal = setTimeout(function () { if (!document.hidden) ladeHeute(); }, 15000);
+    });
   }
 
   // ── Chat ──
@@ -856,17 +924,19 @@
         if (!feld.value) feld.value = text;   // Nachricht nicht verlieren: zum nochmal Senden ins Feld
       });
   }
+  function sendenZustand() { $('f').classList.toggle('leer', !feld.value.trim()); }
+  feld.addEventListener('input', sendenZustand);
   $('f').onsubmit = function (ev) {
     ev.preventDefault();
     var text = feld.value.trim();
     if (!text) return;
-    feld.value = '';
+    feld.value = ''; sendenZustand();
     senden(text);
   };
   document.querySelectorAll('#tipps button[data-senden], #tipps button[data-text]').forEach(function (b) {
     b.onclick = function () {
       if (b.dataset.senden) { senden(b.dataset.senden); return; }
-      feld.value = b.dataset.text; feld.focus();
+      feld.value = b.dataset.text; sendenZustand(); feld.focus();
       var pos = b.dataset.vorne ? 0 : feld.value.length;
       try { feld.setSelectionRange(pos, pos); } catch (e) {}
     };
@@ -884,17 +954,17 @@
     var fertig = '';
     erk.onresult = function (e) {
       var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      feld.value = t; if (e.results[e.results.length - 1].isFinal) fertig = t;
+      feld.value = t; sendenZustand(); if (e.results[e.results.length - 1].isFinal) fertig = t;
     };
     erk.onerror = function () { toast('Ich hab dich nicht verstanden. Tipp auf das 🎙️ der Tastatur.'); };
-    erk.onend = function () { knopf.erk = null; knopf.classList.remove('hoert'); if (fertig.trim()) { feld.value = ''; senden(fertig.trim()); } };
+    erk.onend = function () { knopf.erk = null; knopf.classList.remove('hoert'); if (fertig.trim()) { feld.value = ''; sendenZustand(); senden(fertig.trim()); } };
     try { erk.start(); } catch (e) { knopf.erk = null; knopf.classList.remove('hoert'); feld.focus(); toast('Tipp auf das 🎙️ der Tastatur, um zu sprechen.'); }
   };
 
   // ── Kalender ──
   var monat = tagAnfang(new Date()); monat.setDate(1);
   var gewaehlt = tagAnfang(new Date());
-  var monatsTermine = [], monatStart = null, monatLaedt = false;
+  var monatsTermine = [], monatStart = null, monatLaedt = false, monatFehler = false;
   var MONATS_CACHE = cacheLesen('monate') || {};   // { 'JJJJ-MM-TT' (Rasterstart): [...] }
   function monatMerken(schl, termine) {
     MONATS_CACHE[schl] = termine;
@@ -917,7 +987,7 @@
     var start = rasterStart(monat), schl = tagSchluessel(start);
     monatStart = start;
     monatsTermine = MONATS_CACHE[schl] || [];
-    monatLaedt = !MONATS_CACHE[schl];
+    monatLaedt = !MONATS_CACHE[schl]; monatFehler = false;
     zeichneRaster(start);
     if (richtung) { var r0 = $('raster'); r0.classList.remove('von-rechts', 'von-links'); void r0.offsetWidth; r0.classList.add(richtung > 0 ? 'von-rechts' : 'von-links'); }
     if (MONATS_CACHE[schl]) zeigeTag(); else { $('tagTitel').textContent = tagName(gewaehlt); platzhalter($('tagTermine'), 'termin', 2); }
@@ -930,7 +1000,7 @@
         var nm = new Date(m.getFullYear(), m.getMonth() + n, 1);
         if (!MONATS_CACHE[tagSchluessel(rasterStart(nm))]) holeMonat(nm).catch(function () {});
       });
-    }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Bist du online?'); if (tagSchluessel(monatStart) === schl) { monatLaedt = false; zeigeTag(); } } });
+    }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Bist du online?'); if (tagSchluessel(monatStart) === schl) { monatLaedt = false; monatFehler = true; zeigeTag(); } } });
   }
   function zeichneRaster(start) {
     var r = $('raster'); r.textContent = '';
@@ -946,15 +1016,17 @@
         if (hat) b.appendChild(el('i', 'pkt'));
         b.setAttribute('aria-label', TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] + (hat ? ', hat Termine' : ''));
         b.setAttribute('aria-pressed', gleicherTag(d, gewaehlt) ? 'true' : 'false');
-        b.onclick = function () { haptik(); gewaehlt = d; zeichneRaster(start); zeigeTag(true); };
+        if (gleicherTag(d, heute)) b.setAttribute('aria-current', 'date');
+        b.onclick = function () { if ($('raster').wischte) return; haptik(); gewaehlt = d; zeichneRaster(start); zeigeTag(true); };
         r.appendChild(b);
       })(plusTage(start, i));
     }
   }
   function zeigeTag(animiert) {
     $('tagTitel').textContent = tagName(gewaehlt);
-    var box = $('tagTermine'); box.textContent = '';
+    var box = $('tagTermine'); box.textContent = ''; fertigGeladen(box);
     if (monatLaedt) { platzhalter(box, 'termin', 2); return; }
+    if (monatFehler) { box.appendChild(el('div', 'leerhinweis', 'Konnte nicht laden. Bist du online?')); return; }
     var liste = monatsTermine.filter(function (t) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= gewaehlt && gewaehlt < e : gleicherTag(s, gewaehlt); });
     if (!liste.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts eingetragen. 🌿')); return; }
     liste.forEach(function (t, i) { var k = terminKarte(t); if (animiert) { k.classList.add('neu'); k.style.animationDelay = (i * 40) + 'ms'; } box.appendChild(k); });
@@ -971,6 +1043,61 @@
     k.onclick = function () { oeffneTermin(t); };
     return k;
   }
+  // Ganz oben nach unten ziehen = neu laden (wie in iPhone-Apps)
+  function zumAktualisieren(scroll, laden) {
+    var ansicht = scroll.closest('.ansicht');
+    var k = el('div', 'ziehen'); k.appendChild(ico('neu')); k.setAttribute('aria-hidden', 'true'); ansicht.appendChild(k);
+    var y0 = null, zug = 0, laeuft = false, SCHWELLE = 70;
+    scroll.addEventListener('touchstart', function (e) {
+      if (laeuft || scroll.scrollTop > 0 || e.touches.length > 1) { y0 = null; return; }
+      y0 = e.touches[0].clientY; zug = 0; k.classList.remove('zurueck');
+    }, { passive: true });
+    scroll.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      var dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || scroll.scrollTop > 0) { if (zug) { zug = 0; k.style.transform = ''; k.style.opacity = ''; } return; }
+      zug = Math.min(110, dy * .5);
+      var war = k.classList.contains('bereit'), ist = zug >= SCHWELLE * .8;
+      if (ist !== war) { k.classList.toggle('bereit', ist); if (ist) haptik(); }
+      k.style.opacity = String(Math.min(1, zug / 40));
+      k.style.transform = 'translateY(' + (zug - 30) + 'px) rotate(' + (zug * 4) + 'deg)';
+    }, { passive: true });
+    scroll.addEventListener('touchend', function () {
+      if (y0 === null) return; y0 = null;
+      k.classList.add('zurueck');
+      if (!k.classList.contains('bereit')) { k.style.transform = ''; k.style.opacity = ''; return; }
+      laeuft = true; k.classList.remove('bereit'); k.classList.add('laedt');
+      k.style.transform = 'translateY(14px)';
+      var fertig = function () { laeuft = false; k.classList.remove('laedt'); k.style.transform = ''; k.style.opacity = ''; };
+      Promise.resolve(laden()).then(fertig, fertig);
+    });
+    scroll.addEventListener('touchcancel', function () { y0 = null; k.classList.add('zurueck'); k.classList.remove('bereit'); k.style.transform = ''; k.style.opacity = ''; });
+  }
+  zumAktualisieren($('chatScroll'), function () { return ladeHeute(); });
+  zumAktualisieren(document.querySelector('#v-kal .scroll'), function () { return ladeMonat(); });
+  zumAktualisieren(document.querySelector('#v-einkauf .scroll'), function () { return ladeListe('einkauf'); });
+  zumAktualisieren(document.querySelector('#v-todo .scroll'), function () { return ladeListe('todo'); });
+
+  // Im Kalender seitlich wischen = Monat blättern
+  (function () {
+    var r = $('raster'), x0 = 0, y0 = 0, an = false, entschieden = false, waagrecht = false;
+    r.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; an = true; entschieden = false; waagrecht = false; x0 = e.clientX; y0 = e.clientY; });
+    r.addEventListener('pointermove', function (e) {
+      if (!an || entschieden) return;
+      var dx = e.clientX - x0, dy = e.clientY - y0;
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+      entschieden = true; waagrecht = Math.abs(dx) > Math.abs(dy) * 1.3;
+    });
+    function los(e) {
+      if (!an) return; an = false;
+      var dx = e.clientX - x0;
+      if (waagrecht && Math.abs(dx) > 50) {
+        r.wischte = true; setTimeout(function () { r.wischte = false; }, 60);   // keinen Tag aus Versehen antippen
+        (dx < 0 ? $('mNach') : $('mVor')).onclick();
+      }
+    }
+    r.addEventListener('pointerup', los); r.addEventListener('pointercancel', function () { an = false; });
+  })();
   $('mVor').onclick = function () { haptik(); monat = new Date(monat.getFullYear(), monat.getMonth() - 1, 1); ladeMonat(-1); };
   $('mNach').onclick = function () { haptik(); monat = new Date(monat.getFullYear(), monat.getMonth() + 1, 1); ladeMonat(1); };
 
@@ -1086,27 +1213,74 @@
   }
 
   // ── Blätter (Termin, Suche) ──
-  var offenesBlatt = null;
-  function blattAuf(b) { offenesBlatt = b; $('schleier').classList.add('an'); b.classList.add('an'); }
-  function blattZu() { if (offenesBlatt) offenesBlatt.classList.remove('an'); $('schleier').classList.remove('an'); offenesBlatt = null; document.activeElement && document.activeElement.blur(); }
+  var offenesBlatt = null, blattVorher = null;
+  function blattAuf(b) {
+    if (offenesBlatt && offenesBlatt !== b) { offenesBlatt.classList.remove('an'); offenesBlatt.hidden = true; }
+    blattVorher = document.activeElement;
+    offenesBlatt = b; clearTimeout(b.zuZeit);
+    b.hidden = false; b.style.transform = ''; void b.offsetHeight;   // erst sichtbar machen, dann reingleiten
+    $('schleier').style.opacity = '';
+    $('schleier').classList.add('an'); b.classList.add('an');
+    hintergrundSperren(true);
+    if (!b.contains(document.activeElement)) { b.setAttribute('tabindex', '-1'); b.focus({ preventScroll: true }); }
+  }
+  function blattZu() {
+    var b = offenesBlatt;
+    if (b) {
+      b.classList.remove('an'); b.style.transform = '';
+      b.zuZeit = setTimeout(function () { if (!b.classList.contains('an')) b.hidden = true; }, 320);
+    }
+    $('schleier').classList.remove('an'); $('schleier').style.opacity = ''; offenesBlatt = null;
+    hintergrundSperren(false);
+    if (document.activeElement && b && b.contains(document.activeElement)) document.activeElement.blur();
+    if (blattVorher && blattVorher.focus && document.contains(blattVorher) && blattVorher !== document.body) { try { blattVorher.focus({ preventScroll: true }); } catch (e) {} }
+    blattVorher = null;
+  }
+  // Solange ein Blatt offen ist, bleibt der Rest für Tastatur und Bildschirmleser gesperrt
+  function hintergrundSperren(an) { ['header', 'main', 'nav'].forEach(function (s) { var x = document.querySelector(s); if (an) x.setAttribute('inert', ''); else x.removeAttribute('inert'); }); }
   $('schleier').onclick = blattZu;
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && offenesBlatt) blattZu(); });
+  // Blatt am Kopf nach unten ziehen zum Schließen
+  [$('blattTermin'), $('blattSuche'), $('blattThema')].forEach(function (b) {
+    var y0 = 0, dy = 0, zieht = false, t0 = 0;
+    b.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('.blattkopf') || e.button > 0) return;
+      zieht = true; y0 = e.clientY; dy = 0; t0 = Date.now(); b.classList.add('zieht');
+      try { b.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    b.addEventListener('pointermove', function (e) {
+      if (!zieht) return;
+      dy = Math.max(0, e.clientY - y0);
+      b.style.transform = 'translateY(' + dy + 'px)';
+      $('schleier').style.opacity = String(Math.max(0, 1 - dy / 400));
+    });
+    function los() {
+      if (!zieht) return; zieht = false; b.classList.remove('zieht');
+      var schnell = dy > 40 && dy / Math.max(1, Date.now() - t0) > .5;
+      if (dy > 110 || schnell) { haptik(); blattZu(); }
+      else { b.style.transform = ''; $('schleier').style.opacity = ''; }
+    }
+    b.addEventListener('pointerup', los);
+    b.addEventListener('pointercancel', function () { if (!zieht) return; zieht = false; b.classList.remove('zieht'); b.style.transform = ''; $('schleier').style.opacity = ''; });
+  });
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
   function oeffneTermin(t) {
     var b = $('blattTermin'); b.textContent = '';
     var s = new Date(t.start);
-    b.appendChild(el('div', 'griff'));
-    b.appendChild(el('h2', null, t.titel));
+    var kopf = el('div', 'blattkopf');
+    kopf.appendChild(el('div', 'griff'));
+    var h2 = el('h2', null, t.titel); h2.id = 'blattTerminTitel'; kopf.appendChild(h2);
+    b.appendChild(kopf);
     if (t.serie) b.appendChild(el('div', 'hinweisleise', 'Wiederholt sich – Änderungen gelten nur für diesen Tag.'));
 
-    b.appendChild(el('label', null, 'Name'));
-    var name = el('input'); name.value = t.titel; b.appendChild(name);
+    var lName = el('label', null, 'Name'); lName.htmlFor = 'feldName'; b.appendChild(lName);
+    var name = el('input'); name.id = 'feldName'; name.value = t.titel; b.appendChild(name);
 
     var zeitFeld = null;
     if (!t.ganz) {
-      b.appendChild(el('label', null, 'Wann'));
-      zeitFeld = el('input'); zeitFeld.type = 'datetime-local'; zeitFeld.value = lokalWert(s); b.appendChild(zeitFeld);
+      var lWann = el('label', null, 'Wann'); lWann.htmlFor = 'feldWann'; b.appendChild(lWann);
+      zeitFeld = el('input'); zeitFeld.id = 'feldWann'; zeitFeld.type = 'datetime-local'; zeitFeld.value = lokalWert(s); b.appendChild(zeitFeld);
       var kn = el('div', 'knoepfe');
       [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].forEach(function (x) {
         var p = el('button', 'pille', x[0]);
@@ -1115,15 +1289,16 @@
       });
       b.appendChild(kn);
 
-      b.appendChild(el('label', null, 'Erinnerung'));
+      b.appendChild(el('label', null, 'Erinnerung'));   // Gruppe aus Knöpfen, kein Eingabefeld
       var wahl = (t.vorher || []).slice();
       var kn2 = el('div', 'knoepfe');
       [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]].forEach(function (x) {
         var p = el('button', 'pille' + (wahl.indexOf(x[1]) >= 0 ? ' an' : ''), x[0]);
+        p.setAttribute('aria-pressed', wahl.indexOf(x[1]) >= 0 ? 'true' : 'false');
         p.onclick = function () {
           var i = wahl.indexOf(x[1]);
           haptik(); if (i >= 0) wahl.splice(i, 1); else wahl.push(x[1]);
-          p.classList.toggle('an', i < 0);
+          p.classList.toggle('an', i < 0); p.setAttribute('aria-pressed', i < 0 ? 'true' : 'false');
         };
         kn2.appendChild(p);
       });
@@ -1242,15 +1417,18 @@
   document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
   $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
 
-  $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); setTimeout(function () { $('sucheFeld').focus(); }, 250); };
+  $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); $('sucheFeld').focus({ preventScroll: true }); };
+  var sucheNr = 0;
   $('sucheForm').onsubmit = function (ev) {
     ev.preventDefault();
     var q = $('sucheFeld').value.trim(), box = $('sucheErgebnis');
     if (!q) return;
     platzhalter(box, 'termin', 3);
     $('sucheFeld').blur();
+    var nr = sucheNr = sucheNr + 1;
     api({ aktion: 'suche', q: q }).then(function (r) {
-      box.textContent = '';
+      if (nr !== sucheNr) return;
+      box.textContent = ''; fertigGeladen(box);
       if (r.typ !== 'liste') { box.appendChild(el('div', 'leerhinweis', r.text || 'Nichts gefunden.')); return; }
       if (!r.eintraege || !r.eintraege.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts gefunden.')); return; }
       r.eintraege.forEach(function (t, i) {
@@ -1261,7 +1439,7 @@
         k.onclick = function () { blattZu(); setTimeout(function () { oeffneTermin(t); }, 300); };
         box.appendChild(k);
       });
-    }).catch(function () { box.textContent = ''; box.appendChild(el('div', 'leerhinweis', FEHLER)); });
+    }).catch(function () { if (nr !== sucheNr) return; box.textContent = ''; fertigGeladen(box); box.appendChild(el('div', 'leerhinweis', FEHLER)); });
   };
 
   // ── Listen ──
@@ -1299,7 +1477,7 @@
       if (!SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege);
     }).catch(function () {
       if (LISTEN[name]) return;   // gespeicherter Stand bleibt stehen
-      var box = $('l-' + name); box.textContent = '';
+      var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
       box.appendChild(el('div', 'leerhinweis', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
     });
   }
@@ -1337,7 +1515,7 @@
   }
   var GEZEIGT = {};   // welche Einträge schon zu sehen waren (nur neue fliegen rein)
   function zeichneListe(name) {
-    var box = $('l-' + name); box.textContent = '';
+    var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
     var vorher = GEZEIGT[name], jetzt = {};
     var l = (LISTEN[name] || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
     if (!l.length) { box.appendChild(el('div', 'leerhinweis', name === 'einkauf' ? 'Die Einkaufsliste ist leer. 🛒✨\nSchreib unten, was du brauchst.' : 'Keine To-dos. Stark! 💪')); return; }
@@ -1345,14 +1523,18 @@
     l.forEach(function (x) {
       jetzt[x.id] = 1;
       var e = el('div', 'eintrag' + (x.erledigt ? ' erledigt' : ''));
-      if (!vorher || !vorher[x.id]) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : Math.min(neuNr++, 8) * 35) + 'ms'; }
-      e.appendChild(hintenInhalt(el('div', 'hinten rechts'), 1, x.erledigt));
+      e.setAttribute('role', 'listitem');
+      if (vorher ? !vorher[x.id] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
+      e.appendChild(el('div', 'hinten'));   // Inhalt kommt erst beim Wischen (spart bei langen Listen viel)
       var vorne = el('div', 'vorne');
       var h = el('button', 'haken'); h.appendChild(ico('haken'));
+      h.setAttribute('aria-label', x.text + ' erledigt'); h.setAttribute('aria-pressed', x.erledigt ? 'true' : 'false');
       h.onclick = function () {
-        // sofort zeigen, dann speichern
-        e.classList.toggle('erledigt'); haptik(!x.erledigt);
-        setTimeout(function () { listeAktion({ aktion: 'liste_ab', name: name, id: x.id }); }, 220);
+        // sofort zeigen, dann über die Warteschlange speichern (x selbst nicht ändern: gehört zum Server-Stand)
+        var an = !e.classList.contains('erledigt');
+        e.classList.toggle('erledigt', an); h.setAttribute('aria-pressed', an ? 'true' : 'false');
+        haptik(an);
+        setTimeout(function () { listeAktion({ aktion: 'liste_ab', name: name, id: x.id }); }, 220);   // jeder Tipp = ein Umschalten auf dem Server
       };
       vorne.appendChild(h);
       vorne.appendChild(el('div', 'txt', x.text));
@@ -1384,7 +1566,7 @@
       if (!unten || gesperrt) return;
       dx = ev.clientX - x0; var dy = ev.clientY - y0;
       if (!aktivW && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 6) { gesperrt = true; return; }
-      if (!aktivW && Math.abs(dx) > 8) { aktivW = true; try { vorne.setPointerCapture(ev.pointerId); } catch (x) {} }
+      if (!aktivW && Math.abs(dx) > 8) { aktivW = true; e.classList.add('wischt'); try { vorne.setPointerCapture(ev.pointerId); } catch (x) {} }
       if (aktivW) {
         var h = e.querySelector('.hinten'), r = dx > 0 ? 1 : -1;
         if (r !== seite) {
@@ -1394,7 +1576,8 @@
         }
         var bereit = Math.abs(dx) > 90;
         if (bereit !== warBereit) { warBereit = bereit; h.classList.toggle('bereit', bereit); if (bereit) haptik(); }
-        vorne.style.transform = 'translateX(' + dx + 'px)';
+        var a = Math.abs(dx), zug = a > 120 ? 120 + (a - 120) * .35 : a;   // Gummiband hinter der Schwelle
+        vorne.style.transform = 'translateX(' + (r * zug) + 'px)';
       }
     });
     function los() {
@@ -1409,10 +1592,16 @@
           setTimeout(function () { e.classList.add('weg'); }, 160);
           setTimeout(function () { fertig(r); }, 380);
         } else setTimeout(function () { fertig(r); }, 200);
-      } else { vorne.style.transform = ''; e.querySelector('.hinten').classList.remove('bereit'); }
+      } else {
+        vorne.style.transform = ''; e.querySelector('.hinten').classList.remove('bereit');
+        setTimeout(function () { if (!unten) e.classList.remove('wischt'); }, 220);
+      }
     }
     vorne.addEventListener('pointerup', los);
-    vorne.addEventListener('pointercancel', los);
+    vorne.addEventListener('pointercancel', function () {   // System hat die Geste übernommen: nur zurücksetzen
+      if (!unten) return; unten = false; vorne.style.transition = ''; vorne.style.transform = '';
+      e.querySelector('.hinten').classList.remove('bereit'); e.classList.remove('wischt');
+    });
   }
   document.querySelectorAll('form[data-liste]').forEach(function (f) {
     f.onsubmit = function (ev) {

@@ -91,6 +91,9 @@ function check(c, msg) { if (c) { ok++; console.log('  ✓ ' + msg); } else { no
   await ef.fill('Eier'); await ef.press('Enter'); await sleep(30);
   check((await page.locator('#l-einkauf').textContent()).includes('Eier'), 'Neuer Eintrag sofort sichtbar');
   await sleep(500); check(mock.listen.einkauf.some(x => x.text === 'Eier'), 'Eintrag beim Backend');
+  await page.locator('#l-einkauf .eintrag', { hasText: 'Eier' }).locator('.haken').click(); await sleep(900);
+  check(mock.listen.einkauf.find(x => x.text === 'Eier').erledigt === true, 'Haken: Eier erledigt beim Backend');
+  check(await page.locator('#l-einkauf .eintrag.erledigt', { hasText: 'Eier' }).count() === 1, 'Haken: Eier als erledigt angezeigt');
   await page.screenshot({ path: require('os').tmpdir() + '/ap-shot-liste.png' });
   // 5 Chat
   console.log('Chat');
