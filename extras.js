@@ -292,7 +292,7 @@
   function kalenderAm(d, modus) {
     gewaehlt = d; monat = new Date(d.getFullYear(), d.getMonth(), 1);
     if (typeof kalUmschalten === 'function') {
-      try { if (typeof tagDatum !== 'undefined') tagDatum = d; if (typeof wochenVersatz !== 'undefined') wochenVersatz = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000); } catch (e) {}
+      try { if (typeof tagDatum !== 'undefined') tagDatum = d; if (typeof wochenVersatz !== 'undefined') wochenVersatz = Math.floor(Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000) / 7) * 7; } catch (e) {}   // 7-Tage-Ansicht rechnet in 0, 7, 14 …
       zeigeAnsicht('kal'); kalUmschalten(modus);
     } else zeigeAnsicht('kal');
   }

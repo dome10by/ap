@@ -58,7 +58,7 @@
     var zeit = el('input'); zeit.type = 'time'; zeit.value = hhmm(start); zeit.step = 300;
     zwei.appendChild(datum); zwei.appendChild(zeit); b.appendChild(zwei);
 
-    var ganz = false, dauer = 30, vorher = (vorgabe.vorher || [30, 0]).slice(), wieder = '';
+    var ganz = false, dauer = 30, vorher = (vorgabe.vorher || [30, 0]).slice(), wieder = '', letzter = '', cid = '';
     var ganzKn = pillen([['Ganztägig', true]], false, false, function () {});
     var ganzP = ganzKn.firstChild;
     ganzP.onclick = function () { ganz = !ganz; ganzP.classList.toggle('an', ganz); zeit.disabled = ganz; dauerBox.hidden = ganz; erinnBox.hidden = ganz; };
@@ -85,13 +85,16 @@
       var t = titel.value.trim();
       if (!t) { fehler.textContent = 'Wie heißt der Termin?'; titel.focus(); return; }
       if (!datum.value) { fehler.textContent = 'Bitte ein Datum wählen.'; return; }
-      var s = new Date(datum.value + 'T' + (ganz ? '00:00' : (zeit.value || '09:00')));
+      var s = new Date(datum.value + 'T' + (ganz ? '12:00' : (zeit.value || '09:00')));   // ganztägig: Mittag – Mitternacht wäre östlich von Berlin (Google-Teil) schon der Vortag
       if (isNaN(s)) { fehler.textContent = 'Das Datum verstehe ich nicht.'; return; }
       fehler.textContent = '';
       ok.disabled = true; ok.textContent = 'Trage ein …';
       var d = { aktion: 'termin_neu', titel: t, start: s.toISOString(), ganz: ganz, dauer: ganz ? 1440 : dauer, vorher: ganz ? null : (vorher.length ? vorher : [0]), wieder: wieder };
+      if (JSON.stringify(d) !== letzter) { letzter = JSON.stringify(d); cid = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+      d.cid = cid;   // gleiches Formular nach Funkloch nochmal abgeschickt → Google-Teil trägt nicht doppelt ein
       api(d).then(function (r) {
         if (r && r.typ === 'eingetragen') return r;
+        if (r && r.fehler) throw { text: r.text };   // neuer Google-Teil mit Fehler (z. B. Google bremst): nicht als „alt“ deuten, kein zweiter Versuch
         // Alter Google-Teil: als Satz in den Chat
         if (ganz || wieder) throw { alt: true };
         var satz = 'am ' + s.getDate() + '.' + (s.getMonth() + 1) + '.' + s.getFullYear() + ' um ' + hhmm(s) + (s.getHours() >= 1 && s.getHours() <= 6 ? ' früh ' : ' ') + t;   // sonst liest der alte Google-Teil „6:00“ als 18 Uhr
@@ -100,7 +103,7 @@
           return r2;
         });
       }).then(function (r) {
-        blattZu();
+        if (offenesBlatt === b && b.contains(ok)) blattZu();   // nur dieses Formular schließen, nicht ein inzwischen geöffnetes anderes Blatt
         toast('Eingetragen ✨');
         try { if (typeof haptik === 'function') haptik(); } catch (e) {}
         // Wie im Chat anzeigen, damit „Doch nicht“ und Verschieben gleich da sind
@@ -111,6 +114,7 @@
         ok.disabled = false; ok.textContent = 'Eintragen';
         fehler.textContent = x && x.alt ? 'Ganztägig und Wiederholen gehen erst mit dem neuen Google-Teil. Im Chat klappt z. B. „jeden Montag 19 Uhr Training“.'
           : x && x.text ? x.text : 'Hat nicht geklappt. Bist du online?';
+        if (offenesBlatt !== b || !b.contains(ok)) toast('„' + t + '“ ist nicht eingetragen. ' + fehler.textContent);   // Blatt schon zu: sonst merkt es niemand
       });
     };
     blattAuf(b);
@@ -132,9 +136,9 @@
     tipps.insertBefore(tb, tipps.children[1] || null);
   }
   document.addEventListener('keydown', function (ev) {
-    var z = ev.target; if (z && (z.tagName === 'INPUT' || z.tagName === 'TEXTAREA' || z.isContentEditable)) return;
+    var z = ev.target; if (z && (z.tagName === 'INPUT' || z.tagName === 'TEXTAREA' || z.tagName === 'SELECT' || z.isContentEditable)) return;
     if (ev.key === 't' && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !offenesBlatt && !document.body.classList.contains('ohne-code')) {
-      ev.preventDefault(); neuerTermin(aktiv === 'kal' ? gewaehlt : null);
+      ev.preventDefault(); if (aktiv === 'kal' && plus) plus.onclick(); else neuerTermin(null);   // wie der „+“-Knopf: in der Tagesansicht den gezeigten Tag
     }
   });
 })();

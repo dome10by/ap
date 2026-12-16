@@ -21,11 +21,12 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;  // Google-Anfragen nie anfassen
+  var schluessel = url.origin + url.pathname;   // ohne ?v=…: sonst bekommt jeder Kurzbefehl einen eigenen Eintrag, der veraltet und trotzdem gewinnt
   e.respondWith(caches.open(VERSION).then(function (c) {
-    return c.match(e.request, { ignoreSearch: true }).then(function (gespeichert) {
+    return c.match(schluessel).then(function (gespeichert) {
       // Im Hintergrund die neueste Fassung holen und für das nächste Öffnen ablegen
       var netz = fetch(new Request(e.request.url, { cache: 'no-cache' })).then(function (antwort) {
-        if (antwort.ok) c.put(e.request, antwort.clone());
+        if (antwort.ok && !antwort.redirected) c.put(schluessel, antwort.clone());   // umgeleitete Antwort darf keine Navigation bedienen
         return antwort;
       });
       if (gespeichert) { e.waitUntil(netz.catch(function () {})); return gespeichert; }   // sofort anzeigen

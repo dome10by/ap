@@ -49,7 +49,7 @@ function apUnvollstaendigText_(fehlt) {
 }
 
 // Schnittstelle für die AP-App (eigene Web-App mit Symbol). Erwartet JSON:
-// { aktion: 'nachricht' | 'pruefen' | 'termine' | 'aendern' | 'loeschen' | 'suche' | 'liste…', k, auftrag?, … }
+// { aktion: 'nachricht' | 'pruefen' | 'termine' | 'aendern' | 'loeschen' | 'suche' | 'liste…', k, cid?, … }
 function doPost(e) {
   var d = {};
   try { d = JSON.parse(e.postData.contents); } catch (x) {}
@@ -64,6 +64,7 @@ function doPost(e) {
     console.error('AP-Fehler bei „' + d.aktion + '“: ' + (x && x.stack || x));
     var t = typeof apFehlerText === 'function' ? apFehlerText(x) : 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.';   // Robust.gs
     r = { typ: 'text', text: t, fehler: true, sprich: t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim() };
+    if ((typeof apVoruebergehend_ === 'function' && apVoruebergehend_(x)) || /lock|zeitüberschreitung|quota|too many/i.test(String(x && x.message || x))) r.nochmal = true;   // App darf es gleich nochmal versuchen
   }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -75,31 +76,20 @@ function apAntwort_(d) {
   if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
   if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
   if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
-  return apNurEinmal_(d, function () {   // alles andere ändert etwas
-    apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
-    var r = d.aktion === 'nachricht' ? apNachricht(d.text, d.k, d.vorher)
-      : apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
-    apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
-    return r;
-  });
-}
-
-// Schickt die App eine Änderung nochmal (Netz kurz weg, Antwort kam nicht an), hat sie dieselbe
-// Auftragsnummer. Dann nicht nochmal ausführen, sondern die erste Antwort schicken – sonst stünde
-// der Termin doppelt im Kalender. Ohne Nummer (ältere App, Siri) läuft alles wie bisher.
-function apNurEinmal_(d, fn) {
-  var nr = typeof d.auftrag === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(d.auftrag) ? d.auftrag : '';
-  if (!nr) return fn();
-  var c = CacheService.getScriptCache(), schl = 'ap_auftrag_' + String(d.aktion).slice(0, 30) + '_' + nr, alt;
-  var lock = LockService.getScriptLock();
-  lock.waitLock(10000);   // nur kurz: prüfen und als "läuft" markieren, damit zwei gleiche nicht zugleich starten
-  try { alt = c.get(schl); if (!alt) c.put(schl, 'laeuft', 120); } finally { lock.releaseLock(); }
-  for (var i = 0; alt === 'laeuft' && i < 15; i++) { Utilities.sleep(1000); alt = c.get(schl); }   // der erste Versuch läuft noch
-  if (alt === 'laeuft') return { typ: 'text', text: 'Das bearbeite ich gerade noch … ⏳ Schau gleich nochmal nach.', fehler: true };
-  if (alt) { try { return JSON.parse(alt); } catch (x) {} }
+  // alles andere ändert etwas
+  // cid = Kennung der App: dieselbe Änderung zweimal (Antwort ging unterwegs verloren) → nur einmal ausführen.
+  // Listen nicht: die sind schon so sicher (liste_neu prüft cid selbst, Haken/Löschen setzen nur einen Zustand) und brauchen den aktuellen Stand.
+  var cache = CacheService.getScriptCache(), cid = d.cid && !/^liste/.test(d.aktion) ? 'ap_cid_' + String(d.cid).slice(0, 80) : '', schon = cid && cache.get(cid);
+  if (schon) return schon === '…' ? { typ: 'text', text: 'Das ist gerade schon unterwegs …', fehler: true, unterwegs: true } : JSON.parse(schon);
+  if (cid) cache.put(cid, '…', 120);
   var r;
-  try { r = fn(); } catch (x) { c.remove(schl); throw x; }
-  try { var s = JSON.stringify(r); if (s.length < 90000) c.put(schl, s, 21600); else c.remove(schl); } catch (x) {}
+  try {
+    apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
+    if (d.aktion === 'nachricht') r = apNachricht(d.text, d.k, d.vorher);
+    else r = apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
+    apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
+  } catch (x) { if (cid) cache.remove(cid); throw x; }
+  if (cid) try { cache.put(cid, JSON.stringify(r), 21600); } catch (x) {}
   return r;
 }
 
@@ -238,7 +228,7 @@ function apTagText(d) {
 // "Morgen · 10:00 Uhr", "Morgen · 14:00–16:00 Uhr", "Di 22.12. – Sa 26.12. · ganztägig"
 function apWannText(d, ende, ganz) {
   if (ganz) {
-    var letzter = ende ? new Date(ende.getFullYear(), ende.getMonth(), ende.getDate() - 1) : d;   // nach Kalender, nicht −24 h (Zeitumstellung)
+    var letzter = ende ? new Date(ende.getFullYear(), ende.getMonth(), ende.getDate() - 1) : d;   // nicht -24 h (Zeitumstellung)
     var mehr = ende && letzter.toDateString() !== d.toDateString();
     return apTagText(d) + (mehr ? ' – ' + apTagText(letzter) : '') + ' · ganztägig';
   }
