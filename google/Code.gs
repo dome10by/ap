@@ -1,0 +1,249 @@
+// AP – persönlicher Assistent (Version für Freunde). Trägt Termine/Erinnerungen in deinen Google Kalender ein.
+// Läuft bei Google: funktioniert auch, wenn der Mac aus ist. Kosten: 0 €.
+// Zugang nur mit Geheimcode im Link (?k=...). Der Code steht in den Skripteigenschaften
+// unter AP_SCHLUESSEL – nicht hier im Code.
+
+var AP_DAUER_MIN = 30;   // Länge eines Eintrags im Kalender
+var AP_VORHER_MIN = 30;  // Bei Terminen zusätzlich so viele Minuten vorher erinnern
+var AP_MARKE = 'Von AP eingetragen';
+var AP_NUR_LESEN = ['termine', 'liste', 'listen', 'suche', 'wetter'];   // Aktionen, die nichts ändern
+
+function apSchluesselOk(k) {
+  var richtig = PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL');
+  return !!richtig && richtig.length >= 24 && String(k || '') === richtig;
+}
+
+// ── Tür: an Termine und Listen nur mit Geheimcode ────────────────────────────
+// Die Einrichtungsseite (doGet) kann jeder öffnen, der die Web-App-Adresse kennt. Von dort lässt sich
+// mit google.script.run JEDE Funktion ohne "_" am Ende direkt aufrufen – an doPost und am Code vorbei.
+// Darum fragen alle Funktionen, die Termine oder Listen lesen oder ändern, zuerst apTuer_().
+// Offen ist die Tür nur in doPost nach richtigem Code und in den Mails (Zeitauslöser, gehen nur an dich).
+var AP_TUER = false;
+function apMitTuer_(fn) {
+  var vorher = AP_TUER;
+  AP_TUER = true;
+  try { return fn(); } finally { AP_TUER = vorher; }
+}
+function apTuer_() {
+  if (!AP_TUER) throw new Error('AP: Zugriff nur mit Geheimcode.');
+}
+
+// Nach einem Update fehlt manchmal eine Datei (oder sie ist noch alt). Dann klar sagen, welche –
+// statt dass jede Anfrage mit einer Google-Fehlerseite scheitert. typeof geht auch bei fehlenden Namen.
+function apDateienFehlen_() {
+  var fehlt = [];
+  if (typeof apMitWiederholung !== 'function' || typeof apFehlerText !== 'function' || typeof AP_VERSION === 'undefined') fehlt.push('Robust');
+  if (typeof apStart !== 'function' || typeof apTermineLesen !== 'function') fehlt.push('Schnell');
+  if (typeof apTerminNeu !== 'function' || typeof apListeAktuell !== 'function') fehlt.push('Funktionen');
+  if (typeof apNormalisieren !== 'function' || typeof apWannKurz !== 'function') fehlt.push('Parser');
+  if (typeof apPlaudern !== 'function' || typeof apOhneGruss !== 'function') fehlt.push('Plaudern');
+  if (typeof apName_ !== 'function' || typeof apEinrichten !== 'function') fehlt.push('Einrichtung');
+  if (typeof apWetter_ !== 'function' || typeof apMorgenMail !== 'function') fehlt.push('Mails');
+  return fehlt;
+}
+function apUnvollstaendigText_(fehlt) {
+  var mehr = fehlt.length > 1;
+  return 'Dein AP-Update ist noch nicht ganz fertig: In deinem Google-Projekt ' + (mehr ? 'fehlen die Dateien' : 'fehlt die Datei') +
+    ' „' + fehlt.join('“, „') + '“ (oder ' + (mehr ? 'sie sind' : 'sie ist') + ' noch alt). Kopier sie aus der AP-Vorlage' +
+    ' und stell eine neue Version bereit (Anleitung: „AP aktualisieren“). 🛠️';
+}
+
+// Schnittstelle für die AP-App (eigene Web-App mit Symbol). Erwartet JSON:
+// { aktion: 'nachricht' | 'pruefen' | 'termine' | 'aendern' | 'loeschen' | 'suche' | 'liste…', k, auftrag?, … }
+function doPost(e) {
+  var d = {};
+  try { d = JSON.parse(e.postData.contents); } catch (x) {}
+  if (!d || typeof d !== 'object') d = {};   // z. B. "null" als Inhalt
+  if (!d.k && e && e.parameter && e.parameter.k) d.k = e.parameter.k;   // Siri-Link: ?k=…
+  var r;
+  try {
+    if (!apSchluesselOk(d.k)) r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
+    else r = apMitTuer_(function () { return apAntwort_(d); });   // Code stimmt: Tür auf
+    if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
+  } catch (x) {
+    console.error('AP-Fehler bei „' + d.aktion + '“: ' + (x && x.stack || x));
+    var t = typeof apFehlerText === 'function' ? apFehlerText(x) : 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.';   // Robust.gs
+    r = { typ: 'text', text: t, fehler: true, sprich: t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim() };
+    if (apVoruebergehend_(x) || /lock|zeitüberschreitung|quota|too many/i.test(String(x && x.message || x))) r.nochmal = true;   // App darf es gleich nochmal versuchen
+  }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Antwort auf eine Anfrage mit richtigem Code (Tür ist offen)
+function apAntwort_(d) {
+  var fehlt = apDateienFehlen_();
+  if (d.aktion === 'pruefen') return { ok: true, name: typeof apName_ === 'function' ? apName_() : '', v: fehlt.length ? 0 : AP_VERSION };
+  if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
+  if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
+  if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
+  return apNurEinmal_(d, function () {   // alles andere ändert etwas
+    apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
+    var r = d.aktion === 'nachricht' ? apNachricht(d.text, d.k, d.vorher)
+      : apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
+    apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
+    return r;
+  });
+}
+
+// Schickt die App eine Änderung nochmal (Netz kurz weg, Antwort kam nicht an), hat sie dieselbe
+// Auftragsnummer. Dann nicht nochmal ausführen, sondern die erste Antwort schicken – sonst stünde
+// der Termin doppelt im Kalender. Ohne Nummer (ältere App, Siri) läuft alles wie bisher.
+function apNurEinmal_(d, fn) {
+  var nr = typeof d.auftrag === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(d.auftrag) ? d.auftrag : '';
+  if (!nr) return fn();
+  var c = CacheService.getScriptCache(), schl = 'ap_auftrag_' + String(d.aktion).slice(0, 30) + '_' + nr, alt;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);   // nur kurz: prüfen und als "läuft" markieren, damit zwei gleiche nicht zugleich starten
+  try { alt = c.get(schl); if (!alt) c.put(schl, 'laeuft', 120); } finally { lock.releaseLock(); }
+  for (var i = 0; alt === 'laeuft' && i < 15; i++) { Utilities.sleep(1000); alt = c.get(schl); }   // der erste Versuch läuft noch
+  if (alt === 'laeuft') return { typ: 'text', text: 'Das bearbeite ich gerade noch … ⏳ Schau gleich nochmal nach.', fehler: true };
+  if (alt) { try { return JSON.parse(alt); } catch (x) {} }
+  var r;
+  try { r = fn(); } catch (x) { c.remove(schl); throw x; }
+  try { var s = JSON.stringify(r); if (s.length < 90000) c.put(schl, s, 21600); else c.remove(schl); } catch (x) {}
+  return r;
+}
+
+// ▶ Nach einem Update: oben „updatePruefen“ auswählen und auf „Ausführen“ klicken.
+// Unten im Ausführungsprotokoll steht, ob alles da ist. Gibt nichts zurück (die Einrichtungsseite kann jeder öffnen).
+function updatePruefen() {
+  var fehlt = apDateienFehlen_();
+  console.log(fehlt.length ? '❌ ' + apUnvollstaendigText_(fehlt) : '✅ Alle Dateien sind da (Version ' + AP_VERSION + ').');
+  var dienst = false;
+  try { dienst = typeof Calendar !== 'undefined' && !!Calendar.CalendarList.get('primary'); } catch (x) {}
+  console.log(dienst ? '✅ Kalender-Dienst ist an (schneller Weg).'
+    : '⚠️ Kalender-Dienst fehlt: links bei „Dienste“ auf ＋ → „Google Calendar API“ → Hinzufügen. AP läuft auch ohne, nur langsamer.');
+  console.log(PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL') ? '✅ AP ist eingerichtet.'
+    : '⚠️ AP ist noch nicht eingerichtet: Web-App-Link öffnen und Name + Stadt eingeben.');
+  var ausloeser = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  console.log(ausloeser.indexOf('apMorgenMail') >= 0 ? '✅ Morgenmail ist an.' : 'ℹ️ Morgenmail ist aus.');
+  console.log('Zum Schluss: „Bereitstellen“ → „Bereitstellungen verwalten“ → ✏️ → Version „Neue Version“ → „Bereitstellen“. Sonst läuft noch die alte Fassung.');
+}
+
+// Wird von der Chat-Seite aufgerufen.
+// Antwort: { typ: 'text', text } | { typ: 'eingetragen', titel, wann, hinweis, id } | { typ: 'liste', eintraege: [{wann, titel}] }
+function apNachricht(text, k, vorher) {
+  if (!apSchluesselOk(k)) return { typ: 'text', text: 'Kein Zugriff.' };
+  var t = String(text || '').trim();
+  if (!t) return { typ: 'text', text: 'Schreib mir einfach, woran ich denken soll.' };
+
+  if (/^(was steht an|was kommt|was ist los|termine|liste|übersicht|woche|meine termine)\??$/i.test(t)) {
+    return apListe();
+  }
+
+  var befehl = apBefehle(apOhneGruss(t) || t, new Date(), vorher);   // Listen, Ändern, Suche, Wiederholen … (Funktionen.gs)
+  if (befehl) return befehl;
+
+  var plaudern = apPlaudern(t, new Date());          // "was geht", "danke", "gute nacht" … (Plaudern.gs)
+  if (plaudern) return { typ: 'text', text: plaudern };
+  t = apOhneGruss(t) || t;                           // "Hallo, morgen 9 Uhr Zahnarzt" → ohne "Hallo"
+
+  var jetzt = new Date();
+  var e = parseEintrag(t, jetzt);
+  if (e.fehler) return apFehlerAntwort(e);
+
+  var ende = e.ende || new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
+  var beschr = AP_MARKE + ': "' + t + '"';
+  if (e.vorher) vorher = e.vorher;   // im Satz genannt ("1 Stunde vorher erinnern") schlägt den Knopf in der App
+  var plan = e.vorher && !e.vorher.length ? { minuten: [], text: 'Ohne Erinnerung – wie gewünscht.' }
+    : e.ganz ? apGanztagsPlan(vorher) : apErinnerungsPlan(e.start, vorher, e.erinnerung);
+  var gleichzeitig = e.ganz ? [] : apUeberschneidungen(e.start, ende);   // vor dem Eintragen lesen
+  var neu = apEintragSchnell(e.titel, e.start, ende, beschr, plan, e.ganz);   // Schnell.gs
+  if (!neu) {   // alter Weg
+    var kal = CalendarApp.getDefaultCalendar(), ev;
+    if (e.ganz) {
+      ev = kal.createAllDayEvent(e.titel, e.start, ende, { description: beschr });
+      ev.removeAllReminders(); plan.minuten.forEach(function (m) { ev.addPopupReminder(m); });
+      neu = { id: ev.getId(), hinweis: plan.text };
+    } else {
+      ev = kal.createEvent(e.titel, e.start, ende, { description: beschr });
+      ev.removeAllReminders(); plan.minuten.forEach(function (m) { ev.addPopupReminder(m); });
+      neu = { id: ev.getId(), hinweis: plan.text };
+    }
+  }
+  var r = { typ: 'eingetragen', titel: e.titel, wann: apWannText(e.start, e.ende, e.ganz), hinweis: neu.hinweis, id: neu.id,
+            start: e.start.toISOString(), ende: ende.toISOString() };
+  if (e.ganz) r.ganz = true;
+  if (e.annahmen && e.annahmen.length) r.annahme = e.annahmen.join(' ');
+  if (gleichzeitig.length) r.warnung = apUeberschneidungText(gleichzeitig);
+  return r;
+}
+
+// Parser-Fehler → Chat-Antwort, mit Vorschlägen zum Antippen
+function apFehlerAntwort(e) {
+  var r = { typ: 'text', text: e.fehler };
+  if (e.vorschlaege && e.vorschlaege.length) r.vorschlaege = e.vorschlaege.slice(0, 4);
+  if (e.ergaenzen) r.ergaenzen = e.ergaenzen;
+  return r;
+}
+
+// Ganztägig: Erinnerung am Vortag um 9:00 (Google zählt bei ganztägigen Terminen ab 0:00 – 900 Min vorher = 9:00 am Vortag)
+// Ganze Tage aus der App oder dem Satz ("2 Tage vorher") werden zu "… Tage vorher um 9:00"
+function apGanztagsPlan(vorher) {
+  var tage = (vorher || []).filter(function (m) { return m >= 1440; }).map(function (m) { return Math.round(m / 1440); })
+    .filter(function (t, i, a) { return t <= 28 && a.indexOf(t) === i; }).slice(0, 3);
+  if (!tage.length) return { minuten: [900], text: 'Ich erinnere dich am Vortag um 9:00.' };
+  return { minuten: tage.map(function (t) { return t * 1440 - 540; }),
+           text: 'Ich erinnere dich ' + tage.map(function (t) { return t === 1 ? 'am Vortag' : t + ' Tage vorher'; }).join(' und ') + ' um 9:00.' };
+}
+
+// Andere Termine im selben Zeitraum (ohne ganztägige). Kostet eine schnelle Anfrage; bei Fehler einfach keine Warnung.
+function apUeberschneidungen(start, ende) {
+  try {
+    if (!apSchnellDa_()) return [];
+    return apTermineLesen(start, ende).filter(function (x) {
+      return !x.ganz && new Date(x.start) < ende && new Date(x.ende) > start;
+    }).slice(0, 3);
+  } catch (x) { return []; }
+}
+function apUeberschneidungText(liste) {
+  function hm(iso) { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  return 'Zur selben Zeit: ' + liste.map(function (x) { return '„' + x.titel + '“ (' + hm(x.start) + ')'; }).join(', ');
+}
+
+// Löscht nur Einträge, die AP selbst angelegt hat.
+function apRueckgaengig(id, k) {
+  if (!apSchluesselOk(k)) return 'Kein Zugriff.';
+  var ev = CalendarApp.getEventById(String(id || ''));
+  if (!ev) return 'Den Eintrag finde ich nicht mehr.';
+  if (String(ev.getDescription() || '').indexOf(AP_MARKE) !== 0) return 'Diesen Eintrag lösche ich lieber nicht – den hat nicht AP angelegt.';
+  var titel = ev.getTitle();
+  ev.deleteEvent();
+  return 'Okay, „' + titel + '“ ist wieder raus.';
+}
+
+function apListe() {
+  var jetzt = new Date();
+  var bis = new Date(jetzt.getTime() + 7 * 24 * 3600000);
+  var evs = apTermineLesen(jetzt, bis);   // Schnell.gs
+  if (!evs.length) return { typ: 'text', text: 'Die nächsten 7 Tage sind frei. Genieß es! 🌿' };
+  return {
+    typ: 'liste',
+    titel: 'Das steht in den nächsten 7 Tagen an:',
+    mehr: Math.max(0, evs.length - 15),
+    eintraege: evs.slice(0, 15)
+  };
+}
+
+// "Heute", "Morgen", "Mo 15.12."
+function apTagText(d) {
+  var heute = new Date(); heute.setHours(0, 0, 0, 0);
+  var tag = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var diff = Math.round((tag - heute) / 86400000);
+  if (diff === 0) return 'Heute';
+  if (diff === 1) return 'Morgen';
+  if (diff === 2) return 'Übermorgen';
+  return apDatumText(d).split(' um ')[0];
+}
+
+// "Morgen · 10:00 Uhr", "Morgen · 14:00–16:00 Uhr", "Di 22.12. – Sa 26.12. · ganztägig"
+function apWannText(d, ende, ganz) {
+  if (ganz) {
+    var letzter = ende ? new Date(ende.getFullYear(), ende.getMonth(), ende.getDate() - 1) : d;   // nach Kalender, nicht −24 h (Zeitumstellung)
+    var mehr = ende && letzter.toDateString() !== d.toDateString();
+    return apTagText(d) + (mehr ? ' – ' + apTagText(letzter) : '') + ' · ganztägig';
+  }
+  var bis = '';
+  if (ende && ende.toDateString() === d.toDateString()) bis = '–' + apDatumText(ende).split(' um ')[1];
+  return apTagText(d) + ' · ' + apDatumText(d).split(' um ')[1] + bis + ' Uhr';
+}

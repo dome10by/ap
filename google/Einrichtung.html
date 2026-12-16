@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font: 17px -apple-system, "Segoe UI", system-ui, sans-serif; color: #eef2ff;
+         background: radial-gradient(120% 80% at 20% 0%, #23398f 0%, #0d1636 55%, #0a1130 100%); display: flex; justify-content: center; padding: 28px 16px 40px; }
+  .karte { width: 100%; max-width: 480px; }
+  .logo { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font-weight: 800; font-size: 26px; letter-spacing: -1px;
+          background: linear-gradient(135deg, #1c2b60, #0d1636); border: 1px solid #26387a; box-shadow: 0 8px 24px rgba(0,0,0,.4); position: relative; }
+  .logo i { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #fac254; right: 12px; bottom: 15px; }
+  h1 { font-size: 26px; margin: 18px 0 6px; }
+  p { color: #a9b6e6; line-height: 1.5; margin: 0 0 16px; }
+  label { display: block; font-size: 13px; font-weight: 700; color: #9aa8d8; text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 6px; }
+  input { width: 100%; font: inherit; padding: 13px 15px; border-radius: 14px; border: 1px solid #26387a; background: #172452; color: #eef2ff; outline: none; }
+  input:focus { border-color: #3b6cf0; }
+  .knopf { display: block; width: 100%; text-align: center; font: inherit; font-weight: 700; padding: 15px; border: 0; border-radius: 16px; margin-top: 22px;
+           background: linear-gradient(135deg, #4a7bff, #2a4fd0); color: #fff; text-decoration: none; cursor: pointer; box-shadow: 0 8px 22px rgba(42,79,208,.45); }
+  .knopf:disabled { opacity: .6; }
+  .fehler { color: #ff8b98; margin-top: 12px; min-height: 1em; }
+  .block { background: #172452; border: 1px solid #26387a; border-radius: 18px; padding: 16px 18px; margin-top: 14px; }
+  .block h3 { margin: 0 0 6px; font-size: 17px; }
+  .block p { margin: 0; font-size: 15px; }
+  .block b { color: #eef2ff; }
+  .klein { font-size: 13px; color: #7f8cc0; }
+  .siri { font-size: 12px; word-break: break-all; background: #0d1636; border-radius: 10px; padding: 9px 10px; margin: 10px 0 8px; color: #c9d3ff; user-select: all; -webkit-user-select: all; }
+  .leise { background: rgba(255,255,255,.1); box-shadow: none; padding: 11px; margin-top: 0; font-size: 15px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="karte">
+  <div class="logo">AP<i></i></div>
+
+  <!-- 1. Neu: Name + Stadt -->
+  <div id="neu" hidden>
+    <h1>Hi! Ich bin AP ✨</h1>
+    <p>Dein persönlicher Assistent. Ich trage Termine in deinen Google Kalender ein, erinnere dich und schicke dir jeden Morgen eine kurze Übersicht. Nur noch zwei Fragen:</p>
+    <label for="name">Wie heißt du?</label>
+    <input id="name" placeholder="z. B. Lisa" autocomplete="given-name" maxlength="30">
+    <label for="stadt">In welcher Stadt wohnst du? (fürs Wetter)</label>
+    <input id="stadt" placeholder="z. B. Mannheim" maxlength="60">
+    <button class="knopf" id="los">AP einrichten</button>
+    <div class="fehler" id="fehler"></div>
+  </div>
+
+  <!-- 2. Fertig: Links -->
+  <div id="fertig" hidden>
+    <h1 id="fertigTitel">AP ist bereit! 🎉</h1>
+    <p>Die Links hab ich dir auch per Mail geschickt (Betreff „Deine AP-Links“). So kannst du AP auf jedem Gerät öffnen.</p>
+    <a class="knopf" id="appLink" target="_blank">AP jetzt öffnen</a>
+
+    <div class="block">
+      <h3>📱 Auf dem Handy</h3>
+      <p><b>iPhone:</b> Mail „Deine AP-Links“ öffnen → „AP öffnen“ antippen (in Safari) → unten <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>
+      <p style="margin-top:8px"><b>Android:</b> Link in Chrome öffnen → Menü ⋮ → <b>App installieren</b>.</p>
+    </div>
+    <div class="block">
+      <h3>💻 Auf dem PC</h3>
+      <p>„AP jetzt öffnen“ in <b>Chrome</b> oder <b>Edge</b> → rechts in der Adressleiste auf <b>Installieren</b>. Am Mac in Safari: <b>Ablage → Zum Dock hinzufügen</b>.</p>
+    </div>
+    <div class="block">
+      <h3>🎙️ Siri (iPhone)</h3>
+      <p>Kurzbefehl laden: <a id="siriDatei" target="_blank" style="color:#8fb0ff">AP-Kurzbefehl</a>. Beim Hinzufügen fragt er nach deinem Siri-Link:</p>
+      <div class="siri" id="siriLink"></div>
+      <button class="knopf leise" id="kopieren">📋 Siri-Link kopieren</button>
+    </div>
+    <p class="klein" style="margin-top:18px">Gib deine Links nicht weiter – wer sie hat, kann in deinen Kalender schreiben.</p>
+  </div>
+
+  <!-- 3. Schon eingerichtet -->
+  <div id="zu" hidden>
+    <h1>AP ist schon eingerichtet ✅</h1>
+    <p>Deine Links findest du in deinem Postfach in der Mail „Deine AP-Links“. Nicht gefunden? Schau auch unter <b>„Gesendet“</b> nach – AP schickt die Mail von dir an dich.</p>
+    <button class="knopf" id="nochmal">📩 Links nochmal per Mail schicken</button>
+    <div class="fehler" id="nochmalInfo"></div>
+  </div>
+</div>
+
+<script>
+  var D = <?!= daten ?>;
+  function $(id) { return document.getElementById(id); }
+
+  function zeigeFertig(links, name) {
+    $('neu').hidden = true; $('fertig').hidden = false;
+    if (name) $('fertigTitel').textContent = 'Fertig, ' + name + '! 🎉';
+    $('appLink').href = links.app;
+    $('siriDatei').href = links.app.split('#')[0] + 'AP.shortcut';
+    $('siriLink').textContent = links.siri;
+    $('kopieren').onclick = function () {
+      var ok = function () { $('kopieren').textContent = '✅ Kopiert'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(links.siri).then(ok, markieren); else markieren();
+    };
+  }
+  function markieren() {
+    var r = document.createRange(); r.selectNodeContents($('siriLink'));
+    var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    $('kopieren').textContent = 'Markiert – jetzt kopieren';
+  }
+
+  if (D.zustand === 'neu') $('neu').hidden = false;
+  else if (D.zustand === 'fertig') zeigeFertig(D.links, D.name);
+  else $('zu').hidden = false;
+
+  $('nochmal').onclick = function () {
+    $('nochmal').disabled = true; $('nochmalInfo').style.color = '#a9b6e6'; $('nochmalInfo').textContent = 'Einen Moment …';
+    google.script.run
+      .withSuccessHandler(function () { $('nochmalInfo').textContent = '✅ Unterwegs an deine Google-Mailadresse – schau auch unter „Gesendet“.'; })
+      .withFailureHandler(function (e) { $('nochmal').disabled = false; $('nochmalInfo').style.color = ''; $('nochmalInfo').textContent = String(e && e.message || e); })
+      .apLinksNochmal();
+  };
+
+  $('los').onclick = function () {
+    var name = $('name').value.trim(), stadt = $('stadt').value.trim();
+    if (!name) { $('fehler').textContent = 'Wie soll ich dich nennen?'; return; }
+    $('los').disabled = true; $('los').textContent = 'Einen Moment …'; $('fehler').textContent = '';
+    google.script.run
+      .withSuccessHandler(function (r) {
+        if (!r.links) {   // Normalfall: Links kommen nur per Mail
+          $('neu').hidden = true; $('zu').hidden = false;
+          $('zu').querySelector('h1').textContent = 'Fertig' + (r.name ? ', ' + r.name : '') + '! 🎉';
+          $('zu').querySelector('p').textContent = 'Deine Links sind per Mail unterwegs („Deine AP-Links“). Öffne die Mail auf dem Handy und tippe auf „AP öffnen“. Nicht gefunden? Schau auch unter „Gesendet“ nach – AP schickt die Mail von dir an dich.';
+          return;
+        }
+        zeigeFertig(r.links, r.name);
+        if (!r.mailOk) $('fertigTitel').insertAdjacentHTML('afterend', '<p style="color:#ffcf7a">⚠️ Die Mail ging leider nicht raus. Öffne jetzt „AP jetzt öffnen“ und kopier dir den Siri-Link – oder speicher diese Seite als Lesezeichen.</p>');
+      })
+      .withFailureHandler(function (e) {
+        $('los').disabled = false; $('los').textContent = 'AP einrichten';
+        $('fehler').textContent = String(e && e.message || e).replace(/^Error:\s*/, '');
+      })
+      .apEinrichten({ name: name, stadt: stadt });
+  };
+</script>
+</body>
+</html>

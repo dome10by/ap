@@ -12,30 +12,146 @@
 <meta name="apple-mobile-web-app-title" content="AP">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<!-- Startbild beim Öffnen vom Home-Bildschirm (iPhone) -->
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png">
+<script>
+  // Farbthema sofort setzen, bevor etwas gezeichnet wird (sonst blitzt kurz das Standard-Blau auf)
+  (function () {
+    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', wald: '#0b1f16', lila: '#170d30', oled: '#000000', ozean: '#061c24', rose: '#2a1020', kaffee: '#1e140d', graphit: '#16181c' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
+    function lies(k, s) { try { return localStorage.getItem(k) || s; } catch (e) { return s; } }
+    window.apFarben = function () {
+      var t = lies('ap_thema', 'mitternacht'), m = lies('ap_modus', 'auto');
+      if (!THEMEN[t]) t = 'mitternacht';
+      if (t === 'mitternacht') h.removeAttribute('data-thema'); else h.setAttribute('data-thema', t);
+      var hell = m === 'hell' || (m === 'auto' && mq && mq.matches);
+      if (hell) h.setAttribute('data-hell', ''); else h.removeAttribute('data-hell');
+      h.style.colorScheme = hell ? 'light' : 'dark';
+      var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', KOPF[t]);
+      // eigene Akzentfarbe: aus einer Grundfarbe hellere/dunklere Töne für Verlauf und hellen Modus ableiten
+      var a = lies('ap_akzent', '');
+      if (/^#[0-9a-f]{6}$/i.test(a)) {
+        var r = parseInt(a.substr(1, 2), 16), g = parseInt(a.substr(3, 2), 16), b = parseInt(a.substr(5, 2), 16);
+        var mix = function (f) { function c(x) { return Math.max(0, Math.min(255, Math.round(f < 0 ? x * (1 + f) : x + (255 - x) * f))).toString(16).padStart(2, '0'); } return '#' + c(r) + c(g) + c(b); };
+        h.style.setProperty('--ak', a); h.style.setProperty('--ak2', mix(-.3)); h.style.setProperty('--ak3', mix(-.55)); h.style.setProperty('--akh', mix(-.22));
+        h.style.setProperty('--ak-rgb', r + ',' + g + ',' + b); h.setAttribute('data-akzent', '');
+        // sehr helle Farben (z. B. Gelb) bekommen dunkle Schrift, sonst ist weiß kaum lesbar
+        var hellig = (0.299 * r + 0.587 * g + 0.114 * b) > 170;
+        ['--aufakzent', '--aufblase'].forEach(function (n) { if (hellig) h.style.setProperty(n, '#1a1a1a'); else h.style.removeProperty(n); });
+      } else { h.removeAttribute('data-akzent'); h.style.removeProperty('--aufakzent'); h.style.removeProperty('--aufblase'); a = ''; }
+      var gr = lies('ap_groesse', 'normal');
+      if (gr === 'klein' || gr === 'gross') h.setAttribute('data-groesse', gr); else { h.removeAttribute('data-groesse'); gr = 'normal'; }
+      return { thema: t, modus: m, akzent: a, groesse: gr };
+    };
+    apFarben();
+    if (mq) { var neu = function () { if (lies('ap_modus', 'auto') === 'auto') apFarben(); }; mq.addEventListener ? mq.addEventListener('change', neu) : mq.addListener(neu); }
+  })();
+</script>
 <style>
-  /* ── Farben: dunkel (Standard) und hell (folgt dem iPhone) ── */
-  :root { --kopf: #0d1636; --bg: #0d1636; --bg2: #0a1130; --karte: #172452; --karte2: #1c2b60; --feld: #1c2a5c; --linie: #26387a;
-          --text: #eef2ff; --leise: #9aa8d8; --akzent: #3b6cf0; --akzent2: #2147b8; --gold: #fac254; --rot: #ff6b7d; --gruen: #3ecf8e;
-          --ichblase: linear-gradient(135deg, #4a7bff, #2a4fd0); --schatten: 0 6px 24px rgba(0,0,0,.35); }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #f2f4fa; --bg2: #e8ecf7; --karte: #ffffff; --karte2: #f5f7fc; --feld: #e9edf8; --linie: #dde3f2;
-            --text: #0d1636; --leise: #66729a; --schatten: 0 6px 20px rgba(13,22,54,.08); }
-  }
+  /* ── Farben: Themen (data-thema) × Hell/Dunkel (data-hell) – Wahl im 🎨-Blatt, gespeichert in localStorage ── */
+  /* Mitternacht (Standard) */
+  :root { --kopf: #0d1636; --kopfglanz: #23398f; --kopfleise: #a9b6e6;
+          --bg: #0d1636; --bg2: #0a1130; --karte: #172452; --karte2: #1c2b60; --feld: #1c2a5c; --linie: #26387a;
+          --text: #eef2ff; --leise: #9aa8d8; --akzent: #3b6cf0; --akzent2: #2147b8; --akzent-rgb: 59,108,240; --gold: #fac254; --rot: #ff6b7d; --gruen: #3ecf8e;
+          --ichblase: linear-gradient(135deg, #4a7bff, #2a4fd0); --knopf: linear-gradient(135deg, #4a7bff, #1b2f8a); --schatten: 0 6px 24px rgba(0,0,0,.35); }
+  :root[data-hell] { --bg: #f2f4fa; --bg2: #e8ecf7; --karte: #ffffff; --karte2: #f5f7fc; --feld: #e9edf8; --linie: #dde3f2;
+          --text: #0d1636; --leise: #66729a; --schatten: 0 6px 20px rgba(13,22,54,.08); }
+  /* Sonnenuntergang */
+  :root[data-thema="sonne"] { --aufakzent: #2a0f24; --kopf: #2a0f24; --kopfglanz: #a8366a; --kopfleise: #f2b9c4;
+          --bg: #1f0f1c; --bg2: #180b16; --karte: #2e1629; --karte2: #371b31; --feld: #351a2f; --linie: #522843;
+          --text: #fff1ec; --leise: #d4a5b2; --akzent: #ff7a4d; --akzent2: #d9472b; --akzent-rgb: 255,122,77;
+          --ichblase: linear-gradient(135deg, #ff8a4d, #e0457b); --knopf: linear-gradient(135deg, #ff8a4d, #b8306a); }
+  :root[data-thema="sonne"][data-hell] { --aufakzent: #fff; --bg: #fdf3ef; --bg2: #f8e6df; --karte: #ffffff; --karte2: #fff7f3; --feld: #f9ebe5; --linie: #f0d6cc;
+          --text: #2a0f24; --leise: #8c6272; --akzent: #c9461c; --akzent-rgb: 201,70,28; --schatten: 0 6px 20px rgba(42,15,36,.08); }
+  /* Wald */
+  :root[data-thema="wald"] { --aufakzent: #0b1f16; --kopf: #0b1f16; --kopfglanz: #1f6a45; --kopfleise: #a6d8bb;
+          --bg: #0c1d15; --bg2: #091710; --karte: #14301f; --karte2: #1a3a27; --feld: #183624; --linie: #255039;
+          --text: #eafaf0; --leise: #9cc7ad; --akzent: #34c77a; --akzent2: #1e8a50; --akzent-rgb: 52,199,122;
+          --ichblase: linear-gradient(135deg, #3ad37f, #1a8f55); --knopf: linear-gradient(135deg, #3ad37f, #135f3a); }
+  :root[data-thema="wald"][data-hell] { --aufakzent: #fff; --bg: #f1f7f2; --bg2: #e4efe6; --karte: #ffffff; --karte2: #f6faf7; --feld: #e6f1e9; --linie: #d3e6d8;
+          --text: #0b1f16; --leise: #5f8270; --akzent: #17804b; --akzent-rgb: 23,128,75; --schatten: 0 6px 20px rgba(11,31,22,.08); }
+  /* Lila Nacht */
+  :root[data-thema="lila"] { --kopf: #170d30; --kopfglanz: #5a2fb0; --kopfleise: #c4b5ee;
+          --bg: #160e2c; --bg2: #110a24; --karte: #221743; --karte2: #2a1d51; --feld: #281b4c; --linie: #3b2b6e;
+          --text: #f2eeff; --leise: #ae9fdb; --akzent: #9b6bff; --akzent2: #6a3fd6; --akzent-rgb: 155,107,255;
+          --ichblase: linear-gradient(135deg, #a77bff, #6a3fd6); --knopf: linear-gradient(135deg, #a77bff, #4a249e); }
+  :root[data-thema="lila"][data-hell] { --bg: #f5f2fc; --bg2: #ebe5f8; --karte: #ffffff; --karte2: #f9f7fe; --feld: #eee8fa; --linie: #ddd3f3;
+          --text: #170d30; --leise: #74679a; --akzent: #7a45f0; --akzent-rgb: 122,69,240; --schatten: 0 6px 20px rgba(23,13,48,.08); }
+  /* OLED-Schwarz */
+  :root[data-thema="oled"] { --kopf: #000000; --kopfglanz: #1c1c22; --kopfleise: #9a9aa3;
+          --bg: #000000; --bg2: #000000; --karte: #0f0f12; --karte2: #16161a; --feld: #16161a; --linie: #26262c;
+          --text: #f4f4f6; --leise: #8e8e96; --akzent: #0a84ff; --akzent2: #0060d0; --akzent-rgb: 10,132,255;
+          --ichblase: linear-gradient(135deg, #1a8cff, #0060d0); --knopf: linear-gradient(135deg, #1a8cff, #0a3f8a); --schatten: none; }
+  :root[data-thema="oled"][data-hell] { --kopf: #111114; --bg: #f4f4f6; --bg2: #eaeaee; --karte: #ffffff; --karte2: #f8f8fa; --feld: #ececf0; --linie: #dedee4;
+          --text: #111114; --leise: #6c6c76; --akzent: #0068d9; --akzent-rgb: 0,104,217; --schatten: 0 6px 20px rgba(0,0,0,.07); }
+  /* Ozean */
+  :root[data-thema="ozean"] { --aufakzent: #061c24; --kopf: #061c24; --kopfglanz: #0f6475; --kopfleise: #9fd3dc;
+          --bg: #071b22; --bg2: #05151b; --karte: #0e2c36; --karte2: #133540; --feld: #12333d; --linie: #1e4b58;
+          --text: #e8fbff; --leise: #93c2cc; --akzent: #22c3d6; --akzent2: #0f8a9a; --akzent-rgb: 34,195,214;
+          --ichblase: linear-gradient(135deg, #2fd2e0, #0e8aa8); --knopf: linear-gradient(135deg, #2fd2e0, #0a5a70); }
+  :root[data-thema="ozean"][data-hell] { --aufakzent: #fff; --bg: #eef8fa; --bg2: #e0f0f4; --karte: #ffffff; --karte2: #f5fbfc; --feld: #e3f2f5; --linie: #cde5eb;
+          --text: #061c24; --leise: #557d88; --akzent: #0b7889; --akzent-rgb: 11,120,137; --schatten: 0 6px 20px rgba(6,28,36,.08); }
+  /* Rosé */
+  :root[data-thema="rose"] { --aufakzent: #2a1020; --kopf: #2a1020; --kopfglanz: #9c3a6e; --kopfleise: #f0b8d2;
+          --bg: #241019; --bg2: #1d0c14; --karte: #341827; --karte2: #3d1e2e; --feld: #3a1c2c; --linie: #5a2c44;
+          --text: #fff0f6; --leise: #d9a4bd; --akzent: #ff6fae; --akzent2: #d63d84; --akzent-rgb: 255,111,174;
+          --ichblase: linear-gradient(135deg, #ff86ba, #d63d84); --knopf: linear-gradient(135deg, #ff86ba, #a3285f); }
+  :root[data-thema="rose"][data-hell] { --aufakzent: #fff; --bg: #fdf2f6; --bg2: #f9e4ec; --karte: #ffffff; --karte2: #fff7fa; --feld: #fae8ef; --linie: #f1d3df;
+          --text: #2a1020; --leise: #8e6077; --akzent: #d63d84; --akzent-rgb: 214,61,132; --schatten: 0 6px 20px rgba(42,16,32,.08); }
+  /* Kaffee */
+  :root[data-thema="kaffee"] { --aufakzent: #1e140d; --kopf: #1e140d; --kopfglanz: #6e4a2c; --kopfleise: #dcc3a8;
+          --bg: #1c140e; --bg2: #16100b; --karte: #2a1f17; --karte2: #33261c; --feld: #30241b; --linie: #4a3828;
+          --text: #fbf3ea; --leise: #c4ad96; --akzent: #e0a05a; --akzent2: #b0733a; --akzent-rgb: 224,160,90;
+          --ichblase: linear-gradient(135deg, #e8ad68, #a86a32); --knopf: linear-gradient(135deg, #e8ad68, #7a4a22); }
+  :root[data-thema="kaffee"][data-hell] { --aufakzent: #fff; --bg: #faf5ef; --bg2: #f2e9de; --karte: #ffffff; --karte2: #fdf9f4; --feld: #f4ece2; --linie: #e8dccd;
+          --text: #1e140d; --leise: #806a56; --akzent: #a8652a; --akzent-rgb: 168,101,42; --schatten: 0 6px 20px rgba(30,20,13,.08); }
+  /* Graphit */
+  :root[data-thema="graphit"] { --aufakzent: #16181c; --kopf: #16181c; --kopfglanz: #3a3f48; --kopfleise: #b4bac4;
+          --bg: #17191d; --bg2: #121417; --karte: #22252b; --karte2: #2a2d34; --feld: #272a30; --linie: #363a42;
+          --text: #f1f3f6; --leise: #a1a7b1; --akzent: #8fa3bf; --akzent2: #5f7390; --akzent-rgb: 143,163,191;
+          --ichblase: linear-gradient(135deg, #7d8ea8, #4f5f78); --knopf: linear-gradient(135deg, #7d8ea8, #3c475a); }
+  :root[data-thema="graphit"][data-hell] { --aufakzent: #fff; --bg: #f3f4f6; --bg2: #e8eaee; --karte: #ffffff; --karte2: #f8f9fa; --feld: #eceef1; --linie: #dcdfe4;
+          --text: #16181c; --leise: #686e78; --akzent: #4f6380; --akzent-rgb: 79,99,128; --schatten: 0 6px 20px rgba(22,24,28,.08); }
+  /* eigene Akzentfarbe (überschreibt die des Themas) */
+  :root[data-akzent] { --akzent: var(--ak); --akzent2: var(--ak2); --akzent-rgb: var(--ak-rgb); --ichblase: linear-gradient(135deg, var(--ak), var(--ak2)); --knopf: linear-gradient(135deg, var(--ak), var(--ak3)); }
+  :root[data-akzent][data-hell] { --akzent: var(--akh, var(--ak)); }
+  /* Schriftgröße */
+  :root[data-groesse="klein"] main, :root[data-groesse="klein"] .blatt { zoom: .92; }
+  :root[data-groesse="gross"] main, :root[data-groesse="gross"] .blatt { zoom: 1.12; }
+  /* PC-Menü in Akzentfarbe (eigene Regel, damit sie unabhängig vom Menü-Code bleibt) */
+  @media (min-width: 860px) { :root nav button.an { background: rgba(var(--akzent-rgb),.14); } :root nav button:hover { background: rgba(var(--akzent-rgb),.08); } }
+  /* sanfter Übergang beim Wechseln */
+  html.wechsel, html.wechsel * { transition: background-color .3s, border-color .3s, color .3s !important; }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { height: 100%; background: var(--kopf); }
   body { height: 100%; height: 100dvh; margin: 0; font: 17px -apple-system, system-ui, sans-serif; color: var(--text); background: var(--bg);
          display: flex; flex-direction: column; overscroll-behavior: none; overflow: hidden; }
   button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
   input { font: inherit; }
 
   /* ── Kopf (immer Mitternachtsblau, damit die Statusleiste lesbar bleibt) ── */
   header { flex: none; padding: calc(14px + env(safe-area-inset-top)) 18px 16px; display: flex; align-items: center; gap: 13px; color: #eef2ff;
-           background: radial-gradient(120% 140% at 15% 0%, #23398f 0%, #0d1636 60%); border-radius: 0 0 26px 26px; box-shadow: 0 8px 30px rgba(7,11,31,.35); position: relative; z-index: 3; }
+           background: radial-gradient(120% 140% at 15% 0%, var(--kopfglanz) 0%, var(--kopf) 60%); border-radius: 0 0 26px 26px; box-shadow: 0 8px 30px rgba(7,11,31,.35); position: relative; z-index: 3; }
   .logo { width: 46px; height: 46px; border-radius: 13px; flex: none; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
   .kopftext { flex: 1; min-width: 0; }
   .gruss { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .unter { color: #a9b6e6; font-size: 14px; margin-top: 2px; }
+  .unter { color: var(--kopfleise); font-size: 14px; margin-top: 2px; }
+  .kopfknopf.sync { width: auto; min-width: 40px; padding: 0 12px; font-size: 15px; font-weight: 700; color: var(--kopfleise); }
+  .kopfknopf.sync:not(.offline) { animation: puls 1.2s ease-in-out infinite; }
+  .kopfknopf.sync.offline { background: rgba(250,194,84,.18); color: var(--gold); animation: none; }
+  @keyframes puls { 50% { opacity: .45; } }
   .kopfknopf { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 18px; flex: none; }
 
   /* ── Ansichten ── */
@@ -52,7 +168,7 @@
   #heuteKarten { display: flex; gap: 10px; overflow-x: auto; padding: 0 18px 6px; scrollbar-width: none; scroll-snap-type: x mandatory; }
   #heuteKarten::-webkit-scrollbar { display: none; }
   .hkarte { flex: none; width: 168px; scroll-snap-align: start; background: var(--karte); border: 1px solid var(--linie); border-radius: 18px; padding: 12px 14px; text-align: left; box-shadow: var(--schatten); }
-  .hkarte .zeit { display: inline-block; font-size: 13px; font-weight: 700; color: var(--akzent); background: rgba(59,108,240,.14); padding: 3px 8px; border-radius: 8px; }
+  .hkarte .zeit { display: inline-block; font-size: 13px; font-weight: 700; color: var(--akzent); background: rgba(var(--akzent-rgb),.14); padding: 3px 8px; border-radius: 8px; }
   .hkarte .zeit.gold { color: #b07a10; background: rgba(250,194,84,.2); }
   .hkarte .was { margin-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hkarte.vorbei { opacity: .5; }
@@ -68,7 +184,7 @@
   .zeile.folge .mini { visibility: hidden; }
   .msg { max-width: 80%; padding: 10px 14px 7px; border-radius: 20px; white-space: pre-wrap; line-height: 1.42; word-wrap: break-word; }
   .ap .msg { background: var(--karte); border: 1px solid var(--linie); border-bottom-left-radius: 6px; box-shadow: var(--schatten); }
-  .ich .msg { background: var(--ichblase); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(42,79,208,.35); }
+  .ich .msg { background: var(--ichblase); color: var(--aufblase, #fff); border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.35); }
   .uhr { display: block; text-align: right; font-size: 11px; opacity: .55; margin-top: 3px; }
   @keyframes rein { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 
@@ -78,7 +194,7 @@
   .karte .info { color: var(--leise); font-size: 14px; margin-top: 3px; }
   .knoepfe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
   .pille { border: 1px solid var(--linie); background: var(--feld); border-radius: 14px; padding: 6px 11px; font-size: 14px; }
-  .pille.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  .pille.an { background: var(--akzent); border-color: var(--akzent); color: var(--aufakzent, #fff); }
   .pille.rot { color: var(--rot); }
   .termin { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--linie); cursor: pointer; }
   .termin:first-child { border-top: 0; }
@@ -99,7 +215,7 @@
   .eingabe { flex: none; display: flex; gap: 8px; align-items: center; padding: 8px 12px 10px; }
   .eingabe input { flex: 1; min-width: 0; font-size: 17px; padding: 12px 16px; border: 1px solid var(--linie); border-radius: 24px; background: var(--karte); color: var(--text); outline: none; box-shadow: var(--schatten); }
   .eingabe input::placeholder { color: var(--leise); }
-  .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 19px; color: #fff; background: linear-gradient(135deg, #4a7bff, #1b2f8a); box-shadow: 0 6px 18px rgba(42,79,208,.4); }
+  .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 19px; color: var(--aufakzent, #fff); background: var(--knopf); box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.4); }
   .rund.leise { background: var(--karte); color: var(--text); border: 1px solid var(--linie); box-shadow: var(--schatten); }
   .rund.hoert { background: var(--rot); color: #fff; animation: puls 1.2s infinite; }
   @keyframes puls { 50% { box-shadow: 0 0 0 10px rgba(255,107,125,.2); } }
@@ -113,15 +229,80 @@
   .tag { position: relative; aspect-ratio: 1; border: 0; border-radius: 14px; background: none; font-size: 16px; display: grid; place-items: center; }
   .tag.fremd { opacity: .3; }
   .tag.heute { color: var(--akzent); font-weight: 800; }
-  .tag.gewaehlt { background: var(--akzent); color: #fff; font-weight: 700; }
-  .tag .pkt { position: absolute; bottom: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); }
+  .tag.gewaehlt { background: var(--akzent); color: var(--aufakzent, #fff); font-weight: 700; }
+  .tag .pkte { position: absolute; bottom: 5px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+  .tag .pkt { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .pkt.p-ganz { background: var(--gruen); } .pkt.p-serie { background: var(--akzent); }
+  .tag.gewaehlt .pkt { box-shadow: 0 0 0 1.5px #fff; }
+  .tag.feiertag { color: var(--rot); }
+  .tag.gewaehlt.feiertag { color: #fff; }
+  .feierzeile { margin: 0 0 8px; padding: 9px 13px; border-radius: 14px; background: rgba(255,107,125,.12); color: var(--rot); font-size: 14px; font-weight: 600; }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; padding: 0 12px 6px; font-size: 12px; color: var(--leise); }
+  .landwahl { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 2px 12px 10px; font-size: 13px; color: var(--leise); }
+  .landwahl select { font: inherit; color: var(--text); background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 5px 8px; }
+  /* ── Jahresübersicht ── */
+  .jahr { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 4px 14px 24px; }
+  @media (min-width: 560px) { .jahr { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 860px) { .jahr { grid-template-columns: repeat(4, 1fr); } }
+  .jmonat { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 8px; box-shadow: var(--schatten); text-align: left; width: 100%; display: flex; flex-direction: column; justify-content: flex-start; }
+  .jmonat.jetzt { border-color: var(--akzent); }
+  .jmonat b { display: block; font-size: 13px; margin: 0 0 4px 2px; }
+  .jraster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+  .jraster i { font-style: normal; font-size: 9.5px; text-align: center; line-height: 15px; border-radius: 4px; color: var(--leise); }
+  .jraster i.h1 { background: rgba(59,108,240,.25); color: var(--text); } .jraster i.h2 { background: rgba(59,108,240,.5); color: var(--text); } .jraster i.h3 { background: var(--akzent); color: #fff; }
+  .jraster i.fei { color: var(--rot); font-weight: 700; } .jraster i.heute { outline: 1.5px solid var(--gold); }
+  .legende i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--gold); vertical-align: 1px; }
   .tagliste { padding: 0 14px 20px; }
   .tagliste h3 { margin: 8px 4px 8px; font-size: 16px; color: var(--leise); }
+  .umschalter { display: flex; margin: 12px 18px 0; padding: 3px; background: var(--feld); border-radius: 12px; }
+  .umschalter button { flex: 1; border: 0; background: none; padding: 7px 0; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--leise); transition: background .15s, color .15s; }
+  .umschalter button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
+  .woche { padding: 6px 14px 20px; }
+  .wtag { margin-top: 10px; }
+  .wtag h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 6px 4px 8px; font-size: 16px; }
+  .wtag h3 small, .wtag h3 .ftag { white-space: nowrap; }
+  .wtag h3 small { color: var(--leise); font-weight: 500; font-size: 13px; }
+  .wtag h3 .ftag { color: var(--rot); font-weight: 600; font-size: 12px; }
+  .wtag h3 .zumtag { border: 0; background: none; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: baseline; gap: 8px; cursor: pointer; }
+  /* ── Tagesansicht mit Stundenraster ── */
+  .tagganz { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px; }
+  .tagganz:empty { display: none; }
+  .gchip { border: 0; border-radius: 10px; padding: 5px 10px; font-size: 13px; font-weight: 600; background: rgba(62,207,142,.18); color: var(--text); }
+  .gchip.fei { background: rgba(255,107,125,.14); color: var(--rot); }
+  .zeitraster { position: relative; margin: 6px 14px 24px 0; height: calc(24 * var(--std)); --std: 52px; }
+  .zeitraster .stunde { position: absolute; left: 0; right: 0; height: var(--std); border-top: 1px solid var(--linie); }
+  .zeitraster .stunde span { position: absolute; left: 0; width: 50px; top: -9px; text-align: right; font-size: 12px; color: var(--leise); background: var(--bg); padding-right: 6px; }
+  .zeitraster .jetzt { position: absolute; left: 50px; right: 0; height: 2px; background: var(--rot); z-index: 2; pointer-events: none; }
+  .zeitraster .jetzt::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--rot); }
+  .zeitraster .flaeche { position: absolute; left: 56px; right: 0; top: 0; bottom: 0; }
+  .zblock { position: absolute; border-radius: 10px; padding: 4px 8px; background: var(--akzent); color: #fff; font-size: 13px; overflow: hidden; cursor: pointer;
+            border: 1px solid rgba(255,255,255,.25); box-shadow: var(--schatten); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: box-shadow .15s, transform .15s; }
+  .zblock b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zblock { background: var(--kat, var(--akzent)); }
+  .zblock.zieht { z-index: 5; transform: scale(1.03); box-shadow: 0 10px 30px rgba(0,0,0,.4); opacity: .95; }
+  .zblock:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .tagkopf { position: sticky; top: 0; z-index: 6; background: var(--bg); padding-bottom: 10px; box-shadow: 0 8px 12px -10px rgba(0,0,0,.25); }
+  .zblock.kurz { display: flex; gap: 6px; align-items: center; padding-top: 2px; padding-bottom: 2px; }
+  .zblock.kurz span { order: -1; opacity: .85; }
+  .zeithinweis { padding: 0 18px; color: var(--leise); font-size: 13px; }
+  .wtag.heute h3 { color: var(--akzent); }
+  .wtag .frei { display: flex; justify-content: space-between; align-items: center; color: var(--leise); font-size: 14px; padding: 2px 4px 6px; }
+  .wtag .plus { border: 1px dashed var(--linie); background: none; color: var(--akzent); border-radius: 12px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
+  .wtag h3 .plus { margin-left: auto; border: 0; padding: 2px 6px; font-size: 18px; line-height: 1; }
+  #wTitel { font-size: 17px; }
+  @media (min-width: 860px) {
+    .woche { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; align-items: start; }
+  }
+  .wtag .eintrag { margin: 0 0 8px; }
+  .wtag .eintrag .vorne { padding: 12px 14px; box-shadow: var(--schatten); cursor: pointer; }
+  .wtag .eintrag .vorne:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+  .wtag .eintrag .hinten.rechts, .wtag .eintrag .hinten.links { background: var(--akzent); }
 
   /* ── Termin-Karten (Kalender, Suche) ── */
   .tkarte { display: flex; gap: 12px; align-items: center; background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--schatten); width: 100%; text-align: left; }
   .tkarte .zeit { font-weight: 700; color: var(--akzent); min-width: 54px; font-size: 15px; }
-  .tkarte .was { flex: 1; font-size: 16px; }
+  .tkarte .was { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .tkarte.kat, .eintrag .vorne.kat { border-left: 4px solid var(--kat); }
   .tkarte .klein { font-size: 13px; color: var(--leise); margin-top: 2px; }
   .leerhinweis { text-align: center; color: var(--leise); padding: 26px 20px; font-size: 15px; }
 
@@ -142,29 +323,41 @@
   /* ── Leiste unten ── */
   nav { flex: none; display: flex; justify-content: space-around; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--karte); border-top: 1px solid var(--linie); }
   nav button { flex: 1; border: 0; background: none; padding: 6px 0 2px; font-size: 11px; font-weight: 600; color: var(--leise); display: flex; flex-direction: column; align-items: center; gap: 3px; }
-  nav button span { font-size: 21px; filter: grayscale(1); opacity: .7; }
   nav button.an { color: var(--akzent); }
-  nav button.an span { filter: none; opacity: 1; }
   .zahl { position: absolute; margin-left: 18px; margin-top: -4px; background: var(--gold); color: #0d1636; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 1px 5px; }
 
   /* ── Blatt von unten (Termin bearbeiten, Suche) ── */
   #schleier { position: fixed; inset: 0; background: rgba(7,11,31,.5); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
   #schleier.an { opacity: 1; pointer-events: auto; }
   .blatt { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88dvh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
-           transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.3,1); z-index: 11; box-shadow: 0 -10px 40px rgba(0,0,0,.35); }
-  .blatt.an { transform: none; }
+           transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.3,1), visibility 0s .28s; visibility: hidden; z-index: 11; box-shadow: 0 -10px 40px rgba(0,0,0,.35); }
+  .blatt.an { transform: none; visibility: visible; transition-delay: 0s; }   /* zu = auch für Tab-Taste und Vorlesen weg */
   .griff { width: 40px; height: 5px; border-radius: 3px; background: var(--linie); margin: 0 auto 12px; }
   .blatt h2 { margin: 4px 0 14px; font-size: 20px; }
   .blatt label { display: block; font-size: 13px; font-weight: 700; color: var(--leise); text-transform: uppercase; letter-spacing: .5px; margin: 14px 0 6px; }
   .blatt input { width: 100%; padding: 12px 14px; border: 1px solid var(--linie); border-radius: 14px; background: var(--karte); color: var(--text); font-size: 17px; outline: none; }
-  .knopf { width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #4a7bff, #1b2f8a); margin-top: 18px; }
+  .knopf { width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: 600; color: var(--aufakzent, #fff); background: var(--knopf); margin-top: 18px; }
   .knopf.rot { background: none; color: var(--rot); border: 1px solid var(--linie); margin-top: 10px; }
   .knopf.leise { background: var(--karte); color: var(--text); border: 1px solid var(--linie); margin-top: 10px; }
+  /* ── Farben-Blatt ── */
+  .themen { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .thema { hyphens: manual; overflow-wrap: anywhere; border: 2px solid var(--linie); background: var(--karte); border-radius: 18px; padding: 8px 8px 10px; text-align: center; font-size: 13px; font-weight: 600; }
+  .thema i { display: block; height: 40px; border-radius: 12px; margin-bottom: 7px; position: relative; overflow: hidden; }
+  .thema i::after { content: ''; position: absolute; right: 7px; bottom: 7px; width: 34%; height: 10px; border-radius: 7px; background: var(--b); }
+  .thema.an { border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(var(--akzent-rgb),.25); }
+  .akzente { display: flex; flex-wrap: wrap; gap: 8px; }
+  .farbpunkt { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--linie); padding: 0; font-size: 14px; font-weight: 800; color: var(--leise); background: var(--feld); }
+  .farbpunkt.an { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); border-color: transparent; }
+  .modi { display: flex; background: var(--feld); border-radius: 14px; padding: 4px; gap: 4px; }
+  .modi button { flex: 1; border: 0; background: none; border-radius: 11px; padding: 9px 4px; font-size: 15px; font-weight: 600; color: var(--leise); }
+  .modi button.an { background: var(--karte); color: var(--text); box-shadow: var(--schatten); }
   .hinweisleise { font-size: 13px; color: var(--leise); margin-top: 8px; }
 
-  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: #0d1636; color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px;
+  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--kopf); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px;
            opacity: 0; transition: .25s; z-index: 20; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 90%; text-align: center; }
   #toast.an { opacity: 1; transform: translate(-50%, 0); }
+  #toast .zurueck { border: 0; background: none; color: var(--gold); font-weight: 700; padding: 0 0 0 6px; }
+  #toast.an .zurueck { pointer-events: auto; }
 
   /* ── Einrichtung ── */
   #einrichten { display: none; flex: 1; padding: 20px; }
@@ -178,6 +371,130 @@
   .einr .klein { font-size: 14px; margin-top: -6px; }
   .einr a { color: var(--akzent); font-weight: 600; text-decoration: none; }
 
+  /* ── Eigene Icons (SVG, Farbe = Textfarbe) ── */
+  .ico { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.14em; }
+  [hidden] { display: none !important; }   /* hidden gewinnt immer, auch gegen display-Regeln */
+  .kopfknopf, .rund, .monatkopf button { display: inline-grid; place-items: center; }
+  .kopfknopf .ico { width: 20px; height: 20px; }
+  .rund .ico { width: 22px; height: 22px; }
+  .monatkopf button .ico { width: 18px; height: 18px; }
+  .haken .ico { width: 15px; height: 15px; stroke-width: 3; }
+  #tipps button, .einr .knopf.leise { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  #tipps button .ico { width: 16px; height: 16px; color: var(--akzent); }
+  .karte .info, .tkarte .klein { display: flex; align-items: center; gap: 6px; }
+  .karte .info .ico { width: 15px; height: 15px; }
+  .tkarte .klein .ico { width: 13px; height: 13px; }
+  .tkarte .zeit .ico { width: 20px; height: 20px; }
+  .tkarte > .ico { color: var(--leise); width: 18px; height: 18px; }
+  .punktliste div { display: flex; align-items: center; gap: 8px; }
+  .punktliste .ico { width: 16px; height: 16px; color: var(--leise); }
+  .listenkopf b { display: inline-flex; align-items: center; gap: 9px; }
+  .listenkopf b .ico { width: 24px; height: 24px; color: var(--akzent); }
+  .eintrag .hinten { gap: 8px; opacity: 0; }
+  .eintrag.wischt .hinten { opacity: 1; }
+  .eintrag .hinten .ico { width: 20px; height: 20px; transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
+  .eintrag .hinten.bereit .ico { transform: scale(1.35); }
+  nav button span { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 15px; filter: none; transition: background .25s, transform .25s cubic-bezier(.3,1.5,.5,1); }
+  nav button span .ico { width: 23px; height: 23px; }
+  nav button.an span { background: rgba(var(--akzent-rgb),.16); transform: scale(1.06); }
+
+  /* ── Drück-Gefühl: alles Tippbare gibt kurz nach ── */
+  .rund, .pille, .hkarte, .tkarte, .knopf, #tipps button, .kopfknopf, .tag, .monatkopf button, .haken, .karte.tippbar { transition: transform .14s ease, background .2s, opacity .2s; }
+  .rund:active, .pille:active, .hkarte:active, .tkarte:active, .knopf:active, #tipps button:active, .kopfknopf:active, .monatkopf button:active, .karte.tippbar:active { transform: scale(.96); }
+  .tag:active, .haken:active { transform: scale(.88); }
+  nav button:active span { transform: scale(.9); }
+
+  /* ── Lade-Platzhalter (schimmern, statt leer) ── */
+  .skel { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--feld) 0%, var(--karte2) 40%, var(--feld) 80%); background-size: 300% 100%; animation: schimmer 1.4s ease-in-out infinite; }
+  @keyframes schimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .hkarte.platz { pointer-events: none; }
+  .hkarte.platz .skel:first-child { width: 52px; height: 22px; }
+  .hkarte.platz .skel + .skel { width: 85%; height: 15px; margin-top: 11px; }
+  .tkarte.platz { pointer-events: none; }
+  .tkarte.platz .skel:first-child { width: 44px; height: 16px; }
+  .tkarte.platz .skel + .skel { flex: 1; height: 16px; max-width: 60%; }
+  .eintrag.platz .vorne { pointer-events: none; }
+  .eintrag.platz .skel:first-child { width: 26px; height: 26px; border-radius: 50%; }
+  .eintrag.platz .skel + .skel { height: 16px; flex: 1; max-width: 55%; }
+  .eintrag.platz:nth-child(2n) .skel + .skel { max-width: 38%; }
+
+  /* ── Weiche Übergänge ── */
+  .ansicht.an.von-rechts { animation: vonRechts .3s cubic-bezier(.2,.8,.2,1); }
+  .ansicht.an.von-links { animation: vonLinks .3s cubic-bezier(.2,.8,.2,1); }
+  @keyframes vonRechts { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+  @keyframes vonLinks { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+  .raster.von-rechts { animation: vonRechts .26s cubic-bezier(.2,.8,.2,1); }
+  .raster.von-links { animation: vonLinks .26s cubic-bezier(.2,.8,.2,1); }
+  .tag .pkt { animation: plopp .3s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes plopp { from { transform: scale(0); } to { transform: scale(1); } }
+  .eintrag.neu, .tkarte.neu, .hkarte.neu { animation: rein .3s cubic-bezier(.2,.8,.3,1.2) backwards; }
+  .eintrag { transition: height .22s ease, margin .22s ease, opacity .22s ease; }
+  /* Lange Listen: was nicht zu sehen ist, wird nicht gezeichnet */
+  .eintrag:not(.neu):not(.wischt):not(.weg) { content-visibility: auto; contain-intrinsic-size: auto 54px; }
+  .eintrag.weg { height: 0 !important; margin-bottom: 0; opacity: 0; }
+  .haken .ico { transform: scale(0); transition: transform .22s cubic-bezier(.3,1.7,.5,1); }
+  .erledigt .haken .ico { transform: scale(1); }
+  .haken { transition: background .2s, border-color .2s, transform .14s; }
+  .txt { transition: opacity .25s; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    .skel { animation: none; background: var(--feld); }
+  }
+
+  /* ── Zum Aktualisieren nach unten ziehen ── */
+  .ziehen { position: absolute; top: 0; left: 50%; z-index: 2; width: 38px; height: 38px; margin: 0 0 0 -19px; border-radius: 50%; display: grid; place-items: center;
+            background: var(--karte); border: 1px solid var(--linie); box-shadow: var(--schatten); color: var(--akzent); opacity: 0; transform: translateY(-46px); pointer-events: none; }
+  .ziehen .ico { width: 20px; height: 20px; }
+  .ziehen.zurueck { transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+  .ziehen.bereit .ico { color: var(--gruen); }
+  .ziehen.laedt .ico { animation: drehen .8s linear infinite; }
+  @keyframes drehen { to { transform: rotate(360deg); } }
+
+  /* ── Wie eine echte iPhone-App ── */
+  .scroll { overscroll-behavior-y: contain; }
+  button, nav, header, .abschnitt, .listenkopf, .listenhinweis, .monatkopf, .raster { -webkit-user-select: none; user-select: none; }
+  img, button { -webkit-touch-callout: none; }
+  button, input, .tag, .eintrag .vorne { touch-action: manipulation; }
+  .eintrag .vorne { touch-action: pan-y; }
+
+  /* ── Blatt: am Griff nach unten wegwischen ── */
+  .blatt.zieht { transition: none; }
+  .griff { position: relative; }
+  .griff::after { content: ''; position: absolute; left: -40px; right: -40px; top: -14px; bottom: -14px; }   /* größere Greif-Fläche */
+  .blattkopf { touch-action: none; cursor: grab; }
+  .blatt:focus, .blatt:focus-visible { outline: none; }
+
+  /* ── Tastatur-Fokus sichtbar (nur bei Tastatur, nicht beim Tippen) ── */
+  :focus { outline: none; }
+  :focus-visible { outline: 2.5px solid var(--akzent); outline-offset: 2px; }
+  .eingabe input:focus-visible, .blatt input:focus-visible, .einr input:focus-visible { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(59,108,240,.25); }
+  .eingabe input:focus, .blatt input:focus, .einr input:focus { border-color: var(--akzent); }
+  .unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ── Senden-Knopf: leise, solange nichts drinsteht ── */
+  #f .rund:not(.leise) { transition: transform .14s ease, opacity .2s, filter .2s; }
+  #f.leer .rund:not(.leise) { opacity: .45; filter: saturate(.6); }
+
+  /* ── Tipp-Leiste blendet an den Rändern weich aus ── */
+  #tipps, #heuteKarten { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%); }
+
+  /* ── Kalender: Wischen zum Blättern ── */
+  .raster { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+  /* ── iPhone quer: Abstand zu Notch und Rand ── */
+  header { padding-left: calc(18px + env(safe-area-inset-left)); padding-right: calc(18px + env(safe-area-inset-right)); }
+  .ansicht { left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
+  nav { padding-left: calc(6px + env(safe-area-inset-left)); padding-right: calc(6px + env(safe-area-inset-right)); }
+  .blatt { padding-left: calc(18px + env(safe-area-inset-left)); padding-right: calc(18px + env(safe-area-inset-right)); }
+  @media (max-height: 500px) and (orientation: landscape) {
+    header { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; border-radius: 0 0 18px 18px; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; }
+    .gruss { font-size: 17px; } .unter { font-size: 12px; }
+    #heute { padding-top: 8px; }
+    nav button { padding: 3px 0 1px; }
+    #toast { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  }
+
   /* ── PC / Tablet quer: Menü links, Inhalt mittig ── */
   @media (min-width: 860px) {
     body { display: grid; grid-template-columns: 230px 1fr; grid-template-rows: auto 1fr; }
@@ -185,9 +502,10 @@
     nav { grid-column: 1; grid-row: 2; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 18px 12px;
           border-top: 0; border-right: 1px solid var(--linie); }
     nav button { flex: none; flex-direction: row; gap: 12px; font-size: 15px; padding: 11px 14px; border-radius: 12px; position: relative; }
-    nav button span { font-size: 19px; }
-    nav button.an { background: rgba(59,108,240,.14); }
-    nav button:hover { background: rgba(59,108,240,.08); }
+    nav button span { width: 30px; height: 26px; }
+    nav button.an span { background: none; transform: none; }
+    nav button.an { background: rgba(var(--akzent-rgb),.14); }
+    nav button:hover { background: rgba(var(--akzent-rgb),.08); }
     nav .zahl { position: static; margin-left: auto; }
     main { grid-column: 2; grid-row: 2; }
     .ansicht .scroll > *, .ansicht > .eingabe, #tipps { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
@@ -196,27 +514,64 @@
     .zeile .msg { max-width: 70%; }
   }
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 20.5 11.5z"/></symbol>
+  <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-einkauf" viewBox="0 0 24 24"><path d="M5.5 8h13l-1.1 11.2a1.5 1.5 0 0 1-1.5 1.3H8.1a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 12.3l2.7 2.7L16 9.7"/></symbol>
+  <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></symbol>
+  <symbol id="i-mikro" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-senden" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-links" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-rechts" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-muell" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-sanduhr" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/></symbol>
+  <symbol id="i-wieder" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></symbol>
+  <symbol id="i-kuchen" viewBox="0 0 24 24"><path d="M4 20.5h16M5.5 20.5V14a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6.5M5.5 16c2 1.3 3.3 1.3 4.3 0 1 1.3 3.3 1.3 4.4 0 1 1.3 2.3 1.3 4.3 0M12 12V9"/><path d="M12 6.5c-.9 0-1.4-.9 0-3 1.4 2.1.9 3 0 3z"/></symbol>
+  <symbol id="i-kreis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></symbol>
+  <symbol id="i-neu" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-ablage" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="13" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-farbe" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.2-1-1.6-1-2.6 0-.9.8-1.6 1.8-1.6h2.1a3.7 3.7 0 0 0 3.7-3.7C20.5 6.7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.4" cy="7.4" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/></symbol>
+</svg>
 <header>
   <img class="logo" src="icon-192.png" alt="AP">
   <div class="kopftext">
     <div class="gruss" id="gruss">Hallo 👋</div>
     <div class="unter" id="unter">Woran soll ich für dich denken?</div>
   </div>
-  <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen">🔍</button>
+  <button class="kopfknopf sync" id="sync" hidden aria-label="Wird gesendet"></button>
+  <button class="kopfknopf" id="themaKnopf" aria-label="Farben"><svg class="ico" aria-hidden="true"><use href="#i-farbe"/></svg></button>
+  <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg></button>
 </header>
 
 <div id="einrichten">
+  <div class="einr-held">
+    <img src="icon-192.png" alt="">
+    <h1>Willkommen bei AP</h1>
+    <p>Dein Assistent für Termine, Erinnerungen und Listen.</p>
+  </div>
   <div class="einr">
-    <h2>Einmal einrichten ✨</h2>
+    <h2>Einmal einrichten</h2>
     <p>Öffne den Knopf „AP öffnen“ aus deiner Mail <b>„Deine AP-Links“</b> – oder füge den Link hier ein. Danach merkt sich AP ihn auf diesem Gerät.</p>
     <p class="klein">Noch kein eigenes AP? <a href="anleitung.html">So richtest du es ein ›</a></p>
-    <input id="codeFeld" placeholder="Dein AP-Link" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input id="codeFeld" aria-label="Dein AP-Link" placeholder="Dein AP-Link" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button class="knopf" id="codeOk">Los geht's</button>
-    <button class="knopf leise" id="codeEinfuegen">📋 Aus Zwischenablage einfügen</button>
+    <button class="knopf leise" id="codeEinfuegen"><svg class="ico" aria-hidden="true"><use href="#i-ablage"/></svg> Aus Zwischenablage einfügen</button>
     <div id="einrHinweis"></div>
   </div>
+  <ul class="einr-vorteile">
+    <li><svg class="ico"><use href="#i-chat"/></svg><span><b>Einfach schreiben</b> – „Morgen 9 Uhr Zahnarzt“</span></li>
+    <li><svg class="ico"><use href="#i-glocke"/></svg><span><b>Pünktlich erinnert</b> – direkt über Google Kalender</span></li>
+    <li><svg class="ico"><use href="#i-schloss"/></svg><span><b>Deine Daten</b> bleiben in deinem Google-Konto</span></li>
+  </ul>
 </div>
 
 <main>
@@ -225,81 +580,135 @@
     <div class="scroll" id="chatScroll">
       <div id="heute">
         <div class="abschnitt"><span id="heuteTitel">Heute</span><button id="zumKalender">Kalender ›</button></div>
-        <div id="heuteKarten"></div>
+        <div id="heuteKarten" aria-live="polite"></div>
       </div>
-      <div id="chat"></div>
+      <div id="chat" role="log" aria-live="polite" aria-label="Unterhaltung"></div>
     </div>
     <div id="tipps">
-      <button id="erinnKnopf" class="erinn">🔔 Standard</button>
-      <button data-senden="Was steht an?">📅 Was steht an?</button>
-      <button data-text="Morgen 9 Uhr ">⏰ Morgen 9 Uhr …</button>
-      <button data-text="Erinner mich in 20 Minuten an ">⏳ In 20 Min …</button>
-      <button data-text="Jeden Montag 19 Uhr ">🔁 Jeden Montag …</button>
-      <button data-text=" auf die Einkaufsliste" data-vorne="1">🛒 Auf die Liste …</button>
-      <button data-text=" hat am  Geburtstag" data-vorne="1">🎂 Geburtstag …</button>
+      <button id="erinnKnopf" class="erinn"><svg class="ico" aria-hidden="true"><use href="#i-glocke"/></svg><span>Standard</span></button>
+      <button data-senden="Was steht an?"><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg>Was steht an?</button>
+      <button data-text="Morgen 9 Uhr "><svg class="ico" aria-hidden="true"><use href="#i-uhr"/></svg>Morgen 9 Uhr …</button>
+      <button data-text="Erinner mich in 20 Minuten an "><svg class="ico" aria-hidden="true"><use href="#i-sanduhr"/></svg>In 20 Min …</button>
+      <button data-text="Jeden Montag 19 Uhr "><svg class="ico" aria-hidden="true"><use href="#i-wieder"/></svg>Jeden Montag …</button>
+      <button data-text=" auf die Einkaufsliste" data-vorne="1"><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Auf die Liste …</button>
+      <button data-text=" hat am  Geburtstag" data-vorne="1"><svg class="ico" aria-hidden="true"><use href="#i-kuchen"/></svg>Geburtstag …</button>
     </div>
-    <form class="eingabe" id="f">
-      <button type="button" class="rund leise" id="mikro" aria-label="Sprechen">🎙️</button>
-      <input id="t" placeholder="Schreib mir einfach …" autocomplete="off" enterkeyhint="send">
-      <button class="rund" aria-label="Senden">➤</button>
+    <form class="eingabe leer" id="f">
+      <button type="button" class="rund leise" id="mikro" aria-label="Sprechen"><svg class="ico" aria-hidden="true"><use href="#i-mikro"/></svg></button>
+      <input id="t" placeholder="Schreib mir einfach …" autocomplete="off" enterkeyhint="send" aria-label="Nachricht an AP">
+      <button class="rund" aria-label="Senden"><svg class="ico" aria-hidden="true"><use href="#i-senden"/></svg></button>
     </form>
   </section>
 
   <!-- Kalender -->
   <section class="ansicht" id="v-kal">
     <div class="scroll">
-      <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat">‹</button><b id="mTitel"></b><button id="mNach" aria-label="Nächster Monat">›</button></div>
-      <div class="raster" id="raster"></div>
-      <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
+      <div class="umschalter"><button data-kal="monat" class="an">Monat</button><button data-kal="woche">7 Tage</button><button data-kal="tag">Tag</button><button data-kal="jahr">Jahr</button></div>
+      <div id="kalMonat">
+        <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="mTitel" aria-live="polite"></b><button id="mNach" aria-label="Nächster Monat"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
+        <div class="raster" id="raster" aria-label="Tage im Monat"></div>
+        <div class="legende" id="legende"></div>
+        <label class="landwahl">Feiertage für <select id="landWahl" aria-label="Bundesland für Feiertage">
+          <option value="">ganz Deutschland</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option>
+          <option value="BB">Brandenburg</option><option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option>
+          <option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option>
+          <option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option>
+          <option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select></label>
+        <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
+      </div>
+      <div id="kalWoche" hidden>
+        <div class="monatkopf"><button id="wVor" aria-label="Vorherige 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="wTitel"></b><button id="wNach" aria-label="Nächste 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
+        <div class="listenhinweis" style="padding:0 18px">Wischen: → 1 Tag später · ← 1 Tag früher</div>
+        <div class="woche" id="woche"></div>
+      </div>
+      <div id="kalJahr" hidden>
+        <div class="monatkopf"><button id="jVor" aria-label="Vorheriges Jahr">‹</button><b id="jTitel"></b><button id="jNach" aria-label="Nächstes Jahr">›</button></div>
+        <div class="listenhinweis" style="padding:0 18px 8px" id="jHinweis">Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn</div>
+        <div class="jahr" id="jahr"></div>
+      </div>
+      <div id="kalTag" hidden>
+        <div class="tagkopf">
+          <div class="monatkopf"><button id="tVor" aria-label="Vorheriger Tag">‹</button><b id="tTitel" style="font-size:17px"></b><button id="tNach" aria-label="Nächster Tag">›</button></div>
+          <div class="tagganz" id="tagGanz"></div>
+        </div>
+        <div class="zeithinweis">Halten und ziehen verschiebt die Uhrzeit · Tipp auf eine freie Stelle für neu</div>
+        <div class="zeitraster" id="zeitraster"></div>
+      </div>
     </div>
   </section>
 
   <!-- Listen -->
   <section class="ansicht" id="v-einkauf">
     <div class="scroll">
-      <div class="listenkopf"><b>🛒 Einkauf</b><button data-aufraeumen="einkauf">Erledigte weg</button></div>
+      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Einkauf</b><button data-aufraeumen="einkauf">Erledigte weg</button></div>
       <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
-      <div id="l-einkauf"></div>
+      <div id="l-einkauf" role="list" aria-label="Einkaufsliste"></div>
     </div>
-    <form class="eingabe" data-liste="einkauf"><input placeholder="z. B. Milch, Eier und Brot" autocomplete="off" enterkeyhint="done"><button class="rund" aria-label="Hinzufügen">＋</button></form>
+    <form class="eingabe" data-liste="einkauf"><input placeholder="z. B. Milch, Eier und Brot" autocomplete="off" enterkeyhint="done" aria-label="Neu auf die Einkaufsliste"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
   <section class="ansicht" id="v-todo">
     <div class="scroll">
-      <div class="listenkopf"><b>✅ To-dos</b><button data-aufraeumen="todo">Erledigte weg</button></div>
+      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg>To-dos</b><button data-aufraeumen="todo">Erledigte weg</button></div>
       <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
-      <div id="l-todo"></div>
+      <div id="l-todo" role="list" aria-label="To-dos"></div>
     </div>
-    <form class="eingabe" data-liste="todo"><input placeholder="z. B. Steuer machen" autocomplete="off" enterkeyhint="done"><button class="rund" aria-label="Hinzufügen">＋</button></form>
+    <form class="eingabe" data-liste="todo"><input placeholder="z. B. Steuer machen" autocomplete="off" enterkeyhint="done" aria-label="Neues To-do"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
 </main>
 
-<nav>
-  <button data-v="chat" class="an"><span>💬</span>Chat</button>
-  <button data-v="kal"><span>📅</span>Kalender</button>
-  <button data-v="einkauf"><span>🛒</span>Einkauf<i class="zahl" id="z-einkauf" hidden></i></button>
-  <button data-v="todo"><span>✅</span>To-dos<i class="zahl" id="z-todo" hidden></i></button>
+<nav aria-label="Ansichten">
+  <button data-v="chat" class="an" aria-current="page"><span><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>Chat</button>
+  <button data-v="kal"><span><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg></span>Kalender</button>
+  <button data-v="einkauf"><span><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg></span>Einkauf<i class="zahl" id="z-einkauf" hidden></i></button>
+  <button data-v="todo"><span><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span>To-dos<i class="zahl" id="z-todo" hidden></i></button>
 </nav>
 
-<div id="schleier"></div>
-<div class="blatt" id="blattTermin"></div>
-<div class="blatt" id="blattSuche">
-  <div class="griff"></div>
-  <h2>🔍 Suchen</h2>
-  <form id="sucheForm"><input id="sucheFeld" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search"></form>
-  <div id="sucheErgebnis" style="margin-top:14px"></div>
+<div id="schleier" aria-hidden="true"></div>
+<div class="blatt" id="blattTermin" role="dialog" aria-modal="true" aria-labelledby="blattTerminTitel" hidden></div>
+<div class="blatt" id="blattSuche" role="dialog" aria-modal="true" aria-labelledby="sucheTitel" hidden>
+  <div class="blattkopf"><div class="griff"></div>
+  <h2 id="sucheTitel"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg>Suchen</h2></div>
+  <form id="sucheForm" role="search"><input id="sucheFeld" type="search" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search" aria-label="Termine suchen"></form>
+  <div id="sucheErgebnis" style="margin-top:14px" aria-live="polite"></div>
 </div>
-<div id="toast"></div>
+<div class="blatt" id="blattThema" role="dialog" aria-modal="true" aria-labelledby="themaTitel" hidden>
+  <div class="blattkopf"><div class="griff"></div>
+  <h2 id="themaTitel"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg>Farben</h2></div>
+  <label>Thema</label>
+  <div class="themen" id="themen"></div>
+  <label>Modus</label>
+  <div class="modi" id="modi">
+    <button data-modus="hell"><svg class="ico"><use href="#i-sonne"/></svg>Hell</button><button data-modus="dunkel"><svg class="ico"><use href="#i-mond"/></svg>Dunkel</button><button data-modus="auto"><svg class="ico"><use href="#i-auto"/></svg>Auto</button>
+  </div>
+  <label>Akzentfarbe</label>
+  <div class="akzente" id="akzente"></div>
+  <label>Schriftgröße</label>
+  <div class="modi" id="groessen">
+    <button data-groesse="klein" style="font-size:13px">Klein</button><button data-groesse="normal">Normal</button><button data-groesse="gross" style="font-size:17px">Groß</button>
+  </div>
+  <div class="hinweisleise">Auto folgt der Einstellung deines iPhones. Alles wird nur auf diesem Gerät gespeichert.</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
   // Google-Teil von AP. Jeder hat seinen eigenen (kommt aus dem Link #u=…&k=…).
   // Ohne eigenen Eintrag gilt die ursprüngliche Adresse (Dominics AP).
   var API_STANDARD = 'https://script.google.com/macros/s/AKfycbxruhusebb7ed5UCOivgguVZFAFCzrbP88mFC3MOS7sIObKSSO9rkj3FGUCxAdMA7Lp/exec';
   function adresseOk(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/.test(u || ''); }
+  function entschluesseln(x) { try { return decodeURIComponent(x); } catch (e) { return ''; } }   // kaputter Link darf AP nicht lahmlegen
+  var LINK_ABGELEHNT = false;
   var API = (function () {
-    var m = location.hash.match(/u=([^&]+)/), u = m ? decodeURIComponent(m[1]) : '';
-    if (adresseOk(u)) { try { localStorage.setItem('ap_u', u); } catch (e) {} return u; }
-    try { u = localStorage.getItem('ap_u'); } catch (e) {}
-    return adresseOk(u) ? u : API_STANDARD;
+    var m = location.hash.match(/u=([^&]+)/), u = m ? entschluesseln(m[1]) : '', alt = '';
+    try { alt = localStorage.getItem('ap_u') || ''; } catch (e) {}
+    if (adresseOk(u)) {
+      // Ein Link, der AP mit einem ANDEREN Google-Konto verbindet, nur nach Rückfrage übernehmen
+      // (sonst könnte ein fremder Link die eigenen Nachrichten an ein fremdes Skript umleiten)
+      if (adresseOk(alt) && alt !== u && !confirm('Dieser Link verbindet AP mit einem anderen Google-Konto. Wirklich wechseln?')) {
+        LINK_ABGELEHNT = true; history.replaceState(null, '', location.pathname); return alt;
+      }
+      try { localStorage.setItem('ap_u', u); } catch (e) {} return u;
+    }
+    return adresseOk(alt) ? alt : API_STANDARD;
   })();
   function apName() {
     var n = ''; try { n = localStorage.getItem('ap_name') || ''; } catch (e) {}
@@ -309,12 +718,45 @@
   }
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // Eigenes Icon aus dem SVG-Vorrat oben
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function ico(name) { var s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true'); var u = document.createElementNS(SVGNS, 'use'); u.setAttribute('href', '#i-' + name); s.appendChild(u); return s; }
+  function mitIco(tag, cls, name, text) { var e = el(tag, cls); e.appendChild(ico(name)); if (text != null) e.appendChild(document.createTextNode(text)); return e; }
+  // Kurzes Vibrieren: Android über navigator.vibrate, iPhone (ab iOS 18) über den versteckten Schalter-Trick
+  function haptik(stark) {
+    try {
+      if (navigator.vibrate) { navigator.vibrate(stark ? 22 : 10); return; }
+      var lab = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'checkbox'; inp.setAttribute('switch', ''); lab.appendChild(inp);
+      lab.style.display = 'none'; document.body.appendChild(lab); lab.click(); lab.remove();
+    } catch (e) {}
+  }
+  // Schimmernde Platzhalter, solange Daten laden
+  function platzhalter(box, art, n) {
+    box.textContent = ''; box.setAttribute('aria-busy', 'true');
+    var sr = el('span', 'unsichtbar', 'Lädt …'); box.appendChild(sr);
+    for (var i = 0; i < n; i++) {
+      var p;
+      if (art === 'heute') { p = el('div', 'hkarte platz'); p.appendChild(el('i', 'skel')); p.appendChild(el('i', 'skel')); }
+      else if (art === 'termin') { p = el('div', 'tkarte platz'); p.appendChild(el('i', 'skel')); p.appendChild(el('i', 'skel')); }
+      else { p = el('div', 'eintrag platz'); var v = el('div', 'vorne'); v.appendChild(el('i', 'skel')); v.appendChild(el('i', 'skel')); p.appendChild(v); }
+      p.setAttribute('aria-hidden', 'true');
+      box.appendChild(p);
+    }
+  }
+  function fertigGeladen(box) { box.removeAttribute('aria-busy'); }
   function zz(n) { return (n < 10 ? '0' : '') + n; }
   function hhmm(d) { return zz(d.getHours()) + ':' + zz(d.getMinutes()); }
   var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], TAGE_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   function tagAnfang(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function plusTage(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  // Verschiebt um Minuten. Ganze Tage zählen nach Kalender, damit 9:00 auch über die Zeitumstellung 9:00 bleibt.
+  function verschoben(d, minuten) {
+    d = new Date(d);
+    if (minuten % 1440 === 0) return new Date(d.getFullYear(), d.getMonth(), d.getDate() + minuten / 1440, d.getHours(), d.getMinutes(), d.getSeconds());
+    return new Date(d.getTime() + minuten * 60000);
+  }
   function gleicherTag(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
   function tagName(d) {
     var diff = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000);
@@ -324,7 +766,7 @@
 
   // ── Geheimcode: aus dem Link (#k=...), sonst gespeichert (localStorage + Cookie) ──
   function codeLesen() {
-    var m = location.hash.match(/k=([A-Za-z0-9]+)/);
+    var m = !LINK_ABGELEHNT && location.hash.match(/k=([A-Za-z0-9]+)/);
     if (m) { codeSpeichern(m[1]); history.replaceState(null, '', location.pathname); namePruefen(m[1]); return m[1]; }
     try { var l = localStorage.getItem('ap_k'); if (l) return l; } catch (e) {}
     var c = document.cookie.match(/(?:^|; )ap_k=([A-Za-z0-9]+)/);
@@ -343,13 +785,52 @@
   }
   var K = codeLesen();
 
+  // Anfrage an den Google-Teil. Bricht nach 30 s ab (sonst hängt AP bei Funkloch ewig auf „tippt …“)
+  // und meldet offline sofort, statt erst zu warten.
+  // Fehlerarten: e.netz = keine Verbindung (später nochmal versuchen), sonst hat der Server geantwortet.
+  // Nach 25 s ohne Antwort abbrechen (schlechtes Netz) – zählt wie offline, die Warteschlange versucht es später nochmal.
   function api(daten) {
     daten.k = K;
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten) })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (r) { if (r && r.text === 'Kein Zugriff.') { ohneCode(); throw new Error('kein Zugriff'); } return r; });
+    function netzFehler() { setzeOffline(true); var f = new Error('offline'); f.netz = true; return f; }
+    if (navigator.onLine === false) return Promise.reject(netzFehler());
+    var abbruch = window.AbortController ? new AbortController() : null;
+    var uhrwerk = abbruch && setTimeout(function () { abbruch.abort(); }, 30000);
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(daten), signal: abbruch ? abbruch.signal : undefined })
+      .catch(function () { throw netzFehler(); })
+      .then(function (r) {
+        setzeOffline(false);
+        if (!r.ok) { var f = new Error('HTTP ' + r.status); f.wiederholbar = r.status >= 500 || r.status === 429; throw f; }   // Server-Fehler: nicht „offline“, aber ein paar Mal wiederholbar (siehe abarbeiten)
+        return r.text();
+      })
+      .then(function (t) {
+        var r; try { r = JSON.parse(t); } catch (e) { throw new Error('keine gültige Antwort'); }   // z. B. Google-Fehlerseite
+        if (!r || typeof r !== 'object') throw new Error('keine gültige Antwort');
+        if (r.text === 'Kein Zugriff.') { ohneCode(); throw new Error('kein Zugriff'); }
+        return r;
+      })
+      .then(function (r) { clearTimeout(uhrwerk); return r; }, function (e) { clearTimeout(uhrwerk); throw e; });
   }
   var FEHLER = 'Oh, da hat etwas nicht geklappt. 😕 Bist du online? Versuch es bitte gleich nochmal.';
+
+  // ── Zwischenspeicher: letzter bekannter Stand liegt im Gerät, damit AP sofort etwas zeigt ──
+  function cacheLesen(s) { try { return JSON.parse(localStorage.getItem('ap_c_' + s) || 'null'); } catch (e) { return null; } }
+  function cacheSchreiben(s, v) { try { localStorage.setItem('ap_c_' + s, JSON.stringify(v)); } catch (e) {} }
+  function cacheLeeren() {
+    try { Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_c_') === 0) localStorage.removeItem(n); }); } catch (e) {}
+  }
+  // Der gespeicherte Stand gehört zu genau einem AP (Adresse + Code). Anderes Konto → alles vergessen.
+  function kontoKennung() {
+    var t = API + '|' + (K || ''), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function kontoPruefen() {
+    var jetzt = kontoKennung();
+    if (cacheLesen('konto') === jetzt) return false;
+    cacheLeeren(); cacheSchreiben('konto', jetzt);
+    return true;
+  }
+  kontoPruefen();
 
   // ── Begrüßung ──
   function begruessen() {
@@ -363,36 +844,63 @@
   begruessen();
 
   // ── Ansichten wechseln ──
-  var aktiv = 'chat';
+  var aktiv = 'chat', REIHE = ['chat', 'kal', 'einkauf', 'todo'];
   function zeigeAnsicht(v) {
+    if (v !== aktiv) haptik();
+    var richtung = REIHE.indexOf(v) >= REIHE.indexOf(aktiv) ? 'von-rechts' : 'von-links';
+    var gleich = v === aktiv;
     aktiv = v;
-    document.querySelectorAll('.ansicht').forEach(function (a) { a.classList.toggle('an', a.id === 'v-' + v); });
-    document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('an', b.dataset.v === v); });
-    if (v === 'kal') ladeMonat();
+    document.querySelectorAll('.ansicht').forEach(function (a) {
+      var an = a.id === 'v-' + v;
+      a.classList.toggle('an', an);
+      if (an && !gleich) { a.classList.remove('von-rechts', 'von-links'); void a.offsetWidth; a.classList.add(richtung); }
+    });
+    document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('an', b.dataset.v === v); if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (v === 'kal') ladeKalender();
     if (v === 'einkauf' || v === 'todo') ladeListe(v);
   }
   document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { zeigeAnsicht(b.dataset.v); }; });
   $('zumKalender').onclick = function () { zeigeAnsicht('kal'); };
 
   // ── Heute-Leiste ──
+  // Erst den gespeicherten Stand zeigen, dann still vom Server holen.
+  var HEUTE = null;   // { tag: 'JJJJ-MM-TT', termine: [...] }
+  function tagSchluessel(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()); }
+  function zeichneHeute(neu) {
+    if (!HEUTE) return;
+    var box = $('heuteKarten'); box.textContent = ''; fertigGeladen(box);
+    var jetzt = new Date();
+    var h0 = tagAnfang(jetzt);   // wie Monat/Woche: auch laufende mehrtägige und über Nacht gehende Termine
+    var heute = HEUTE.termine.filter(function (t) { return amTag(t, h0); });
+    var morgen = HEUTE.termine.filter(function (t) { return amTag(t, plusTage(h0, 1)); });
+    var zeigen = heute.length ? heute : morgen;
+    $('heuteTitel').textContent = heute.length ? 'Heute · ' + heute.length + (heute.length === 1 ? ' Termin' : ' Termine') : 'Heute frei ✨ · Morgen';
+    if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es! 🌿')); return; }
+    zeigen.forEach(function (t) {
+      var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : ''));
+      k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganztägig' : hhmm(s)));
+      k.appendChild(el('div', 'was', t.titel));
+      k.onclick = function () { oeffneTermin(t); };
+      box.appendChild(k);
+    });
+  }
   function ladeHeute() {
-    var h = tagAnfang(new Date());
+    var h = tagAnfang(new Date()), tag = tagSchluessel(h), nr = ladeHeute.nr = (ladeHeute.nr || 0) + 1, stand = terminStand;
+    if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
+    var erstes = !$('heuteKarten').children.length || !!$('heuteKarten').querySelector('.platz, .fehlt');
+    if (erstes) platzhalter($('heuteKarten'), 'heute', 3);
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
-      var box = $('heuteKarten'); box.textContent = '';
-      var jetzt = new Date();
-      var heute = r.termine.filter(function (t) { return gleicherTag(new Date(t.start), jetzt); });
-      var morgen = r.termine.filter(function (t) { return !gleicherTag(new Date(t.start), jetzt); });
-      var zeigen = heute.length ? heute : morgen;
-      $('heuteTitel').textContent = heute.length ? 'Heute · ' + heute.length + (heute.length === 1 ? ' Termin' : ' Termine') : 'Heute frei ✨ · Morgen';
-      if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es! 🌿')); return; }
-      zeigen.forEach(function (t) {
-        var s = new Date(t.start), k = el('button', 'hkarte' + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : ''));
-        k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganztägig' : hhmm(s)));
-        k.appendChild(el('div', 'was', t.titel));
-        k.onclick = function () { oeffneTermin(t); };
-        box.appendChild(k);
-      });
-    }).catch(function () {});
+      if (nr !== ladeHeute.nr || stand !== terminStand || !r.termine) return;   // ältere Antwort überholt
+      HEUTE = { tag: tag, termine: mitOffenen(r.termine) };
+      cacheSchreiben('heute', HEUTE);
+      zeichneHeute(erstes);
+    }).catch(function () {
+      var box = $('heuteKarten');
+      if (nr !== ladeHeute.nr || HEUTE) return;   // gespeicherter Stand bleibt stehen
+      box.textContent = ''; fertigGeladen(box);
+      box.appendChild(el('div', 'hkarte leer fehlt', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
+      clearTimeout(ladeHeute.nochmal); ladeHeute.nochmal = setTimeout(function () { if (!document.hidden) ladeHeute(); }, 15000);
+    });
   }
 
   // ── Chat ──
@@ -435,26 +943,34 @@
       b.appendChild(document.createTextNode(r.lob || LOB[Math.floor(Math.random() * LOB.length)]));
       var k = el('div', 'karte tippbar');
       k.appendChild(el('b', null, r.titel));
-      k.appendChild(el('div', 'info', '🗓️ ' + r.wann));
-      k.appendChild(el('div', 'info', '🔔 ' + r.hinweis));
-      var termin = { id: r.id, start: r.start, titel: r.titel, vonAP: true, serie: !!r.serie, vorher: [] };
+      k.appendChild(mitIco('div', 'info', 'kal', r.wann));
+      k.appendChild(mitIco('div', 'info', 'glocke', r.hinweis));
+      if (r.warnung) k.appendChild(el('div', 'info warnung', '⚠️ ' + r.warnung));   // hier statt in eingabe.js: das lädt erst nach dem Verlauf
+      if (r.annahme) k.appendChild(el('div', 'info annahme', '💡 ' + r.annahme));
+      var termin = { id: r.id, start: r.start, ende: r.ende, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: [] };
       k.onclick = function () { oeffneTermin(termin); };
       b.appendChild(k);
       if (!alt) {
         var kn = el('div', 'knoepfe');
         if (!r.serie) {
-          [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]].forEach(function (x) {
+          (r.ganz ? [['+1 Tag', 1440]] : [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]]).forEach(function (x) {   // ganztägig: nur ganze Tage
             var p = el('button', 'pille', x[0]);
             p.onclick = function () { schnellVerschieben(termin, x[1], b, kn); };
             kn.appendChild(p);
           });
         }
-        var weg = el('button', 'pille rot', '↩︎ Doch nicht');
+        var weg = mitIco('button', 'pille rot', 'zurueck', ' Doch nicht');
         weg.onclick = function () {
-          weg.disabled = true;
-          api({ aktion: 'loeschen', id: r.id, start: r.serie ? null : r.start, serie: !!r.serie })
-            .then(function (a) { sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); ladeHeute(); })
-            .catch(function () { toast('Löschen hat nicht geklappt.'); weg.disabled = false; });
+          weg.disabled = true; kn.hidden = true;
+          var st = r.serie ? null : termin.start;   // termin.start, nicht r.start: evtl. schon verschoben
+          terminLokalWeg(r.id, st);   // sofort weg, Server bestätigt danach
+          einreihen({ aktion: 'loeschen', id: r.id, start: st, serie: !!r.serie }, {
+            ok: function (a) {
+              if (a.fehler) { toast(a.text); kn.hidden = false; weg.disabled = false; aktualisieren(); return; }
+              sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren();
+            },
+            fehler: function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); }
+          });
         };
         kn.appendChild(weg);
         b.appendChild(kn);
@@ -463,7 +979,7 @@
       b.appendChild(document.createTextNode(r.text));
       var g = el('div', 'karte tippbar');
       g.appendChild(el('b', null, r.termin.titel));
-      g.appendChild(el('div', 'info', '🗓️ ' + r.termin.wann));
+      g.appendChild(mitIco('div', 'info', 'kal', r.termin.wann));
       g.onclick = function () { oeffneTermin(r.termin); };
       b.appendChild(g);
     } else if (r.typ === 'liste') {
@@ -477,12 +993,12 @@
       var offen = r.eintraege.filter(function (x) { return !x.erledigt; });
       if (offen.length) {
         var p = el('div', 'karte punktliste tippbar');
-        offen.slice(0, 12).forEach(function (x) { p.appendChild(el('div', null, (r.name === 'einkauf' ? '🛒 ' : '◻️ ') + x.text)); });
+        offen.slice(0, 12).forEach(function (x) { p.appendChild(mitIco('div', null, r.name === 'einkauf' ? 'einkauf' : 'kreis', x.text)); });
         if (offen.length > 12) p.appendChild(el('div', 'info', '… und ' + (offen.length - 12) + ' weitere'));
         p.onclick = function () { zeigeAnsicht(r.name); };
         b.appendChild(p);
       }
-      zahlen(r.name, r.eintraege);
+      if (!alt && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege);
     } else {
       b.textContent = r.text;
     }
@@ -491,50 +1007,71 @@
   }
 
   function schnellVerschieben(termin, minuten, b, kn) {
-    var neu = new Date(new Date(termin.start).getTime() + minuten * 60000);
-    api({ aktion: 'aendern', id: termin.id, start: termin.start, neuStart: neu.toISOString() }).then(function (r) {
-      if (r.typ !== 'geaendert') { toast(r.text); return; }
-      termin.start = r.termin.start;
-      var info = b.querySelector('.info'); if (info) info.textContent = '🗓️ ' + r.termin.wann;
-      toast('Verschoben auf ' + r.termin.wann.replace(' · ', ', '));
-      ladeHeute();
-    }).catch(function () { toast('Hat nicht geklappt. Bist du online?'); });
+    var alt = termin.start, neu = verschoben(alt, minuten), neuIso = neu.toISOString();
+    termin.start = neuIso;
+    terminLokalAendern(termin.id, alt, { neuStart: termin.start });   // sofort anzeigen
+    toast('Verschoben auf ' + tagName(neu) + (termin.ganz ? '' : ', ' + hhmm(neu)));
+    // Antworten nur übernehmen, wenn nicht schon weiter verschoben wurde (sonst rechnet der nächste Tipp vom alten Stand)
+    function letzter() { return termin.start === neuIso; }
+    einreihen({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }, {
+      ok: function (r) {
+        if (r.typ !== 'geaendert') { toast(r.text); if (letzter()) termin.start = alt; aktualisieren(); return; }
+        if (!letzter()) return;
+        termin.start = r.termin.start;
+        var info = b.querySelector('.info'); if (info) { info.textContent = ''; info.appendChild(ico('kal')); info.appendChild(document.createTextNode(r.termin.wann)); }
+        haptik();
+        aktualisieren();
+      },
+      fehler: function () { toast('Verschieben hat nicht geklappt.'); if (letzter()) termin.start = alt; aktualisieren(); }
+    });
   }
 
   // Erinnerungszeit für den nächsten Eintrag (Knopf über der Eingabe)
-  var ERINN = [['🔔 Standard', null], ['🔔 Pünktlich', [0]], ['🔔 10 Min vorher', [10]], ['🔔 30 Min vorher', [30]], ['🔔 1 Std vorher', [60]], ['🔔 1 Tag vorher', [1440]]];
+  var ERINN = [['Standard', null], ['Pünktlich', [0]], ['10 Min vorher', [10]], ['30 Min vorher', [30]], ['1 Std vorher', [60]], ['1 Tag vorher', [1440]]];
   var erinnWahl = 0;
   $('erinnKnopf').onclick = function () {
     erinnWahl = (erinnWahl + 1) % ERINN.length;
-    $('erinnKnopf').textContent = ERINN[erinnWahl][0];
-    toast(erinnWahl ? 'Nächster Eintrag: ' + ERINN[erinnWahl][0].replace('🔔 ', '') : 'Standard: 30 Min vorher + pünktlich');
+    $('erinnKnopf').querySelector('span').textContent = ERINN[erinnWahl][0];
+    haptik();
+    toast(erinnWahl ? 'Nächster Eintrag: ' + ERINN[erinnWahl][0] : 'Standard: 30 Min vorher + pünktlich');
   };
 
   function senden(text) {
+    haptik();
     sag(text, 'ich'); merke({ wer: 'ich', text: text, zeit: Date.now() });
     var b = zeile('ap');
     b.innerHTML = '<span class="tippt"><i></i><i></i><i></i></span>';
     var vorher = ERINN[erinnWahl][1];
-    api({ aktion: 'nachricht', text: text, vorher: vorher })
-      .then(function (r) {
+    if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
+    // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
+    einreihen({ aktion: 'nachricht', text: text, vorher: vorher }, {
+      wartet: function () { b.textContent = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.'; uhr(b); },
+      stoerung: function () { b.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; uhr(b); },
+      ok: function (r) {
         if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
         zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
-        if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) ladeHeute();
-        if (r.typ === 'eingetragen' && erinnWahl) { erinnWahl = 0; $('erinnKnopf').textContent = ERINN[0][0]; }
-      })
-      .catch(function () { b.textContent = FEHLER; uhr(b); });
+        if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) aktualisieren();
+        if (r.typ === 'eingetragen' || r.typ === 'geaendert') haptik(true);
+      },
+      fehler: function () {
+        b.textContent = FEHLER; uhr(b);
+        if (!feld.value) feld.value = text;   // Nachricht nicht verlieren: zum nochmal Senden ins Feld
+      }
+    });
   }
+  function sendenZustand() { $('f').classList.toggle('leer', !feld.value.trim()); }
+  feld.addEventListener('input', sendenZustand);
   $('f').onsubmit = function (ev) {
     ev.preventDefault();
     var text = feld.value.trim();
     if (!text) return;
-    feld.value = '';
+    feld.value = ''; sendenZustand();
     senden(text);
   };
   document.querySelectorAll('#tipps button[data-senden], #tipps button[data-text]').forEach(function (b) {
     b.onclick = function () {
       if (b.dataset.senden) { senden(b.dataset.senden); return; }
-      feld.value = b.dataset.text; feld.focus();
+      feld.value = b.dataset.text; sendenZustand(); feld.focus();
       var pos = b.dataset.vorne ? 0 : feld.value.length;
       try { feld.setSelectionRange(pos, pos); } catch (e) {}
     };
@@ -544,33 +1081,121 @@
   var Erkenner = window.SpeechRecognition || window.webkitSpeechRecognition;
   $('mikro').onclick = function () {
     var knopf = $('mikro');
-    if (!Erkenner) { feld.focus(); toast('Tipp auf das 🎙️ unten auf der Tastatur, um zu sprechen.'); return; }
+    if (!Erkenner) { feld.focus(); toast('Tipp auf das Mikrofon unten auf der Tastatur, um zu sprechen.'); return; }
     if (knopf.erk) { knopf.erk.stop(); return; }
     var erk = new Erkenner();
     erk.lang = 'de-DE'; erk.interimResults = true; erk.maxAlternatives = 1;
-    knopf.erk = erk; knopf.classList.add('hoert');
+    knopf.erk = erk; knopf.classList.add('hoert'); haptik();
     var fertig = '';
     erk.onresult = function (e) {
       var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      feld.value = t; if (e.results[e.results.length - 1].isFinal) fertig = t;
+      feld.value = t; sendenZustand(); if (e.results[e.results.length - 1].isFinal) fertig = t;
     };
     erk.onerror = function () { toast('Ich hab dich nicht verstanden. Tipp auf das 🎙️ der Tastatur.'); };
-    erk.onend = function () { knopf.erk = null; knopf.classList.remove('hoert'); if (fertig.trim()) { feld.value = ''; senden(fertig.trim()); } };
+    erk.onend = function () { knopf.erk = null; knopf.classList.remove('hoert'); if (fertig.trim()) { feld.value = ''; sendenZustand(); senden(fertig.trim()); } };
     try { erk.start(); } catch (e) { knopf.erk = null; knopf.classList.remove('hoert'); feld.focus(); toast('Tipp auf das 🎙️ der Tastatur, um zu sprechen.'); }
   };
 
   // ── Kalender ──
   var monat = tagAnfang(new Date()); monat.setDate(1);
   var gewaehlt = tagAnfang(new Date());
-  var monatsTermine = [];
-  function ladeMonat() {
-    $('mTitel').textContent = MONATE[monat.getMonth()] + ' ' + monat.getFullYear();
-    var start = plusTage(monat, -((monat.getDay() + 6) % 7));        // Wochenstart Montag
-    zeichneRaster(start);
-    api({ aktion: 'termine', von: start.toISOString(), bis: plusTage(start, 42).toISOString() })
-      .then(function (r) { monatsTermine = r.termine; zeichneRaster(start); zeigeTag(); })
-      .catch(function () { toast('Kalender konnte nicht laden. Bist du online?'); });
+  var monatsTermine = [], monatStart = null, monatLaedt = false, monatFehler = false;
+  var MONATS_CACHE = cacheLesen('monate') || {};   // { 'JJJJ-MM-TT' (Rasterstart): [...] }
+  var MONATS_ZEIT = cacheLesen('monate_zeit') || {};   // wann zuletzt gebraucht
+  function monatBenutzt(schl) { MONATS_ZEIT[schl] = Date.now(); cacheSchreiben('monate_zeit', MONATS_ZEIT); }
+  function monatMerken(schl, termine) {
+    MONATS_CACHE[schl] = termine;
+    if (!MONATS_ZEIT[schl]) MONATS_ZEIT[schl] = Date.now();
+    // nur die 6 zuletzt gebrauchten Monate behalten
+    var namen = Object.keys(MONATS_CACHE).sort(function (a, b) { return (MONATS_ZEIT[a] || 0) - (MONATS_ZEIT[b] || 0); });
+    while (namen.length > 6) { var weg = namen.shift(); delete MONATS_CACHE[weg]; delete MONATS_ZEIT[weg]; }
+    cacheSchreiben('monate', MONATS_CACHE); cacheSchreiben('monate_zeit', MONATS_ZEIT);
   }
+  function rasterStart(m) { return plusTage(m, -((m.getDay() + 6) % 7)); }   // Wochenstart Montag
+  var MONAT_NR = {};   // neueste Anfrage je Monat: ältere Antworten dürfen nichts mehr überschreiben
+  function holeMonat(m) {
+    var start = rasterStart(m), schl = tagSchluessel(start), stand = terminStand, nr = MONAT_NR[schl] = (MONAT_NR[schl] || 0) + 1;
+    return api({ aktion: 'termine', von: start.toISOString(), bis: plusTage(start, 42).toISOString() })
+      .then(function (r) {
+        if (!r.termine) throw new Error('keine Termine');
+        var t = mitOffenen(r.termine), aktuell = stand === terminStand && nr === MONAT_NR[schl];
+        if (aktuell) monatMerken(schl, t);   // veraltete oder überholte Antwort nicht speichern
+        return { schl: schl, termine: t, aktuell: aktuell };
+      });
+  }
+  function ladeMonat(richtung) {
+    $('mTitel').textContent = MONATE[monat.getMonth()] + ' ' + monat.getFullYear();
+    var start = rasterStart(monat), schl = tagSchluessel(start);
+    monatStart = start; monatBenutzt(schl);
+    monatsTermine = MONATS_CACHE[schl] || [];
+    monatLaedt = !MONATS_CACHE[schl]; monatFehler = false;
+    zeichneRaster(start);
+    if (richtung) { var r0 = $('raster'); r0.classList.remove('von-rechts', 'von-links'); void r0.offsetWidth; r0.classList.add(richtung > 0 ? 'von-rechts' : 'von-links'); }
+    if (MONATS_CACHE[schl]) zeigeTag(); else { $('tagTitel').textContent = tagName(gewaehlt); platzhalter($('tagTermine'), 'termin', 2); }
+    var m = monat, stand = terminStand;
+    return holeMonat(m).then(function (x) {
+      if (!x.aktuell || tagSchluessel(monatStart) !== x.schl || stand !== terminStand) return;   // inzwischen weitergeblättert, geändert oder neuer geladen
+      monatsTermine = x.termine; monatLaedt = false; zeichneRaster(start); zeigeTag();
+      // Nachbarmonate still vorladen, damit Blättern sofort geht
+      [1, -1].forEach(function (n) {
+        var nm = new Date(m.getFullYear(), m.getMonth() + n, 1);
+        if (!MONATS_CACHE[tagSchluessel(rasterStart(nm))]) holeMonat(nm).catch(function () {});
+      });
+    }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Bist du online?'); if (tagSchluessel(monatStart) === schl) { monatLaedt = false; monatFehler = true; zeigeTag(); } } });
+  }
+  // ── Feiertage (bundesweit, lokal berechnet – keine Internet-Quelle nötig) ──
+  var FEIER = {}, LAND = '';
+  try { LAND = localStorage.getItem('ap_land') || ''; } catch (e) {}
+  function feiertageJahr(j) {
+    if (FEIER[j + LAND]) return FEIER[j + LAND];
+    var a = j % 19, b = Math.floor(j / 100), c = j % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+        h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+        mon = Math.floor((h + l - 7 * m + 114) / 31), tag = ((h + l - 7 * m + 114) % 31) + 1;
+    var ostern = new Date(j, mon - 1, tag), r = {};
+    function setz(dt, n) { r[dt.getMonth() + '-' + dt.getDate()] = n; }
+    setz(new Date(j, 0, 1), 'Neujahr'); setz(plusTage(ostern, -2), 'Karfreitag'); setz(ostern, 'Ostersonntag'); setz(plusTage(ostern, 1), 'Ostermontag');
+    setz(new Date(j, 4, 1), 'Tag der Arbeit'); setz(plusTage(ostern, 39), 'Christi Himmelfahrt'); setz(plusTage(ostern, 49), 'Pfingstsonntag');
+    setz(plusTage(ostern, 50), 'Pfingstmontag'); setz(new Date(j, 9, 3), 'Tag der Deutschen Einheit');
+    setz(new Date(j, 11, 24), 'Heiligabend'); setz(new Date(j, 11, 25), '1. Weihnachtstag'); setz(new Date(j, 11, 26), '2. Weihnachtstag'); setz(new Date(j, 11, 31), 'Silvester');
+    // Regionale Feiertage je Bundesland
+    function in_(liste) { return LAND && liste.indexOf(LAND) >= 0; }
+    if (in_(['BW', 'BY', 'ST'])) setz(new Date(j, 0, 6), 'Heilige Drei Könige');
+    if (in_(['BE']) || (in_(['MV']) && j >= 2023)) setz(new Date(j, 2, 8), 'Frauentag');
+    if (in_(['BW', 'BY', 'HE', 'NW', 'RP', 'SL'])) setz(plusTage(ostern, 60), 'Fronleichnam');
+    if (in_(['SL', 'BY'])) setz(new Date(j, 7, 15), 'Mariä Himmelfahrt');
+    if (in_(['TH']) && j >= 2019) setz(new Date(j, 8, 20), 'Weltkindertag');
+    if (in_(['BB', 'MV', 'SN', 'ST', 'TH']) || (in_(['HB', 'HH', 'NI', 'SH']) && j >= 2018)) setz(new Date(j, 9, 31), 'Reformationstag');
+    if (in_(['BW', 'BY', 'NW', 'RP', 'SL'])) setz(new Date(j, 10, 1), 'Allerheiligen');
+    if (in_(['SN'])) { var bb = new Date(j, 10, 22); while (bb.getDay() !== 3) bb = plusTage(bb, -1); setz(bb, 'Buß- und Bettag'); }
+    return (FEIER[j + LAND] = r);
+  }
+  $('landWahl').value = LAND;
+  $('landWahl').onchange = function () {
+    LAND = this.value; try { localStorage.setItem('ap_land', LAND); } catch (e) {}
+    ladeKalender(); toast(LAND ? 'Feiertage für ' + this.options[this.selectedIndex].text + '.' : 'Nur bundesweite Feiertage.');
+  };
+  // ── Kategorien: Farbe automatisch aus dem Titel ──
+  var KATEGORIEN = [
+    { n: 'Gesundheit', f: '#e5527a', r: /arzt|ärzt|zahn|physio|praxis|klinik|impf|therap|krankenhaus|apotheke/ },
+    { n: 'Sport', f: '#2fae6b', r: /training|sport|gym|fitness|fußball|fussball|laufen|joggen|schwimm|yoga|verein/ },
+    { n: 'Geburtstag', f: '#f0a020', r: /geburtstag|bday|b-day|jahrestag/ },
+    { n: 'Schule & Arbeit', f: '#7a5cff', r: /schule|klausur|prüfung|pruefung|\btest\b|arbeit|meeting|besprechung|\buni\b|vorlesung|praktikum|schicht|nachhilfe|abgabe|referat/ },
+    { n: 'Freizeit', f: '#0fa3c4', r: /kino|party|essen|treffen|konzert|urlaub|reise|feier|\bbar\b|\bdate\b|ausflug|zocken|festival/ }
+  ];
+  function kategorie(t) {
+    var x = String(t.titel || '').toLowerCase();
+    for (var i = 0; i < KATEGORIEN.length; i++) if (KATEGORIEN[i].r.test(x)) return KATEGORIEN[i];
+    return null;
+  }
+  function katFarbe(t) { var k = kategorie(t); return k ? k.f : ''; }
+  (function () {
+    var l = $('legende');
+    KATEGORIEN.forEach(function (k) { var sp = el('span'), i = el('i'); i.style.background = k.f; sp.appendChild(i); sp.appendChild(document.createTextNode(k.n)); l.appendChild(sp); });
+    var sonst = el('span'), i0 = el('i'); sonst.appendChild(i0); sonst.appendChild(document.createTextNode('Sonstiges')); l.appendChild(sonst);
+    var f = el('span', null, 'Feiertag'); f.style.color = 'var(--rot)'; f.style.fontWeight = '600'; l.appendChild(f);
+  })();
+  function feiertag(d) { return feiertageJahr(d.getFullYear())[d.getMonth() + '-' + d.getDate()] || ''; }
+  function istFrei(n) { return n && n !== 'Heiligabend' && n !== 'Silvester' && n !== 'Ostersonntag' && n !== 'Pfingstsonntag'; }
   function zeichneRaster(start) {
     var r = $('raster'); r.textContent = '';
     ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach(function (w) { r.appendChild(el('div', 'wt', w)); });
@@ -581,72 +1206,503 @@
         if (d.getMonth() !== monat.getMonth()) b.classList.add('fremd');
         if (gleicherTag(d, heute)) b.classList.add('heute');
         if (gleicherTag(d, gewaehlt)) b.classList.add('gewaehlt');
-        var hat = monatsTermine.some(function (t) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= d && d < e : gleicherTag(s, d); });
-        if (hat) b.appendChild(el('i', 'pkt'));
-        b.onclick = function () { gewaehlt = d; zeichneRaster(start); zeigeTag(); };
+        var ft = feiertag(d);
+        if (istFrei(ft)) b.classList.add('feiertag');
+        var am = monatsTermine.filter(function (t) { return amTag(t, d); });
+        var lbl = d.getDate() + '. ' + MONATE[d.getMonth()] + (ft ? ', ' + ft : '') + (am.length ? ', ' + am.length + (am.length === 1 ? ' Termin' : ' Termine') : '');
+        b.setAttribute('aria-label', lbl); if (ft) b.title = ft;
+        if (am.length) {
+          var pk = el('span', 'pkte');
+          am.slice(0, 3).forEach(function (t) { var pt = el('i', 'pkt'), f = katFarbe(t); if (f) pt.style.background = f; pk.appendChild(pt); });
+          b.appendChild(pk);
+        }
+        b.setAttribute('aria-pressed', gleicherTag(d, gewaehlt) ? 'true' : 'false');
+        if (gleicherTag(d, heute)) b.setAttribute('aria-current', 'date');
+        b.onclick = function () { if ($('raster').wischte) return; haptik(); gewaehlt = d; zeichneRaster(start); zeigeTag(true); };
         r.appendChild(b);
       })(plusTage(start, i));
     }
   }
-  function zeigeTag() {
+  function zeigeTag(animiert) {
     $('tagTitel').textContent = tagName(gewaehlt);
-    var box = $('tagTermine'); box.textContent = '';
-    var liste = monatsTermine.filter(function (t) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= gewaehlt && gewaehlt < e : gleicherTag(s, gewaehlt); });
+    var box = $('tagTermine'); box.textContent = ''; fertigGeladen(box);
+    if (monatLaedt) { platzhalter(box, 'termin', 2); return; }
+    if (monatFehler) { box.appendChild(el('div', 'leerhinweis', 'Konnte nicht laden. Bist du online?')); return; }
+    var ft = feiertag(gewaehlt); if (ft) box.appendChild(el('div', 'feierzeile', '🎉 ' + ft));
+    var liste = monatsTermine.filter(function (t) { return amTag(t, gewaehlt); });
     if (!liste.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts eingetragen. 🌿')); return; }
-    liste.forEach(function (t) { box.appendChild(terminKarte(t)); });
+    liste.forEach(function (t, i) { var k = terminKarte(t); if (animiert) { k.classList.add('neu'); k.style.animationDelay = (i * 40) + 'ms'; } box.appendChild(k); });
   }
   function terminKarte(t) {
-    var k = el('button', 'tkarte'), s = new Date(t.start);
-    k.appendChild(el('span', 'zeit', t.ganz ? '🗓️' : hhmm(s)));
+    var k = el('button', 'tkarte'), s = new Date(t.start), kf = katFarbe(t);
+    if (kf) { k.classList.add('kat'); k.style.setProperty('--kat', kf); }
+    var zt = el('span', 'zeit', t.ganz ? null : hhmm(s)); if (t.ganz) zt.appendChild(ico('kal'));
+    k.appendChild(zt);
     var w = el('div', 'was', t.titel);
-    var zusatz = [t.serie ? '🔁 wiederholt sich' : '', t.vonAP ? 'von AP' : ''].filter(Boolean).join(' · ');
-    if (zusatz) w.appendChild(el('div', 'klein', zusatz));
+    var zusatz = [t.serie ? 'wiederholt sich' : '', t.vonAP ? 'von AP' : ''].filter(Boolean).join(' · ');
+    if (zusatz) { var kl = el('div', 'klein'); if (t.serie) kl.appendChild(ico('wieder')); kl.appendChild(document.createTextNode(zusatz)); w.appendChild(kl); }
     k.appendChild(w);
-    k.appendChild(el('span', null, '›'));
+    k.appendChild(ico('rechts'));
     k.onclick = function () { oeffneTermin(t); };
     return k;
   }
-  $('mVor').onclick = function () { monat = new Date(monat.getFullYear(), monat.getMonth() - 1, 1); ladeMonat(); };
-  $('mNach').onclick = function () { monat = new Date(monat.getFullYear(), monat.getMonth() + 1, 1); ladeMonat(); };
+  // Ganz oben nach unten ziehen = neu laden (wie in iPhone-Apps)
+  function zumAktualisieren(scroll, laden) {
+    var ansicht = scroll.closest('.ansicht');
+    var k = el('div', 'ziehen'); k.appendChild(ico('neu')); k.setAttribute('aria-hidden', 'true'); ansicht.appendChild(k);
+    var y0 = null, zug = 0, laeuft = false, SCHWELLE = 70;
+    scroll.addEventListener('touchstart', function (e) {
+      if (laeuft || scroll.scrollTop > 0 || e.touches.length > 1) { y0 = null; return; }
+      y0 = e.touches[0].clientY; zug = 0; k.classList.remove('zurueck');
+    }, { passive: true });
+    scroll.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      var dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || scroll.scrollTop > 0) { if (zug) { zug = 0; k.style.transform = ''; k.style.opacity = ''; } return; }
+      zug = Math.min(110, dy * .5);
+      var war = k.classList.contains('bereit'), ist = zug >= SCHWELLE * .8;
+      if (ist !== war) { k.classList.toggle('bereit', ist); if (ist) haptik(); }
+      k.style.opacity = String(Math.min(1, zug / 40));
+      k.style.transform = 'translateY(' + (zug - 30) + 'px) rotate(' + (zug * 4) + 'deg)';
+    }, { passive: true });
+    scroll.addEventListener('touchend', function () {
+      if (y0 === null) return; y0 = null;
+      k.classList.add('zurueck');
+      if (!k.classList.contains('bereit')) { k.style.transform = ''; k.style.opacity = ''; return; }
+      laeuft = true; k.classList.remove('bereit'); k.classList.add('laedt');
+      k.style.transform = 'translateY(14px)';
+      var fertig = function () { laeuft = false; k.classList.remove('laedt'); k.style.transform = ''; k.style.opacity = ''; };
+      Promise.resolve(laden()).then(fertig, fertig);
+    });
+    scroll.addEventListener('touchcancel', function () { y0 = null; k.classList.add('zurueck'); k.classList.remove('bereit'); k.style.transform = ''; k.style.opacity = ''; });
+  }
+  zumAktualisieren($('chatScroll'), function () { return ladeHeute(); });
+  zumAktualisieren(document.querySelector('#v-kal .scroll'), function () { return ladeKalender(); });
+  zumAktualisieren(document.querySelector('#v-einkauf .scroll'), function () { return ladeListe('einkauf'); });
+  zumAktualisieren(document.querySelector('#v-todo .scroll'), function () { return ladeListe('todo'); });
+
+  // Im Kalender seitlich wischen = Monat blättern
+  (function () {
+    var r = $('raster'), x0 = 0, y0 = 0, an = false, entschieden = false, waagrecht = false;
+    r.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; an = true; entschieden = false; waagrecht = false; x0 = e.clientX; y0 = e.clientY; });
+    r.addEventListener('pointermove', function (e) {
+      if (!an || entschieden) return;
+      var dx = e.clientX - x0, dy = e.clientY - y0;
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+      entschieden = true; waagrecht = Math.abs(dx) > Math.abs(dy) * 1.3;
+    });
+    function los(e) {
+      if (!an) return; an = false;
+      var dx = e.clientX - x0;
+      if (waagrecht && Math.abs(dx) > 50) {
+        r.wischte = true; setTimeout(function () { r.wischte = false; }, 60);   // keinen Tag aus Versehen antippen
+        (dx < 0 ? $('mNach') : $('mVor')).onclick();
+      }
+    }
+    r.addEventListener('pointerup', los); r.addEventListener('pointercancel', function () { an = false; });
+  })();
+  // Beim Blättern den Tag mitnehmen (heute oder der 1.), sonst sucht die Tagesliste in den Daten des falschen Monats
+  function blaettern(n) { haptik(); monat = new Date(monat.getFullYear(), monat.getMonth() + n, 1); var h = tagAnfang(new Date()); gewaehlt = h.getFullYear() === monat.getFullYear() && h.getMonth() === monat.getMonth() ? h : new Date(monat); ladeMonat(n); }
+  $('mVor').onclick = function () { blaettern(-1); };
+  $('mNach').onclick = function () { blaettern(1); };
+
+  // ── 7-Tage-Ansicht ──
+  var kalModus = 'monat';
+  try { var km = localStorage.getItem('ap_kalmodus'); if (km === 'woche' || km === 'tag' || km === 'jahr') kalModus = km; } catch (e) {}
+  // Woche: wie Heute erst den gespeicherten Stand zeigen, dann still vom Server holen
+  var WOCHE = null;   // { tag: 'JJJJ-MM-TT' (erster Tag), termine: [...] }
+  var wochenVersatz = 0;            // Versatz in Tagen ab heute (0, 7, 14 …)
+  // Am PC (Maus) passt „Wischen“ nicht – dort die Tastatur nennen
+  if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('#kalWoche .listenhinweis').forEach(function (h) { h.textContent = 'Ziehen mit der Maus oder Umschalt + ←/→ verschiebt um einen Tag'; });
+    document.querySelectorAll('#kalTag .zeithinweis').forEach(function (h) { h.textContent = 'Termin ziehen oder Umschalt + ↑/↓ ändert die Uhrzeit · Klick auf eine freie Stelle für neu'; });
+  }
+  function wochenStart() { return plusTage(tagAnfang(new Date()), wochenVersatz); }
+  function ladeKalender() { return kalModus === 'woche' ? ladeWoche() : kalModus === 'tag' ? ladeTagRaster() : kalModus === 'jahr' ? ladeJahr() : ladeMonat(); }
+  function kalSichtbar() {
+    document.querySelectorAll('[data-kal]').forEach(function (b) { b.classList.toggle('an', b.dataset.kal === kalModus); });
+    $('kalMonat').hidden = kalModus !== 'monat'; $('kalWoche').hidden = kalModus !== 'woche'; $('kalTag').hidden = kalModus !== 'tag'; $('kalJahr').hidden = kalModus !== 'jahr';
+  }
+  function kalUmschalten(m) {
+    if (m !== kalModus) haptik();
+    if (m === 'tag' && kalModus === 'monat') tagDatum = gewaehlt;     // Tag aus dem Monat übernehmen
+    kalModus = m; try { localStorage.setItem('ap_kalmodus', m); } catch (e) {}
+    kalSichtbar(); ladeKalender();
+  }
+  document.querySelectorAll('[data-kal]').forEach(function (b) { b.onclick = function () { kalUmschalten(b.dataset.kal); }; });
+  kalSichtbar();
+  function amTag(t, d) { var s = new Date(t.start), e = new Date(t.ende); return t.ganz ? s <= d && d < e : gleicherTag(s, d) || (s < d && e > d); }
+  function ladeWoche() {
+    var h = wochenStart(), e = plusTage(h, 6), tag = tagSchluessel(h);
+    $('wTitel').textContent = wochenVersatz === 0 ? 'Die nächsten 7 Tage' : h.getDate() + '. ' + MONATE[h.getMonth()].slice(0, 3) + ' – ' + e.getDate() + '. ' + MONATE[e.getMonth()].slice(0, 3);
+    $('wVor').disabled = wochenVersatz <= 0; $('wVor').style.opacity = wochenVersatz <= 0 ? .35 : 1;
+    var nr = ladeWoche.nr = (ladeWoche.nr || 0) + 1, stand = terminStand;
+    // nur die aktuelle Woche liegt im Gerät, beim Weiterblättern wird frisch geholt
+    if ((!WOCHE || WOCHE.tag !== tag) && wochenVersatz === 0) { var c = cacheLesen('woche'); WOCHE = c && c.tag === tag ? c : null; }
+    if (WOCHE && WOCHE.tag !== tag) WOCHE = null;
+    if (WOCHE) zeichneWoche(); else platzhalter($('woche'), 'termin', 4);
+    return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() })
+      .then(function (r) {
+        if (nr !== ladeWoche.nr || stand !== terminStand) return;   // inzwischen weitergeblättert oder geändert
+        if (!r.termine) throw new Error(r.text || 'keine Termine');   // Fehlerantwort ist nicht „alles frei“
+        WOCHE = { tag: tag, termine: mitOffenen(r.termine) };
+        if (wochenVersatz === 0) cacheSchreiben('woche', WOCHE);
+        zeichneWoche();
+      })
+      .catch(function () { if (nr !== ladeWoche.nr) return; if (!WOCHE) { WOCHE = { tag: tag, termine: [] }; zeichneWoche(); } toast('Termine konnten nicht laden. Bist du online?'); });
+  }
+  function zeichneWoche() {
+    if (!WOCHE) return;
+    var box = $('woche'); box.textContent = '';
+    var h = wochenStart(), diff0 = wochenVersatz;
+    for (var i = 0; i < 7; i++) {
+      var d = plusTage(h, i), w = el('div', 'wtag' + (diff0 + i === 0 ? ' heute' : ''));
+      var kopf = el('h3'), zt = el('button', 'zumtag', diff0 + i < 2 ? tagName(d) : TAGE_LANG[d.getDay()]);
+      zt.appendChild(el('small', null, d.getDate() + '. ' + MONATE[d.getMonth()]));
+      zt.setAttribute('aria-label', tagName(d) + ' als Tagesansicht öffnen');
+      (function (dd) { zt.onclick = function () { tagDatum = dd; kalUmschalten('tag'); }; })(d);
+      kopf.appendChild(zt);
+      var ft = feiertag(d); if (ft) kopf.appendChild(el('span', 'ftag', '🎉 ' + ft));
+      w.appendChild(kopf);
+      var liste = WOCHE.termine.filter(function (t) { return amTag(t, d); })
+        .sort(function (a, b) { return (b.ganz ? 1 : 0) - (a.ganz ? 1 : 0) || new Date(a.start) - new Date(b.start); });
+      if (!liste.length) {
+        var f = el('div', 'frei', 'Frei'); f.appendChild(neuKnopf(d, '+ Termin')); w.appendChild(f);
+      } else kopf.appendChild(neuKnopf(d));
+      liste.forEach(function (t) { w.appendChild(wochenKarte(t, d)); });
+      box.appendChild(w);
+    }
+  }
+  // „+ Termin“: springt in den Chat, der Tag steht schon drin
+  function tagWort(d) {
+    var diff = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000);
+    return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : diff === 2 ? 'Übermorgen' : 'Am ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  }
+  function neuKnopf(d, text) {
+    var b = el('button', 'plus', text || null); if (!text) b.appendChild(ico('plus')); b.setAttribute('aria-label', 'Neuer Termin ' + tagName(d));
+    b.onclick = function () {
+      zeigeAnsicht('chat');
+      var feld = $('t'); feld.value = tagWort(d) + ' um '; feld.focus();
+      try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch (e) {}
+    };
+    return b;
+  }
+  $('wVor').onclick = function () { if (wochenVersatz > 0) { haptik(); wochenVersatz -= 7; WOCHE = null; ladeWoche(); } };
+  $('wNach').onclick = function () { if (wochenVersatz < 35) { haptik(); wochenVersatz += 7; WOCHE = null; ladeWoche(); } };
+  function wochenKarte(t, tag) {
+    var e = el('div', 'eintrag'), hinten = el('div', 'hinten'), vorne = el('div', 'vorne tkarte'), s = new Date(t.start);
+    vorne.style.marginBottom = '0';
+    var kf = katFarbe(t); if (kf) { vorne.classList.add('kat'); vorne.style.setProperty('--kat', kf); }
+    var weiter = !t.ganz && tag && !gleicherTag(s, tag);             // geht über Mitternacht weiter
+    var zt = el('span', 'zeit', t.ganz ? null : weiter ? '↳' : hhmm(s)); if (t.ganz) zt.appendChild(ico('kal'));
+    vorne.appendChild(zt);
+    var w = el('div', 'was', t.titel);
+    var zusatz = [t.ganz ? 'ganztägig' : '', weiter ? 'bis ' + hhmm(new Date(t.ende)) : '', t.serie ? 'wiederholt sich' : ''].filter(Boolean).join(' · ');
+    if (zusatz) { var kl = el('div', 'klein'); if (t.serie) kl.appendChild(ico('wieder')); kl.appendChild(document.createTextNode(zusatz)); w.appendChild(kl); }
+    vorne.appendChild(w); vorne.appendChild(ico('rechts'));
+    e.appendChild(hinten); e.appendChild(vorne);
+    vorne.onclick = function () { if (!vorne.gewischt) oeffneTermin(t); };
+    // Tastatur/VoiceOver: Enter öffnet, Shift + ←/→ verschiebt um einen Tag
+    vorne.tabIndex = 0; vorne.setAttribute('role', 'button');
+    vorne.setAttribute('aria-label', t.titel + ', ' + (t.ganz ? 'ganztägig' : hhmm(s) + ' Uhr') + (t.ganz ? '' : '. Umschalt und Pfeiltaste verschiebt um einen Tag'));
+    vorne.onkeydown = function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); oeffneTermin(t); }
+      else if (!t.ganz && ev.shiftKey && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.preventDefault(); verschiebeTag(t, ev.key === 'ArrowRight' ? 1 : -1); }
+    };
+    // Ganztägige nicht wischen: Verschieben würde sie zu normalen Terminen machen
+    if (!t.ganz) wischbar(e, vorne, function (r) { verschiebeTag(t, r); }, function (dx) { var z = plusTage(new Date(t.start), dx > 0 ? 1 : -1); return dx > 0 ? '→ ' + tagName(z).split(',')[0] : tagName(z).split(',')[0] + ' ←'; });
+    return e;
+  }
+  function verschiebeTag(t, tage) {
+    var neu = verschoben(t.start, tage * 1440).toISOString();   // gleiche Uhrzeit, auch über die Zeitumstellung
+    if (new Date(neu) < tagAnfang(new Date())) { toast('In die Vergangenheit geht nicht.'); zeichneWoche(); return; }
+    terminVerlegen(t, neu, '„' + t.titel + '“ → ' + tagName(new Date(neu)));
+  }
+  // Termin auf eine neue Startzeit legen: sofort zeigen (Tag, Woche, Heute, Monat), dann über die Warteschlange
+  // speichern (klappt auch offline). Rückgängig steht sofort bereit.
+  function terminVerlegen(t, neu, text) {
+    var alt = t.start;
+    var zurueck = function () { terminLokalAendern(t.id, neu, { neuStart: alt }); };
+    terminLokalAendern(t.id, alt, { neuStart: neu });
+    haptik(true);
+    einreihen({ aktion: 'aendern', id: t.id, start: alt, neuStart: neu }, {
+      ok: function (r) { if (r.typ !== 'geaendert') { toast(r.text || 'Hat nicht geklappt.'); zurueck(); } aktualisieren(); },
+      fehler: function () { toast('Verschieben hat nicht geklappt.'); zurueck(); aktualisieren(); }
+    });
+    rueckgaengig(text, function () {
+      zurueck();
+      einreihen({ aktion: 'aendern', id: t.id, start: neu, neuStart: alt }, {
+        ok: function (r) { if (r.typ !== 'geaendert') toast(r.text || 'Rückgängig hat nicht geklappt.'); aktualisieren(); },
+        fehler: function () { toast('Rückgängig hat nicht geklappt.'); aktualisieren(); }
+      });
+    });
+  }
+
+  // ── Jahresübersicht ──
+  var jahrZahl = new Date().getFullYear(), jahrTermine = {};      // jahrTermine[jahr] = { 'monat-tag': Anzahl }
+  function ladeJahr() {
+    var j = jahrZahl; $('jTitel').textContent = j;
+    jahrZeichnen();
+    if (jahrTermine[j]) { $('jHinweis').textContent = jahrTermine[j] === ladeJahr.laeuft[j] ? 'Lädt Termine …' : JAHR_HINWEIS; return; }   // Hinweis passend zu DIESEM Jahr
+    // Das Skript liefert höchstens 45 Tage pro Abruf → Jahr in Stücken zu 41 Tagen laden, je 2 gleichzeitig
+    var zaehl = {}, stuecke = [], fehler = false;
+    for (var a = new Date(j, 0, 1); a.getFullYear() === j; a = plusTage(a, 41)) stuecke.push(a);
+    jahrTermine[j] = ladeJahr.laeuft[j] = zaehl;
+    $('jHinweis').textContent = 'Lädt Termine …';
+    function eins() {
+      var a = stuecke.shift(); if (!a) return Promise.resolve();
+      var b = plusTage(a, 41); if (b.getFullYear() > j) b = new Date(j + 1, 0, 1);
+      return api({ aktion: 'termine', von: a.toISOString(), bis: b.toISOString() }).then(function (r) {
+        if (!r.termine) throw new Error('keine Termine');   // Fehlerantwort: Jahr später nochmal laden
+        r.termine.forEach(function (t) {
+          var s0 = tagAnfang(new Date(t.start)), e0 = new Date(t.ende);
+          for (var d = s0 < a ? a : s0; d < b && (d < e0 || gleicherTag(d, s0)); d = plusTage(d, 1)) {
+            if (!amTag(t, d)) continue;
+            var k = d.getMonth() + '-' + d.getDate(); zaehl[k] = (zaehl[k] || 0) + 1;
+          }
+        });
+      }).catch(function () { fehler = true; }).then(function () { if (j === jahrZahl && kalModus === 'jahr') jahrZeichnen(); return eins(); });
+    }
+    return Promise.all([eins(), eins()]).then(function () {   // zurückgeben: „Ziehen zum Aktualisieren“ wartet darauf
+      if (ladeJahr.laeuft[j] === zaehl) delete ladeJahr.laeuft[j];
+      if (fehler) { if (jahrTermine[j] === zaehl) delete jahrTermine[j]; toast('Ein Teil konnte nicht laden. Bist du online?'); }
+      if (j === jahrZahl) $('jHinweis').textContent = JAHR_HINWEIS;
+    });
+  }
+  ladeJahr.laeuft = {};   // Jahr → Zähl-Objekt, solange es lädt
+  var JAHR_HINWEIS = 'Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn';
+  function jahrZeichnen() {
+    var j = jahrZahl, box = $('jahr'), z = jahrTermine[j] || {}, heute = new Date();
+    box.textContent = '';
+    for (var m = 0; m < 12; m++) {
+      (function (m) {
+        var k = el('button', 'jmonat' + (j === heute.getFullYear() && m === heute.getMonth() ? ' jetzt' : ''));
+        k.appendChild(el('b', null, MONATE[m]));
+        var r = el('div', 'jraster'), erster = new Date(j, m, 1), luecke = (erster.getDay() + 6) % 7, summe = 0;
+        for (var i = 0; i < luecke; i++) r.appendChild(el('i'));
+        for (var d = erster; d.getMonth() === m; d = plusTage(d, 1)) {
+          var n = z[m + '-' + d.getDate()] || 0, c = el('i', null, String(d.getDate())); summe += n;
+          if (n) c.classList.add(n >= 4 ? 'h3' : n >= 2 ? 'h2' : 'h1');
+          if (istFrei(feiertag(d))) c.classList.add('fei');
+          if (gleicherTag(d, heute)) c.classList.add('heute');
+          r.appendChild(c);
+        }
+        k.appendChild(r);
+        k.setAttribute('aria-label', MONATE[m] + ' ' + j + (summe ? ', ' + summe + ' Termine' : ''));
+        k.onclick = function () { monat = new Date(j, m, 1); gewaehlt = (j === heute.getFullYear() && m === heute.getMonth()) ? tagAnfang(heute) : new Date(j, m, 1); kalUmschalten('monat'); };
+        box.appendChild(k);
+      })(m);
+    }
+  }
+  $('jVor').onclick = function () { jahrZahl--; ladeJahr(); };
+  $('jNach').onclick = function () { jahrZahl++; ladeJahr(); };
+
+  // ── Tagesansicht mit Stundenraster ──
+  var tagDatum = tagAnfang(new Date()), tagTermine = [], STD = 52, PXM = STD / 60, tagGescrollt = '';
+  function ladeTagRaster() {
+    var d = tagAnfang(tagDatum);
+    $('tTitel').textContent = tagName(d) + (tagName(d).indexOf(',') < 0 ? ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] : '');
+    var nr = ladeTagRaster.nr = (ladeTagRaster.nr || 0) + 1, stand = terminStand;
+    zeichneTagRaster();
+    return api({ aktion: 'termine', von: d.toISOString(), bis: plusTage(d, 1).toISOString() })
+      .then(function (r) {
+        if (nr !== ladeTagRaster.nr || stand !== terminStand) return;
+        if (!r.termine) throw new Error('keine Termine');   // Fehlerantwort ist kein leerer Tag
+        tagTermine = mitOffenen(r.termine);
+        if (kalModus === 'tag') zeichneTagRaster();   // versteckt nicht zeichnen: würde die gemeinsame Scrollfläche verschieben
+      })
+      .catch(function () { if (nr === ladeTagRaster.nr) toast('Termine konnten nicht laden. Bist du online?'); });
+  }
+  $('tVor').onclick = function () { tagDatum = plusTage(tagDatum, -1); tagTermine = []; ladeTagRaster(); };
+  $('tNach').onclick = function () { tagDatum = plusTage(tagDatum, 1); tagTermine = []; ladeTagRaster(); };
+  // Uhrzeit wie auf der Uhr (nicht vergangene Minuten): an Tagen der Zeitumstellung hat der Tag 23 bzw. 25 Stunden
+  function minutenAm(dt, tag) { return dt < tag ? 0 : dt >= plusTage(tag, 1) ? 1440 : dt.getHours() * 60 + dt.getMinutes(); }
+  function zeichneTagRaster() {
+    var d = tagAnfang(tagDatum), r = $('zeitraster'), ganz = $('tagGanz');
+    r.textContent = ''; ganz.textContent = '';
+    r.style.setProperty('--std', STD + 'px');
+    for (var h = 0; h < 24; h++) { var z = el('div', 'stunde'); z.style.top = h * STD + 'px'; if (h) z.appendChild(el('span', null, zz(h) + ':00')); r.appendChild(z); }
+    var fl = el('div', 'flaeche'); r.appendChild(fl);
+    var ft = feiertag(d); if (ft) ganz.appendChild(el('span', 'gchip fei', '🎉 ' + ft));
+    var liste = tagTermine.filter(function (t) { return amTag(t, d) || (!t.ganz && new Date(t.start) < d && new Date(t.ende) > d); });
+    liste.filter(function (t) { return t.ganz; }).forEach(function (t) { var c = el('button', 'gchip'), kf = katFarbe(t); if (kf) c.style.borderLeft = '3px solid ' + kf; c.appendChild(ico('kal')); c.appendChild(document.createTextNode(' ' + t.titel)); c.onclick = function () { oeffneTermin(t); }; ganz.appendChild(c); });
+    var zeit = liste.filter(function (t) { return !t.ganz; }).map(function (t) {
+      return { t: t, a: minutenAm(new Date(t.start), d), e: Math.max(minutenAm(new Date(t.ende), d), minutenAm(new Date(t.start), d) + 15) };
+    }).sort(function (x, y) { return x.a - y.a || y.e - x.e; });
+    // Überlappende nebeneinander: Gruppen bilden, in jeder Gruppe Spalten verteilen
+    var gruppe = [], gEnde = -1;
+    function gruppeFertig() {
+      var spalten = [];
+      gruppe.forEach(function (x) { for (var i = 0; ; i++) { if (!spalten[i] || spalten[i] <= x.a) { spalten[i] = x.e; x.sp = i; break; } } });
+      gruppe.forEach(function (x) { x.n = spalten.length; fl.appendChild(zeitBlock(x, d)); });
+      gruppe = [];
+    }
+    zeit.forEach(function (x) { if (gruppe.length && x.a >= gEnde) gruppeFertig(); gruppe.push(x); gEnde = Math.max(gEnde, x.e); });
+    if (gruppe.length) gruppeFertig();
+    if (gleicherTag(d, new Date())) { var j = el('div', 'jetzt'); j.style.top = minutenAm(new Date(), d) * PXM + 'px'; r.appendChild(j); }
+    // Neu: Tipp auf eine freie Stelle
+    fl.onclick = function (ev) {
+      if (ev.target !== fl) return;
+      var min = Math.floor((ev.clientY - fl.getBoundingClientRect().top) / PXM / 30) * 30;
+      zeigeAnsicht('chat');
+      var feld = $('t'); feld.value = tagWort(d) + ' um ' + zz(Math.floor(min / 60)) + ':' + zz(min % 60) + ' '; feld.focus();
+    };
+    // Beim ersten Öffnen eines Tages zur passenden Uhrzeit scrollen
+    var key = d.toDateString() + (tagTermine.length ? '+' : '');
+    if (tagGescrollt !== key) {
+      tagGescrollt = key;
+      var ziel = gleicherTag(d, new Date()) ? minutenAm(new Date(), d) - 90 : zeit.length ? zeit[0].a - 30 : 7 * 60;
+      var sc = r.closest('.scroll'); requestAnimationFrame(function () { sc.scrollTop = Math.max(0, r.offsetTop + ziel * PXM - $('kalTag').querySelector('.tagkopf').offsetHeight - 30); });
+    }
+  }
+  function zeitBlock(x, tag) {
+    var t = x.t, b = el('div', 'zblock' + (t.serie ? ' serie' : '')), kf = katFarbe(t);
+    if (kf) b.style.setProperty('--kat', kf);
+    var breite = 100 / x.n;
+    b.style.left = 'calc(' + (x.sp * breite) + '% + 2px)'; b.style.width = 'calc(' + breite + '% - 4px)';
+    b.style.top = x.a * PXM + 'px'; b.style.height = Math.max((x.e - x.a) * PXM - 2, 22) + 'px';
+    b.appendChild(el('b', null, t.titel));
+    var kurz = (x.e - x.a) < 50; if (kurz) b.classList.add('kurz');
+    function zeitTextFuer(s1, e1) { return kurz ? hhmm(s1) : hhmm(s1) + '–' + hhmm(e1); }
+    var zeitText = el('span', null, zeitTextFuer(new Date(t.start), new Date(t.ende))); b.appendChild(zeitText);
+    b.tabIndex = 0; b.setAttribute('role', 'button');
+    b.setAttribute('aria-label', t.titel + ', ' + hhmm(new Date(t.start)) + ' Uhr. Umschalt und Pfeil hoch oder runter verschiebt um 15 Minuten');
+    b.onkeydown = function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); oeffneTermin(t); }
+      else if (ev.shiftKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); zeitVerschieben(t, ev.key === 'ArrowDown' ? 15 : -15); }
+    };
+    // Halten (0,3 s) und ziehen = Uhrzeit ändern, in 15-Minuten-Schritten. Kurz tippen = öffnen.
+    var y0 = 0, x0 = 0, uhr = null, zieht = false, bewegt = false, unten = false, delta = 0, top0 = x.a * PXM;
+    function ende() { clearTimeout(uhr); unten = false; }
+    b.addEventListener('pointerdown', function (ev) {
+      unten = true; zieht = false; bewegt = false; delta = 0; y0 = ev.clientY; x0 = ev.clientX;
+      var pid = ev.pointerId;
+      uhr = setTimeout(function () {
+        if (!unten || bewegt) return;
+        zieht = true; b.classList.add('zieht'); try { b.setPointerCapture(pid); } catch (e) {}
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+      }, ev.pointerType === 'mouse' ? 120 : 300);
+    });
+    b.addEventListener('pointermove', function (ev) {
+      if (!unten) return;
+      var dy = ev.clientY - y0;
+      if (!zieht) { if (Math.abs(dy) > 8 || Math.abs(ev.clientX - x0) > 8) { bewegt = true; clearTimeout(uhr); } return; }
+      var neuA = Math.max(0, Math.min(1440 - 15, x.a + Math.round(dy / PXM / 15) * 15));
+      delta = neuA - x.a;
+      b.style.top = neuA * PXM + 'px';
+      var s1 = new Date(new Date(t.start).getTime() + delta * 60000), e1 = new Date(new Date(t.ende).getTime() + delta * 60000);
+      zeitText.textContent = zeitTextFuer(s1, e1);
+    });
+    b.addEventListener('touchmove', function (ev) { if (zieht) ev.preventDefault(); }, { passive: false });
+    b.addEventListener('pointerup', function () {
+      var warZieh = zieht; ende(); zieht = false; b.classList.remove('zieht');
+      if (warZieh) { if (delta) zeitVerschieben(t, delta); else b.style.top = top0 + 'px'; }
+      else if (!bewegt) oeffneTermin(t);
+    });
+    b.addEventListener('pointercancel', function () { ende(); zieht = false; b.classList.remove('zieht'); b.style.top = top0 + 'px'; });
+    b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    return b;
+  }
+  function zeitVerschieben(t, minuten) {
+    var neu = verschoben(t.start, minuten).toISOString();
+    terminVerlegen(t, neu, '„' + t.titel + '“ → ' + hhmm(new Date(neu)) + ' Uhr');
+  }
+  function rueckgaengig(text, zurueck) {
+    if (window.apRueck) return window.apRueck(text, zurueck);   // gleiche Rückgängig-Leiste wie in den Listen (extras.js)
+    var x = $('toast'); x.textContent = text + '  ';
+    var b = el('button', 'zurueck', 'Rückgängig');
+    b.onclick = function () { b.disabled = true; x.classList.remove('an'); zurueck(); };
+    x.appendChild(b); x.classList.add('an');
+    clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, 8000);   // genug Zeit, auch mit VoiceOver
+  }
 
   // ── Blätter (Termin, Suche) ──
-  var offenesBlatt = null;
-  function blattAuf(b) { offenesBlatt = b; $('schleier').classList.add('an'); b.classList.add('an'); }
-  function blattZu() { if (offenesBlatt) offenesBlatt.classList.remove('an'); $('schleier').classList.remove('an'); offenesBlatt = null; document.activeElement && document.activeElement.blur(); }
+  var offenesBlatt = null, blattVorher = null;
+  function blattAuf(b) {
+    if (offenesBlatt && offenesBlatt !== b) { offenesBlatt.classList.remove('an'); offenesBlatt.hidden = true; }
+    blattVorher = document.activeElement;
+    offenesBlatt = b; clearTimeout(b.zuZeit);
+    b.hidden = false; b.style.transform = ''; void b.offsetHeight;   // erst sichtbar machen, dann reingleiten
+    $('schleier').style.opacity = '';
+    $('schleier').classList.add('an'); b.classList.add('an');
+    hintergrundSperren(true);
+    if (!b.contains(document.activeElement)) { b.setAttribute('tabindex', '-1'); b.focus({ preventScroll: true }); }
+  }
+  function blattZu() {
+    var b = offenesBlatt;
+    if (b) {
+      b.classList.remove('an'); b.style.transform = '';
+      b.zuZeit = setTimeout(function () { if (!b.classList.contains('an')) b.hidden = true; }, 320);
+    }
+    $('schleier').classList.remove('an'); $('schleier').style.opacity = ''; offenesBlatt = null;
+    hintergrundSperren(false);
+    if (document.activeElement && b && b.contains(document.activeElement)) document.activeElement.blur();
+    if (blattVorher && blattVorher.focus && document.contains(blattVorher) && blattVorher !== document.body) { try { blattVorher.focus({ preventScroll: true }); } catch (e) {} }
+    blattVorher = null;
+  }
+  // Solange ein Blatt offen ist, bleibt der Rest für Tastatur und Bildschirmleser gesperrt
+  function hintergrundSperren(an) { ['header', 'main', 'nav'].forEach(function (s) { var x = document.querySelector(s); if (an) x.setAttribute('inert', ''); else x.removeAttribute('inert'); }); }
   $('schleier').onclick = blattZu;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && offenesBlatt) blattZu(); });
+  // Blatt am Kopf nach unten ziehen zum Schließen
+  [$('blattTermin'), $('blattSuche'), $('blattThema')].forEach(function (b) {
+    var y0 = 0, dy = 0, zieht = false, t0 = 0;
+    b.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('.blattkopf') || e.button > 0) return;
+      zieht = true; y0 = e.clientY; dy = 0; t0 = Date.now(); b.classList.add('zieht');
+      try { b.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    b.addEventListener('pointermove', function (e) {
+      if (!zieht) return;
+      dy = Math.max(0, e.clientY - y0);
+      b.style.transform = 'translateY(' + dy + 'px)';
+      $('schleier').style.opacity = String(Math.max(0, 1 - dy / 400));
+    });
+    function los() {
+      if (!zieht) return; zieht = false; b.classList.remove('zieht');
+      var schnell = dy > 40 && dy / Math.max(1, Date.now() - t0) > .5;
+      if (dy > 110 || schnell) { haptik(); blattZu(); }
+      else { b.style.transform = ''; $('schleier').style.opacity = ''; }
+    }
+    b.addEventListener('pointerup', los);
+    b.addEventListener('pointercancel', function () { if (!zieht) return; zieht = false; b.classList.remove('zieht'); b.style.transform = ''; $('schleier').style.opacity = ''; });
+  });
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
-  function oeffneTermin(t) {
-    var b = $('blattTermin'); b.textContent = '';
+  function oeffneTermin(t, vorgabe) {   // vorgabe: { titel, zeit, wahl } = Eingaben nach fehlgeschlagenem Speichern
+    var b = $('blattTermin'); b.textContent = ''; b.wahl = null; b.wahlNeu = !!(vorgabe && vorgabe.wahl);   // nichts vom vorigen Termin übernehmen
     var s = new Date(t.start);
-    b.appendChild(el('div', 'griff'));
-    b.appendChild(el('h2', null, t.titel));
-    if (t.serie) b.appendChild(el('div', 'hinweisleise', '🔁 Wiederholt sich – Änderungen gelten nur für diesen Tag.'));
+    var kopf = el('div', 'blattkopf');
+    kopf.appendChild(el('div', 'griff'));
+    var h2 = el('h2', null, t.titel); h2.id = 'blattTerminTitel'; kopf.appendChild(h2);
+    b.appendChild(kopf);
+    if (t.serie) b.appendChild(el('div', 'hinweisleise', 'Wiederholt sich – Änderungen gelten nur für diesen Tag.'));
 
-    b.appendChild(el('label', null, 'Name'));
-    var name = el('input'); name.value = t.titel; b.appendChild(name);
+    var lName = el('label', null, 'Name'); lName.htmlFor = 'feldName'; b.appendChild(lName);
+    var name = el('input'); name.id = 'feldName'; name.value = vorgabe ? vorgabe.titel : t.titel; b.appendChild(name);
 
     var zeitFeld = null;
     if (!t.ganz) {
-      b.appendChild(el('label', null, 'Wann'));
-      zeitFeld = el('input'); zeitFeld.type = 'datetime-local'; zeitFeld.value = lokalWert(s); b.appendChild(zeitFeld);
+      var lWann = el('label', null, 'Wann'); lWann.htmlFor = 'feldWann'; b.appendChild(lWann);
+      zeitFeld = el('input'); zeitFeld.id = 'feldWann'; zeitFeld.type = 'datetime-local'; zeitFeld.value = vorgabe && vorgabe.zeit ? vorgabe.zeit : lokalWert(s); b.appendChild(zeitFeld);
       var kn = el('div', 'knoepfe');
       [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].forEach(function (x) {
         var p = el('button', 'pille', x[0]);
-        p.onclick = function () { var d = new Date(zeitFeld.value); d = new Date(d.getTime() + x[1] * 60000); zeitFeld.value = lokalWert(d); };
+        p.onclick = function () { haptik(); var d = new Date(zeitFeld.value || lokalWert(s)); if (isNaN(d)) d = s; zeitFeld.value = lokalWert(verschoben(d, x[1])); };
         kn.appendChild(p);
       });
       b.appendChild(kn);
 
-      b.appendChild(el('label', null, 'Erinnerung'));
-      var wahl = (t.vorher || []).slice();
+      b.appendChild(el('label', null, 'Erinnerung'));   // Gruppe aus Knöpfen, kein Eingabefeld
+      var wahl = (vorgabe && vorgabe.wahl ? vorgabe.wahl : t.vorher || []).slice();
       var kn2 = el('div', 'knoepfe');
       [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]].forEach(function (x) {
         var p = el('button', 'pille' + (wahl.indexOf(x[1]) >= 0 ? ' an' : ''), x[0]);
+        p.setAttribute('aria-pressed', wahl.indexOf(x[1]) >= 0 ? 'true' : 'false');
         p.onclick = function () {
           var i = wahl.indexOf(x[1]);
-          if (i >= 0) wahl.splice(i, 1); else wahl.push(x[1]);
-          p.classList.toggle('an', i < 0);
+          haptik(); b.wahlNeu = true; if (i >= 0) wahl.splice(i, 1); else wahl.push(x[1]);
+          p.classList.toggle('an', i < 0); p.setAttribute('aria-pressed', i < 0 ? 'true' : 'false');
         };
         kn2.appendChild(p);
       });
@@ -658,13 +1714,20 @@
     speichern.onclick = function () {
       var d = { aktion: 'aendern', id: t.id, start: t.start };
       if (name.value.trim() && name.value.trim() !== t.titel) d.titel = name.value.trim();
-      if (zeitFeld && zeitFeld.value && lokalWert(s) !== zeitFeld.value) d.neuStart = new Date(zeitFeld.value).toISOString();
-      if (b.wahl) d.vorher = b.wahl.length ? b.wahl : [0];
-      speichern.disabled = true; speichern.textContent = 'Speichere …';
-      api(d).then(function (r) {
-        if (r.typ !== 'geaendert') { toast(r.text); speichern.disabled = false; speichern.textContent = 'Speichern'; return; }
-        blattZu(); toast('Gespeichert ✨'); aktualisieren();
-      }).catch(function () { toast('Hat nicht geklappt. Bist du online?'); speichern.disabled = false; speichern.textContent = 'Speichern'; });
+      if (zeitFeld && zeitFeld.value && lokalWert(s) !== zeitFeld.value && !isNaN(new Date(zeitFeld.value))) d.neuStart = new Date(zeitFeld.value).toISOString();
+      if (b.wahl && b.wahlNeu) d.vorher = b.wahl.length ? b.wahl : [0];   // nur wenn angetippt, sonst bleiben die Erinnerungen
+      // Sofort schließen und anzeigen, der Server bestätigt im Hintergrund
+      var eingaben = { titel: name.value, zeit: zeitFeld ? zeitFeld.value : null, wahl: b.wahl && b.wahlNeu ? b.wahl.slice() : null };
+      var nochmal = function (text) {   // Eingaben nicht verlieren: Blatt mit den Werten wieder öffnen
+        toast(text); aktualisieren();
+        if (!offenesBlatt) oeffneTermin(t, eingaben);
+      };
+      haptik(true); blattZu(); toast('Gespeichert ✨');
+      terminLokalAendern(t.id, t.start, { titel: d.titel, neuStart: d.neuStart });
+      einreihen(d, {
+        ok: function (r) { if (r.typ !== 'geaendert') { nochmal(r.text || 'Das hat nicht geklappt.'); return; } aktualisieren(); },
+        fehler: function () { nochmal('Speichern hat nicht geklappt.'); }
+      });
     };
     b.appendChild(speichern);
 
@@ -682,59 +1745,295 @@
     }
     blattAuf(b);
   }
-  function loesche(d, knopf) {
-    knopf.disabled = true;
-    api(d).then(function (r) { blattZu(); toast(r.text); aktualisieren(); })
-      .catch(function () { toast('Hat nicht geklappt.'); knopf.disabled = false; });
+  function loesche(d) {
+    haptik(true); blattZu(); terminLokalWeg(d.id, d.serie ? null : d.start);   // sofort weg
+    einreihen(d, {
+      ok: function (r) { toast(r.text); aktualisieren(); },
+      fehler: function () { toast('Löschen hat nicht geklappt.'); aktualisieren(); }
+    });
   }
-  function aktualisieren() { ladeHeute(); if (aktiv === 'kal') ladeMonat(); }
+
+  // ── Termine sofort im Gerät ändern (Heute-Leiste + Kalender), der Server bestätigt später ──
+  // Zählt lokale Änderungen. Antworten auf Abrufe, die VOR einer Änderung losgingen, sind veraltet und werden verworfen
+  // (sonst springt ein verschobener Termin kurz zurück). Nach jeder Änderung wird ohnehin frisch geladen.
+  var terminStand = 0;
+  function termineAnpassen(fn) {
+    terminStand++;
+    if (HEUTE) { HEUTE.termine = fn(HEUTE.termine); cacheSchreiben('heute', HEUTE); zeichneHeute(); }
+    if (WOCHE) { WOCHE.termine = fn(WOCHE.termine); cacheSchreiben('woche', WOCHE); if (kalModus === 'woche') zeichneWoche(); }
+    if (tagTermine.length) { tagTermine = fn(tagTermine); if (kalModus === 'tag') zeichneTagRaster(); }
+    jahrTermine = {};
+    Object.keys(MONATS_CACHE).forEach(function (n) { MONATS_CACHE[n] = fn(MONATS_CACHE[n]); });
+    cacheSchreiben('monate', MONATS_CACHE);
+    if (monatStart) { monatsTermine = MONATS_CACHE[tagSchluessel(monatStart)] || fn(monatsTermine); zeichneRaster(monatStart); zeigeTag(); }
+  }
+  function gleicherTermin(t, id, start) { return t.id === id && (!start || new Date(t.start).getTime() === new Date(start).getTime()); }
+  function terminLokalWeg(id, start) { termineAnpassen(function (l) { return l.filter(function (t) { return !gleicherTermin(t, id, start); }); }); }
+  function terminAenderung(id, start, aend) {
+    return function (t) {
+      if (!gleicherTermin(t, id, start)) return t;
+      var n = Object.assign({}, t);
+      if (aend.titel) n.titel = aend.titel;
+      if (aend.neuStart) {
+        var diff = new Date(aend.neuStart).getTime() - new Date(t.start).getTime();
+        n.start = new Date(aend.neuStart).toISOString();
+        if (t.ende) n.ende = new Date(new Date(t.ende).getTime() + diff).toISOString();
+      }
+      return n;
+    };
+  }
+  function terminLokalAendern(id, start, aend) { termineAnpassen(function (l) { return l.map(terminAenderung(id, start, aend)); }); }
+  function aktualisieren() { terminStand++; ladeHeute(); jahrTermine = {}; if (aktiv === 'kal') ladeKalender(); }   // Abrufe von vor der Änderung sind veraltet
 
   // Suche
-  $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); setTimeout(function () { $('sucheFeld').focus(); }, 250); };
+  // ── Farben-Blatt ──
+  var THEMEN_LISTE = [
+    { id: 'mitternacht', name: 'Mitternacht', a: '#0d1636', b: '#3b6cf0', c: '#23398f' },
+    { id: 'sonne', name: 'Sonnen\u00ADuntergang', a: '#2a0f24', b: '#ff7a4d', c: '#a8366a' },
+    { id: 'wald', name: 'Wald', a: '#0b1f16', b: '#34c77a', c: '#1f6a45' },
+    { id: 'lila', name: 'Lila Nacht', a: '#170d30', b: '#9b6bff', c: '#5a2fb0' },
+    { id: 'oled', name: 'OLED-Schwarz', a: '#000000', b: '#0a84ff', c: '#1c1c22' },
+    { id: 'ozean', name: 'Ozean', a: '#061c24', b: '#22c3d6', c: '#0f6475' },
+    { id: 'rose', name: 'Rosé', a: '#2a1020', b: '#ff6fae', c: '#9c3a6e' },
+    { id: 'kaffee', name: 'Kaffee', a: '#1e140d', b: '#e0a05a', c: '#6e4a2c' },
+    { id: 'graphit', name: 'Graphit', a: '#16181c', b: '#8fa3bf', c: '#3a3f48' }
+  ];
+  var AKZENTE = ['', '#3b6cf0', '#22c3d6', '#2fbf71', '#f5b40a', '#ff7a2f', '#ff4d5e', '#ff5fa8', '#9b6bff'];
+  function farbenSetzen(schluessel, wert) {
+    try { localStorage.setItem(schluessel, wert); } catch (e) {}
+    var h = document.documentElement; h.classList.add('wechsel');
+    apFarben(); farbenZeigen();
+    setTimeout(function () { h.classList.remove('wechsel'); }, 350);
+  }
+  function farbenZeigen() {
+    var jetzt = apFarben(), box = $('themen'); box.textContent = '';
+    THEMEN_LISTE.forEach(function (t) {
+      var k = document.createElement('button'); k.className = 'thema' + (t.id === jetzt.thema ? ' an' : '');
+      var i = document.createElement('i'); i.style.background = 'radial-gradient(120% 140% at 15% 0%, ' + t.c + ' 0%, ' + t.a + ' 65%)'; i.style.setProperty('--b', t.b);
+      k.appendChild(i); k.appendChild(document.createTextNode(t.name));
+      k.onclick = function () { farbenSetzen('ap_thema', t.id); };
+      box.appendChild(k);
+    });
+    document.querySelectorAll('#modi button').forEach(function (b) { b.classList.toggle('an', b.getAttribute('data-modus') === jetzt.modus); });
+    document.querySelectorAll('#groessen button').forEach(function (b) { b.classList.toggle('an', b.getAttribute('data-groesse') === jetzt.groesse); });
+    var ak = $('akzente'); ak.textContent = '';
+    AKZENTE.forEach(function (f) {
+      var k = document.createElement('button'); k.className = 'farbpunkt' + (f === jetzt.akzent ? ' an' : '') + (f ? '' : ' auto');
+      k.setAttribute('aria-label', f ? 'Akzentfarbe ' + f : 'Farbe vom Thema');
+      if (f) k.style.background = f; else k.textContent = 'A';
+      k.onclick = function () { farbenSetzen('ap_akzent', f); };
+      ak.appendChild(k);
+    });
+  }
+  document.querySelectorAll('#groessen button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_groesse', b.getAttribute('data-groesse')); }; });
+  document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
+  $('themaKnopf').onclick = function () { farbenZeigen(); blattAuf($('blattThema')); };
+
+  $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); $('sucheFeld').focus({ preventScroll: true }); };
+  var sucheNr = 0;
   $('sucheForm').onsubmit = function (ev) {
     ev.preventDefault();
     var q = $('sucheFeld').value.trim(), box = $('sucheErgebnis');
     if (!q) return;
-    box.textContent = ''; box.appendChild(el('div', 'leerhinweis', 'Suche …'));
+    platzhalter(box, 'termin', 3);
     $('sucheFeld').blur();
+    var nr = sucheNr = sucheNr + 1;
     api({ aktion: 'suche', q: q }).then(function (r) {
-      box.textContent = '';
-      if (r.typ !== 'liste') { box.appendChild(el('div', 'leerhinweis', r.text)); return; }
-      r.eintraege.forEach(function (t) {
+      if (nr !== sucheNr) return;
+      box.textContent = ''; fertigGeladen(box);
+      if (r.typ !== 'liste') { box.appendChild(el('div', 'leerhinweis', r.text || 'Nichts gefunden.')); return; }
+      if (!r.eintraege || !r.eintraege.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts gefunden.')); return; }
+      r.eintraege.forEach(function (t, i) {
         var k = terminKarte(t), s = new Date(t.start);
+        k.classList.add('neu'); k.style.animationDelay = (i * 35) + 'ms';
         k.querySelector('.zeit').textContent = s.getDate() + '.' + (s.getMonth() + 1) + '.';
-        var w = k.querySelector('.was'); w.appendChild(el('div', 'klein', String(t.wann).replace(' · ', ', ')));
+        var w = k.querySelector('.was'); w.appendChild(mitIco('div', 'klein', 'uhr', String(t.wann).replace(' · ', ', ')));
         k.onclick = function () { blattZu(); setTimeout(function () { oeffneTermin(t); }, 300); };
         box.appendChild(k);
       });
-    }).catch(function () { box.textContent = ''; box.appendChild(el('div', 'leerhinweis', FEHLER)); });
+    }).catch(function () { if (nr !== sucheNr) return; box.textContent = ''; fertigGeladen(box); box.appendChild(el('div', 'leerhinweis', FEHLER)); });
   };
 
   // ── Listen ──
-  var LISTEN = {};
+  // BASIS = letzter Stand vom Server (auch im Gerät gespeichert), SCHLANGE = eigene Änderungen, die noch unterwegs sind.
+  // LISTEN = was angezeigt wird: BASIS + SCHLANGE. So erscheint jede Änderung sofort.
+  var BASIS = cacheLesen('listen') || {}, SCHLANGE = cacheLesen('schlange') || [], schlangeLaeuft = false, LISTEN = {}, LSTAND = {};
   function zahlen(name, eintraege) {
-    LISTEN[name] = eintraege;
     var n = eintraege.filter(function (x) { return !x.erledigt; }).length, z = $('z-' + name);
+    if (!z) return;   // Liste ohne eigenen Reiter
     z.hidden = !n; z.textContent = n;
   }
+  function anwenden(l, d) {
+    if (d.aktion === 'liste_neu') return l.concat([{ id: d.tmp, text: d.text, erledigt: false }]);
+    if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt }) : x; });
+    if (d.aktion === 'liste_weg') return l.filter(function (x) { return x.id !== d.id; });
+    if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt || x.wieder; });   // Wiederkehrende bleiben
+    return l;
+  }
+  function neuBerechnen(name) {
+    var l = (BASIS[name] || []).slice();
+    SCHLANGE.forEach(function (d) { if (d.name === name) l = anwenden(l, d); });
+    LISTEN[name] = l;
+    zahlen(name, l); zeichneListe(name);
+  }
+  // stand: Zähler beim Losschicken einer Leseabfrage. Kam seitdem schon ein neuerer Server-Stand an, ist die Antwort veraltet.
+  function listeVomServer(name, eintraege, stand) {
+    if (stand != null && stand !== (LSTAND[name] || 0)) return;
+    LSTAND[name] = (LSTAND[name] || 0) + 1;
+    BASIS[name] = eintraege; cacheSchreiben('listen', BASIS);
+    neuBerechnen(name);
+  }
   function ladeListe(name) {
-    if (LISTEN[name]) zeichneListe(name);
-    return api({ aktion: 'liste', name: name }).then(function (r) { zahlen(name, r.eintraege); zeichneListe(name); }).catch(function () {});
+    var stand = LSTAND[name] || 0;
+    if (BASIS[name] && !LISTEN[name]) neuBerechnen(name);
+    else if (!LISTEN[name]) platzhalter($('l-' + name), 'liste', 4);
+    return api({ aktion: 'liste', name: name }).then(function (r) {
+      if (!r.eintraege) throw new Error('keine Liste');
+      // Solange eigene Änderungen unterwegs sind, kommt der Stand ohnehin mit deren Antwort
+      if (r && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege, stand);
+    }).catch(function () {
+      if (LISTEN[name]) return;   // gespeicherter Stand bleibt stehen
+      var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
+      box.appendChild(el('div', 'leerhinweis', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
+    });
   }
   function listeAktion(d) {
-    return api(d).then(function (r) { zahlen(d.name, r.eintraege); zeichneListe(d.name); })
-      .catch(function () { toast('Hat nicht geklappt. Bist du online?'); ladeListe(d.name); });
+    if (d.aktion === 'liste_neu') d.tmp = d.cid = 'neu-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    if (d.aktion === 'liste_ab') {   // gewünschten Zustand mitschicken: doppelt gesendet bleibt es richtig
+      var x = (LISTEN[d.name] || []).filter(function (e) { return e.id === d.id; })[0];
+      if (x) d.erledigt = !x.erledigt;
+    }
+    einreihen(d);
+    neuBerechnen(d.name);
   }
+
+  // ── Warteschlange: jede Änderung geht der Reihe nach an den Server ──
+  // Sie liegt auch im Gerät. Ohne Netz bleibt sie liegen und wird gesendet, sobald AP wieder online ist.
+  // RUECK hält pro Auftrag, was danach im Bildschirm passieren soll (nur solange die Seite offen ist).
+  var RUECK = {}, offline = false, wiederholZeit = null;
+  function schlangeSpeichern() { cacheSchreiben('schlange', SCHLANGE); syncAnzeigen(); }
+  function einreihen(d, rueck) {
+    d.auftrag = d.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);   // Auftragsnummer: kommt die Antwort nicht an und AP schickt es nochmal, führt Google es trotzdem nur einmal aus
+    if (rueck) RUECK[d.uid] = rueck;
+    SCHLANGE.push(d); schlangeSpeichern();
+    if (offline && rueck && rueck.wartet) rueck.wartet();
+    abarbeiten();
+  }
+  function abarbeiten() {
+    if (schlangeLaeuft || !SCHLANGE.length || !K) { syncAnzeigen(); return; }
+    var d = SCHLANGE[0];
+    if (d.id && /^neu-/.test(d.id)) { SCHLANGE.shift(); schlangeSpeichern(); neuBerechnen(d.name); abarbeiten(); return; }   // Eintrag kam nie an
+    schlangeLaeuft = true; syncAnzeigen();
+    var senden = { cid: d.uid };   // gleiche Kennung bei jedem Versuch: kam die Änderung schon an, führt der Google-Teil sie nicht nochmal aus
+    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche') senden[n] = d[n]; });
+    var vorher = (BASIS[d.name] || []).map(function (x) { return x.id; });
+    var rueck = RUECK[d.uid] || {};
+    api(senden).then(function (r) {   // vorübergehender Fehler im Google-Teil (Sperre, Quota …): nicht wegwerfen, wie ein Server-Fehler nochmal versuchen
+      if (r && r.fehler && (r.nochmal || r.unterwegs)) { var f = new Error(r.text); f.wiederholbar = !r.unterwegs; f.netz = !!r.unterwegs; f.unterwegs = !!r.unterwegs; throw f; }
+      return r;
+    }).then(function (r) {
+      SCHLANGE.shift(); delete RUECK[d.uid];
+      if (d.tmp && r.eintraege) {   // vorläufige Nummer durch die echte ersetzen
+        var neu = r.eintraege.filter(function (x) { return x.cid && x.cid === d.cid; })[0]   // Google-Teil speichert die Kennung mit: eindeutig
+          || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
+          || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0; })[0];
+        if (neu) SCHLANGE.forEach(function (q) { if (q.id === d.tmp) q.id = neu.id; });
+      }
+      schlangeSpeichern();
+      if (/^liste/.test(d.aktion)) {
+        if (r && Array.isArray(r.eintraege)) listeVomServer(d.name, r.eintraege);   // Fehler ohne Liste: alten Stand behalten
+        else { toast((r && r.text) || 'Hat nicht geklappt.'); neuBerechnen(d.name); }   // Fehlertext vom Google-Teil: Liste nicht leeren
+      }
+      abarbeiten.gemeldet = false;
+      (rueck.ok || standardOk)(r, d);
+    }, function (e) {
+      if (e.netz) { schlangeLaeuft = false; if (rueck.wartet && !e.unterwegs) rueck.wartet(); spaeterNochmal(); syncAnzeigen(); return 'warten'; }   // offline (oder erster Versuch läuft noch bei Google): ohne Limit warten
+      // Server-Fehler: höchstens 3 Versuche, dann wie ein echter Fehler behandeln, damit spätere Änderungen nicht ewig hängen
+      if (e.wiederholbar && (d.versuche = (d.versuche || 0) + 1) < 3) {
+        schlangeLaeuft = false; schlangeSpeichern();
+        if (rueck.stoerung) rueck.stoerung();
+        else if (!abarbeiten.gemeldet) { abarbeiten.gemeldet = true; toast('Google hakt gerade kurz – ich versuche es gleich nochmal.'); }
+        spaeterNochmal(2000 * d.versuche); return 'warten';
+      }
+      abarbeiten.gemeldet = false;
+      SCHLANGE.shift(); delete RUECK[d.uid];
+      if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; });
+      schlangeSpeichern();
+      if (d.name) neuBerechnen(d.name);
+      (rueck.fehler || standardFehler)(d);
+    }).catch(function (e) {   // Fehler beim Anzeigen darf die Schlange nicht blockieren
+      if (window.console) console.error(e);
+      if (SCHLANGE[0] === d) { SCHLANGE.shift(); delete RUECK[d.uid]; schlangeSpeichern(); }   // nie denselben Auftrag endlos wiederholen
+    }).then(function (x) { if (x === 'warten') return; schlangeLaeuft = false; abarbeiten(); });
+  }
+  // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
+  function standardOk(r, d) {
+    if (d.aktion === 'nachricht') {
+      var b = zeile('ap'); zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
+      aktualisieren();
+    } else if (d.aktion === 'loeschen' || d.aktion === 'aendern') {
+      if (r.typ === 'text' && r.text) toast(r.text);
+      aktualisieren();
+    }
+  }
+  function standardFehler(d) {
+    toast(d.aktion === 'nachricht' ? '„' + d.text + '“ konnte ich nicht eintragen.' : 'Hat nicht geklappt.');
+    if (!/^liste/.test(d.aktion)) aktualisieren();
+  }
+  function spaeterNochmal(ms) {
+    clearTimeout(wiederholZeit);
+    wiederholZeit = setTimeout(function () { if (!document.hidden) abarbeiten(); }, ms || 15000);
+  }
+  function setzeOffline(an) {
+    if (offline === an) return;
+    offline = an; syncAnzeigen();
+    if (!an) { toast('Wieder online ✨'); abarbeiten(); }
+  }
+  var syncZeit = null;
+  function syncAnzeigen() {
+    var s = $('sync'), n = SCHLANGE.length;
+    if (!s) return;
+    if (!offline && n && s.hidden) {   // ↻ erst zeigen, wenn Senden länger dauert – sonst flackert es bei jedem Haken
+      if (!syncZeit) syncZeit = setTimeout(function () { syncZeit = null; if (SCHLANGE.length && !offline) { s.hidden = false; syncAnzeigen(); } }, 900);
+      return;
+    }
+    s.hidden = !offline && !n;
+    s.classList.toggle('offline', offline);
+    s.textContent = offline ? '📴' + (n ? ' ' + n : '') : '↻' + (n > 1 ? ' ' + n : '');
+    s.setAttribute('aria-label', offline ? 'Offline' + (n ? ', ' + n + ' Änderungen warten' : '') : 'Wird gesendet');
+  }
+  // Ausstehende Termin-Änderungen auf frisch geladene Termine anwenden (sonst „springen“ sie zurück)
+  function mitOffenen(termine) {
+    SCHLANGE.forEach(function (d) {
+      if (d.aktion === 'loeschen') termine = termine.filter(function (t) { return !gleicherTermin(t, d.id, d.serie ? null : d.start); });
+      if (d.aktion === 'aendern') termine = termine.map(terminAenderung(d.id, d.start, { titel: d.titel, neuStart: d.neuStart }));
+    });
+    return termine;
+  }
+  var GEZEIGT = {};   // welche Einträge schon zu sehen waren (nur neue fliegen rein)
   function zeichneListe(name) {
-    var box = $('l-' + name); box.textContent = '';
+    var box = $('l-' + name); if (!box) return;
+    box.textContent = ''; fertigGeladen(box);
+    var vorher = GEZEIGT[name], jetzt = {};
     var l = (LISTEN[name] || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
     if (!l.length) { box.appendChild(el('div', 'leerhinweis', name === 'einkauf' ? 'Die Einkaufsliste ist leer. 🛒✨\nSchreib unten, was du brauchst.' : 'Keine To-dos. Stark! 💪')); return; }
+    var neuNr = 0;
     l.forEach(function (x) {
+      jetzt[x.id] = 1;
       var e = el('div', 'eintrag' + (x.erledigt ? ' erledigt' : ''));
-      e.appendChild(el('div', 'hinten rechts', x.erledigt ? '↺ Zurück' : '✓ Erledigt'));
+      e.setAttribute('role', 'listitem');
+      if (vorher ? !vorher[x.id] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
+      e.appendChild(el('div', 'hinten'));   // Inhalt kommt erst beim Wischen (spart bei langen Listen viel)
       var vorne = el('div', 'vorne');
-      var h = el('button', 'haken', x.erledigt ? '✓' : '');
-      h.onclick = function () { listeAktion({ aktion: 'liste_ab', name: name, id: x.id }); };
+      var h = el('button', 'haken'); h.appendChild(ico('haken'));
+      h.setAttribute('aria-label', x.text + ' erledigt'); h.setAttribute('aria-pressed', x.erledigt ? 'true' : 'false');
+      h.onclick = function () {
+        // sofort zeigen, dann über die Warteschlange speichern (x selbst nicht ändern: gehört zum Server-Stand)
+        var an = !e.classList.contains('erledigt');
+        e.classList.toggle('erledigt', an); h.setAttribute('aria-pressed', an ? 'true' : 'false');
+        haptik(an);
+        setTimeout(function () { listeAktion({ aktion: 'liste_ab', name: name, id: x.id }); }, 220);   // jeder Tipp = ein Umschalten auf dem Server
+      };
       vorne.appendChild(h);
       vorne.appendChild(el('div', 'txt', x.text));
       e.appendChild(vorne);
@@ -744,49 +2043,80 @@
       });
       box.appendChild(e);
     });
+    GEZEIGT[name] = jetzt;
+  }
+  function hintenInhalt(h, richtung, erledigt) {
+    h.className = 'hinten ' + (richtung > 0 ? 'rechts' : 'links');
+    h.textContent = '';
+    if (richtung > 0) { h.appendChild(ico(erledigt ? 'zurueck' : 'haken')); h.appendChild(document.createTextNode(erledigt ? 'Zurück' : 'Erledigt')); }
+    else { h.appendChild(document.createTextNode('Löschen')); h.appendChild(ico('muell')); }
+    return h;
   }
   // Wischen: rechts = erledigt, links = löschen
-  function wischbar(e, vorne, fertig) {
+  function wischbar(e, vorne, fertig, beschriftung) {
     // Pointer-Ereignisse: funktionieren mit Finger (iPhone) und Maus (Laptop)
-    var x0 = 0, y0 = 0, dx = 0, aktivW = false, gesperrt = false, unten = false;
+    var x0 = 0, y0 = 0, dx = 0, aktivW = false, gesperrt = false, unten = false, seite = 0, warBereit = false;
     vorne.addEventListener('pointerdown', function (ev) {
       if (ev.target.closest('button')) return;
-      unten = true; x0 = ev.clientX; y0 = ev.clientY; dx = 0; aktivW = false; gesperrt = false; vorne.style.transition = 'none';
+      unten = true; x0 = ev.clientX; y0 = ev.clientY; dx = 0; aktivW = false; gesperrt = false; seite = 0; warBereit = false; vorne.gewischt = false; vorne.style.transition = 'none';
     });
     vorne.addEventListener('pointermove', function (ev) {
       if (!unten || gesperrt) return;
       dx = ev.clientX - x0; var dy = ev.clientY - y0;
       if (!aktivW && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 6) { gesperrt = true; return; }
-      if (!aktivW && Math.abs(dx) > 8) { aktivW = true; try { vorne.setPointerCapture(ev.pointerId); } catch (x) {} }
+      if (!aktivW && Math.abs(dx) > 8) { aktivW = true; e.classList.add('wischt'); try { vorne.setPointerCapture(ev.pointerId); } catch (x) {} }
       if (aktivW) {
-        var h = e.querySelector('.hinten');
-        h.className = 'hinten ' + (dx > 0 ? 'rechts' : 'links');
-        h.textContent = dx > 0 ? (e.classList.contains('erledigt') ? '↺ Zurück' : '✓ Erledigt') : '🗑 Löschen';
-        vorne.style.transform = 'translateX(' + dx + 'px)';
+        var h = e.querySelector('.hinten'), r = dx > 0 ? 1 : -1;
+        if (r !== seite) {
+          seite = r;
+          if (beschriftung) { h.className = 'hinten ' + (r > 0 ? 'rechts' : 'links'); h.textContent = beschriftung(dx); }
+          else hintenInhalt(h, r, e.classList.contains('erledigt'));
+        }
+        var bereit = Math.abs(dx) > 90;
+        if (bereit !== warBereit) { warBereit = bereit; h.classList.toggle('bereit', bereit); if (bereit) haptik(); }
+        var a = Math.abs(dx), zug = a > 120 ? 120 + (a - 120) * .35 : a;   // Gummiband hinter der Schwelle
+        vorne.style.transform = 'translateX(' + (r * zug) + 'px)';
       }
     });
     function los() {
       if (!unten) return; unten = false;
-      vorne.style.transition = '';
+      vorne.style.transition = ''; if (aktivW) vorne.gewischt = true;
       if (aktivW && Math.abs(dx) > 90) {
-        vorne.style.transform = 'translateX(' + (dx > 0 ? 110 : -110) + '%)';
-        setTimeout(function () { fertig(dx > 0 ? 1 : -1); }, 180);
-      } else vorne.style.transform = '';
+        var r = dx > 0 ? 1 : -1;
+        haptik(true);
+        vorne.style.transform = 'translateX(' + (r * 110) + '%)';
+        if (r < 0 && !beschriftung) {   // gelöschte Zeile klappt weich zu (nur Listen, nicht beim Verschieben)
+          e.style.height = e.offsetHeight + 'px';
+          setTimeout(function () { e.classList.add('weg'); }, 160);
+          setTimeout(function () { fertig(r); }, 380);
+        } else setTimeout(function () { fertig(r); }, 200);
+      } else {
+        vorne.style.transform = ''; e.querySelector('.hinten').classList.remove('bereit');
+        setTimeout(function () { if (!unten) e.classList.remove('wischt'); }, 220);
+      }
     }
     vorne.addEventListener('pointerup', los);
-    vorne.addEventListener('pointercancel', los);
+    vorne.addEventListener('pointercancel', function () {   // System hat die Geste übernommen: nur zurücksetzen
+      if (!unten) return; unten = false; vorne.style.transition = ''; vorne.style.transform = '';
+      e.querySelector('.hinten').classList.remove('bereit'); e.classList.remove('wischt');
+    });
   }
   document.querySelectorAll('form[data-liste]').forEach(function (f) {
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var i = f.querySelector('input'), v = i.value.trim();
       if (!v) return;
-      i.value = '';
+      i.value = ''; haptik();
       listeAktion({ aktion: 'liste_neu', name: f.dataset.liste, text: v });
     };
   });
   document.querySelectorAll('[data-aufraeumen]').forEach(function (b) {
-    b.onclick = function () { listeAktion({ aktion: 'liste_aufraeumen', name: b.dataset.aufraeumen }); };
+    b.onclick = function () {
+      haptik();
+      var box = $('l-' + b.dataset.aufraeumen);
+      box.querySelectorAll('.eintrag.erledigt').forEach(function (e) { e.style.height = e.offsetHeight + 'px'; void e.offsetHeight; e.classList.add('weg'); });
+      listeAktion({ aktion: 'liste_aufraeumen', name: b.dataset.aufraeumen });
+    };
   });
 
   // ── Einrichtung ──
@@ -798,15 +2128,50 @@
     if (gestartet) return; gestartet = true;
     // Verlauf wiederherstellen
     VERLAUF.forEach(function (v) {
-      if (v.r) { var b = zeile('ap', v.zeit); b.uhrzeit = hhmm(new Date(v.zeit)); zeige(b, v.r, true); }
-      else sag(v.text, v.wer, v.zeit);
+      try {
+        if (v.r) { var b = zeile('ap', v.zeit); b.uhrzeit = hhmm(new Date(v.zeit)); zeige(b, v.r, true); }
+        else sag(v.text, v.wer, v.zeit);
+      } catch (e) {}   // ein kaputter alter Eintrag darf AP nicht blockieren
     });
     if (!VERLAUF.length) {
       var t = 'Schön, dass du da bist! ✨ Schreib mir einfach, woran ich denken soll.\n\nZum Beispiel:\n• „Morgen 9 Uhr Zahnarzt“\n• „Jeden Montag 19 Uhr Müll rausbringen“\n• „Milch auf die Einkaufsliste“\n• „Zahnarzt auf 10 Uhr verschieben“';
       sag(t); merke({ wer: 'ap', text: t, zeit: Date.now() });
     }
-    ladeHeute();
-    ladeListe('einkauf'); ladeListe('todo');
+    zuletztGeholt = Date.now();
+    ladeStart();
+    abarbeiten();   // Änderungen von letztem Mal, die noch nicht raus sind
+  }
+  // Google-Teil zu alt? Freundlich Bescheid sagen (höchstens alle 3 Tage), AP läuft trotzdem weiter.
+  var SCRIPT_MIN = 2;   // = AP_VERSION in google/Robust.gs, ab der alles Neue geht
+  function scriptVeraltet(v) {
+    try {
+      if (Date.now() - Number(localStorage.getItem('ap_hinweis_script') || 0) < 3 * 86400000) return;
+      localStorage.setItem('ap_hinweis_script', String(Date.now()));
+    } catch (e) { return; }
+    var b = zeile('ap', Date.now());
+    b.appendChild(document.createTextNode('Kleiner Hinweis: Dein Google-Teil von AP ist nicht mehr ganz aktuell. AP läuft trotzdem – mit dem Update wird es aber deutlich schneller. 🚀 '));
+    var a = el('a', null, 'So aktualisierst du (5 Min, am PC)');
+    a.href = 'anleitung.html#aktualisieren'; a.target = '_blank'; a.style.color = 'inherit'; a.style.fontWeight = '700';
+    b.appendChild(a); b.uhrzeit = hhmm(new Date()); uhr(b); nachUnten();
+  }
+  // Erster Bildschirm: gespeicherten Stand sofort zeigen, dann Heute + beide Listen in EINER Anfrage holen.
+  // Ein älteres Apps Script kennt 'start' noch nicht → dann wie früher einzeln laden.
+  function ladeStart() {
+    var h = tagAnfang(new Date()), tag = tagSchluessel(h);
+    if (!HEUTE) { var c = cacheLesen('heute'); if (c && c.tag === tag) { HEUTE = c; zeichneHeute(); } }
+    if (!HEUTE && !$('heuteKarten').children.length) platzhalter($('heuteKarten'), 'heute', 3);
+    ['einkauf', 'todo'].forEach(function (n) { if (BASIS[n] && !LISTEN[n]) neuBerechnen(n); else if (!LISTEN[n]) platzhalter($('l-' + n), 'liste', 4); });
+    var stand = terminStand, lstand = Object.assign({}, LSTAND), nr = ladeHeute.nr = (ladeHeute.nr || 0) + 1;   // gleiche Zählung wie ladeHeute: nur die neueste Antwort zählt
+    return api({ aktion: 'start', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
+      if (!r || r.typ !== 'start') { if (!r || !r.fehler) scriptVeraltet(0); ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); return; }
+      if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
+      if (r.termine) { if (stand === terminStand && nr === ladeHeute.nr) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
+      else ladeHeute();
+      Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n) && Array.isArray(r.listen[n]); }).forEach(function (n) {
+        if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n], lstand[n] || 0);
+      });
+      if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
+    }).catch(function () { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); });   // einzeln nochmal (zeigt auch den Offline-Hinweis)
   }
   function codePruefen() {
     var v = codeFeld.value.trim();
@@ -829,6 +2194,7 @@
       .then(function (r) {
         if (r.ok) {
           K = k; API = test; codeSpeichern(k);
+          if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; SCHLANGE = []; RUECK = {}; syncAnzeigen(); }   // anderes Konto: alten Stand vergessen
           try { localStorage.setItem('ap_u', test); if (r.name) localStorage.setItem('ap_name', r.name); } catch (e) {}
           begruessen(); hinweis.textContent = ''; mitCode();
         }
@@ -844,10 +2210,52 @@
   };
 
   // Beim Zurückkehren in die App: Heute neu laden
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && K) { ladeHeute(); if (aktiv === 'kal') ladeMonat(); if (aktiv === 'einkauf' || aktiv === 'todo') ladeListe(aktiv); } });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (updateBereit && !schlangeLaeuft) location.reload(); return; }
+    auffrischen();
+    if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
+  });
+  // Im Hintergrund aktuell halten: beim Zurückkommen, wenn das Netz wiederkommt und alle 5 Minuten
+  var zuletztGeholt = 0;
+  function auffrischen(sofort) {
+    if (!K) return;
+    abarbeiten();                                         // wartende Änderungen zuerst
+    if (!sofort && Date.now() - zuletztGeholt < 15000) return;   // nicht bei jedem kurzen Wechsel
+    zuletztGeholt = Date.now();
+    ladeStart(); if (aktiv === 'kal') ladeKalender();
+  }
+  window.addEventListener('online', function () { setzeOffline(false); auffrischen(true); });
+  window.addEventListener('offline', function () { setzeOffline(true); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) auffrischen(); });   // iOS: aus dem Zwischenspeicher zurück
+  setInterval(function () { if (!document.hidden) auffrischen(); }, 5 * 60000);
+  $('sync').onclick = function () {
+    var n = SCHLANGE.length;
+    toast(offline ? (n ? 'Offline – ' + n + (n === 1 ? ' Änderung wartet' : ' Änderungen warten') + ' und geht automatisch raus.' : 'Gerade offline. Du kannst trotzdem weitermachen.')
+      : 'Wird gerade gesendet …');
+    abarbeiten();
+  };
+
 
   if (K) mitCode(); else ohneCode();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  // ── Service Worker: App startet aus dem Speicher. Kommt eine neue Version, lädt AP sich einmal selbst neu ──
+  var swReg = null, updateBereit = false;
+  if ('serviceWorker' in navigator) {
+    var hatteSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hatteSW) { hatteSW = true; return; }   // allererste Installation: nichts neu laden
+      // Nicht mitten im Tippen oder in einem offenen Blatt neu laden, sonst beim nächsten Wegwechseln
+      var a = document.activeElement;   // nicht beim Tippen (auch Listen), in einem Blatt oder während eine Änderung unterwegs ist (sonst doppelt)
+      if (!feld.value && !offenesBlatt && !schlangeLaeuft && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) location.reload(); else updateBereit = true;
+    });
+  }
 </script>
+<script src="extras.js"></script>
+<script src="listen.js"></script>
+<script src="termin.js"></script>
+<script src="parser.js" defer></script>
+<script src="eingabe.js" defer></script>
+<script src="design.js"></script>
 </body>
 </html>
