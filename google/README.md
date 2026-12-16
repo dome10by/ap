@@ -11,17 +11,17 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Robust.gs` | Versionsnummer, Wiederholen bei Google-Aussetzern, verständliche Fehlermeldungen |
 | `Parser.gs`, `Plaudern.gs` | Text verstehen, Smalltalk |
 | `Mails.gs` | Morgen- und Wochenmail |
-| `Einrichtung.gs` / `.html` | Einrichtungsseite (Name, Stadt, Geheimcode) |
+| `Einrichten.gs` + `Einrichtung.html` | Einrichtungsseite (Name, Stadt, Geheimcode). Das Skript heißt „Einrichten“, weil Google keine Skript- und HTML-Datei mit gleichem Namen erlaubt |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
 ## Update in 3 Schritten (Dominic)
 
 1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle neun gehören zusammen:
-   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
+   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichten` (Skript, *neuer Name*) und `Einrichtung` (HTML). Gibt es noch ein altes Skript `Einrichtung`, dieses löschen, sonst sind die Funktionen doppelt.
    Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
    *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
 2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
-3. **Dein eigenes AP genauso.** Falls es noch die ganz alte Fassung ist (Dateien `Index.html` und `MorgenMail.gs`): diese beiden löschen – sonst gibt es `apMorgenMail` & Co. doppelt – und `Mails`, `Einrichtung` (Skript + HTML) neu anlegen.
+3. **Dein eigenes AP genauso.** Falls es noch die ganz alte Fassung ist (Dateien `Index.html` und `MorgenMail.gs`): diese beiden löschen – sonst gibt es `apMorgenMail` & Co. doppelt – und `Mails`, `Einrichten` (Skript) und `Einrichtung` (HTML) neu anlegen.
 4. **Freunde:** Die App zeigt ihnen von selbst einen Hinweis mit Link auf [anleitung.html#aktualisieren](../anleitung.html) (höchstens alle 3 Tage). Dort steht dasselbe Schritt für Schritt.
 
 Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen im Kalender bzw. in den Skripteigenschaften (die werden beim Kopieren der Vorlage übrigens **nicht** mitkopiert – jeder Freund hat seinen eigenen Code).
