@@ -17,6 +17,7 @@
 
 **Funktionen**
 - Eigene Listen neben Einkauf und To-dos, auch zum Teilen.
+- Neu: Geteilte Listen – eine eigene Liste per Link mit Freunden gemeinsam sehen, ergänzen und abhaken. Der Link öffnet nur diese eine Liste, das Teilen lässt sich jederzeit beenden.
 - Wetter und Geburtstage im Überblick, neues Termin-Formular.
 - Chat versteht mehr: Serien („jeden zweiten Montag“), „daran erinnern“, Termine in der Vergangenheit.
 

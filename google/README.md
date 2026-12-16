@@ -11,13 +11,14 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Robust.gs` | Versionsnummer, Wiederholen bei Google-Aussetzern, verständliche Fehlermeldungen |
 | `Parser.gs`, `Plaudern.gs` | Text verstehen, Smalltalk |
 | `Mails.gs` | Morgen- und Wochenmail |
+| `Teilen.gs` | Geteilte Listen: eine eigene Liste mit Freunden gemeinsam abhaken (optional – ohne die Datei läuft alles andere weiter) |
 | `Einrichtung.gs` / `.html` | Einrichtungsseite (Name, Stadt, Geheimcode) |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
 ## Update in 3 Schritten (Dominic)
 
-1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle neun gehören zusammen:
-   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript) und `Einrichtung` (HTML).
+1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle gehören zusammen:
+   `Code`, `Funktionen`, `Schnell` *(neu)*, `Robust` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichtung` (Skript), `Einrichtung` (HTML) und `Teilen` *(neu, für geteilte Listen)*.
    Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
    *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
 2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
@@ -51,12 +52,13 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 - **Geheimcode:** 64 Zeichen, steht nur in den Skripteigenschaften (`AP_SCHLUESSEL`). Ohne Code antwortet `doPost` nur „Kein Zugriff.“.
 - **Tür (`apTuer_` in `Code.gs`):** Die Einrichtungsseite (`doGet`) kann jeder öffnen, der die Web-App-Adresse kennt. Von dort lässt sich mit `google.script.run` *jede* Funktion ohne `_` am Ende direkt aufrufen – an `doPost` und am Code vorbei. Darum fragen alle Funktionen, die Termine oder Listen lesen oder ändern, zuerst `apTuer_()`. Offen ist die Tür nur in `doPost` nach richtigem Code und in den Mails (Zeitauslöser, gehen nur an dich).
   **Regel für neue Funktionen:** Wer Kalender, Listen oder Skripteigenschaften anfasst, nimmt `apKal()`, `apTermineLesen()`, `apListeLesen()` usw. (haben die Tür schon) oder ruft selbst `apTuer_()` auf. Hilfsfunktionen, die niemand von außen aufrufen soll, enden auf `_`. `tests/sicherheit.test.js` ruft *alle* öffentlichen Funktionen ohne Code auf und schlägt Alarm, wenn eine an Daten kommt.
+- **Geteilte Listen (`Teilen.gs`):** Der Teilen-Link enthält nur deine Web-App-Adresse und einen eigenen Teilen-Schlüssel (rund 150 Bit Zufall) für **genau eine** eigene Liste – nie den Geheimcode. `doPost` lässt `geteilt_*`-Anfragen ohne Code nur mit gültigem Schlüssel durch und öffnet die Tür dann nur für diese Liste (lesen, dazuschreiben, abhaken, löschen). Zurück gehen nur Titel, Einträge und dein Vorname. Einkauf und To-dos lassen sich nicht teilen. „Teilen beenden“ oder „Neuer Link“ macht den alten Link sofort ungültig; wird die Liste gelöscht, geht der Link auch nicht mehr. Tests: `tests/teilen.test.js`, `e2e/teilen.spec.js`.
 - **Mails** gehen immer nur an dich selbst. „Links nochmal per Mail“ höchstens alle 10 Minuten.
 
 ## Tests
 
 ```
-for f in google listen termin chat-aendern parser sicherheit google-robust; do TZ=Europe/Berlin node tests/$f.test.js || break; done   # Google-Teil
+for f in google listen termin chat-aendern parser sicherheit google-robust teilen; do TZ=Europe/Berlin node tests/$f.test.js || break; done   # Google-Teil
 TZ=Europe/Berlin node tests/app-sofort.test.js      # App im Browser (Playwright)
 ```
 

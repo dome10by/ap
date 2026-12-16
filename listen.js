@@ -64,7 +64,7 @@
 
   // ── Listen-Leiste ──
   var leisten = [];
-  ['v-einkauf', 'v-todo', 'v-liste'].forEach(function (id) {
+  ['v-einkauf', 'v-todo', 'v-liste', 'v-geteilt'].forEach(function (id) {   // v-geteilt: geteilt.js
     var s = $(id), scroll = s && s.querySelector('.scroll'); if (!scroll) return;
     var l = el('div', 'listenwahl'); l.hidden = true;
     scroll.insertBefore(l, scroll.firstChild);
@@ -72,22 +72,22 @@
   });
   function leisteZeichnen() {
     if (INFO && INFO_KONTO !== konto()) { INFO = null; listenHolen.alt = false; schreib('ap_listen', null); }   // Konto gewechselt
-    var an = aktiv === 'liste' || eigen(aktiv) ? aktuell : aktiv;
+    var an = aktiv === 'liste' || eigen(aktiv) ? aktuell : aktiv === 'geteilt' && window.apGeteiltAn ? window.apGeteiltAn() : aktiv;
+    var mit = window.apGeteiltLeiste ? window.apGeteiltLeiste() : [];   // Listen von Freunden (geteilt.js)
     leisten.forEach(function (l) {
       l.textContent = '';
-      l.hidden = !INFO;
-      if (!INFO) return;
-      INFO.forEach(function (x) {
-        var b = el('button', x.name === an ? 'an' : ''); b.type = 'button';
+      l.hidden = !INFO && !mit.length;
+      if (l.hidden) return;
+      (INFO || []).concat(mit).forEach(function (x) {
+        var b = el('button', (x.name === an ? 'an' : '') + (x.geteilt ? ' geteilt' : '')); b.type = 'button';
+        if (x.geteilt) b.setAttribute('aria-label', x.titel + ' (geteilt)');
         b.appendChild(document.createTextNode(x.titel));
         var n = LISTEN[x.name] ? LISTEN[x.name].filter(function (y) { return !y.erledigt; }).length : x.offen;
         if (n) b.appendChild(el('span', 'n', String(n)));
         b.onclick = function () { zeigeAnsicht(x.name); };
         l.appendChild(b);
       });
-      var neu = el('button', 'neu', '+ Neue Liste'); neu.type = 'button';
-      neu.onclick = neueListe;
-      l.appendChild(neu);
+      if (INFO) { var neu = el('button', 'neu', '+ Neue Liste'); neu.type = 'button'; neu.onclick = neueListe; l.appendChild(neu); }
       // nur die Leiste waagerecht scrollen und nur beim Wechsel – sonst springt eine lange Liste nach oben
       var aktivKnopf = l.querySelector('.an');
       if (aktivKnopf && l.dataset.an !== an) {
@@ -163,6 +163,10 @@
       if (els.length !== l.length) return r;
       l.forEach(function (x, i) {
         var e = els[i]; e.dataset.id = x.id;
+        if (x.wer || (x.erledigt && x.abVon)) {   // von einem Freund (geteilte Liste)
+          var w = el('span', 'werzeichen', x.erledigt && x.abVon ? '✓ ' + x.abVon : x.wer);
+          var vw = e.querySelector('.vorne'); if (vw) vw.appendChild(w);
+        }
         if (x.wieder && WIEDER_TEXT[x.wieder]) {
           var z = el('span', 'wiederzeichen', '↻ ' + (x.erledigt && x.wiederAb ? 'ab ' + kurzTag(new Date(x.wiederAb)) : WIEDER_TEXT[x.wieder]));
           var v = e.querySelector('.vorne'); if (v) v.appendChild(z);
@@ -293,13 +297,22 @@
     });
   };
   $('eigenAufr').onclick = function () { if (aktuell) listeAktion({ aktion: 'liste_aufraeumen', name: aktuell }); };
-  $('eigenTeilen').onclick = function () {
-    var l = (LISTEN[aktuell] || []).filter(function (x) { return !x.erledigt; });
+  function alsText(name) {
+    var l = (LISTEN[name] || []).filter(function (x) { return !x.erledigt; });
     if (!l.length) { toast('Die Liste ist leer.'); return; }
-    var text = titelVon(aktuell) + ':\n' + l.map(function (x) { return '• ' + x.text; }).join('\n');
-    if (navigator.share) navigator.share({ title: titelVon(aktuell), text: text }).catch(function () {});
+    var text = titelVon(name) + ':\n' + l.map(function (x) { return '• ' + x.text; }).join('\n');
+    if (navigator.share) navigator.share({ title: titelVon(name), text: text }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Kopiert – jetzt einfach einfügen.'); });
+  }
+  $('eigenTeilen').onclick = function () {
+    var name = aktuell; if (!name) return;
+    if (window.apTeilenBlatt) window.apTeilenBlatt(name, titelVon(name), function () { alsText(name); });   // geteilt.js: mit Freunden gemeinsam
+    else alsText(name);
   };
+  // Für geteilt.js
+  window.apLeisteZeichnen = function () { leisteZeichnen(); };
+  window.apEigeneAktuell = function () { return aktiv === 'liste' ? aktuell : ''; };
+  window.apListenInfo = function () { return INFO; };
   $('eigenForm').onsubmit = function (ev) {
     ev.preventDefault();
     var i = this.querySelector('input'), v = i.value.trim();
