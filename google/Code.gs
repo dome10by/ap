@@ -76,13 +76,54 @@ function apAntwort_(d) {
   if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
   if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
   if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
-  return apNurEinmal_(d, function () {   // alles andere ändert etwas
+  if (d.aktion === 'stapel') return apStapel_(d);
+  var r = apNurEinmal_(d, function () {   // alles andere ändert etwas
     apStandNeu();   // Zwischenspeicher ungültig (Schnell.gs) …
     var r = d.aktion === 'nachricht' ? apNachricht(d.text, d.k, d.vorher)
       : apApi(d) || { typ: 'text', text: 'Das verstehe ich nicht.' };   // Funktionen.gs
     apStandNeu();   // … und danach nochmal, falls parallel gelesen wurde
     return r;
   });
+  return apHeuteDazu_(d, r);
+}
+
+// Schnell: Nach einer Termin-Änderung will die App die Heute-Leiste neu zeichnen. Statt einer
+// zweiten Anfrage (≈ 1 s) schickt AP die Termine gleich mit, wenn die App darum bittet (d.heute = { von, bis }).
+function apHeuteDazu_(d, r) {
+  try {
+    var h = d.heute;
+    if (!h || typeof h !== 'object' || !r || r.fehler || r.heute) return r;
+    if (!(r.typ === 'eingetragen' || r.typ === 'geaendert' || d.aktion === 'loeschen' || d.aktion === 'aendern' || d.aktion === 'termin_neu')) return r;
+    var von = new Date(h.von), bis = new Date(h.bis);
+    if (isNaN(von) || isNaN(bis) || bis <= von || bis - von > 3 * 86400000) return r;
+    r.heute = apTermineLesen(von, bis);   // Schnell.gs (direkt, ohne Zwischenspeicher: gerade geändert)
+  } catch (x) {}   // klappt es nicht, holt die App die Termine selbst
+  return r;
+}
+
+// Schnell: mehrere Listen-Änderungen (Abhaken, Hinzufügen …) in EINER Anfrage statt je ~1 s pro Haken.
+// Jede einzelne behält ihre Auftragsnummer (doppelt gesendet = nur einmal ausgeführt).
+// Bei einem vorübergehenden Fehler hört AP dort auf; die App schickt den Rest später nochmal.
+var AP_STAPEL_MAX = 25;
+function apStapel_(d) {
+  var liste = Array.isArray(d.auftraege) ? d.auftraege.slice(0, AP_STAPEL_MAX) : [], antworten = [];
+  for (var i = 0; i < liste.length; i++) {
+    var x = liste[i], a;
+    if (!x || typeof x !== 'object' || Array.isArray(x) || !/^liste_/.test(String(x.aktion))) {
+      antworten.push({ typ: 'text', text: 'Das verstehe ich nicht.', fehler: true });
+      continue;
+    }
+    x.k = d.k;
+    try { a = apAntwort_(x); }
+    catch (e) {
+      console.error('AP-Fehler im Stapel bei „' + x.aktion + '“: ' + (e && e.stack || e));
+      a = { typ: 'text', text: apFehlerText(e), fehler: true };
+      if (apVoruebergehend_(e) || /lock|zeitüberschreitung|quota|too many/i.test(String(e && e.message || e))) a.nochmal = true;
+    }
+    antworten.push(a);
+    if (a && a.fehler && (a.nochmal || a.unterwegs)) break;   // Rest später nochmal
+  }
+  return { typ: 'stapel', antworten: antworten };
 }
 
 // Schickt die App eine Änderung nochmal (Netz kurz weg, Antwort kam nicht an), hat sie dieselbe
