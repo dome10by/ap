@@ -70,12 +70,15 @@ function apTermineLesen(von, bis, q) {
 
 // Neuen Termin samt Erinnerungen mit EINER Anfrage anlegen (statt anlegen + 3–4 Erinnerungs-Anfragen).
 // Gibt { id, hinweis } zurück, oder null → dann legt Code.gs ihn auf dem alten Weg an.
-function apEintragSchnell(titel, start, ende, beschr, plan) {
+function apEintragSchnell(titel, start, ende, beschr, plan, ganz) {
   if (!apSchnellDa_()) return null;
   try {
+    var tz = Session.getScriptTimeZone();
+    var tag = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
     var it = Calendar.Events.insert({
       summary: titel, description: beschr,
-      start: { dateTime: start.toISOString() }, end: { dateTime: ende.toISOString() },
+      start: ganz ? { date: tag(start) } : { dateTime: start.toISOString() },
+      end: ganz ? { date: tag(ende) } : { dateTime: ende.toISOString() },
       reminders: { useDefault: false, overrides: plan.minuten.map(function (m) { return { method: 'popup', minutes: m }; }) }
     }, 'primary', { fields: 'id,iCalUID' });
     return { id: it.iCalUID || it.id, hinweis: plan.text };
