@@ -7,7 +7,66 @@
   'use strict';
   var feld = document.getElementById('t');
   var tipps = document.getElementById('tipps');
-  if (!feld || !tipps || typeof parseEintrag !== 'function') return;
+  if (!feld || !tipps) return;
+
+  // Die Auswahl schließt vor der Aktion, damit Dialoge den Auslöser als Rücksprungziel merken.
+  var ausloeser = document.getElementById('funktionen');
+  var menue = document.getElementById('tippMenue');
+  function platzAnpassen() {
+    if (menue.hidden) return;
+    var oben = window.visualViewport ? window.visualViewport.offsetTop : 0;
+    menue.style.setProperty('--platz', Math.max(0, tipps.getBoundingClientRect().top - oben - 8) + 'px');
+  }
+  function schliessen(fokus) {
+    menue.hidden = true;
+    ausloeser.setAttribute('aria-expanded', 'false');
+    if (fokus) ausloeser.focus({ preventScroll: true });
+  }
+  if (ausloeser && menue) {
+    ausloeser.onclick = function () {
+      if (!menue.hidden) { schliessen(true); return; }
+      if (typeof parseEintrag === 'function') tippsAnpassen();
+      menue.hidden = false;
+      ausloeser.setAttribute('aria-expanded', 'true');
+      platzAnpassen();
+      menue.scrollTop = 0;
+      menue.querySelector('button').focus({ preventScroll: true });
+    };
+    menue.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var knoepfe = Array.from(menue.querySelectorAll('button'));
+      var i = knoepfe.indexOf(e.target);
+      if (e.key === 'ArrowDown') i++;
+      else if (e.key === 'ArrowUp') i--;
+      else if (e.key === 'Home') i = 0;
+      else if (e.key === 'End') i = knoepfe.length - 1;
+      else return;
+      e.preventDefault();
+      knoepfe[(i + knoepfe.length) % knoepfe.length].focus();
+    });
+    menue.addEventListener('click', function (e) {
+      var knopf = e.target.closest('button');
+      if (knopf && knopf.id !== 'erinnKnopf') schliessen(true);
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (menue.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); schliessen(true); }
+      // Die Zahlentasten wechseln die Ansicht ohne Klick oder Fokuswechsel.
+      else if (!tipps.getClientRects().length) schliessen(false);
+    });
+    function ausserhalb(e) {
+      if (!menue.hidden && !tipps.contains(e.target)) schliessen(false);
+    }
+    document.addEventListener('click', ausserhalb, true);
+    document.addEventListener('focusin', ausserhalb);
+    window.addEventListener('resize', platzAnpassen);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', platzAnpassen);
+      window.visualViewport.addEventListener('scroll', platzAnpassen);
+    }
+  }
+
+  if (typeof parseEintrag !== 'function') return;
 
   // ── Stil (nur Farb-Variablen der Themen, keine festen Farben) ──
   var css = document.createElement('style');
@@ -195,7 +254,7 @@
     var k = document.createElement('button');
     k.type = 'button'; tippBeschriften(k, icon, text); k.dataset.eingabe = '1';
     k.onclick = function () {
-      feld.value = fuellen; feld.focus();
+      feld.value = fuellen; feld.dispatchEvent(new Event('input')); feld.focus();
       var pos = vorne ? 0 : feld.value.length;
       try { feld.setSelectionRange(pos, pos); } catch (x) {}
       aktualisiereVorschau();
@@ -220,11 +279,12 @@
     var oft = Object.keys(zaehler).filter(function (k) { return zaehler[k] >= 2; })
       .sort(function (a, b) { return zaehler[b] - zaehler[a]; }).slice(0, 3);
     var vor = tipps.querySelector('button[data-senden]');
-    var anker = vor ? vor.nextSibling : null;
+    if (!vor) return;
+    var anker = vor.nextSibling;
     oft.forEach(function (titel) {
       var k = tippKnopf(titel + ' …', titel + ' ', false, 'wieder');
       k.dataset.oft = '1';
-      tipps.insertBefore(k, anker);
+      vor.parentNode.insertBefore(k, anker);
     });
   }
   tippsAnpassen();

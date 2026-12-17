@@ -328,10 +328,17 @@
     k.appendChild(ico(icon)); var w = el('div'); w.appendChild(el('b', null, t)); if (u) w.appendChild(el('span', null, u)); k.appendChild(w);
     k.onclick = klick; return k;
   }
+  var zielNeuTipp = $('zielNeuTipp'), fokusTipp = $('fokusTipp');
+  if (zielNeuTipp) zielNeuTipp.onclick = function () { bearbeiten(null); };
+  if (fokusTipp) fokusTipp.onclick = fokusZeigen;
+
   function zeichnen() {
     var zs = ziele(), h = tagAnfang(new Date());
     var faelligHeute = zs.filter(function (z) { return faellig(z, h); }), geschafft = faelligHeute.filter(function (z) { return hat(z, h); });
     titel.textContent = zs.length ? 'Gewohnheiten · ' + geschafft.length + '/' + faelligHeute.length : 'Ziele';
+    // Bleibt die Ziele-Leiste oberhalb des sichtbaren Verlaufs, dieselbe Nachricht im Blick halten.
+    var verlauf = $('chatScroll'), position = verlauf.scrollTop;
+    var hoehe = box.offsetHeight, ausgleichen = position > 0 && position >= box.offsetTop + hoehe;
     var scroll = leiste.scrollLeft;
     leiste.textContent = '';
     if (rueckblickFaellig()) leiste.appendChild(karte('rueck', 'Dein Wochenrückblick ✨', 'Schau, was du geschafft hast', function () { rueckblickZeigen(); }, 'glanz'));
@@ -345,12 +352,14 @@
       var r = el('div', 'ring'); r.appendChild(ico('plus')); plus.appendChild(r); plus.appendChild(el('span', 'name', 'Neu'));
       plus.onclick = function () { bearbeiten(null); };
       leiste.appendChild(plus);
-    } else {
+    } else if (!zielNeuTipp || !fokusTipp) {
       leiste.appendChild(karte('ziel', 'Gewohnheit starten', 'Sport, Lernen, Wasser …', function () { bearbeiten(null); }));
       if (!FOKUS) leiste.appendChild(karte('timer', 'Fokus-Timer', 'Lernblöcke mit Pause', fokusZeigen));
     }
     fokusLink.hidden = !zs.length || !!FOKUS;
     alleLink.hidden = !zs.length;
+    box.hidden = !leiste.childElementCount;
+    if (ausgleichen && box.offsetHeight !== hoehe) verlauf.scrollTop = position + box.offsetHeight - hoehe;
     leiste.scrollLeft = scroll;
   }
 

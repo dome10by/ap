@@ -129,11 +129,11 @@
     plus.onclick = function () { neuerTermin(typeof tagDatum !== 'undefined' && typeof kalModus !== 'undefined' && kalModus === 'tag' ? tagDatum : gewaehlt); };
     kal.appendChild(plus);
   }
-  var tipps = $('tipps');
-  if (tipps) {
+  var erinnerung = $('erinnKnopf');
+  if (erinnerung) {
     var tb = el('button', null, '＋ Termin'); tb.type = 'button'; tb.id = 'neuTerminTipp';
     tb.onclick = function () { neuerTermin(null); };
-    tipps.insertBefore(tb, tipps.children[1] || null);
+    erinnerung.after(tb);
   }
   document.addEventListener('keydown', function (ev) {
     var z = ev.target; if (z && (z.tagName === 'INPUT' || z.tagName === 'TEXTAREA' || z.tagName === 'SELECT' || z.isContentEditable)) return;

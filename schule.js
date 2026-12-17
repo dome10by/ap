@@ -635,13 +635,14 @@
   })();
   // Tipp-Knopf über der Eingabe
   (function () {
-    var tipps = $('tipps'); if (!tipps || tipps.querySelector('[data-schule]')) return;
+    var tipps = $('tippMenue') || $('tipps'); if (!tipps || tipps.querySelector('[data-schule]')) return;
     var k = knoten('button'); k.type = 'button'; k.dataset.text = 'HA '; k.dataset.schule = '1';
     k.appendChild(bild('heft')); k.appendChild(document.createTextNode('Hausaufgabe …'));
     k.onclick = function () {
       var f = $('t'); if (!f) return;
       f.value = 'HA '; f.dispatchEvent(new Event('input')); f.focus();
     };
+    if (tipps.id === 'tippMenue') tipps.appendChild(knoten('h3', null, 'Schule'));
     tipps.appendChild(k);
   })();
 })(typeof window !== 'undefined' ? window : this);
