@@ -372,3 +372,46 @@ nav button.an span .ico { animation: f-hops .5s var(--feder); }
 #f .rund:not(.leise) { transition: transform .45s var(--feder), opacity .2s, filter .2s; }
 #f:not(.leer) .rund:not(.leise) { animation: f-bereit .4s var(--feder); }
 @keyframes f-bereit { from { transform: scale(.85); } }
+
+/* Support bleibt bei kurzen Fenstern und in der mobilen Leiste erreichbar. */
+@media (min-width: 860px) {
+  nav { min-height: 0; overflow-y: auto; }
+  nav button { min-height: 44px; }
+  nav .tastenhilfe { flex: none; }
+  #supportKnopf { order: 98; }
+}
+@media (max-width: 859px) {
+  nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  nav button { min-width: 0; min-height: 44px; font-size: clamp(10px, 3vw, 13px); }
+  nav button span { max-width: 100%; }
+  nav .creator { display: block; grid-column: 1 / -1; text-align: center; margin-top: 4px; font-size: 11px; }
+}
+#blattSupport select, #blattSupport textarea {
+  width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--karte);
+  border: 1px solid var(--linie); border-radius: 14px; padding: 12px; resize: vertical;
+}
+#blattSupport [aria-invalid="true"] { border-color: var(--text); }
+.supportEmpfang, .supportAktionen { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#supportAdresse { font-size: 15px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.supportEmpfang button, .supportAktionen button {
+  min-height: 44px; font-weight: 600; font-size: 14px; color: var(--text);
+  background: var(--karte2); border: 1px solid var(--linie); border-radius: 12px; padding: 8px 12px;
+}
+.supportAktionen { margin-top: 8px; }
+.supportAktionen button { flex: 1 0 auto; }
+#supportStatus:not(:empty), .supportFehler { margin: 8px 0; font-size: 14px; font-weight: 600; }
+#blattSupport .knopf { margin-top: 4px; }
+
+.creator { color: var(--text); color: color-mix(in srgb, var(--text) 76%, var(--karte)); }
+header .kopfknopf.fokus { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+@media (min-width: 860px) and (max-height: 530px) {
+  nav { padding-block: 6px; gap: 1px; }
+  nav .tastenhilfe { display: none; }
+  #supportKnopf { margin-top: auto; }
+}
+@media (max-width: 420px) {
+  header { gap: 7px; padding-inline: 10px; }
+  header .logo { width: 34px; height: 34px; }
+  header .kopfknopf.fokus { padding-inline: 7px; }
+  header .kopfknopf.fokus .ico { display: none; }
+}

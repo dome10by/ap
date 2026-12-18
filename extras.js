@@ -2,7 +2,6 @@
 // Liegt bewusst in einer eigenen Datei und hängt sich an die vorhandenen Funktionen aus index.html,
 // damit sich das hier nicht mit Änderungen in index.html beißt.
 //
-//  1. Nächster Termin im Kopf: „Zahnarzt in 25 Min“ / „Läuft: Training · noch 20 Min“
 //  2. Einkauf: „Oft gekauft“ – Vorschläge zum Antippen (lernt aus deinen Einträgen)
 //  3. Liste teilen (WhatsApp, Nachrichten …) – Einkauf und To-dos
 //  4. Gelöscht? „Rückgängig“ für Listeneinträge
@@ -30,9 +29,6 @@
   var css = document.createElement('style');
   css.textContent = [
     '.unter { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '.unter .naechst { color: #fff; font-weight: 600; }',
-    '.unter .naechst svg { vertical-align: -1px; margin-right: 3px; }',
-    '.unter .naechst.bald { color: #fac254; }',
     '.listenkopf .rechtsknoepfe { display: flex; gap: 14px; align-items: center; }',
     '.listenkopf .teilen { display: inline-flex; align-items: center; gap: 4px; }',
     '.oft { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 6px 14px 2px; scrollbar-width: none; align-items: center; }',
@@ -79,7 +75,6 @@
   };
 
   // ── Zentrale Stelle: alle Antworten vom Google-Teil mitlesen ──
-  var heuteDaten = null;                 // letzte Terminliste, die „jetzt“ abdeckt
   var altApi = api;
   // Server-Stand einer Liste (ohne die sofort angezeigten, noch unterwegs befindlichen Änderungen)
   function serverListe(name) { return (typeof BASIS !== 'undefined' && BASIS && BASIS[name]) || LISTEN[name] || []; }
@@ -89,10 +84,6 @@
     if (aktion === 'liste_ab') vorher = offen(serverListe(d.name)).length;
     return altApi.apply(this, arguments).then(function (r) {
       try {
-        if ((aktion === 'termine' || aktion === 'start') && r && r.termine) {
-          var von = new Date(d.von), bis = new Date(d.bis), jetzt = Date.now();
-          if (von <= jetzt && bis - jetzt >= 20 * 3600000) { heuteDaten = r.termine; naechsterTermin(); }
-        }
         if (r && r.typ === 'liste2' && r.name === 'einkauf') oftLernen(r.eintraege);
         if (aktion === 'liste_weg' && vorher && !vorher.erledigt && !/,|\sund\s/i.test(vorher.text)) {
           var name = d.name, text = vorher.text;
@@ -107,49 +98,6 @@
       return r;
     });
   };
-
-  // ── 1. Nächster Termin im Kopf ──
-  function dauerText(min) {
-    if (min < 1) return 'gleich';
-    if (min < 60) return 'in ' + min + ' Min';
-    var h = Math.floor(min / 60), m = min % 60;
-    return 'in ' + h + ' Std' + (m ? ' ' + m + ' Min' : '');
-  }
-  function naechsterTermin() {
-    var daten = heuteDaten || (typeof HEUTE !== 'undefined' && HEUTE && HEUTE.termine);   // HEUTE: Zwischenspeicher aus index.html
-    var u = $('unter'); if (!u || !daten) return;
-    var jetzt = new Date(), d = jetzt;
-    var datum = TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()];
-    var kandidaten = daten.filter(function (t) { return !t.ganz && new Date(t.ende) > jetzt && new Date(t.start) - jetzt < 18 * 3600000; })
-      .sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
-    var t = kandidaten[0];
-    u.textContent = datum;
-    if (!t) { u.title = ''; return; }
-    var s = new Date(t.start), e = new Date(t.ende), text, bald = false;
-    if (s <= jetzt) { text = 'Läuft: ' + t.titel + ' · noch ' + dauerText(Math.ceil((e - jetzt) / 60000)).replace('in ', ''); bald = true; }
-    else {
-      var min = Math.round((s - jetzt) / 60000);
-      text = min > 360 ? t.titel + (gleicherTag(s, jetzt) ? ' um ' : ' morgen um ') + hhmm(s) : t.titel + ' ' + dauerText(min);
-      bald = min <= 30;
-    }
-    var span = el('span', 'naechst' + (bald ? ' bald' : ''));
-    span.innerHTML = SVG.uhr; span.appendChild(document.createTextNode(text));
-    // mit Termin: Datum kurz („Mi, 16.12.“), damit auf dem iPhone Platz für den Termin bleibt
-    u.textContent = TAGE[d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '. · '; u.appendChild(span); u.title = text;
-  }
-  // Heute-Leiste zeigt den gespeicherten Stand sofort und ändert sich ohne Server-Antwort mit → mitlesen
-  if (typeof zeichneHeute === 'function') {
-    var altZeichneHeute = zeichneHeute;
-    window.zeichneHeute = zeichneHeute = function () {
-      var r = altZeichneHeute.apply(this, arguments);
-      try { if (HEUTE && HEUTE.termine) { heuteDaten = HEUTE.termine; naechsterTermin(); } } catch (x) {}
-      return r;
-    };
-  }
-  var altBegruessen = begruessen;
-  window.begruessen = begruessen = function () { altBegruessen.apply(this, arguments); naechsterTermin(); };
-  setInterval(naechsterTermin, 30000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) naechsterTermin(); });
 
   // ── 2. Einkauf: „Oft gekauft“ ──
   // Merkt sich lokal, wie oft du etwas auf die Liste gesetzt hast (egal ob per App, Chat oder Siri).
@@ -394,7 +342,6 @@
     w.onclick = wocheZeigen;
     var paar = el('span'); kalKnopf.parentNode.insertBefore(paar, kalKnopf);
     paar.appendChild(w); paar.appendChild(kalKnopf);
-    var unter = $('unter'); if (unter) { unter.style.cursor = 'pointer'; unter.addEventListener('click', function () { if (K) wocheZeigen(); }); }
   })();
 
   // ── 10. Wetter: Karte vorne in der Heute-Leiste + 3 Tage im Überblick (Google-Teil holt es bei Open-Meteo, 0 €) ──
@@ -525,9 +472,5 @@
     }
   })();
 
-  // AP startet, ohne auf diese Datei zu warten. Die erste Terminabfrage lief also schon ohne uns:
-  // einmal nachladen, damit der nächste Termin sofort im Kopf steht.
-  if (K && typeof HEUTE !== 'undefined') naechsterTermin();          // Stand aus dem Gerät reicht
-  else if (K && !heuteDaten && typeof ladeHeute === 'function') ladeHeute();
   if (LISTEN.einkauf) { oftLernen(LISTEN.einkauf); oftZeichnen(); }
 })();

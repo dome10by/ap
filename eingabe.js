@@ -55,6 +55,8 @@
       else if (!tipps.getClientRects().length) schliessen(false);
     });
     function ausserhalb(e) {
+      // WebKit erzeugt bei der Vibration je einen Klick auf Label und Schalter.
+      if (e.target.closest && e.target.closest('[data-ap-haptik]')) return;
       if (!menue.hidden && !tipps.contains(e.target)) schliessen(false);
     }
     document.addEventListener('click', ausserhalb, true);

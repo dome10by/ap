@@ -152,6 +152,9 @@
   header { flex: none; padding: calc(14px + env(safe-area-inset-top)) 18px 16px; display: flex; align-items: center; gap: 13px; color: #eef2ff;
            background: radial-gradient(120% 140% at 15% 0%, var(--kopfglanz) 0%, var(--kopf) 60%); border-radius: 0 0 26px 26px; box-shadow: 0 8px 30px rgba(7,11,31,.35); position: relative; z-index: 3; }
   .logo { width: 46px; height: 46px; border-radius: 13px; flex: none; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  /* AP-07: Logo folgt Thema und Akzentfarbe; dunkler Grund hält Schrift und Punkt in jedem Design lesbar */
+  svg.logo { background: var(--kopf); background-image: linear-gradient(135deg, color-mix(in srgb, var(--akzent) var(--logo-anteil, 40%), var(--kopf)), var(--kopf)); outline: 1px solid rgba(255,255,255,.14); outline-offset: -1px; transition: background .3s; }
+  :root[data-hell] svg.logo { --logo-anteil: 28%; }
   .kopftext { flex: 1; min-width: 0; }
   .gruss { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .unter { color: var(--kopfleise); font-size: 14px; margin-top: 2px; }
@@ -343,6 +346,7 @@
   nav { flex: none; display: flex; justify-content: space-around; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--karte); border-top: 1px solid var(--linie); }
   nav button { flex: 1; border: 0; background: none; padding: 6px 0 2px; font-size: 11px; font-weight: 600; color: var(--leise); display: flex; flex-direction: column; align-items: center; gap: 3px; }
   nav button.an { color: var(--akzent); }
+  .creator { display: none; font-size: 12px; color: var(--leise); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .zahl { position: absolute; margin-left: 18px; margin-top: -4px; background: var(--gold); color: #0d1636; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 1px 5px; }
 
   /* ── Blatt von unten (Termin bearbeiten, Suche) ── */
@@ -526,7 +530,7 @@
     .gruss { font-size: 17px; } .unter { font-size: 12px; }
     #heute { padding-top: 8px; }
     nav button { padding: 3px 0 1px; }
-    #toast { bottom: calc(64px + env(safe-area-inset-bottom)); }
+    #toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
   }
 
   /* ── PC / Tablet quer: Menü links, Inhalt mittig ── */
@@ -541,6 +545,7 @@
     nav button.an { background: rgba(var(--akzent-rgb),.14); }
     nav button:hover { background: rgba(var(--akzent-rgb),.08); }
     nav .zahl { position: static; margin-left: auto; }
+    nav .creator { display: block; order: 99; flex: none; padding: 10px 14px 2px; }
     main { grid-column: 2; grid-row: 2; }
     .ansicht .scroll > *, .ansicht > .eingabe, #tipps { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
     #einrichten { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: 560px; margin: 0 auto; padding-top: 48px; }
@@ -577,10 +582,9 @@
   <symbol id="i-farbe" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.2-1-1.6-1-2.6 0-.9.8-1.6 1.8-1.6h2.1a3.7 3.7 0 0 0 3.7-3.7C20.5 6.7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.4" cy="7.4" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/></symbol>
 </svg>
 <header>
-  <img class="logo" src="icon-192.png" alt="AP">
+  <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="AP"><path d="M117 340 L178 186 H214 L275 340 H238 L224 302 H168 L154 340 Z M178 272 H214 L196 222 Z M290 186 H342 C377 186 398 208 398 244 C398 280 377 302 342 302 H325 V340 H290 Z M325 216 V272 H339 C355 272 363 262 363 244 C363 226 355 216 339 216 Z" fill="#f4f7ff"/><circle cx="420" cy="180" r="21" fill="#fac254"/></svg>
   <div class="kopftext">
-    <div class="gruss" id="gruss">Hallo 👋</div>
-    <div class="unter" id="unter">Woran soll ich für dich denken?</div>
+    <div class="gruss" id="gruss">Hallo</div>
   </div>
   <button class="kopfknopf sync" id="sync" hidden aria-label="Wird gesendet"></button>
   <button class="kopfknopf" id="themaKnopf" aria-label="Einstellungen" title="Einstellungen"><svg class="ico" aria-hidden="true"><use href="#i-zahnrad"/></svg></button>
@@ -704,9 +708,35 @@
   <button data-v="kal"><span><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg></span>Kalender</button>
   <button data-v="einkauf"><span><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg></span>Einkauf<i class="zahl" id="z-einkauf" hidden></i></button>
   <button data-v="todo"><span><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span>To-dos<i class="zahl" id="z-todo" hidden></i></button>
+  <button type="button" id="supportKnopf" aria-haspopup="dialog" aria-controls="blattSupport"><span><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.4 2.7C12 12.5 12 13 12 14m0 3h.01"/></svg></span>Support</button>
+  <small class="creator">Made by Dominic.M</small>
 </nav>
 
 <div id="schleier" aria-hidden="true"></div>
+<div class="blatt" id="blattSupport" role="dialog" aria-modal="true" aria-labelledby="supportTitel" hidden>
+  <div class="blattkopf"><div class="griff"></div><h2 id="supportTitel">Support und Ideen</h2></div>
+  <div class="supportEmpfang"><span id="supportAdresse">muellerdome.10@gmail.com</span>
+    <button type="button" id="adresseKopieren" aria-label="Adresse kopieren">Kopieren</button>
+  </div>
+  <form id="supportForm" novalidate>
+    <label for="supportArt">Dein Anliegen</label>
+    <select id="supportArt"><option>Problem melden</option><option>Idee</option><option>Funktionswunsch</option></select>
+    <label for="supportBetreff">Betreff</label>
+    <input required id="supportBetreff" maxlength="120" placeholder="Worum geht es?" aria-describedby="betreffFehler">
+    <div id="betreffFehler" class="supportFehler" hidden>Bitte gib einen Betreff ein.</div>
+    <label for="supportText">Nachricht</label>
+    <textarea required id="supportText" rows="4" placeholder="Was möchtest du Dominic mitteilen?" aria-describedby="textFehler"></textarea>
+    <div id="textFehler" class="supportFehler" hidden>Bitte schreibe eine Nachricht.</div>
+    <p class="hinweisleise">Du prüfst und sendest den Entwurf in deiner Mail-App. AP hängt keine Chatdaten an.</p>
+    <button class="knopf" type="submit">E-Mail öffnen</button>
+    <div class="supportAktionen">
+      <button type="button" id="supportKopie">Text kopieren</button>
+      <button type="button" id="supportZu">Schließen</button>
+    </div>
+    <div id="supportStatus" role="status"></div>
+    <textarea id="supportManuell" aria-label="Zum Kopieren markieren" readonly hidden></textarea>
+  </form>
+</div>
 <div class="blatt" id="blattTermin" role="dialog" aria-modal="true" aria-labelledby="blattTerminTitel" hidden></div>
 <div class="blatt" id="blattSuche" role="dialog" aria-modal="true" aria-labelledby="sucheTitel" hidden>
   <div class="blattkopf"><div class="griff"></div>
@@ -787,7 +817,7 @@
       if (navigator.vibrate) { navigator.vibrate(stark ? 22 : 10); return; }
       var lab = document.createElement('label'), inp = document.createElement('input');
       inp.type = 'checkbox'; inp.setAttribute('switch', ''); lab.appendChild(inp);
-      lab.style.display = 'none'; document.body.appendChild(lab); lab.click(); lab.remove();
+      lab.setAttribute('data-ap-haptik', ''); lab.style.display = 'none'; document.body.appendChild(lab); lab.click(); lab.remove();
     } catch (e) {}
   }
   // Schimmernde Platzhalter, solange Daten laden
@@ -898,13 +928,15 @@
   // ── Begrüßung ──
   function begruessen() {
     var h = new Date().getHours();
-    var n = apName(), k = n ? ', ' + n : '', l = n ? ' ' + n : '';
-    $('gruss').textContent = h >= 5 && h < 11 ? 'Guten Morgen' + k + ' ☀️' : h >= 11 && h < 17 ? 'Hallo' + l + ' 👋'
-      : h >= 17 && h < 22 ? 'Guten Abend' + k + ' 🌙' : 'Hallo Nachteule 🦉';
-    var d = new Date();
-    $('unter').textContent = TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()];
+    var n = apName().trim();
+    var gruss = h >= 5 && h < 11 ? 'Guten Morgen' : h >= 17 && h < 22 ? 'Guten Abend' : 'Hallo';
+    var text = n ? gruss + ', ' + n : gruss;
+    if ($('gruss').textContent !== text) $('gruss').textContent = text;   // AP-04: nur Gruß und Name, eine Zeile
+    $('gruss').title = $('gruss').textContent;               // langer Name: voller Text beim Darüberfahren
   }
   begruessen();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) begruessen(); });
+  setInterval(begruessen, 60000);
 
   // ── Ansichten wechseln ──
   var aktiv = 'chat', REIHE = ['chat', 'kal', 'einkauf', 'todo'];
@@ -918,11 +950,11 @@
       a.classList.toggle('an', an);
       if (an && !gleich) { a.classList.remove('von-rechts', 'von-links'); void a.offsetWidth; a.classList.add(richtung); }
     });
-    document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('an', b.dataset.v === v); if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.querySelectorAll('nav button[data-v]').forEach(function (b) { b.classList.toggle('an', b.dataset.v === v); if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'kal') ladeKalender();
     if (v === 'einkauf' || v === 'todo') ladeListe(v);
   }
-  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { zeigeAnsicht(b.dataset.v); }; });
+  document.querySelectorAll('nav button[data-v]').forEach(function (b) { b.onclick = function () { zeigeAnsicht(b.dataset.v); }; });
   $('zumKalender').onclick = function () { zeigeAnsicht('kal'); };
 
   // ── Heute-Leiste ──
@@ -1734,7 +1766,7 @@
   $('schleier').onclick = blattZu;
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && offenesBlatt) blattZu(); });
   // Blatt am Kopf nach unten ziehen zum Schließen
-  [$('blattTermin'), $('blattSuche'), $('blattThema')].forEach(function (b) {
+  [$('blattTermin'), $('blattSuche'), $('blattThema'), $('blattSupport')].forEach(function (b) {
     var y0 = 0, dy = 0, zieht = false, t0 = 0;
     b.addEventListener('pointerdown', function (e) {
       if (!e.target.closest('.blattkopf') || e.button > 0) return;
@@ -2443,9 +2475,19 @@
       .catch(function () { hinweis.textContent = 'Bitte lange ins Feld tippen und „Einsetzen“ wählen.'; });
   };
 
+  // Auch beim Wechsel in die Mail-App darf ein wartendes Update keinen Entwurf verwerfen.
+  function updateMoeglich() {
+    var a = document.activeElement;
+    if (schlangeLaeuft || offenesBlatt || feld.value || $('supportBetreff').value || $('supportText').value) return false;
+    if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return false;
+    return !Array.from(document.querySelectorAll('main input, main textarea')).some(function (el) {
+      return el.getClientRects().length && /^(text|search|textarea)$/.test(el.type) && el.value;
+    });
+  }
+
   // Beim Zurückkehren in die App: Heute neu laden
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { if (updateBereit && !schlangeLaeuft) location.reload(); return; }
+    if (document.hidden) { if (updateBereit && updateMoeglich()) location.reload(); return; }
     auffrischen();
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
@@ -2480,11 +2522,11 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hatteSW) { hatteSW = true; return; }   // allererste Installation: nichts neu laden
       // Nicht mitten im Tippen oder in einem offenen Blatt neu laden, sonst beim nächsten Wegwechseln
-      var a = document.activeElement;   // nicht beim Tippen (auch Listen), in einem Blatt oder während eine Änderung unterwegs ist (sonst doppelt)
-      if (!feld.value && !offenesBlatt && !schlangeLaeuft && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) location.reload(); else updateBereit = true;
+      if (updateMoeglich()) location.reload(); else updateBereit = true;
     });
   }
 </script>
+<script src="support.js"></script>
 <script src="extras.js"></script>
 <script src="geteilt.js"></script>
 <script src="listen.js"></script>

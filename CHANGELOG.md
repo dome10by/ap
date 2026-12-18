@@ -2,6 +2,13 @@
 
 ## Dezember 2026 – Turbo
 
+- Die Erinnerungswahl bleibt beim Umschalten in WebKit offen.
+- Ein wartendes Update lässt offene Dialoge und angefangene Chat- und Supporttexte beim App-Wechsel stehen.
+
+- Ruhigere Kopfzeile: nur noch „Guten Abend, Name“. Termine stehen weiter in der Heute-Übersicht.
+- Das AP-Logo oben links passt sich jetzt deinem Design und deiner Akzentfarbe an.
+- „Made by Dominic.M“ unter Support in der Navigation.
+- Über Support kannst du Probleme, Ideen und Funktionswünsche als E-Mail vorbereiten oder den Text kopieren. Du sendest selbst.
 - Über der Chat-Eingabe öffnet „Funktionen“ alle Schnellaktionen. Vorlagen lassen sich vor dem Senden bearbeiten. Mit Escape schließt sich das Menü.
 - „Gewohnheit starten“ und „Fokus-Timer“ stehen oben im Menü. Bestehende Gewohnheiten und laufende Timer bleiben auch am Chatanfang sichtbar.
 - Kopfzeile: Oben rechts sitzt jetzt ein Zahnrad „Einstellungen“ statt der Farbpalette. Es öffnet alle bisherigen Optionen.
