@@ -384,7 +384,7 @@ nav button.an span .ico { animation: f-hops .5s var(--feder); }
   nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   nav button { min-width: 0; min-height: 44px; font-size: clamp(10px, 3vw, 13px); }
   nav button span { max-width: 100%; }
-  nav .creator { display: block; grid-column: 1 / -1; text-align: center; margin-top: 4px; font-size: 11px; }
+  nav .creator { display: block; grid-column: 1 / -1; text-align: center; }
 }
 #blattSupport select, #blattSupport textarea {
   width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--karte);
@@ -414,4 +414,23 @@ header .kopfknopf.fokus { display: inline-flex; align-items: center; justify-con
   header .logo { width: 34px; height: 34px; }
   header .kopfknopf.fokus { padding-inline: 7px; }
   header .kopfknopf.fokus .ico { display: none; }
+}
+
+/* ═══ Handy: Kopf und Leiste laufen ohne Kante in den Bildschirm ═══ */
+@media (max-width: 859px) {
+  /* Oben genau --kopf: so schließt der Kopf an die Statusleiste an, auch wenn iOS sie selbst zeichnet. */
+  header { --schein: radial-gradient(85% 50% at 24% 50%, color-mix(in srgb, var(--kopfglanz) 75%, transparent), color-mix(in srgb, var(--kopfglanz) 28%, transparent) 55%, transparent);
+    background: var(--schein), var(--kopf); }
+  :root:not([data-hell]) header { border-radius: 0; box-shadow: none;
+    background: var(--schein), linear-gradient(var(--kopf), var(--bg)); }
+  /* Der Verlauf scrollt unter dem Kopf weich weg statt abgeschnitten zu werden. */
+  :root:not([data-hell]) body:not(.ohne-code) header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 18px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
+  /* Der Schatten füllt einen Streifen unter der Leiste, falls iOS die Höhe zu klein meldet. */
+  nav { --leiste: var(--bg); background: var(--leiste); box-shadow: 0 50px 0 var(--leiste), 0 100px 0 var(--leiste); border-top-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+    padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
+  nav .creator { margin-top: 7px; font-size: 10px; line-height: 12px; letter-spacing: .06em; color: var(--leise); opacity: .6; }
+}
+/* Installierte App: iOS meldet 100dvh teils um die Statusleiste zu klein. */
+@media (max-width: 859px) and (display-mode: standalone) {
+  body { height: max(100%, 100dvh); }
 }

@@ -2,6 +2,8 @@
 
 ## Dezember 2026 – Turbo
 
+- Auf dem Handy gehen Kopf und untere Leiste jetzt ohne harte Kante in den Bildschirm über.
+- „Made by Dominic.M“ ist kleiner, dezenter und sitzt weiter unten.
 - Die Erinnerungswahl bleibt beim Umschalten in WebKit offen.
 - Ein wartendes Update lässt offene Dialoge und angefangene Chat- und Supporttexte beim App-Wechsel stehen.
 
