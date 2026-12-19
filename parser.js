@@ -90,6 +90,17 @@ function apNormalisieren(text) {
 // text: was der Nutzer schreibt; jetzt: aktuelles Datum.
 // Rückgabe: { titel, start, ende?, ganz?, erinnerung, annahmen: [..] }
 //      oder { fehler: '...', vorschlaege?: [..] }
+// „Milch und Nudeln einkaufen“ ohne Zeitangabe: gibt „Milch und Nudeln“ zurück (kommt auf die Einkaufsliste), sonst null.
+// Nur fragen, wenn parseEintrag keine Zeit gefunden hat (frage: 'wann'). „Mit Lisa einkaufen“ ist keine Ware.
+function apKaufArtikel(text) {
+  var m = String(text || '').trim().replace(/[.!]+$/, '')
+    .match(/^(?:(?:ich|wir)\s+(?:muss|müssen|will|wollen|möchte|möchten|sollte|sollten)\s+|muss\s+)?(?:noch\s+|bitte\s+)*(.+?)\s+(?:ein)?(?:kaufen|besorgen)$/i);
+  if (!m || /\?/.test(m[1])) return null;
+  if (/(^|\s)(nicht|kein|keine|keinen|erinner\S*|gehen|geh|gehe|zu|ich|wir)(\s|$)/i.test(m[1])) return null;
+  if (/^(mit|bei|beim|im|in|für|zum|zur|am|etwas|was|alles|nochmal|wieder|online|schnell|dann|später|mal)(\s|$)/i.test(m[1])) return null;
+  return m[1];
+}
+
 function parseEintrag(text, jetzt) {
   var rest = apNormalisieren(text);
   var heute = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());

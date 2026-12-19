@@ -1,7 +1,7 @@
 // AP – startet sofort aus dem Speicher und holt Updates im Hintergrund (stale-while-revalidate).
 // Hier liegt nur die App selbst. Termine und Listen merkt sich die Seite im Gerät (localStorage),
 // der Geheimcode wird nie hier gespeichert. Bei neuer Version: VERSION erhöhen.
-var VERSION = 'ap-24';
+var VERSION = 'ap-25';
 var DATEIEN = ['./', 'index.html', 'design.css', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'geteilt.js', 'sprache.js', 'schule.js', 'sicherheit.js', 'tagesplan.js', 'push.js', 'ziele.js'];
 
 self.addEventListener('install', function (e) {

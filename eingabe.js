@@ -117,7 +117,7 @@
 
   // Befehle, die keine neuen Termine sind (grob, wie apBefehle im Google-Teil)
   var BEFEHLE = [
-    [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+\S/i, '🛒', 'Kommt auf die Einkaufsliste'],
+    [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)\S/i, '🛒', 'Kommt auf die Einkaufsliste'],
     [/^(to-?do|aufgabe|task)[:\s]+\S|\s(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(liste)?)$/i, '✅', 'Kommt auf die To-do-Liste'],
     [/\s(absagen|löschen|streichen|entfernen|canceln)$|^(sag|sage)\s+.+\s+ab$|^(lösch|lösche|streich|streiche|entferne)\s/i, '🗑️', 'Termin absagen'],
     [/\sfällt\s+(.*\s)?aus$/i, '🗑️', 'Termin absagen'],
@@ -171,6 +171,7 @@
       e = parseEintrag(s, jetzt);
     } catch (x) { versteckeVorschau(); return; }
     if (e.fehler) {
+      if (e.frage === 'wann' && apKaufArtikel(s)) { zeigeVorschau('🛒', 'Kommt auf die Einkaufsliste'); return; }
       if (e.frage && e.frage !== 'vergangenheit') { versteckeVorschau(); return; }   // "Wann denn?" – noch am Tippen
       zeigeVorschau('⚠️', esc(e.fehler.replace(/\s*Schreib.*$/, '')), null, true);
       return;
