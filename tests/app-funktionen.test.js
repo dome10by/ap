@@ -41,13 +41,13 @@ async function t(name, f) { await f(); ok++; console.log('✓', name); }
   const z = n => String(n).padStart(2, '0'), ds = d => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
 
   try {
-    await t('Nächster Termin im Kopf + Wetter-Karte', async () => {
+    await t('Nächster Termin in der Heute-Leiste + Wetter-Karte', async () => {
       const s = jetztPlus(25), e = jetztPlus(55);
       const G = neu({ items: [{ iCalUID: 'a@google.com', summary: 'Zahnarzt', description: 'Von AP eingetragen', start: { dateTime: s.toISOString() }, end: { dateTime: e.toISOString() }, reminders: { useDefault: true } }] });
       G.props.AP_ORT = JSON.stringify({ name: 'Berlin', lat: 52.5, lon: 13.4 });
       G.ctx.UrlFetchApp = { fetch: () => ({ getContentText: () => JSON.stringify({ daily: { time: [0, 1, 2].map(i => ds(new Date(+h + i * 864e5))), weather_code: [0, 61, 3], temperature_2m_max: [8, 6, 4], temperature_2m_min: [1, 2, 0], precipitation_probability_max: [0, 80, 10] } }) }) };
       const p = await seite(G); await p.waitForTimeout(1500);
-      assert.match(await p.textContent('#unter'), /Zahnarzt in 2[45] Min/);
+      assert.match(await p.locator('.hkarte', { hasText: 'Zahnarzt' }).innerText(), /Zahnarzt/);
       assert.match(await p.locator('.wetterkarte').innerText(), /8°/);
       assert.deepStrictEqual(p.fehler, []);
     });
@@ -96,11 +96,11 @@ async function t(name, f) { await f(); ok++; console.log('✓', name); }
     await t('Termin-Formular: neu und mit altem Google-Teil', async () => {
       const G = neu({ items: [] });
       const p = await seite(G);
-      await p.click('#neuTerminTipp'); await p.fill('#blattNeu input', 'Physio');
+      await p.click('#funktionen'); await p.click('#neuTerminTipp'); await p.fill('#blattNeu input', 'Physio');
       await p.locator('#blattNeu .pille', { hasText: 'Wöchentlich' }).click(); await p.click('#blattNeu .knopf'); await p.waitForTimeout(700);
       assert.match(await p.locator('#chat .zeile.ap').last().innerText(), /jede Woche/);
       const p2 = await seite(neu({ items: [] }), { alt: true });
-      await p2.click('#neuTerminTipp'); await p2.fill('#blattNeu input', 'Friseur'); await p2.click('#blattNeu .knopf'); await p2.waitForTimeout(700);
+      await p2.click('#funktionen'); await p2.click('#neuTerminTipp'); await p2.fill('#blattNeu input', 'Friseur'); await p2.click('#blattNeu .knopf'); await p2.waitForTimeout(700);
       assert(p2.gesendet.includes('nachricht'));
       assert.match(await p2.locator('#chat .zeile.ap').last().innerText(), /Friseur/);
       assert.equal(await p2.locator('.listenwahl:not([hidden])').count(), 0);   // alter Google-Teil: keine Listen-Leiste

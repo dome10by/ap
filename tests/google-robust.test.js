@@ -61,7 +61,7 @@ t('mehrere Dateien alt (Parser + Funktionen): beide genannt', () => {
   const W = neu({ items: [] }); W.ctx.apNormalisieren = undefined; W.ctx.apTerminNeu = undefined;
   assert(/fehlen die Dateien „Funktionen“, „Parser“/.test(W.post({ aktion: 'termine', von: tag(0).toISOString(), bis: tag(1).toISOString() }).text));
 });
-t('alles da: kein Hinweis, Version 3', () => { const W = neu({ items: [] }); assert.equal(W.ctx.apDateienFehlen_().length, 0); assert.equal(W.post({ aktion: 'pruefen' }).v, 3); });
+t('alles da: kein Hinweis, Version 4', () => { const W = neu({ items: [] }); assert.equal(W.ctx.apDateienFehlen_().length, 0); assert.equal(W.post({ aktion: 'pruefen' }).v, 4); });
 t('Fehler ohne Robust.gs: trotzdem eine Antwort (kein Absturz)', () => {
   const W = neu({ items: [] }); W.ctx.apFehlerText = undefined; W.ctx.apDateienFehlen_ = () => { throw new Error('x'); };
   const r = W.post({ aktion: 'liste', name: 'todo' }); assert(r.fehler && /schiefgelaufen/.test(r.text));
