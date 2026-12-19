@@ -11,7 +11,7 @@ module.exports = function farbenAusApp() {
     m[4].replace(/--([\w-]+):\s*([^;]+);/g, (_, n, w) => { v[n] = w.trim(); });
   }
   const basisD = regeln['mitternacht|dunkel'], basisH = Object.assign({}, basisD, regeln['mitternacht|hell']);
-  const themen = ['mitternacht', 'sonne', 'wald', 'lila', 'oled', 'ozean', 'rose', 'kaffee', 'graphit'], aus = {};
+  const themen = ['mitternacht', 'sonne', 'lila', 'oled', 'ozean', 'rose', 'kaffee', 'graphit', 'aurora', 'rubin', 'gold'], aus = {};
   const N = ['kopf', 'kopfglanz', 'bg', 'karte', 'text', 'leise', 'akzent'];
   for (const t of themen) {
     const d = Object.assign({}, basisD, regeln[t + '|dunkel']);

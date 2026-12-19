@@ -7,9 +7,9 @@ const item = (id, titel, vonH, bisH) => ({ iCalUID: id, summary: titel, start: {
 
 t('design: gültige Werte werden gemerkt, Termin-Zwischenspeicher bleibt', () => {
   const W = neu({ items: [] });
-  const r = W.post({ aktion: 'design', thema: 'wald', modus: 'hell', akzent: '#FF4D5E' });
+  const r = W.post({ aktion: 'design', thema: 'aurora', modus: 'hell', akzent: '#FF4D5E' });
   assert.equal(r.ok, true);
-  assert.deepStrictEqual(JSON.parse(W.props.AP_DESIGN), { thema: 'wald', modus: 'hell', akzent: '#ff4d5e' });
+  assert.deepStrictEqual(JSON.parse(W.props.AP_DESIGN), { thema: 'aurora', modus: 'hell', akzent: '#ff4d5e' });
 });
 t('design: Unsinn wird zum Standard, nichts Fremdes landet im Speicher', () => {
   const W = neu({ items: [] });
@@ -20,13 +20,13 @@ t('ohne Geheimcode: kein Widget, kein Design', () => {
   const W = neu({ items: [item('a@g', 'Geheim', 1, 2)] });
   const p = d => JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify(d) } }).s);
   assert.equal(p({ aktion: 'widget', k: 'falsch' }).text, 'Kein Zugriff.');
-  assert.equal(p({ aktion: 'design', thema: 'wald', k: '' }).text, 'Kein Zugriff.');
+  assert.equal(p({ aktion: 'design', thema: 'aurora', k: '' }).text, 'Kein Zugriff.');
   assert.equal(W.props.AP_DESIGN, undefined);
 });
 t('Einrichtungsseite (google.script.run) kommt nicht an die Widget-Daten', () => {
   const W = neu({ items: [] });
   assert.throws(() => W.ctx.apWidget_(), /Geheimcode/);
-  assert.throws(() => W.ctx.apDesignSpeichern_({ thema: 'wald' }), /Geheimcode/);
+  assert.throws(() => W.ctx.apDesignSpeichern_({ thema: 'aurora' }), /Geheimcode/);
 });
 t('widget: Farben, nächste Termine (vergangene raus), offene Einträge', () => {
   const W = neu({ items: [item('alt@g', 'Vorbei', -3, -2), item('b@g', 'Training', 2, 3), item('c@g', 'Lernen', 5, 6)] });
