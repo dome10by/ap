@@ -646,7 +646,7 @@ function apListeAntwort(name, text) {
            eintraege: l };
 }
 function apListeHinzu(name, text, cid) {   // cid: Kennung von der App, damit ein zweimal gesendeter Eintrag nicht doppelt landet
-  var teile = String(text).replace(/^(noch\s+)/i, '').split(/\s*,\s*|\s+und\s+/i)
+  var teile = String(text).replace(/^(noch\s+)/i, '').split(/\s*(?:(?<!\d),|,(?!\d))\s*|\s+und\s+/i)
     .map(function (x) { return x.trim().replace(/^[-•]\s*/, ''); }).filter(Boolean)
     .map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
   if (!teile.length) return { typ: 'text', text: 'Was soll ich draufschreiben?' };
