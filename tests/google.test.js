@@ -43,7 +43,7 @@ t('Liste: doppelt gesendeter Eintrag landet nur einmal', ()=>{ const N=neu({item
 t('Liste: abhaken mit Wunsch-Zustand ist wiederholbar', ()=>{ const N=neu({items:[]}); const id=N.post({aktion:'liste_neu',name:'todo',text:'A'}).eintraege[0].id;
   N.post({aktion:'liste_ab',name:'todo',id,erledigt:true}); const r=N.post({aktion:'liste_ab',name:'todo',id,erledigt:true}); assert.equal(r.eintraege[0].erledigt,true);
   assert.equal(N.post({aktion:'liste_ab',name:'todo',id}).eintraege[0].erledigt,false); });
-t('Version in start und pruefen', ()=>{ const N=neu({items:[]}); assert.equal(N.post({aktion:'start'}).v,4); assert.equal(N.post({aktion:'pruefen'}).v,4); });
+t('Version in start und pruefen', ()=>{ const N=neu({items:[]}); assert.equal(N.post({aktion:'start'}).v,5); assert.equal(N.post({aktion:'pruefen'}).v,5); });
 t('Aussetzer bei Google wird wiederholt', ()=>{ const N=neu({items,aussetzer:2}); const r=N.post(bereich); assert.equal(r.termine.length,3); assert.equal(N.calls.list,3); });
 t('Dauerhaftes Limit: klare Meldung statt Absturz', ()=>{ const N=neu({items,aussetzer:99,aussetzerText:'Service invoked too many times for one day: calendar.'});
   N.ctx.CalendarApp.getDefaultCalendar=()=>{throw new Error('Service invoked too many times for one day: calendar.');};

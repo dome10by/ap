@@ -11,6 +11,13 @@ t('Chat: auf die Baumarkt-Liste', ()=>{ const r=A.post({aktion:'nachricht',text:
 t('Chat: auf die Liste Baumarkt', ()=>{ const r=A.post({aktion:'nachricht',text:'Farbe auf die Liste Baumarkt'}); assert.equal(r.eintraege.length,3); });
 t('Chat: Baumarktliste zeigen', ()=>{ const r=A.post({aktion:'nachricht',text:'Baumarktliste'}); assert.equal(r.typ,'liste2'); assert.equal(r.name,baum); });
 t('Chat: Einkaufsliste bleibt Einkaufsliste', ()=>{ const r=A.post({aktion:'nachricht',text:'Milch auf die Liste'}); assert.equal(r.name,'einkauf'); });
+t('Chat: „… einkaufen“ ohne Zeit geht auf die Einkaufsliste, mit Zeit bleibt es ein Termin', ()=>{
+  const K=neu({items:[]}), s=x=>K.post({aktion:'nachricht',text:x}), liste=()=>K.post({aktion:'liste',name:'einkauf'}).eintraege.map(x=>x.text);
+  s('Milch und Nudeln einkaufen.'); assert.deepStrictEqual(liste(),['Milch','Nudeln']);
+  s('Ich muss noch Brot, Eier kaufen'); s('Geschenk für Mama besorgen'); assert.deepStrictEqual(liste().slice(2),['Brot','Eier','Geschenk für Mama']);
+  ['Einkaufen gehen','Mit Lisa einkaufen','Einkaufen','Auto verkaufen','Nicht Milch kaufen'].forEach(x=>assert.notEqual(s(x).typ,'liste2',x));
+  ['Morgen 9 Uhr Milch einkaufen','Morgen Milch kaufen'].forEach(x=>assert.equal(s(x).typ,'eingetragen',x));
+  assert.equal(liste().length,5); });
 t('Chat: neue Liste', ()=>{ const r=A.post({aktion:'nachricht',text:'Neue Liste Urlaub packen'}); assert.equal(r.typ,'listen'); assert.equal(r.listen[3].titel,'Urlaub packen'); });
 t('Text ändern', ()=>{ const id=A.post({aktion:'liste',name:baum}).eintraege[0].id; const r=A.post({aktion:'liste_text',name:baum,id,text:'Bohrer 8 mm'}); assert.equal(r.eintraege[0].text,'Bohrer 8 mm'); });
 t('Wiederholen: abhaken → erledigtAm + wiederAb, Aufräumen lässt ihn stehen', ()=>{
