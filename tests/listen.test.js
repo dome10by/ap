@@ -66,4 +66,7 @@ t('Stapel: hinzufügen + abhaken in einer Anfrage, Fremdes wird abgelehnt', ()=>
   assert(r2.antworten[0].eintraege.find(x=>x.id===id).erledigt); assert.equal(S.post({aktion:'liste',name:'todo'}).eintraege.filter(x=>x.text==='Eins').length,1);   // gleiche Auftragsnummer: nicht doppelt
   assert.equal(S.post({aktion:'stapel',auftraege:'x'}).antworten.length,0);
   assert.equal(S.post({aktion:'stapel',k:'falsch',auftraege:[]}).text,'Kein Zugriff.'); });
+t('Komma in Zahlen trennt nicht: „3,50 €“, „1,5 l“', ()=>{ const K=neu({items:[]});
+  const r=K.post({aktion:'nachricht',text:'Käse 3,50 €, Milch 1,5 l,Brot und Salz auf die Einkaufsliste'});
+  assert.deepStrictEqual(r.eintraege.map(x=>x.text),['Käse 3,50 €','Milch 1,5 l','Brot','Salz']); });
 console.log(ok+' Tests ok');
