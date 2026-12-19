@@ -497,3 +497,9 @@ button.planzeile { cursor: pointer; }
 .ansicht .monatkopf button { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
 @media (min-width: 860px) { .ansicht .listenkopf, .ansicht .monatkopf { width: min(790px, 100% - 2 * var(--rand)); margin-inline: auto; } }
 @media (max-height: 700px) { .ansicht .listenkopf { padding-block: 10px 22px; } .ansicht .monatkopf { padding-block: 8px 20px; } .hz-stand i { display: none; } }
+
+/* Schmal, niedrig (Tastatur offen) oder lange Wörter: nichts abschneiden, Platz für den Inhalt */
+.eintrag .txt { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .ansicht .listenkopf { padding: 12px 14px 24px; row-gap: 6px; } .ansicht .listenkopf b { font-size: 21px; } }
+@media (max-height: 420px) { .ansicht .listenkopf { padding: 8px 14px 14px; margin-top: 4px; } .ansicht .listenkopf b { font-size: 18px; } .ansicht .listenkopf .hz-stand, .ansicht .listenhinweis { display: none; }
+  .ansicht .monatkopf { padding: 4px 10px 14px; margin-top: 4px; } #horizont { display: none; } }

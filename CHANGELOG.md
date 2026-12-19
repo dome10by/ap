@@ -2,6 +2,8 @@
 
 ## Dezember 2026 – Turbo
 
+- Neue Farbthemen Aurora, Rubin und Gold. Wald ist in Aurora aufgegangen: Wer Wald gewählt hatte, sieht jetzt Aurora.
+- Schmale Bildschirme, offene Tastatur und sehr lange Wörter in Listen: nichts wird mehr abgeschnitten.
 - Neuer Look „Horizont“: Startkarte mit dem nächsten Termin, neue Köpfe in Kalender und Listen mit Fortschrittsbalken und ein neuer Willkommensbildschirm.
 - Kommazahlen auf Listen bleiben ganz: „Käse 3,50 €“ ist jetzt ein Eintrag statt zwei.
 - „Milch und Nudeln einkaufen“ ohne Uhrzeit kommt jetzt direkt auf die Einkaufsliste. Mit Uhrzeit bleibt es ein Termin.

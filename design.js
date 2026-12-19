@@ -109,7 +109,7 @@
       text: 'Dein persönlicher Assistent für Termine, Erinnerungen und Listen – direkt in deinem Google Kalender.' },
     { bild: 'chat', titel: 'Schreib einfach drauflos', text: 'So wie du einem Freund schreibst. Ich verstehe Uhrzeiten, Wiederholungen und Geburtstage.' },
     { bild: 'kacheln', titel: 'Alles an einem Ort', text: 'Kalender, Einkaufsliste und To-dos. In Listen wischst du nach rechts zum Abhaken.' },
-    { bild: 'farben', titel: 'Mach es zu deinem AP', text: 'Neun Farbthemen, Hell und Dunkel, eigene Akzentfarbe. Oben über das Paletten-Symbol.' }
+    { bild: 'farben', titel: 'Mach es zu deinem AP', text: 'Elf Farbthemen, Hell und Dunkel, eigene Akzentfarbe. Oben über das Paletten-Symbol.' }
   ];
   function seitenBild(art) {
     var b = knoten('div', 'w-bild');

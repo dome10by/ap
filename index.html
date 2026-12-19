@@ -35,10 +35,11 @@
 <script>
   // Farbthema sofort setzen, bevor etwas gezeichnet wird (sonst blitzt kurz das Standard-Blau auf)
   (function () {
-    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', wald: '#0b1f16', lila: '#170d30', oled: '#000000', ozean: '#061c24', rose: '#2a1020', kaffee: '#1e140d', graphit: '#16181c' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
+    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', lila: '#170d30', oled: '#000000', ozean: '#061c24', rose: '#2a1020', kaffee: '#1e140d', graphit: '#16181c', aurora: '#061a1c', rubin: '#23070b', gold: '#17130a' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
     function lies(k, s) { try { return localStorage.getItem(k) || s; } catch (e) { return s; } }
     window.apFarben = function () {
       var t = lies('ap_thema', 'mitternacht'), m = lies('ap_modus', 'auto');
+      if (t === 'wald') { t = 'aurora'; try { localStorage.setItem('ap_thema', t); } catch (e) {} }   // Wald ging in Aurora auf
       if (!THEMEN[t]) t = 'mitternacht';
       if (t === 'mitternacht') h.removeAttribute('data-thema'); else h.setAttribute('data-thema', t);
       var hell = m === 'hell' || (m === 'auto' && mq && mq.matches);
@@ -80,13 +81,6 @@
           --ichblase: linear-gradient(135deg, #ff8a4d, #e0457b); --knopf: linear-gradient(135deg, #ff8a4d, #b8306a); }
   :root[data-thema="sonne"][data-hell] { --aufakzent: #fff; --bg: #fdf3ef; --bg2: #f8e6df; --karte: #ffffff; --karte2: #fff7f3; --feld: #f9ebe5; --linie: #f0d6cc;
           --text: #2a0f24; --leise: #8c6272; --akzent: #c9461c; --akzent-rgb: 201,70,28; --schatten: 0 6px 20px rgba(42,15,36,.08); }
-  /* Wald */
-  :root[data-thema="wald"] { --aufakzent: #0b1f16; --kopf: #0b1f16; --kopfglanz: #1f6a45; --kopfleise: #a6d8bb;
-          --bg: #0c1d15; --bg2: #091710; --karte: #14301f; --karte2: #1a3a27; --feld: #183624; --linie: #255039;
-          --text: #eafaf0; --leise: #9cc7ad; --akzent: #34c77a; --akzent2: #1e8a50; --akzent-rgb: 52,199,122;
-          --ichblase: linear-gradient(135deg, #3ad37f, #1a8f55); --knopf: linear-gradient(135deg, #3ad37f, #135f3a); }
-  :root[data-thema="wald"][data-hell] { --aufakzent: #fff; --bg: #f1f7f2; --bg2: #e4efe6; --karte: #ffffff; --karte2: #f6faf7; --feld: #e6f1e9; --linie: #d3e6d8;
-          --text: #0b1f16; --leise: #5f8270; --akzent: #17804b; --akzent-rgb: 23,128,75; --schatten: 0 6px 20px rgba(11,31,22,.08); }
   /* Lila Nacht */
   :root[data-thema="lila"] { --kopf: #170d30; --kopfglanz: #5a2fb0; --kopfleise: #c4b5ee;
           --bg: #160e2c; --bg2: #110a24; --karte: #221743; --karte2: #2a1d51; --feld: #281b4c; --linie: #3b2b6e;
@@ -129,6 +123,24 @@
           --ichblase: linear-gradient(135deg, #7d8ea8, #4f5f78); --knopf: linear-gradient(135deg, #7d8ea8, #3c475a); }
   :root[data-thema="graphit"][data-hell] { --aufakzent: #fff; --bg: #f3f4f6; --bg2: #e8eaee; --karte: #ffffff; --karte2: #f8f9fa; --feld: #eceef1; --linie: #dcdfe4;
           --text: #16181c; --leise: #686e78; --akzent: #4f6380; --akzent-rgb: 79,99,128; --schatten: 0 6px 20px rgba(22,24,28,.08); }
+  :root[data-thema="aurora"] { --aufakzent: #061a1c; --kopf: #061a1c; --kopfglanz: #137a63; --kopfleise: #a9e8d6;
+          --bg: #07191b; --bg2: #051214; --karte: #0d282a; --karte2: #123234; --feld: #112f31; --linie: #1d4a4a;
+          --text: #ecfffa; --leise: #97c9bd; --akzent: #2fe0a8; --akzent2: #6a5cff; --akzent-rgb: 47,224,168;
+          --ichblase: linear-gradient(135deg, #0f8f6c, #4a3fc0); --knopf: linear-gradient(135deg, #0f8f6c, #4a3fc0); }
+  :root[data-thema="aurora"][data-hell] { --aufakzent: #fff; --bg: #eefaf7; --bg2: #e0f3ee; --karte: #ffffff; --karte2: #f5fcfa; --feld: #e3f4ef; --linie: #cae7de;
+          --text: #061a1c; --leise: #54807a; --akzent: #0c7a5c; --akzent-rgb: 12,122,92; --schatten: 0 6px 20px rgba(0,0,0,.08); }
+  :root[data-thema="rubin"] { --aufakzent: #23070b; --kopf: #23070b; --kopfglanz: #8e1f2f; --kopfleise: #f3b3ba;
+          --bg: #1c080b; --bg2: #160508; --karte: #2c0f14; --karte2: #36141a; --feld: #321217; --linie: #521f28;
+          --text: #fff0f1; --leise: #d6a0a6; --akzent: #ff4d5e; --akzent2: #b3172b; --akzent-rgb: 255,77,94;
+          --ichblase: linear-gradient(135deg, #d42a40, #8c1122); --knopf: linear-gradient(135deg, #d42a40, #8c1122); }
+  :root[data-thema="rubin"][data-hell] { --aufakzent: #fff; --bg: #fdf1f2; --bg2: #f9e2e4; --karte: #ffffff; --karte2: #fff7f8; --feld: #fae6e8; --linie: #f1cfd3;
+          --text: #23070b; --leise: #8c5b61; --akzent: #c01f33; --akzent-rgb: 192,31,51; --schatten: 0 6px 20px rgba(0,0,0,.08); }
+  :root[data-thema="gold"] { --aufakzent: #17130a; --kopf: #17130a; --kopfglanz: #7a5f16; --kopfleise: #e8d49a;
+          --bg: #15120a; --bg2: #100d07; --karte: #221d10; --karte2: #2a2414; --feld: #272113; --linie: #453a1f;
+          --text: #fbf6e8; --leise: #c4b58c; --akzent: #e8bd4a; --akzent2: #a87f14; --akzent-rgb: 232,189,74;
+          --ichblase: linear-gradient(135deg, #8f6d12, #5e470a); --knopf: linear-gradient(135deg, #8f6d12, #5e470a); }
+  :root[data-thema="gold"][data-hell] { --aufakzent: #fff; --bg: #faf7ee; --bg2: #f2ecdb; --karte: #ffffff; --karte2: #fdfbf5; --feld: #f4eede; --linie: #e8dfc6;
+          --text: #17130a; --leise: #7a6c46; --akzent: #86660c; --akzent-rgb: 134,102,12; --schatten: 0 6px 20px rgba(0,0,0,.08); }
   /* eigene Akzentfarbe (überschreibt die des Themas) */
   :root[data-akzent] { --akzent: var(--ak); --akzent2: var(--ak2); --akzent-rgb: var(--ak-rgb); --ichblase: linear-gradient(135deg, var(--ak), var(--ak2)); --knopf: linear-gradient(135deg, var(--ak), var(--ak3)); }
   :root[data-akzent][data-hell] { --akzent: var(--akh, var(--ak)); }
@@ -1939,13 +1951,15 @@
   var THEMEN_LISTE = [
     { id: 'mitternacht', name: 'Mitternacht', a: '#0d1636', b: '#3b6cf0', c: '#23398f' },
     { id: 'sonne', name: 'Sonnen\u00ADuntergang', a: '#2a0f24', b: '#ff7a4d', c: '#a8366a' },
-    { id: 'wald', name: 'Wald', a: '#0b1f16', b: '#34c77a', c: '#1f6a45' },
     { id: 'lila', name: 'Lila Nacht', a: '#170d30', b: '#9b6bff', c: '#5a2fb0' },
     { id: 'oled', name: 'OLED-Schwarz', a: '#000000', b: '#0a84ff', c: '#1c1c22' },
     { id: 'ozean', name: 'Ozean', a: '#061c24', b: '#22c3d6', c: '#0f6475' },
     { id: 'rose', name: 'Rosé', a: '#2a1020', b: '#ff6fae', c: '#9c3a6e' },
     { id: 'kaffee', name: 'Kaffee', a: '#1e140d', b: '#e0a05a', c: '#6e4a2c' },
-    { id: 'graphit', name: 'Graphit', a: '#16181c', b: '#8fa3bf', c: '#3a3f48' }
+    { id: 'graphit', name: 'Graphit', a: '#16181c', b: '#8fa3bf', c: '#3a3f48' },
+    { id: 'aurora', name: 'Aurora', a: '#061a1c', b: '#2fe0a8', c: '#137a63' },
+    { id: 'rubin', name: 'Rubin', a: '#23070b', b: '#ff4d5e', c: '#8e1f2f' },
+    { id: 'gold', name: 'Gold', a: '#17130a', b: '#e8bd4a', c: '#7a5f16' }
   ];
   var AKZENTE = ['', '#3b6cf0', '#22c3d6', '#2fbf71', '#f5b40a', '#ff7a2f', '#ff4d5e', '#ff5fa8', '#9b6bff'];
   function farbenSetzen(schluessel, wert) {
