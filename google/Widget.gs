@@ -2,14 +2,15 @@
 // Kosten: 0 €. Die App schickt nach jedem Farbwechsel { aktion: 'design', thema, modus, akzent }.
 // Das Widget fragt { aktion: 'widget' } – beides nur mit Geheimcode (doPost), wie alles andere.
 
-var AP_THEMEN = ['mitternacht', 'sonne', 'wald', 'lila', 'oled', 'ozean', 'rose', 'kaffee', 'graphit'];
+var AP_THEMEN = ['mitternacht', 'sonne', 'lila', 'oled', 'ozean', 'rose', 'kaffee', 'graphit', 'aurora', 'rubin', 'gold'];
 var AP_MODI = ['auto', 'hell', 'dunkel'];
 
 // Nur bekannte Werte speichern – was anderes kommt, wird zum Standard
 function apDesignSauber_(d) {
   d = d || {};
+  var thema = d.thema === 'wald' ? 'aurora' : d.thema;   // Wald ging in Aurora auf
   return {
-    thema: AP_THEMEN.indexOf(d.thema) >= 0 ? d.thema : 'mitternacht',
+    thema: AP_THEMEN.indexOf(thema) >= 0 ? thema : 'mitternacht',
     modus: AP_MODI.indexOf(d.modus) >= 0 ? d.modus : 'auto',
     akzent: /^#[0-9a-f]{6}$/i.test(String(d.akzent || '')) ? String(d.akzent).toLowerCase() : ''
   };
