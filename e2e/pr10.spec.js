@@ -18,6 +18,8 @@ test.describe('Live-Vorschau beim Tippen', () => {
     ['Morgen 9 Uhr Zahnarzt, 1 Stunde vorher erinnern', /Morgen · 09:00.*Zahnarzt[\s\S]*1 Stunde vorher/],
     ['morgn 9 uhr Zahnarzt', /Morgen · 09:00.*Zahnarzt/],   // Tippfehler
     ['Milch auf die Einkaufsliste', /Einkaufsliste/],
+    ['Milch und Nudeln einkaufen', /Einkaufsliste/],
+    ['Morgen 9 Uhr Milch einkaufen', /Morgen · 09:00.*Milch einkaufen/],
     ['Zahnarzt auf 10 Uhr verschieben', /verschieben/i]
   ];
   for (const [eingabe, erwartet] of FAELLE) {
