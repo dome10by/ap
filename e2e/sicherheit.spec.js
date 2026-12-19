@@ -32,7 +32,7 @@ test.describe('Sicherheit', () => {
     await ap.oeffnen();
     await ap.schreiben('Morgen 15 Uhr Training');
     await expect(ap.letzteApBlase()).toContainText('Training');
-    await page.evaluate(() => localStorage.setItem('ap_thema', 'wald'));
+    await page.evaluate(() => localStorage.setItem('ap_thema', 'aurora'));
     page.on('dialog', (d) => d.accept());
     await page.locator('#themaKnopf').click();
     await page.getByRole('button', { name: 'Hier abmelden' }).click();

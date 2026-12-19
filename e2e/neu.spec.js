@@ -103,15 +103,15 @@ test.describe('Farben', () => {
   test('Thema wählen färbt die App um und bleibt gespeichert', async ({ page }) => {
     await page.locator('#themaKnopf').click();
     await expect(page.locator('#blattThema')).toHaveClass(/an/);
-    await expect(page.locator('#themen button')).toHaveCount(9);
+    await expect(page.locator('#themen button')).toHaveCount(11);
     const vorher = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kopf'));
-    await page.locator('#themen button', { hasText: 'Wald' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-thema', 'wald');
-    await expect(page.locator('#themen button', { hasText: 'Wald' })).toHaveClass(/an/);
+    await page.locator('#themen button', { hasText: 'Aurora' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-thema', 'aurora');
+    await expect(page.locator('#themen button', { hasText: 'Aurora' })).toHaveClass(/an/);
     const nachher = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kopf'));
     expect(nachher).not.toBe(vorher);
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-thema', 'wald');
+    await expect(page.locator('html')).toHaveAttribute('data-thema', 'aurora');
   });
 
   test('Hell/Dunkel und Schriftgröße umschalten', async ({ page }) => {
@@ -135,6 +135,7 @@ test.describe('Farben', () => {
   });
 
   test('jedes Thema hält die Schrift lesbar (Kontrast Text/Hintergrund ≥ 4,5)', async ({ page }) => {
+    test.slow();   // elf Themen in Hell und Dunkel: 22 Klicks
     await page.locator('#themaKnopf').click();
     const anzahl = await page.locator('#themen button').count();
     const schlecht = [];

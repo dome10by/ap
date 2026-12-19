@@ -33,3 +33,10 @@ test.describe('AP 2.0 Listenkopf', () => {
     await expect(stand).toHaveText('1 offen · 1 erledigt');
   });
 });
+
+test('wer „Wald“ gewählt hatte, bekommt Aurora', async ({ ap, page }) => {
+  await page.addInitScript(() => localStorage.setItem('ap_thema', 'wald'));
+  await ap.oeffnen();
+  await expect(page.locator('html')).toHaveAttribute('data-thema', 'aurora');
+  expect(await page.evaluate(() => localStorage.getItem('ap_thema'))).toBe('aurora');
+});
