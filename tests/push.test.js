@@ -53,7 +53,7 @@ const tests={
     assert.strictEqual(u.post({aktion:'push_schluessel',k:'falsch'}).typ,'text');
     const s=u.post({aktion:'push_schluessel'}); assert.strictEqual(aus(s.schluessel).length,65); assert.strictEqual(u.post({aktion:'push_schluessel'}).schluessel,s.schluessel);
     assert(u.post({aktion:'push_an',abo:g.abo}).ok); assert(u.post({aktion:'push_an',abo:g.abo}).ok);
-    assert.strictEqual(JSON.parse(u.props.AP_PUSH_ABOS).length,1); assert.strictEqual(u.trigger.length,1); assert.strictEqual(u.trigger[0].m,5);
+    assert.strictEqual(JSON.parse(u.props.AP_PUSH_ABOS).length,1); assert.strictEqual(u.trigger.length,1); assert.strictEqual(u.trigger[0].m,1);
     assert(u.post({aktion:'push_test',endpoint:g.abo.endpoint}).ok);
     assert(JSON.parse(lesen(g,u.gesendet[0].o.payload)).titel); assert(u.gesendet[0].o.headers.Authorization.endsWith('k='+s.schluessel));
     assert(u.gesendet[0].o.payload.every(x=>x>=-128&&x<=127));
@@ -68,20 +68,25 @@ const tests={
   },
   'Jede Erinnerung kommt genau einmal und nie zu spät'(){
     const n=Date.now(), s=n+62*MIN, u=umgebung({items:[termin('Zahnarzt',s,[30,0])]}), g=geraet(); u.post({aktion:'push_an',abo:g.abo});
-    const wann=[]; for(let i=0;i<=80;i+=5){ const v=u.gesendet.length; takt(u,n+i*MIN); for(const x of u.gesendet.slice(v)) wann.push([i,JSON.parse(lesen(g,x.o.payload))]); }
-    assert.deepStrictEqual(wann.map(x=>x[0]),[30,60]); assert.strictEqual(wann[0][1].titel,'Zahnarzt'); assert(/\d\d:\d\d Uhr/.test(wann[0][1].text));
+    const wann=[]; for(let i=0;i<=80;i++){ const v=u.gesendet.length; takt(u,n+i*MIN); for(const x of u.gesendet.slice(v)) wann.push([i,JSON.parse(lesen(g,x.o.payload))]); }
+    assert.deepStrictEqual(wann.map(x=>x[0]),[31,61]);   // höchstens eine Minute früher assert.strictEqual(wann[0][1].titel,'Zahnarzt'); assert(/\d\d:\d\d Uhr/.test(wann[0][1].text));
+  },
+  'Ein alter 5-Minuten-Auslöser wird auf 1 Minute umgestellt'(){
+    const u=umgebung({items:[]}), g=geraet(); u.post({aktion:'push_an',abo:g.abo});
+    u.trigger[0].m=5; delete u.props.AP_PUSH_TAKT; takt(u,Date.now());
+    assert.strictEqual(u.trigger.length,1); assert.strictEqual(u.trigger[0].m,1);
   },
   'Ausgefallener Takt und Aussetzer werden nachgeholt, Altes nicht'(){
     const n=Date.now(), u=umgebung({items:[termin('A',n+40*MIN,[30]),termin('B',n+300*MIN,[0])]}), g=geraet(); u.post({aktion:'push_an',abo:g.abo});
-    takt(u,n); assert.strictEqual(takt(u,n+20*MIN),1);            // Takt bei 5, 10, 15 fiel aus
-    u.antwort=500; assert.strictEqual(takt(u,n+296*MIN),0); u.antwort=201; assert.strictEqual(takt(u,n+301*MIN),1); assert.strictEqual(takt(u,n+306*MIN),0);
+    takt(u,n); assert.strictEqual(takt(u,n+20*MIN),1);            // Takt von Minute 1 bis 19 fiel aus
+    u.antwort=500; assert.strictEqual(takt(u,n+299*MIN),0); u.antwort=201; assert.strictEqual(takt(u,n+301*MIN),1); assert.strictEqual(takt(u,n+306*MIN),0);
   },
   'Verschobener Termin erinnert neu'(){
-    const n=Date.now(), x=termin('A',n+3*MIN,[0]), u=umgebung({items:[x]}), g=geraet(); u.post({aktion:'push_an',abo:g.abo});
-    assert.strictEqual(takt(u,n),1); x.start.dateTime=new Date(n+8*MIN).toISOString(); assert.strictEqual(takt(u,n+5*MIN),1);
+    const n=Date.now(), x=termin('A',n+MIN,[0]), u=umgebung({items:[x]}), g=geraet(); u.post({aktion:'push_an',abo:g.abo});
+    assert.strictEqual(takt(u,n),1); x.start.dateTime=new Date(n+8*MIN).toISOString(); assert.strictEqual(takt(u,n+7*MIN),1);
   },
   'Abgemeldete Geräte fliegen raus, die anderen bekommen es trotzdem'(){
-    const n=Date.now(), u=umgebung({items:[termin('A',n+3*MIN,[0])]}), a=geraet('https://web.push.apple.com/alt'), b=geraet('https://fcm.googleapis.com/fcm/send/neu');
+    const n=Date.now(), u=umgebung({items:[termin('A',n+MIN,[0])]}), a=geraet('https://web.push.apple.com/alt'), b=geraet('https://fcm.googleapis.com/fcm/send/neu');
     u.post({aktion:'push_an',abo:a.abo}); u.post({aktion:'push_an',abo:b.abo}); u.antwort=url=>/alt/.test(url)?410:201;
     assert.strictEqual(takt(u,n),1); assert.deepStrictEqual(JSON.parse(u.props.AP_PUSH_ABOS).map(x=>x.e),[b.abo.endpoint]);
   },
