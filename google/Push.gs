@@ -199,19 +199,23 @@ function apZahlBytes_(z) {
 }
 // Zufall: getUuid kommt aus Googles sicherem Zufallsgenerator (je 122 Bit), vier davon gehasht
 function apZufall_() { return apSha256_(apUtf8_([1, 2, 3, 4].map(function () { return Utilities.getUuid(); }).join(''))); }
-function apZufallsZahl_() { for (;;) { var z = apBytesZahl_(apZufall_()); if (z > 0n && z < AP_EC.n) return z; } }
+function apZufallsZahl_() { for (;;) { var z = apBytesZahl_(apZufall_()); if (z > AP_Z[0] && z < AP_EC.n) return z; } }
+
+// Große Zahlen: Googles Editor lehnt die Schreibweise mit n am Ende ab, BigInt(…) geht
+var AP_Z = { gcm: BigInt('0xe1') << BigInt(120) };
+[0, 1, 2, 3, 4, 8, 127].forEach(function (z) { AP_Z[z] = BigInt(z); });
 
 // ── Elliptische Kurve P-256 ──
 var AP_EC = {
-  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
-  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
-  b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn,
-  G: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  b: BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+  G: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
 };
-function apMod_(a, m) { a %= m; return a < 0n ? a + m : a; }
+function apMod_(a, m) { a %= m; return a < AP_Z[0] ? a + m : a; }
 function apInvers_(a, m) {
-  var x = apMod_(a, m), y = m, u = 1n, v = 0n;
-  while (x > 1n) { var q = y / x, r = y % x, w = v - q * u; y = x; x = r; v = u; u = w; }
+  var x = apMod_(a, m), y = m, u = AP_Z[1], v = AP_Z[0];
+  while (x > AP_Z[1]) { var q = y / x, r = y % x, w = v - q * u; y = x; x = r; v = u; u = w; }
   return apMod_(u, m);
 }
 // Punkt × Zahl in Jacobi-Koordinaten (nur eine Umkehrung am Ende, dadurch schnell genug)
@@ -219,34 +223,34 @@ function apMal_(k, P) {
   var p = AP_EC.p, R = null;
   for (var i = k.toString(2), j = 0; j < i.length; j++) {
     if (R) R = apDoppelt_(R, p);
-    if (i[j] === '1') R = R ? apPlus_(R, P, p) : [P[0], P[1], 1n];
+    if (i[j] === '1') R = R ? apPlus_(R, P, p) : [P[0], P[1], AP_Z[1]];
   }
   var z = apInvers_(R[2], p), z2 = z * z % p;
   return [R[0] * z2 % p, R[1] * z2 % p * z % p];
 }
 function apDoppelt_(P, p) {
-  var x = P[0], y = P[1], z = P[2], zz = z * z % p, yy = y * y % p, s = 4n * x * yy % p;
-  var m = apMod_(3n * (x - zz) * (x + zz), p), x3 = apMod_(m * m - 2n * s, p);
-  return [x3, apMod_(m * (s - x3) - 8n * yy * yy, p), 2n * y * z % p];
+  var x = P[0], y = P[1], z = P[2], zz = z * z % p, yy = y * y % p, s = AP_Z[4] * x * yy % p;
+  var m = apMod_(AP_Z[3] * (x - zz) * (x + zz), p), x3 = apMod_(m * m - AP_Z[2] * s, p);
+  return [x3, apMod_(m * (s - x3) - AP_Z[8] * yy * yy, p), AP_Z[2] * y * z % p];
 }
 function apPlus_(P, Q, p) {   // Q mit z = 1
   var zz = P[2] * P[2] % p, h = apMod_(Q[0] * zz - P[0], p), r = apMod_(Q[1] * zz % p * P[2] - P[1], p);
-  if (h === 0n) { if (r === 0n) return apDoppelt_(P, p); throw new Error('Punkt im Unendlichen'); }
-  var hh = h * h % p, hhh = hh * h % p, v = P[0] * hh % p, x3 = apMod_(r * r - hhh - 2n * v, p);
+  if (h === AP_Z[0]) { if (r === AP_Z[0]) return apDoppelt_(P, p); throw new Error('Punkt im Unendlichen'); }
+  var hh = h * h % p, hhh = hh * h % p, v = P[0] * hh % p, x3 = apMod_(r * r - hhh - AP_Z[2] * v, p);
   return [x3, apMod_(r * (v - x3) - P[1] * hhh, p), P[2] * h % p];
 }
 function apPunktBytes_(P) { return [4].concat(apZahlBytes_(P[0]), apZahlBytes_(P[1])); }
 function apPunktAus_(b) {   // prüft, dass der Punkt wirklich auf der Kurve liegt
   if (b.length !== 65 || b[0] !== 4) throw new Error('Schlüssel ungültig');
   var x = apBytesZahl_(b.slice(1, 33)), y = apBytesZahl_(b.slice(33)), p = AP_EC.p;
-  if (x >= p || y >= p || apMod_(y * y - (x * x * x - 3n * x + AP_EC.b), p) !== 0n) throw new Error('Schlüssel ungültig');
+  if (x >= p || y >= p || apMod_(y * y - (x * x * x - AP_Z[3] * x + AP_EC.b), p) !== AP_Z[0]) throw new Error('Schlüssel ungültig');
   return [x, y];
 }
 function apEs256_(b, d) {
   var h = apSha256_(b), z = apBytesZahl_(h), n = AP_EC.n;
   for (;;) {
     var k = apBytesZahl_(apHmac_(apZahlBytes_(d), h.concat(apZufall_())));   // hängt an Schlüssel, Text und Zufall: nie zweimal gleich
-    if (k === 0n || k >= n) continue;
+    if (k === AP_Z[0] || k >= n) continue;
     var r = apMal_(k, AP_EC.G)[0] % n, s = apInvers_(k, n) * (z + r * d) % n;
     if (r && s) return apZahlBytes_(r).concat(apZahlBytes_(s));
   }
@@ -288,11 +292,11 @@ function apAesBlock_(w, ein) {
 }
 function apAesGcm_(key, nonce, text) {   // ohne Zusatzdaten; gibt Geheimtext + 16 Byte Prüfsumme zurück
   var w = apAesSchluessel_(key), null16 = []; for (var i = 0; i < 16; i++) null16.push(0);
-  var H = apBytesZahl_(apAesBlock_(w, null16)), aus = [], y = 0n;
+  var H = apBytesZahl_(apAesBlock_(w, null16)), aus = [], y = AP_Z[0];
   var zaehler = function (n) { return nonce.concat([n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255]); };
   var mal = function (a) {
-    var z = 0n, v = H;
-    for (var i = 127n; i >= 0n; i--) { if (a >> i & 1n) z ^= v; v = v & 1n ? v >> 1n ^ (0xe1n << 120n) : v >> 1n; }
+    var z = AP_Z[0], v = H;
+    for (var i = AP_Z[127]; i >= AP_Z[0]; i--) { if (a >> i & AP_Z[1]) z ^= v; v = v & AP_Z[1] ? v >> AP_Z[1] ^ (AP_Z.gcm) : v >> AP_Z[1]; }
     return z;
   };
   for (var o = 0; o < text.length; o += 16) {
@@ -303,4 +307,15 @@ function apAesGcm_(key, nonce, text) {   // ohne Zusatzdaten; gibt Geheimtext + 
   y = mal(y ^ BigInt(text.length * 8));
   var h = apZahlBytes_(y).slice(16), e0 = apAesBlock_(w, zaehler(1));
   return aus.concat(h.map(function (v, j) { return v ^ e0[j]; }));
+}
+
+// Im Editor ausführbar: rechnet bekannte Prüfwerte nach. Sendet nichts, ändert nichts.
+function pushPruefen() {
+  var hex = function (b) { return b.map(function (v) { return (v + 256).toString(16).slice(1); }).join(''); };
+  var null16 = []; for (var i = 0; i < 16; i++) null16.push(0);
+  var kurve = hex(apZahlBytes_(apMal_(AP_Z[2], AP_EC.G)[0])) === '7cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc47669978';
+  var aes = hex(apAesGcm_(null16, null16.slice(0, 12), null16)) === '0388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bddf';
+  var start = Date.now(); apEs256_(apUtf8_('Test'), apZufallsZahl_());
+  console.log((kurve ? '✅' : '❌') + ' Kurve  ' + (aes ? '✅' : '❌') + ' AES-GCM  Unterschrift in ' + (Date.now() - start) + ' ms');
+  return kurve && aes;
 }
