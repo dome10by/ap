@@ -59,6 +59,7 @@ function apCodeWechseln_() {
     if (!alt) throw new Error('AP ist noch nicht eingerichtet.');
     var k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
     p.setProperties({ AP_SCHLUESSEL: k, AP_SCHLUESSEL_ALT: alt });
+    p.deleteProperty('AP_PUSH_ABOS');   // Mitteilungen: verlorene Geräte bekommen ab jetzt nichts mehr (Push.gs)
     var links = apLinks_(k), mailOk = true;
     try { apLinksMail_(links, true); } catch (x) { mailOk = false; console.log('Links-Mail ging nicht: ' + x); }
     return { k: k, links: links, mailOk: mailOk };
@@ -156,6 +157,7 @@ function apAntwort_(d) {
     if (d.aktion === 'widget') return apMitWiederholung(function () { return apWidget_(); });
     if (d.aktion === 'design') return apDesignSpeichern_(d);   // nur Farben merken: Termin-Zwischenspeicher bleibt gültig
   }
+  if (typeof apPush_ === 'function' && /^push_/.test(String(d.aktion))) return apPush_(d);   // Push.gs (Mitteilungen aufs Handy)
   if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
   if (d.aktion === 'stapel') return apStapel_(d);
   var r = apNurEinmal_(d, function () {   // alles andere ändert etwas
@@ -239,6 +241,7 @@ function updatePruefen() {
     : '⚠️ AP ist noch nicht eingerichtet: Web-App-Link öffnen und Name + Stadt eingeben.');
   var ausloeser = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
   console.log(ausloeser.indexOf('apMorgenMail') >= 0 ? '✅ Morgenmail ist an.' : 'ℹ️ Morgenmail ist aus.');
+  console.log(typeof apPush_ === 'function' ? '✅ Push-Erinnerungen sind möglich (Schalter in den AP-Einstellungen).' : 'ℹ️ Datei „Push“ fehlt: Erinnerungen kommen dann nicht als Mitteilung aufs Handy.');
   console.log('Zum Schluss: „Bereitstellen“ → „Bereitstellungen verwalten“ → ✏️ → Version „Neue Version“ → „Bereitstellen“. Sonst läuft noch die alte Fassung.');
 }
 

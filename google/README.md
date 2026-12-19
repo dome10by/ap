@@ -15,12 +15,13 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Widget.gs` | Home-Widget: Farben aus der App merken, Termine + Listen fürs Widget |
 | `Teilen.gs` | Geteilte Listen: eine eigene Liste mit Freunden gemeinsam abhaken (optional – ohne die Datei läuft alles andere weiter) |
 | `Ziele.gs` | Gewohnheiten (Serien, abgleichen zwischen Geräten) und Wochenrückblick in der Sonntagsmail |
+| `Push.gs` | Erinnerungen als Mitteilung aufs Handy (optional – ohne die Datei läuft alles andere weiter) |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 
 ## Update in 3 Schritten (Dominic)
 
-1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle zwölf gehören zusammen:
-   `Code`, `Funktionen`, `Schnell`, `Robust`, `Widget` *(neu)*, `Teilen` *(neu)*, `Ziele` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichten` (Skript) und `Einrichtung` (HTML). Gibt es noch ein altes Skript `Einrichtung`, dieses löschen, sonst sind die Funktionen doppelt.
+1. **Vorlage aktualisieren:** In der AP-Vorlage (die Freunde kopieren) **jede** Datei durch die gleichnamige aus diesem Ordner ersetzen – alle dreizehn gehören zusammen:
+   `Code`, `Funktionen`, `Schnell`, `Robust`, `Widget` *(neu)*, `Teilen` *(neu)*, `Ziele` *(neu)*, `Push` *(neu)*, `Parser`, `Plaudern`, `Mails`, `Einrichten` (Skript) und `Einrichtung` (HTML). Gibt es noch ein altes Skript `Einrichtung`, dieses löschen, sonst sind die Funktionen doppelt.
    Neue Dateien mit **＋ → Skript** anlegen (ohne `.gs` tippen). Dazu links bei **Dienste** auf **＋ → Google Calendar API → Hinzufügen** (Kennung `Calendar`).
    *Alternativ* für Dienste und Rechte: Projekteinstellungen → „appsscript.json im Editor anzeigen“ → Inhalt von `appsscript.json` einfügen.
 2. **Prüfen und neu bereitstellen:** Oben die Funktion **`updatePruefen`** wählen → **Ausführen**. Unten steht, ob alle Dateien da sind und der Kalender-Dienst an ist. Dann Bereitstellen → **Bereitstellungen verwalten** → ✏️ → Version **„Neue Version“** → Bereitstellen. *Nicht* „Neue Bereitstellung“, sonst ändert sich der Link.
@@ -40,6 +41,7 @@ Termine, Listen, Name und Code bleiben bei einem Update unverändert, sie liegen
 | 1 (ohne Nummer) | Stand bis Dez 2026 |
 | 2 | Termine in einer Anfrage, Zwischenspeicher, Start-Abruf, schnelles Eintragen, Offline-sichere Listen, Wiederholen bei Aussetzern, klare Fehlermeldungen, Tür gegen Zugriff ohne Code, Auftragsnummer gegen Doppelte, Hinweis bei halbem Update |
 | 3 | Stapel (mehrere Haken in einer Anfrage) + Heute gleich mitschicken, Home-Widget (`widget`, `design`), geteilte Listen (`geteilt_…`), Gewohnheiten (`ziele`, `ziele_speichern`) und Wochenrückblick, Code wechseln (`code_neu`), Sperre und Warn-Mail bei Fehlversuchen |
+| 4 | Push-Erinnerungen (`push_schluessel`, `push_an`, `push_aus`, `push_test`), Zeitauslöser `apPushTakt` alle 5 Minuten, nur solange ein Gerät angemeldet ist |
 
 ## Was robuster ist
 
