@@ -4,7 +4,7 @@
 // Apps Script kann die nötige Kryptografie nicht selbst (P-256, AES-GCM), darum steht sie unten in reinem JavaScript.
 // Optional: Ohne diese Datei läuft alles andere weiter, nur der Push-Schalter in der App geht dann nicht.
 
-var AP_PUSH_TAKT_MIN = 5;            // Zeitauslöser: alle 5 Minuten
+var AP_PUSH_TAKT_MIN = 1;            // Zeitauslöser: jede Minute, damit die Erinnerung pünktlich kommt
 var AP_PUSH_VORAUS_TAGE = 15;        // so weit schaut AP nach Terminen (Vorlauf bis 2 Wochen)
 var AP_PUSH_MAX_GERAETE = 8;
 var AP_PUSH_ABSENDER = 'https://dome10by.github.io/ap/';   // Kontaktangabe für die Zustelldienste, keine Mail-Adresse
@@ -69,8 +69,13 @@ function apPushEntfernen_(adressen) {
 // Zeitauslöser nur, solange mindestens ein Gerät Push möchte
 function apPushTaktStellen_(an) {
   var da = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'apPushTakt'; });
-  if (an && !da.length) ScriptApp.newTrigger('apPushTakt').timeBased().everyMinutes(AP_PUSH_TAKT_MIN).create();
-  da.slice(an ? 1 : 0).forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  var p = PropertiesService.getScriptProperties(), takt = String(AP_PUSH_TAKT_MIN);
+  var veraltet = an && da.length && p.getProperty('AP_PUSH_TAKT') !== takt;   // Auslöser läuft noch im alten Abstand
+  da.slice(an && !veraltet ? 1 : 0).forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  if (an && (veraltet || !da.length)) {
+    ScriptApp.newTrigger('apPushTakt').timeBased().everyMinutes(AP_PUSH_TAKT_MIN).create();
+    p.setProperty('AP_PUSH_TAKT', takt);
+  }
 }
 
 // ── Takt: fällige Erinnerungen verschicken ──
@@ -85,6 +90,7 @@ function apPushTaktSenden_(jetzt) {
     var abos = apPushAbos_();
     if (!abos.length) { apPushTaktStellen_(false); return 0; }   // z. B. nach „Geheimcode wechseln“
     var p = PropertiesService.getScriptProperties(), n = jetzt.getTime(), merk = {};
+    if (p.getProperty('AP_PUSH_TAKT') !== String(AP_PUSH_TAKT_MIN)) apPushTaktStellen_(true);
     try { merk = JSON.parse(p.getProperty('AP_PUSH_GESENDET') || '{}') || {}; } catch (x) {}
     var zuletzt = Number(merk.takt || 0);
     var termine = apTermineLesen(jetzt, new Date(n + AP_PUSH_VORAUS_TAGE * 86400000));
