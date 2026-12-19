@@ -2,6 +2,11 @@
 
 ## Dezember 2026 – Turbo
 
+- Tagesplan am Morgen: Beim ersten Öffnen fasst AP Wetter, Termine, Hausaufgaben und To-dos in einer Nachricht zusammen. Abschaltbar in den Einstellungen.
+- Erinnerungen als Mitteilung auf dem Sperrbildschirm, auch wenn AP zu ist. Freiwillig, einzuschalten in den Einstellungen. Braucht den neuesten Google-Teil.
+
+- Nach dem Abmelden oder Kontowechsel kann eine verspätete Wetterantwort den Ort nicht erneut speichern.
+
 - Auf dem Handy gehen Kopf und untere Leiste jetzt ohne harte Kante in den Bildschirm über.
 - „Made by Dominic.M“ ist kleiner, dezenter und sitzt weiter unten.
 - Die Erinnerungswahl bleibt beim Umschalten in WebKit offen.

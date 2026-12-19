@@ -1094,6 +1094,16 @@
         b.appendChild(p);
       }
       if (!alt && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege);
+    } else if (r.typ === 'tagesplan') {   // tagesplan.js
+      b.appendChild(document.createTextNode(r.text));
+      var tp = el('div', 'karte tagesplan');
+      (r.zeilen || []).forEach(function (x) {
+        var zl = el(x.z ? 'button' : 'div', 'planzeile'), tx = el('span');
+        if (x.z) { zl.type = 'button'; zl.onclick = function () { if (x.z === 'schule') { if (window.apSchule) apSchule('ha'); } else zeigeAnsicht(x.z); }; }
+        var ic = el('i', null, x.i); ic.setAttribute('aria-hidden', 'true'); zl.appendChild(ic);
+        tx.appendChild(el('strong', null, x.b)); tx.appendChild(el('small', null, x.t)); zl.appendChild(tx); tp.appendChild(zl);
+      });
+      b.appendChild(tp);
     } else {
       b.textContent = r.text;
     }
@@ -2537,6 +2547,8 @@
 <script src="schule.js" defer></script>
 <script src="design.js"></script>
 <script src="sicherheit.js"></script>
+<script src="tagesplan.js"></script>
+<script src="push.js"></script>
 <script src="ziele.js"></script>
 </body>
 </html>

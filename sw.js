@@ -1,8 +1,8 @@
 // AP – startet sofort aus dem Speicher und holt Updates im Hintergrund (stale-while-revalidate).
 // Hier liegt nur die App selbst. Termine und Listen merkt sich die Seite im Gerät (localStorage),
 // der Geheimcode wird nie hier gespeichert. Bei neuer Version: VERSION erhöhen.
-var VERSION = 'ap-23';
-var DATEIEN = ['./', 'index.html', 'design.css', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'geteilt.js', 'sprache.js', 'schule.js', 'sicherheit.js', 'ziele.js'];
+var VERSION = 'ap-24';
+var DATEIEN = ['./', 'index.html', 'design.css', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'geteilt.js', 'sprache.js', 'schule.js', 'sicherheit.js', 'tagesplan.js', 'push.js', 'ziele.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) {
@@ -32,5 +32,21 @@ self.addEventListener('fetch', function (e) {
       if (gespeichert) { e.waitUntil(netz.catch(function () {})); return gespeichert; }   // sofort anzeigen
       return netz.catch(function () { return e.request.mode === 'navigate' ? c.match('index.html') : Response.error(); });
     });
+  }));
+});
+
+// ── Mitteilungen (push.js schaltet sie ein, google/Push.gs verschickt sie) ──
+// iOS entzieht die Erlaubnis, wenn ein Push nichts anzeigt. Darum immer eine Mitteilung, auch bei kaputtem Inhalt.
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data.json() || {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(String(d.titel || 'AP'), {
+    body: String(d.text || 'Du hast eine Erinnerung.'), tag: String(d.tag || 'ap'), icon: 'icon-192.png', badge: 'icon-192.png', lang: 'de'
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (f) {
+    return f.length ? f[0].focus() : self.clients.openWindow('./');
   }));
 });

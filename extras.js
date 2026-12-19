@@ -360,14 +360,26 @@
     '.woche .wettertipp { font-size: 14px; margin-top: 8px; color: var(--text); }'
   ].join('\n');
   var WETTER = lies('ap_wetter', null);
-  function wetterKonto() { if (WETTER && WETTER.konto !== konto()) { WETTER = null; schreib('ap_wetter', null); } }
+  function wetterKonto() {
+    if (!WETTER || WETTER.konto === konto()) return;
+    WETTER = null;
+    // Ein veralteter Tab darf den Cache des neuen Kontos nicht löschen.
+    var gespeichert = lies('ap_wetter', null);
+    if (gespeichert && gespeichert.konto !== konto() && lies('ap_c_konto', null) === konto()) {
+      try { localStorage.removeItem('ap_wetter'); } catch (e) {}
+    }
+  }
+  wetterKonto();
   function wetterHolen() {
     wetterKonto();
     var alt = WETTER && Date.now() - WETTER.zeit, frisch = WETTER && (WETTER.leer ? alt < 6 * 3600000 : alt < 30 * 60000);
     if (frisch || !K) return;
+    var anfrageKonto = konto();
     api({ aktion: 'wetter' }).then(function (r) {
+      // Seit dem Abruf kann auch ein anderer Tab das Konto gewechselt oder abgemeldet haben.
+      if (!K || konto() !== anfrageKonto || lies('ap_c_konto', null) !== anfrageKonto) return;
       WETTER = r && r.typ === 'wetter' && r.tage && r.tage.length ? { zeit: Date.now(), ort: r.ort, tage: r.tage } : { zeit: Date.now(), leer: true };
-      WETTER.konto = konto();
+      WETTER.konto = anfrageKonto;
       schreib('ap_wetter', WETTER);
       wetterKarte();
     }).catch(function () {});

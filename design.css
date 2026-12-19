@@ -434,3 +434,15 @@ header .kopfknopf.fokus { display: inline-flex; align-items: center; justify-con
 @media (max-width: 859px) and (display-mode: standalone) {
   body { height: max(100%, 100dvh); }
 }
+
+/* Tagesplan am Morgen (tagesplan.js) */
+.tagesplan { padding: 4px 13px; }
+.planzeile { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.planzeile + .planzeile { border-top: 1px solid var(--linie); }
+button.planzeile { cursor: pointer; }
+.planzeile i { flex: none; width: 24px; font-style: normal; font-size: 19px; line-height: 1.25; text-align: center; }
+.planzeile span { min-width: 0; overflow-wrap: anywhere; }
+.planzeile strong { display: block; font-size: var(--t-4); }
+.planzeile small { display: block; margin-top: 1px; font-size: var(--t-3); line-height: 1.4; color: var(--leise); }
+#pushBox { display: grid; gap: 8px; }
+#pushBox .knopf { margin: 0; }

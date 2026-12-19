@@ -28,8 +28,10 @@
     wechsel.disabled = true; wechsel.textContent = 'Einen Moment …';
     api({ aktion: 'code_neu' }).then(function (r) {
       if (!r || r.ok !== true || !/^[A-Za-z0-9]{24,}$/.test(r.k || '')) throw new Error('alt');
+      var pushAn = window.apPushAn && apPushAn();
       K = r.k; codeSpeichern(r.k);
       cacheSchreiben('konto', kontoKennung());   // gleiches Konto: gespeicherte Termine behalten
+      if (window.apPushNeuerCode) apPushNeuerCode(pushAn);
       if (typeof haptik === 'function') haptik(true);
       toast(r.mailOk ? 'Neuer Code ist aktiv 🔐 Den Link für deine anderen Geräte hast du per Mail.'
         : 'Neuer Code ist aktiv 🔐 Die Mail ging nicht raus – im Google-Editor „meineLinks“ ausführen.');
@@ -42,6 +44,7 @@
   abmelden.onclick = function () {
     if (!confirm('Auf diesem Gerät abmelden?\n\nCode, Termine, Listen und Chat-Verlauf werden hier gelöscht. ' +
       'In deinem Google Kalender bleibt alles. Wieder rein kommst du mit deinem Link aus der Mail.')) return;
+    K = '';   // Laufende Anfragen gehören ab jetzt nicht mehr zum aktiven Konto.
     try {
       Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_') === 0 && BLEIBT.indexOf(n) < 0) localStorage.removeItem(n); });
     } catch (e) {}
