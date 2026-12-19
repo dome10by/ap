@@ -141,8 +141,8 @@ function check(c, msg) { if (c) { ok++; console.log('  ✓ ' + msg); } else { no
   ({ ctx, page, mock } = await neu({ alt: true }));
   await page.goto(URL0); await sleep(800);
   check(mock.log.includes('start') && mock.log.includes('termine') && mock.log.includes('liste'), 'Alter Google-Teil: Rückfall auf Einzelabrufe');
-  const unter = await page.locator('#unter').textContent();
-  check(/Training|Zahnarzt|Mathe/.test(unter), 'Nächster Termin im Kopf: ' + unter);
+  const heuteAlt = await page.locator('#heuteKarten').innerText();
+  check(/Training|Zahnarzt|Mathe/.test(heuteAlt), 'Nächster Termin in der Heute-Leiste: ' + heuteAlt);
   await page.click('nav button[data-v="todo"]'); await sleep(400);
   await page.locator('#l-todo .haken').first().click(); await sleep(900);
   check(await page.locator('.konfetti').count() > 0, 'Konfetti wenn alle To-dos erledigt');
