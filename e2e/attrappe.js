@@ -35,6 +35,7 @@ class Attrappe {
     this.eigene = [];         // eigene Listen [{ name: 'l_abc123', titel }]
     this.wetter = { ort: 'Berlin', tage: [] };   // tage: [{ datum: 'JJJJ-MM-TT', icon, text, min, max, regen, tipp }]
     this.naechsteId = 1;
+    this.erledigt = {};       // Auftragsnummer → Antwort
     this.versatz = 0;         // ms: gleiche (falsche) Uhrzeit wie im Browser
     this.ziele = [];          // Gewohnheiten (google/Ziele.gs), null = alter Google-Teil ohne Ziele
   }
@@ -166,7 +167,14 @@ class Attrappe {
     }
     return r;
   }
-  antwortEinzeln(d) {
+  antwortEinzeln(d) {   // wie apNurEinmal_ in google/Code.gs: gleiche Auftragsnummer = nur einmal ausführen, gleiche Antwort nochmal
+    const nr = d.auftrag && d.k === (this.code || CODE) ? d.aktion + '_' + d.auftrag : '';
+    if (nr && this.erledigt[nr]) { if (d !== this.anfragen[this.anfragen.length - 1]) this.anfragen.push(d); return JSON.parse(this.erledigt[nr]); }
+    const r = this.ausfuehren(d);
+    if (nr && r) this.erledigt[nr] = JSON.stringify(r);
+    return r;
+  }
+  ausfuehren(d) {
     if (d !== this.anfragen[this.anfragen.length - 1] && d.aktion !== 'pruefen') this.anfragen.push(Object.assign({ imStapel: true }, d));
     const code = this.code || CODE;
     if (d.aktion === 'pruefen') return d.k === code ? { ok: true, name: this.name, v: this.version } : { ok: false };
@@ -267,6 +275,10 @@ class Attrappe {
         return r;
       }
       case 'wetter': return { typ: 'wetter', ort: this.wetter.ort, tage: this.wetter.tage };
+      case 'push_schluessel': return this.version >= 4 ? { ok: true, schluessel: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4' } : { typ: 'text', text: 'Das verstehe ich nicht.' };
+      case 'push_an': this.geraete = (this.geraete || []).filter((x) => x !== d.abo.endpoint).concat(d.abo.endpoint); return { ok: true };
+      case 'push_aus': this.geraete = (this.geraete || []).filter((x) => x !== d.endpoint); return { ok: true };
+      case 'push_test': return { ok: (this.geraete || []).includes(d.endpoint), weg: !(this.geraete || []).includes(d.endpoint) };
       case 'ziele': return this.ziele ? { typ: 'ziele', stand: 1, ziele: this.ziele.filter((z) => !z.weg) } : { typ: 'text', text: 'Das verstehe ich nicht.' };
       case 'ziele_speichern': {   // wie apZieleSpeichern: pro Gewohnheit gewinnt die neuere Änderung
         if (!this.ziele) return { typ: 'text', text: 'Das verstehe ich nicht.' };
@@ -299,6 +311,7 @@ class Attrappe {
           body: JSON.stringify({ typ: 'text', text: 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.' }) });
       }
       const antwort = this.antwort(d);
+      if (this.nachlauf) await new Promise((r) => setTimeout(r, this.nachlauf));   // verarbeitet, aber die Antwort ist noch unterwegs
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(antwort) });
     });
   }

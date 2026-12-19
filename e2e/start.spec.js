@@ -56,10 +56,18 @@ test.describe('Einrichtung', () => {
 });
 
 test.describe('Begrüßung', () => {
-  test('begrüßt morgens mit Namen und zeigt das Datum', async ({ page, ap }) => {
+  test('begrüßt morgens mit Namen in einer Zeile', async ({ page, ap }) => {
     await ap.oeffnen({ zeit: '2026-12-16T08:00:00+01:00' });
-    await expect(page.locator('#gruss')).toContainText('Guten Morgen, Testi');
-    await expect(page.locator('#unter')).toContainText('16. Dezember');
+    await expect(page.locator('#gruss')).toHaveText('Guten Morgen, Testi');
+    await expect(page.locator('#unter')).toHaveCount(0);
+  });
+
+  test('ursprüngliches AP ohne gespeicherten Namen begrüßt Dominic', async ({ page, ap, backend }) => {
+    backend.name = 'Dominic';
+    await ap.oeffnen({ zeit: '2026-12-16T08:00:00+01:00' });
+    await page.evaluate(() => { localStorage.removeItem('ap_name'); localStorage.removeItem('ap_u'); });
+    await page.reload();
+    await expect(page.locator('#gruss')).toHaveText('Guten Morgen, Dominic');
   });
 
   test('abends sagt AP Guten Abend', async ({ page, ap }) => {

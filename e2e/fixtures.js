@@ -47,6 +47,7 @@ const test = base.test.extend({
             }
           }, [ADRESSE, CODE, !!opt.neu]);
         }
+        if (!opt.tagesplan) await page.addInitScript(() => { try { if (!localStorage.getItem('ap_tagesplan')) localStorage.setItem('ap_tagesplan', 'aus'); } catch (e) {} });   // Morgen-Nachricht nur, wo ein Test sie will
         // Willkommen-Screen (design.js) nur zeigen, wenn ein Test ihn ausdrücklich will
         if (!opt.willkommen && !opt.neu) await page.addInitScript(() => { try { localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', '999'); } catch (e) {} });
         await page.goto(opt.pfad || '/index.html');

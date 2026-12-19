@@ -39,7 +39,7 @@ test.describe('Sicherheit', () => {
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('body')).toHaveClass(/ohne-code/);
     const rest = await page.evaluate(() => Object.keys(localStorage).filter((n) => n.indexOf('ap_') === 0));
-    expect(rest.filter((n) => !/^ap_(thema|modus|akzent|groesse|kalmodus|willkommen|neu|test_init|c_konto)$/.test(n))).toEqual([]);
+    expect(rest.filter((n) => !/^ap_(thema|modus|akzent|groesse|kalmodus|willkommen|neu|tagesplan|test_init|c_konto)$/.test(n))).toEqual([]);
     expect(rest).toContain('ap_thema');
     expect(await page.evaluate(() => document.cookie)).not.toContain('ap_k=');
   });

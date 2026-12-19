@@ -202,10 +202,11 @@ test.describe('Extras', () => {
     test.skip(!(await page.evaluate(() => typeof window.apRueck === 'function')), 'extras.js gibt es in diesem Stand noch nicht');
   });
 
-  test('nächster Termin steht im Kopf', async ({ page, ap, backend }) => {
+  test('nächster Termin steht in der Heute-Leiste, nicht im Kopf', async ({ page, ap, backend }) => {
     backend.termin('Zahnarzt', am(0, 10, 30));
     await page.reload();
-    await expect(page.locator('#unter')).toContainText('Zahnarzt in 30 Min');
+    await expect(page.locator('.hkarte', { hasText: 'Zahnarzt' })).toBeVisible();
+    await expect(page.locator('header')).not.toContainText('Zahnarzt');
   });
 
   test('gelöschter Eintrag kommt mit „Rückgängig“ zurück', async ({ page, ap, backend }) => {

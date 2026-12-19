@@ -6,7 +6,8 @@ const tag = (n) => { const d = am(n, 12); return d.getFullYear() + '-' + String(
 test.describe('Gewohnheiten', () => {
   test('anlegen, abhaken, landet im Google-Teil', async ({ page, ap, backend }) => {
     await ap.oeffnen();
-    await page.locator('#ziele .zkarte', { hasText: 'Gewohnheit starten' }).click();
+    await page.locator('#funktionen').click();
+    await page.locator('#zielNeuTipp').click();
     await page.locator('#blattZiele input').fill('Sport');
     await page.locator('#blattZiele .knopf', { hasText: 'Anlegen' }).click();
     await expect(page.locator('#blattZiele h2')).toHaveText('Gewohnheiten');
@@ -65,7 +66,8 @@ test.describe('Gewohnheiten', () => {
   test('alter Google-Teil ohne Ziele: bleibt im Gerät, keine Fehler', async ({ page, ap, backend }) => {
     backend.ziele = null;
     await ap.oeffnen();
-    await page.locator('#ziele .zkarte', { hasText: 'Gewohnheit starten' }).click();
+    await page.locator('#funktionen').click();
+    await page.locator('#zielNeuTipp').click();
     await page.locator('#blattZiele .wahl .pille', { hasText: 'Lesen' }).click();
     await page.locator('#blattZiele .knopf', { hasText: 'Anlegen' }).click();
     await page.locator('#schleier').click({ position: { x: 20, y: 20 } });
@@ -98,7 +100,8 @@ test.describe('Fokus-Timer', () => {
 
   test('überlebt Neuladen, Pause hält die Zeit an, Stopp nach 5 Min trägt ein', async ({ page, ap, backend }) => {
     await ap.oeffnen();
-    await page.locator('#ziele .zkarte', { hasText: 'Fokus-Timer' }).click();
+    await page.locator('#funktionen').click();
+    await page.locator('#fokusTipp').click();
     await page.locator('#blattZiele input[aria-label="Thema"]').fill('Vokabeln');
     await page.locator('#blattZiele .wahl .pille', { hasText: '25 Min' }).click();
     await page.locator('#blattZiele .knopf', { hasText: 'Los geht' }).click();
@@ -144,7 +147,8 @@ test.describe('Wochenrückblick', () => {
 
   test('unter der Woche keine Karte', async ({ page, ap }) => {
     await ap.oeffnen();
-    await expect(page.locator('#ziele')).toBeVisible();
+    await expect(page.locator('#ziele')).toBeAttached();
+    await expect(page.locator('#ziele')).toBeHidden();
     await expect(page.locator('#ziele .zkarte.glanz')).toHaveCount(0);
   });
 });

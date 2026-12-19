@@ -104,6 +104,7 @@ test.describe('Antworten mit Rückfrage, Annahme und Warnung', () => {
       await expect(page.locator('#chat .karte').filter({ hasText: 'Gitarre' })).toHaveCount(i + 1);
     }
     await page.reload();
+    await page.locator('#funktionen').click();
     const tipp = page.locator('#tipps button[data-oft]', { hasText: 'Gitarre' });
     await expect(tipp).toBeVisible();
     await tipp.click();

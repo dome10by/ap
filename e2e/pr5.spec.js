@@ -9,6 +9,7 @@ test.describe('Termin-Formular', () => {
   });
 
   async function formular(page) {
+    await page.locator('#funktionen').click();
     await page.locator('#neuTerminTipp').click();
     const b = page.locator('#blattNeu');
     await expect(b).toHaveClass(/an/);

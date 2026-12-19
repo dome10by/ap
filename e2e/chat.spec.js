@@ -58,6 +58,7 @@ test.describe('Chat', () => {
     backend.termin('Elternabend', am(1, 18));
     backend.termin('Training', am(3, 17, 30));
     await ap.oeffnen();
+    await page.locator('#funktionen').click();
     await page.locator('#tipps button[data-senden]').first().click();
     const blase = ap.letzteApBlase();
     await expect(blase).toContainText('Das steht an');
@@ -67,6 +68,7 @@ test.describe('Chat', () => {
 
   test('Tipp-Knöpfe füllen das Eingabefeld vor', async ({ page, ap }) => {
     await ap.oeffnen();
+    await page.locator('#funktionen').click();
     const knopf = page.locator('#tipps button[data-text]').first();
     const text = await knopf.getAttribute('data-text');   // kann je nach Tageszeit wechseln
     await knopf.click();
@@ -95,6 +97,7 @@ test.describe('Chat', () => {
 
   test('Erinnerungs-Knopf schickt die gewählte Vorwarnzeit mit und springt zurück', async ({ page, ap, backend }) => {
     await ap.oeffnen();
+    await page.locator('#funktionen').click();
     const knopf = page.locator('#erinnKnopf');
     await knopf.click(); await knopf.click();   // Standard → Pünktlich → 10 Min
     await expect(knopf).toContainText('10 Min');
@@ -109,6 +112,8 @@ test.describe('Chat', () => {
     await ap.oeffnen();
     await ap.schreiben('Morgen 9 Uhr Zahnarzt');
     await expect(ap.letzteApBlase().locator('.karte')).toBeVisible();
+    // Die Vorschau erscheint schon vor dem Speichern. Erst die bestätigte Karte gehört zum Verlauf.
+    await expect(ap.letzteApBlase().getByRole('button', { name: /Doch nicht/ })).toBeVisible();
     await page.reload();
     await expect(page.locator('#chat .zeile.ich')).toContainText(['Morgen 9 Uhr Zahnarzt']);
     await expect(page.locator('#chat .karte').filter({ hasText: 'Zahnarzt' })).toBeVisible();

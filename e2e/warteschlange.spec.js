@@ -44,6 +44,23 @@ test.describe('Warteschlange', () => {
     await expect(page.locator('#l-todo .eintrag')).toHaveCount(1);   // nicht doppelt
   });
 
+  test('Antwort kommt vor dem Neuladen nicht mehr an → gleiche Auftragsnummer, nur ein Eintrag', async ({ page, ap, backend }) => {
+    await expect(page.locator('#heuteKarten')).toBeVisible();
+    await ap.ansicht('todo');
+    backend.nachlauf = 4000;
+    const feld = page.locator('form[data-liste="todo"] input');
+    await feld.fill('Steuer machen'); await feld.press('Enter');
+    await expect.poll(() => backend.listen.todo.length).toBe(1);   // Google hat es schon, die App weiß es noch nicht
+    backend.nachlauf = 0;
+    await page.reload();
+    const nummern = () => backend.anfragen.filter((a) => a.aktion === 'liste_neu').map((a) => a.auftrag);
+    await expect.poll(() => nummern().length).toBe(2);
+    expect(nummern()[0]).toBeTruthy(); expect(nummern()[1]).toBe(nummern()[0]);
+    await ap.ansicht('todo');
+    await expect(page.locator('#l-todo .eintrag')).toHaveCount(1);
+    expect(backend.listen.todo).toHaveLength(1);
+  });
+
   test('doppelt gesendet (Antwort ging verloren) → Eintrag trotzdem nur einmal abgehakt', async ({ page, ap, backend }) => {
     backend.eintrag('todo', 'Einmal');
     await page.reload();
