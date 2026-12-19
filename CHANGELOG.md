@@ -2,6 +2,7 @@
 
 ## Dezember 2026 – Turbo
 
+- Kommazahlen auf Listen bleiben ganz: „Käse 3,50 €“ ist jetzt ein Eintrag statt zwei.
 - „Milch und Nudeln einkaufen“ ohne Uhrzeit kommt jetzt direkt auf die Einkaufsliste. Mit Uhrzeit bleibt es ein Termin.
 - Tagesplan am Morgen: Beim ersten Öffnen fasst AP Wetter, Termine, Hausaufgaben und To-dos in einer Nachricht zusammen. Abschaltbar in den Einstellungen.
 - Erinnerungen als Mitteilung auf dem Sperrbildschirm, auch wenn AP zu ist. Freiwillig, einzuschalten in den Einstellungen. Braucht den neuesten Google-Teil.
