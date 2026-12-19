@@ -446,3 +446,54 @@ button.planzeile { cursor: pointer; }
 .planzeile small { display: block; margin-top: 1px; font-size: var(--t-3); line-height: 1.4; color: var(--leise); }
 #pushBox { display: grid; gap: 8px; }
 #pushBox .knopf { margin: 0; }
+
+/* ═══ AP 2.0 · Horizont: Startkarte und Willkommen ═══ */
+#horizont { flex: none; position: relative; isolation: isolate; overflow: hidden; margin: 12px var(--rand) 0; border-radius: 26px; color: #fff;
+  background: radial-gradient(120% 90% at 50% 108%, color-mix(in srgb, var(--akzent) 75%, transparent), transparent 62%), linear-gradient(180deg, #05060c, color-mix(in srgb, var(--kopf) 80%, #05060c));
+  box-shadow: 0 18px 40px -18px rgba(var(--akzent-rgb), .65), inset 0 0 0 1px rgba(255,255,255,.09); }
+.hz-haupt { position: relative; isolation: isolate; overflow: hidden; }
+.hz-haupt::after { content: ""; position: absolute; z-index: -1; left: -30%; right: -30%; top: calc(100% - 26px); height: 600px; border-radius: 50%; background: #05060c;
+  box-shadow: 0 -1px 0 rgba(255,255,255,.75), 0 -8px 26px 2px color-mix(in srgb, var(--akzent) 85%, transparent); animation: aufgang .9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes aufgang { from { transform: translateY(16px); opacity: .3; } }
+#horizont button { border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
+.hz-haupt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 18px 20px 42px; text-align: left; }
+.hz-datum { font-size: 13px; font-weight: 600; letter-spacing: .02em; opacity: .7; }
+.hz-titel { font-size: 28px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.hz-wann { font-size: 15px; opacity: .85; }
+.hz-reihe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 10px 10px; }
+#horizont .hz-feld { display: flex; flex-direction: column; align-items: center; padding: 9px 4px; border-radius: 17px; background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); transition: transform .14s ease, background .2s; }
+#horizont .hz-feld:hover { background: rgba(255,255,255,.15); }
+#horizont .hz-feld:active, .hz-haupt:active { transform: scale(.97); }
+.hz-feld b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hz-feld span { font-size: 12px; opacity: .72; }
+#horizont :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+@media (min-width: 860px) { #horizont { width: min(790px, 100% - 2 * var(--rand)); margin-inline: auto; } }
+@media (max-height: 700px) { .hz-haupt { padding: 12px 18px 16px; } .hz-titel { font-size: 22px; } .hz-reihe { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hz-haupt::after { animation: none; } }
+
+/* Ersteinrichtung im gleichen Look: dunkler Himmel, Sonnenaufgang hinter dem Logo */
+.einr-held { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; padding-block: 34px 64px; margin-bottom: 12px; color: #fff;
+  background: radial-gradient(90% 70% at 50% 105%, color-mix(in srgb, var(--akzent) 80%, transparent), transparent 65%), #05060c; }
+.einr-held::after { content: ''; position: absolute; z-index: -1; left: -25%; right: -25%; top: calc(100% - 36px); height: 600px; border-radius: 50%; background: #05060c;
+  box-shadow: 0 -1px 0 rgba(255,255,255,.75), 0 -8px 26px 2px color-mix(in srgb, var(--akzent) 85%, transparent); }
+.einr-held h1, .einr-held p { color: #fff; }
+
+/* ═══ AP 2.0 · Horizont auch über Kalender und Listen ═══ */
+.ansicht .listenkopf, .ansicht .monatkopf { position: relative; isolation: isolate; overflow: hidden; margin: 10px var(--rand) 8px; border-radius: 24px; color: #fff;
+  background: radial-gradient(120% 100% at 50% 118%, color-mix(in srgb, var(--akzent) 80%, transparent), transparent 62%), linear-gradient(180deg, #05060c, color-mix(in srgb, var(--kopf) 80%, #05060c));
+  box-shadow: 0 16px 34px -18px rgba(var(--akzent-rgb), .65), inset 0 0 0 1px rgba(255,255,255,.09); }
+.ansicht .listenkopf::after, .ansicht .monatkopf::after { content: ''; position: absolute; z-index: -1; left: -30%; right: -30%; top: calc(100% - 16px); height: 600px; border-radius: 50%; background: #05060c;
+  box-shadow: 0 -1px 0 rgba(255,255,255,.7), 0 -7px 22px 1px color-mix(in srgb, var(--akzent) 85%, transparent); }
+.ansicht .listenkopf { flex-wrap: wrap; row-gap: 10px; padding: 16px 18px 30px; }
+.ansicht .listenkopf b { font-size: 26px; }
+.ansicht .listenkopf b .ico, .ansicht .listenkopf button { color: #fff; }
+.ansicht .listenkopf button { opacity: .88; }
+.hz-stand { flex-basis: 100%; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+.hz-stand span { opacity: .8; }
+.hz-stand i { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.16); overflow: hidden; }
+.hz-stand i i { height: 100%; width: 0; background: #fff; transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.ansicht .monatkopf { padding: 16px 12px 28px; }
+.ansicht .monatkopf b { font-size: 23px; font-weight: 800; }
+.ansicht .monatkopf button { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
+@media (min-width: 860px) { .ansicht .listenkopf, .ansicht .monatkopf { width: min(790px, 100% - 2 * var(--rand)); margin-inline: auto; } }
+@media (max-height: 700px) { .ansicht .listenkopf { padding-block: 10px 22px; } .ansicht .monatkopf { padding-block: 8px 20px; } .hz-stand i { display: none; } }

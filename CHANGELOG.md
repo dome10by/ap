@@ -2,6 +2,7 @@
 
 ## Dezember 2026 – Turbo
 
+- Neuer Look „Horizont“: Startkarte mit dem nächsten Termin, neue Köpfe in Kalender und Listen mit Fortschrittsbalken und ein neuer Willkommensbildschirm.
 - Kommazahlen auf Listen bleiben ganz: „Käse 3,50 €“ ist jetzt ein Eintrag statt zwei.
 - „Milch und Nudeln einkaufen“ ohne Uhrzeit kommt jetzt direkt auf die Einkaufsliste. Mit Uhrzeit bleibt es ein Termin.
 - Tagesplan am Morgen: Beim ersten Öffnen fasst AP Wetter, Termine, Hausaufgaben und To-dos in einer Nachricht zusammen. Abschaltbar in den Einstellungen.
