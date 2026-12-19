@@ -24,7 +24,7 @@ const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ123456', ADR = 'https://script.google.co
   await page.click('#themaKnopf'); await sleep(600);
   check(await page.locator('.widgetvorschau').isVisible(), 'Widget-Vorschau im Farben-Blatt');
   const n0 = gesendet.filter(d => d.aktion === 'design').length;
-  await page.locator('#themen .thema', { hasText: 'Wald' }).click(); await sleep(1500);
+  await page.locator('#themen .thema', { hasText: 'Aurora' }).click(); await sleep(1500);
   check(gesendet.filter(d => d.aktion === 'design').length === n0, 'ohne eingerichtetes Widget: keine Anfrage beim Farbwechsel');
 
   await page.locator('#widgetKopieren').scrollIntoViewIfNeeded(); await page.click('#widgetKopieren'); await sleep(600);
@@ -32,7 +32,7 @@ const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ123456', ADR = 'https://script.google.co
   check(clip.includes(`const AP_CODE = '${CODE}'`) && /const AP_ADRESSE = 'https:\/\/script\.google\.com\/macros\/s\/[^']+\/exec'/.test(clip) && clip.includes(`AP_APP = 'http://localhost:${PORT}/'`), 'Skript mit Adresse, Code und App-Link kopiert');
   check(!/__AP_/.test(clip), 'keine Platzhalter mehr übrig');
   const d1 = gesendet.filter(d => d.aktion === 'design').pop();
-  check(d1 && d1.thema === 'wald' && d1.k === CODE, 'beim Einrichten gehen die Farben an den Google-Teil');
+  check(d1 && d1.thema === 'aurora' && d1.k === CODE, 'beim Einrichten gehen die Farben an den Google-Teil');
   check(/Kopiert/.test(await page.textContent('#widgetStatus')), 'Status: kopiert');
   await page.locator('.blatt.an').evaluate(b => b.scrollTop = 0); await sleep(200);
   await page.screenshot({ path: '/tmp/ap-widget-wald.png' });
