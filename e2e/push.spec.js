@@ -41,6 +41,21 @@ test.describe('Mitteilungen', () => {
     await expect.poll(() => page.evaluate(() => window.__push.abo), { timeout: 8000 }).toBeNull();
   });
 });
+test.describe('Hinweis nach Neuinstallation', () => {
+  const installiert = (page) => page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  test('installiert und aus: Hinweis, ein Tipp schaltet ein', async ({ page, ap, backend }) => {
+    backend.version = 4; await dienst(page); await installiert(page); await ap.oeffnen();
+    await page.locator('#pushHinweis').getByRole('button', { name: 'Einschalten' }).click({ timeout: 10000 });
+    await expect(info(page)).toContainText('An.'); await expect(page.locator('#pushHinweis')).toHaveCount(0);
+    expect(backend.geraete).toHaveLength(1);
+  });
+  test('„Nicht jetzt“ bleibt auch nach dem Neuladen weg', async ({ page, ap, backend }) => {
+    backend.version = 4; await dienst(page); await installiert(page); await ap.oeffnen();
+    await page.locator('#pushHinweis').getByRole('button', { name: 'Nicht jetzt' }).click({ timeout: 10000 });
+    await page.reload(); await page.waitForTimeout(8000);
+    await expect(page.locator('#pushHinweis')).toHaveCount(0);
+  });
+});
 test.describe('Service Worker', () => {
   test.use({ serviceWorkers: 'allow' });
   test('zeigt jede Mitteilung an, auch bei kaputtem Inhalt', async ({ page, ap, context, browser }) => {
