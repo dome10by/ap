@@ -90,7 +90,7 @@ class Attrappe {
       eintraege: JSON.parse(JSON.stringify(l)) };
   }
   listeHinzu(name, text) {
-    const teile = String(text).split(/\s*,\s*|\s+und\s+/i).map((x) => x.trim()).filter(Boolean).map(gross);
+    const teile = String(text).split(/\s*(?:(?<!\d),|,(?!\d))\s*|\s+und\s+/i).map((x) => x.trim()).filter(Boolean).map(gross);
     if (!teile.length) return { typ: 'text', text: 'Was soll ich draufschreiben?' };
     teile.forEach((x) => this.eintrag(name, x.slice(0, 120)));
     const was = teile.length === 1 ? '„' + teile[0] + '“ ist' : teile.length + ' Sachen sind';
