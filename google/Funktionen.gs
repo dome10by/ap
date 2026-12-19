@@ -162,7 +162,7 @@ function apBefehle(t, jetzt, vorher) {
 
   // Auf die Einkaufsliste
   m = s.match(/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$/i)
-    || s.match(/^(?:kaufen|einkaufen|kauf|einkauf)[:\s]+(.+)$/i);
+    || s.match(/^(?:kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)(.+)$/i);
   if (m) return apListeHinzu('einkauf', m[1]);
 
   // Auf die To-do-Liste

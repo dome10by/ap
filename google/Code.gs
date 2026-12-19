@@ -265,6 +265,8 @@ function apNachricht(text, k, vorher) {
 
   var jetzt = new Date();
   var e = parseEintrag(t, jetzt);
+  var kauf = e.frage === 'wann' ? apKaufArtikel(t) : null;   // „Milch und Nudeln einkaufen“ ohne Zeit (Parser.gs)
+  if (kauf) return apListeHinzu('einkauf', kauf);
   if (e.fehler) return apFehlerAntwort(e);
 
   var ende = e.ende || new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
