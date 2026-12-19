@@ -66,14 +66,14 @@
     else if (Notification.permission === 'denied') info.textContent = 'Mitteilungen sind für AP gesperrt. Erlaube sie in den Einstellungen deines Geräts unter „Mitteilungen“ und öffne AP neu.';
     else if (an()) {
       knopf('Testmitteilung schicken', true, testen); knopf('Ausschalten', true, ausschalten);
-      info.textContent = 'An. Deine Termin-Erinnerungen kommen auf dieses Gerät, höchstens 5 Minuten früher. Erinnert dich auch Google Kalender, schalte es dort aus, sonst kommt alles doppelt.';
+      info.textContent = 'An. Deine Termin-Erinnerungen kommen auf dieses Gerät, höchstens 1 Minute früher. Erinnert dich auch Google Kalender, schalte es dort aus, sonst kommt alles doppelt.';
     } else {
       knopf('Einschalten', false, einschalten);
       info.textContent = 'AP meldet sich dann zu deinen Termin-Erinnerungen direkt auf dem Sperrbildschirm, auch wenn die App zu ist.';
     }
     if (text) info.textContent = text;
   }
-  function fertig(text) { laeuft = false; malen(text); }
+  function fertig(text) { laeuft = false; malen(text); hinweis(); }
 
   function einschalten() {
     if (laeuft) return;
@@ -88,8 +88,26 @@
         : e && e.message === 'alt' ? 'Dafür braucht dein Google-Teil noch das neueste Update (Anleitung: „AP aktualisieren“).' : 'Das hat nicht geklappt. Versuch es gleich nochmal.');
     });
   }
+  // Nach Neuinstallation sind Mitteilungen still aus: in der installierten App einmal darauf hinweisen
+  var hinweisBox = null;
+  function installiert() { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); }
+  function weggeklickt(setzen) { try { if (setzen) localStorage.setItem('ap_push_hinweis', '1'); return !!localStorage.getItem('ap_push_hinweis'); } catch (e) { return true; } }
+  function hinweis() {
+    var zeigen = !!K && installiert() && kann() && !an() && !weggeklickt() && Notification.permission !== 'denied' && typeof SERVER_V === 'number' && SERVER_V >= MIN_VERSION;
+    if (!zeigen) { if (hinweisBox) { hinweisBox.remove(); hinweisBox = null; } return; }
+    var heute = document.getElementById('heute');
+    if (hinweisBox || !heute) return;
+    hinweisBox = el('div'); hinweisBox.id = 'pushHinweis';
+    var ein = el('button', 'ph-ein', 'Einschalten'), zu = el('button', 'ph-zu', 'Nicht jetzt'); ein.type = zu.type = 'button';
+    hinweisBox.appendChild(el('span', null, 'Mitteilungen sind auf diesem Gerät aus.'));
+    hinweisBox.appendChild(ein); hinweisBox.appendChild(zu);
+    ein.onclick = function () { document.getElementById('themaKnopf').click(); einschalten(); };
+    zu.onclick = function () { weggeklickt(true); hinweis(); };
+    heute.parentNode.insertBefore(hinweisBox, heute);
+  }
   function ausschalten() {
     if (laeuft) return;
+    weggeklickt(true);   // bewusst ausgeschaltet: nicht nachfragen
     laeuft = true; malen('Einen Moment …');
     loesen().then(function (adresse) { if (adresse) return api({ aktion: 'push_aus', endpoint: adresse }).catch(function () {}); })
       .then(function () { haptik(); fertig(); toast('Mitteilungen sind aus'); });
@@ -119,6 +137,8 @@
   document.getElementById('themaKnopf').addEventListener('click', function () { if (!laeuft) malen(); });
   document.addEventListener('visibilitychange', pflegen);
   setTimeout(pflegen, 4000);   // nach den wichtigen Abfragen
+  setTimeout(hinweis, 2500); setTimeout(hinweis, 7000);
+  document.addEventListener('visibilitychange', hinweis);
   malen();
   // Nach „Geheimcode wechseln“ sind alle Geräte abgemeldet. Dieses hier meldet sich mit dem neuen Code wieder an.
   window.apPushNeuerCode = function (warAn) { if (warAn && kann()) { laeuft = true; anmelden().catch(function () { merken(null); }).then(function () { fertig(); }); } };

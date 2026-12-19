@@ -2,6 +2,8 @@
 
 ## Dezember 2026 – Turbo
 
+- Erinnerungen als Mitteilung kommen pünktlicher: höchstens 1 statt 5 Minuten vor der Zeit.
+- Sind Mitteilungen auf einem neu eingerichteten Gerät aus, weist AP einmal darauf hin.
 - Neue Farbthemen Aurora, Rubin und Gold. Wald ist in Aurora aufgegangen: Wer Wald gewählt hatte, sieht jetzt Aurora.
 - Schmale Bildschirme, offene Tastatur und sehr lange Wörter in Listen: nichts wird mehr abgeschnitten.
 - Neuer Look „Horizont“: Startkarte mit dem nächsten Termin, neue Köpfe in Kalender und Listen mit Fortschrittsbalken und ein neuer Willkommensbildschirm.
