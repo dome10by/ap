@@ -47,24 +47,84 @@ function apVorherText(m) {
   return m + ' Minuten';
 }
 
-// Nächsten passenden Termin zu einem Suchwort finden (z. B. "Zahnarzt")
-function apFinde(suchtext) {
-  var q = String(suchtext || '').toLowerCase()
-    .replace(/^(den|die|das|meinen|meine|mein|termin|termine|beim|bei|mit|zum|zur|vom|von|der)\s+/g, '')
-    .replace(/^(den|die|das|meinen|meine|mein|termin|beim|bei|mit|zum|zur)\s+/g, '')
-    .replace(/[„“"?!.]/g, '').trim();
-  if (!q) return null;
-  var jetzt = new Date();
-  var evs = apKal().getEvents(new Date(jetzt.getTime() - 3600000), new Date(jetzt.getTime() + AP_SUCHFENSTER_TAGE * 86400000));
-  var woerter = q.split(/\s+/).filter(function (w) { return w.length >= 3; });
-  var treffer = evs.filter(function (e) { return e.getTitle().toLowerCase().indexOf(q) >= 0; });
-  if (!treffer.length && woerter.length) {
-    treffer = evs.filter(function (e) {
-      var t = e.getTitle().toLowerCase();
-      return woerter.every(function (w) { return t.indexOf(w) >= 0; });
-    });
+// Tag aus einem Satzteil holen: "morgen", "am Freitag", "am 24.12.", "diese Woche", "am Wochenende"
+// Rückgabe { von, bis, name, rest } oder null. rest = Text ohne die Tagesangabe.
+var AP_TAG_RE = '(?:heute|übermorgen|morgen|(?:am\\s+|nächsten\\s+|kommenden\\s+|diesen\\s+)?(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|(?:am\\s+)?\\d{1,2}\\.\\d{1,2}\\.(?:\\d{2,4})?|(?:am\\s+)?\\d{1,2}\\.\\s*(?:januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember))';
+function apTagAus(text, jetzt) {
+  var t = apNormalisieren(text), m;
+  var heute = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
+  function tag(n) { return new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() + n); }
+  var mo = (heute.getDay() + 6) % 7;   // Tage seit Montag
+  if ((m = t.match(/\s(diese|dieser)\s+woche(?=[\s.,!?])/i))) return { von: heute, bis: tag(7 - mo), name: 'diese Woche', rest: t.replace(m[0], ' ') };
+  if ((m = t.match(/\s(nächste|nächsten|kommende)\s+woche(?=[\s.,!?])/i))) return { von: tag(7 - mo), bis: tag(14 - mo), name: 'nächste Woche', rest: t.replace(m[0], ' ') };
+  if ((m = t.match(/\s(am\s+|dieses\s+|übers\s+)?wochenende(?=[\s.,!?])/i))) {
+    var sa = heute.getDay() === 0 ? tag(-1) : tag((6 - heute.getDay() + 7) % 7);
+    return { von: sa < heute ? heute : sa, bis: new Date(sa.getFullYear(), sa.getMonth(), sa.getDate() + 2), name: 'am Wochenende', rest: t.replace(m[0], ' ') };
   }
-  return treffer.length ? { ev: treffer[0], q: q } : { ev: null, q: q };
+  m = t.match(new RegExp('\\s' + AP_TAG_RE + '(?=[\\s.,!?])', 'i'));
+  if (!m) return null;
+  var e = parseEintrag(m[0] + ' um 12:00 x', new Date(heute.getFullYear(), heute.getMonth(), heute.getDate(), 0, 0, 1));
+  if (e.fehler) return null;
+  var von = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
+  return { von: von, bis: new Date(von.getFullYear(), von.getMonth(), von.getDate() + 1), name: apTagText(von), rest: t.replace(m[0], ' '), einTag: true };
+}
+
+// Suchtext aufräumen: "das Training", "den Termin beim Zahnarzt" → "training", "zahnarzt"
+function apSuchwort(text) {
+  var q = String(text || '').toLowerCase().replace(/[„“"?!.,]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (var i = 0; i < 3; i++) q = q.replace(/^(den|die|das|dem|der|meinen|meine|mein|meinem|termin|termine|beim|bei|mit|zum|zur|vom|von|um|am|ab|heute|morgen|übermorgen)\s+/, '');
+  q = q.replace(/\s+(termin|von heute|von morgen|um \d{1,2}(:\d{2})?( uhr)?)$/, '').trim();
+  return /^(termin|termine|alles|alle|alle termine|sämtliche termine|was)$/.test(q) ? '' : q;   // "lösch alles morgen" → nachfragen, nie alles auf einmal
+}
+
+// Steckt nach Abzug der Tagesangabe noch ein Termin-Name drin? ("Training morgen" ja, "Morgen" nein)
+function apHatSuchwort(text, jetzt) {
+  var tag = apTagAus(text, jetzt || new Date());
+  return !!apSuchwort(tag ? tag.rest : text);
+}
+
+// Nächsten passenden Termin zu einem Suchwort finden (z. B. "Zahnarzt", "das Training morgen", "den Termin am Freitag")
+// Rückgabe { ev, q } – ev null, wenn nichts passt; bei mehreren Treffern am genannten Tag zusätzlich mehrere: [..]
+function apFinde(suchtext, jetztArg) {
+  var jetzt = jetztArg || new Date();
+  var tag = apTagAus(suchtext, jetzt);
+  var quelle = ' ' + (tag ? tag.rest : apNormalisieren(suchtext)) + ' ';
+  var zm = quelle.match(/\s(?:um|ab)\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*uhr)?(?=\s)/i);   // "Training morgen um 18 Uhr"
+  var zeit = zm ? { h: parseInt(zm[1], 10), m: zm[2] ? parseInt(zm[2], 10) : 0 } : null;
+  if (zm) quelle = quelle.replace(zm[0], ' ');
+  var q = apSuchwort(quelle);
+  if (!q && !tag) return null;
+  var von = tag ? (tag.von < jetzt ? new Date(Math.max(tag.von.getTime(), jetzt.getTime() - 12 * 3600000)) : tag.von) : new Date(jetzt.getTime() - 3600000);
+  var bis = tag ? tag.bis : new Date(jetzt.getTime() + AP_SUCHFENSTER_TAGE * 86400000);
+  var evs = apTermineLesen(von, bis);   // Schnell.gs: eine Anfrage statt vieler
+  var treffer;
+  if (!q) treffer = evs;
+  else {
+    treffer = evs.filter(function (e) { return e.titel.toLowerCase().indexOf(q) >= 0; });
+    var woerter = q.split(/\s+/).filter(function (w) { return w.length >= 3; });
+    if (!treffer.length && woerter.length) {
+      treffer = evs.filter(function (e) {
+        var t = e.titel.toLowerCase();
+        return woerter.every(function (w) { return t.indexOf(w) >= 0; });
+      });
+    }
+    if (!treffer.length && woerter.length) {   // Tippfehler: "Zanarzt" findet "Zahnarzt"
+      treffer = evs.filter(function (e) {
+        var tw = e.titel.toLowerCase().split(/[\s,.\-–:]+/);
+        return woerter.every(function (w) { return tw.some(function (x) { return x.length >= 3 && apAbstand(w, x) <= (w.length >= 6 ? 2 : 1); }); });
+      });
+    }
+  }
+  if (zeit) {
+    var genau = treffer.filter(function (e) { var d = new Date(e.start); return !e.ganz && d.getHours() === zeit.h && d.getMinutes() === zeit.m; });
+    if (!genau.length && zeit.h <= 12) genau = treffer.filter(function (e) { var d = new Date(e.start); return !e.ganz && d.getHours() === zeit.h + 12 && d.getMinutes() === zeit.m; });
+    if (genau.length) treffer = genau;
+  }
+  var name = q || (tag ? 'am ' + tag.name : '');
+  if (!treffer.length) return { ev: null, q: name, tag: tag };
+  var r = { ev: apHole(treffer[0].id, treffer[0].start) || null, q: name, json: treffer[0] };
+  if (treffer.length > 1 && (!q || tag)) r.mehrere = treffer.slice(0, 6);
+  return r;
 }
 
 // Termin zu id (+ Startzeit bei Serien) holen
@@ -105,6 +165,30 @@ function apBefehle(t, jetzt, vorher) {
     || s.match(/^(?:such|suche|finde|find)\s+(?:nach\s+)?(.+)$/i);
   if (m) return apSuche(m[1]);
 
+  // Tages-Übersicht: "Was hab ich morgen?", "Was steht am Freitag an?", "Termine nächste Woche", "Bin ich Samstag frei?"
+  m = s.match(/^(?:und\s+)?(?:was\s+(?:steht|ist|hab\s+ich|habe\s+ich|haben\s+wir|kommt|mach\s+ich|liegt|läuft|geht)|hab\s+ich|habe\s+ich|bin\s+ich|termine|meine\s+termine|zeig\s+(?:mir\s+)?(?:die\s+|meine\s+)?termine(?:\s+für)?|wie\s+sieht(?:'?s|\s+es)\s+aus)\s+(.+?)\??$/i);
+  if (m) {
+    var tg = apTagAus(m[1], jetzt);
+    var restTg = tg ? tg.rest.replace(/\s(denn|noch|so|eigentlich|alles|an|los|vor|termine|was|etwas|zeit|frei|aus|mit\s+\S+)(?=\s)/gi, ' ').replace(/\s(denn|noch|so|eigentlich|an|los|vor|termine|was|etwas|zeit|frei|aus)(?=\s)/gi, ' ').trim() : 'x';
+    if (tg && !restTg) return apTagesUebersicht(tg, jetzt, /\s(frei|zeit)(\s|$)/i.test(' ' + m[1] + ' ') || /^bin/i.test(s));
+  }
+
+  // Relativ verschieben: "verschieb Zahnarzt um eine Stunde (nach hinten)", "Zahnarzt 30 Minuten später"
+  var ZE = '(\\d+(?:[.,]5)?|eine|einen|ein|zwei|drei|vier|fünf|sechs|zehn|fünfzehn|zwanzig|dreißig|fünfundvierzig|anderthalb|eineinhalb|halbe)';
+  var EH = '(minuten|minute|min|stunden|stunde|std|h|tage|tag|wochen|woche)';
+  m = s.match(new RegExp('^(?:verschieb|verschiebe|verleg|verlege|schieb|schiebe)\\s+(.+?)\\s+um\\s+' + ZE + '\\s+' + EH + '(?:\\s+(nach\\s+hinten|später|nach\\s+vorne|vor|früher|eher))?$', 'i'))
+    || s.match(new RegExp('^(.+?)\\s+' + ZE + '\\s+' + EH + '\\s+(später|früher|eher|nach\\s+hinten|nach\\s+vorne)(?:\\s+(?:verschieben|legen|schieben))?$', 'i'));
+  if (m) { var um = apVerschiebenUm(m[1], m[2] === 'halbe' ? '0.5' : m[2], m[3], m[4], jetzt, !/^(verschieb|verleg|schieb)/i.test(s)); if (um) return um; }
+
+  // "Zahnarzt ist jetzt am Freitag", "Training ist doch um 19 Uhr"
+  m = s.match(/^(.+?)\s+ist\s+(?:jetzt|doch|erst|neu|nun|stattdessen)\s+(.+)$/i);
+  if (m && apHatSuchwort(m[1], jetzt) && /\d|heute|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|halb|viertel|abends|früh|nachmittags/i.test(m[2]))
+    return apVerschieben(m[1], m[2].replace(/^(am|um|auf)\s+(?=\S)/i, function (x) { return /^um/i.test(x) ? x : ''; }), jetzt);
+
+  // "Training morgen fällt aus", "das Treffen fällt aus"
+  m = s.match(/^(.+?)\s+fällt\s+(.*?)\s*aus$/i);
+  if (m && apHatSuchwort((m[1] + ' ' + m[2]).trim(), jetzt)) return apAbsagen((m[1] + ' ' + m[2]).trim());
+
   // Absagen: "Friseur absagen", "sag Friseur ab", "lösche Friseur"
   m = s.match(/^(.+?)\s+(absagen|löschen|streichen|entfernen|canceln)$/i)
     || s.match(/^(?:sag|sage)\s+(.+?)\s+ab$/i)
@@ -116,7 +200,7 @@ function apBefehle(t, jetzt, vorher) {
   if (m) return apUmbenennen(m[1], m[2]);
 
   // Verschieben: "Zahnarzt auf 10 Uhr verschieben", "verschieb Zahnarzt auf Freitag"
-  m = s.match(/^(?:verschieb|verschiebe|leg|lege)\s+(.+?)\s+auf\s+(.+?)(?:\s+um)?$/i);
+  m = s.match(/^(?:verschieb|verschiebe|verleg|verlege|leg|lege|schieb|schiebe)\s+(.+?)\s+(?:auf|nach)\s+(.+?)(?:\s+um)?$/i);
   if (m) return apVerschieben(m[1], m[2], jetzt);
   m = s.match(/^(.+?)\s+auf\s+(.+?)\s+(verschieben|verlegen|legen)$/i);
   if (m) return apVerschieben(m[1], m[2], jetzt);
@@ -128,64 +212,154 @@ function apBefehle(t, jetzt, vorher) {
   if (m) return apGeburtstag(m[1], m[2], jetzt);
 
   // Wiederholen: "jeden Montag 19 Uhr Müll", "täglich 8 Uhr Tabletten", "jeden 1. Miete"
-  if (/(^|\s)(jeden|jede|jedes|täglich|wöchentlich|monatlich|jährlich|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags)(\s|$)/i.test(s))
+  if (/(^|\s)(jeden|jede|jedes|täglich|wöchentlich|monatlich|jährlich|werktags|wochenends|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags)(\s|$)/i.test(s)
+      || /(^|\s)alle\s+(\d+|zwei|drei|vier)\s+(tage|wochen|monate|jahre)(\s|$)/i.test(s))
     return apWiederholen(s, jetzt, vorher);
 
   return null;
 }
 
 // ── Wiederholen ─────────────────────────────────────────────────────────────
+// "jeden Montag 19 Uhr Müll", "montags und donnerstags 18-20 Uhr Training", "werktags 7 Uhr Bus",
+// "alle 2 Wochen Freitag Putzen", "jeden zweiten Tag Pflanzen gießen", "täglich 8 Uhr Tabletten bis 31.1.",
+// "jeden 1. Miete", "jedes Jahr 3.5. Hochzeitstag"
+var AP_WT_RE = '(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)';
+
 function apWiederholen(s, jetzt, vorher) {
-  var TAGE = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+  var TAGE = AP_WOCHENTAGE;
+  var KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   var WD = [CalendarApp.Weekday.SUNDAY, CalendarApp.Weekday.MONDAY, CalendarApp.Weekday.TUESDAY, CalendarApp.Weekday.WEDNESDAY,
             CalendarApp.Weekday.THURSDAY, CalendarApp.Weekday.FRIDAY, CalendarApp.Weekday.SATURDAY];
-  var t = ' ' + s + ' ', regel, beschr, text, spaeter = null, m;
-  var erinnerMich = /\serinner(e|n)?\s+(mich|uns)\s/i.test(t);
+  var t = apNormalisieren(s), m;
+  var erinnerMich = /\s(erinner(e|n)?\s+(mich|uns)|denk\s+(dran|daran)|vergiss\s+nicht)\s/i.test(t);
+  var heute = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
+  function grossW(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
 
-  if ((m = t.match(/\s(jeden\s+tag|täglich|jeden\s+morgen|jeden\s+abend)\s/i))) {
-    regel = CalendarApp.newRecurrence().addDailyRule(); beschr = 'jeden Tag';
-    var tz = /morgen/i.test(m[1]) ? ' morgens ' : /abend/i.test(m[1]) ? ' abends ' : ' ';
-    text = t.replace(m[0], tz);
-  } else if ((m = t.match(/\s(?:jeden|jede)\s+(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\s|\s(montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags)\s/i))) {
-    var tag = (m[1] || m[2].replace(/s$/i, '')).toLowerCase();
-    var i = TAGE.indexOf(tag);
-    regel = CalendarApp.newRecurrence().addWeeklyRule().onlyOnWeekday(WD[i]);
-    beschr = 'jeden ' + tag.charAt(0).toUpperCase() + tag.slice(1);
-    text = t.replace(m[0], ' ' + tag + ' ');
-    // Heute ist dieser Wochentag: erst heute versuchen, sonst nächste Woche
-    if (jetzt.getDay() === i) { spaeter = text; text = t.replace(m[0], ' heute '); }
-  } else if ((m = t.match(/\s(?:jeden|jedes)\s+(?:monat\s+)?(?:am\s+)?(\d{1,2})\.(?!\d)\s*(?:des\s+monats\s+|im\s+monat\s+)?|\smonatlich\s+am\s+(\d{1,2})\.\s/i))) {
-    var n = parseInt(m[1] || m[2], 10);
-    if (n < 1 || n > 31) return { typ: 'text', text: 'Den ' + n + '. gibt es nicht. 🙈' };
-    regel = CalendarApp.newRecurrence().addMonthlyRule().onlyOnMonthDay(n);
-    beschr = 'jeden ' + n + '. im Monat';
-    var d = new Date(jetzt.getFullYear(), jetzt.getMonth(), n);
-    if (d.getDate() !== n || d < new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate())) d = new Date(jetzt.getFullYear(), jetzt.getMonth() + 1, n);
-    text = t.replace(m[0], ' am ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + ' ');
-  } else if ((m = t.match(/\s(jedes\s+jahr|jährlich)\s/i))) {
-    regel = CalendarApp.newRecurrence().addYearlyRule(); beschr = 'jedes Jahr';
-    text = t.replace(m[0], ' ');
-  } else if ((m = t.match(/\s(jede\s+woche|wöchentlich)\s/i))) {
-    regel = CalendarApp.newRecurrence().addWeeklyRule(); beschr = 'jede Woche';
-    text = t.replace(m[0], ' ');
-  } else if ((m = t.match(/\s(jeden\s+monat|monatlich)\s/i))) {
-    regel = CalendarApp.newRecurrence().addMonthlyRule(); beschr = 'jeden Monat';
-    text = t.replace(m[0], ' ');
-  } else {
-    return null;
+  // Ende der Serie: "bis 31.1.", "bis zum 3. März", "bis Ende Juni", "bis Jahresende"
+  var bis = null;
+  if ((m = t.match(/\sbis\s+(?:zum\s+|einschließlich\s+)?(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=[\s,!?]|\.\s)/i))) {
+    var bj = m[3] ? parseInt(m[3], 10) : heute.getFullYear(); if (bj < 100) bj += 2000;
+    bis = new Date(bj, parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+    if (!m[3] && bis < heute) bis = new Date(bj + 1, bis.getMonth(), bis.getDate());
+  } else if ((m = t.match(/\sbis\s+(?:zum\s+)?(\d{1,2})\.?\s+(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)(?:\s+(\d{4}))?(?=[\s.,!?])/i))) {
+    bis = new Date(m[3] ? parseInt(m[3], 10) : heute.getFullYear(), AP_MONATE.indexOf(m[2].toLowerCase()), parseInt(m[1], 10));
+    if (!m[3] && bis < heute) bis = new Date(bis.getFullYear() + 1, bis.getMonth(), bis.getDate());
+  } else if ((m = t.match(/\sbis\s+ende\s+(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)(?=[\s.,!?])/i))) {
+    var bm = AP_MONATE.indexOf(m[1].toLowerCase());
+    bis = new Date(heute.getFullYear(), bm + 1, 0);
+    if (bis < heute) bis = new Date(heute.getFullYear() + 1, bm + 1, 0);
+  } else if ((m = t.match(/\sbis\s+(jahresende|ende\s+des\s+jahres|silvester)(?=[\s.,!?])/i))) {
+    bis = new Date(heute.getFullYear(), 11, 31);
+  }
+  if (m && bis) t = t.replace(m[0], ' ');
+  var bisText = bis ? ' bis ' + bis.getDate() + '.' + (bis.getMonth() + 1) + '.' + bis.getFullYear() : '';
+  var bisEnde = bis ? new Date(bis.getFullYear(), bis.getMonth(), bis.getDate(), 23, 59) : null;
+
+  // Abstand: "alle 2 Wochen", "jeden zweiten Montag", "jede dritte Woche"
+  var intervall = 1;
+  var ZW = { zwei: 2, zweiten: 2, zweite: 2, zweites: 2, drei: 3, dritten: 3, dritte: 3, drittes: 3, vier: 4, vierten: 4, vierte: 4, viertes: 4 };
+  if ((m = t.match(/\salle\s+(\d+|zwei|drei|vier)\s+(tage|wochen|monate|jahre)(?=[\s.,!?])/i))) {
+    intervall = parseInt(m[1], 10) || ZW[m[1].toLowerCase()];
+    var ers = { tage: ' jeden tag ', wochen: ' jede woche ', monate: ' jeden monat ', jahre: ' jedes jahr ' }[m[2].toLowerCase()];
+    t = t.replace(m[0], ers);
+  } else if ((m = t.match(/\s(jeden|jede|jedes)\s+(zweiten|zweite|zweites|dritten|dritte|drittes|vierten|vierte|viertes)\s/i))) {
+    intervall = ZW[m[2].toLowerCase()];
+    t = t.replace(m[0], ' ' + m[1] + ' ');
+  }
+  if (!(intervall >= 1 && intervall <= 52)) intervall = 1;
+
+  var regel, beschr, tage = null, art = null;
+  var WTLAUF = new RegExp('\\s(?:(?:jeden|jede|immer)\\s+)?' + AP_WT_RE + 's?(?:(?:\\s*,\\s*|\\s+und\\s+|\\s+&\\s+|\\s+sowie\\s+)(?:jeden\\s+)?' + AP_WT_RE + 's?)*(?=[\\s.,!?])', 'i');
+
+  if ((m = t.match(/\s(werktags|jeden\s+werktag|an\s+werktagen|unter\s+der\s+woche|(?:von\s+)?montags?\s+bis\s+freitags?|mo\s*-\s*fr)(?=[\s.,!?])/i))) {
+    tage = [1, 2, 3, 4, 5]; beschr = 'werktags'; t = t.replace(m[0], ' ');
+  } else if ((m = t.match(/\s(jedes\s+wochenende|am\s+wochenende\s+immer|wochenends)(?=[\s.,!?])/i))) {
+    tage = [6, 0]; beschr = 'jedes Wochenende'; t = t.replace(m[0], ' ');
+  } else if ((m = t.match(WTLAUF)) && (/jeden|jede|immer/i.test(m[0]) || new RegExp(AP_WT_RE + 's(?=[\\s.,!?]|$)', 'i').test(m[0] + ' '))) {
+    tage = [];
+    (m[0].match(new RegExp(AP_WT_RE, 'gi')) || []).forEach(function (w) {
+      var i = TAGE.indexOf(w.toLowerCase()); if (tage.indexOf(i) < 0) tage.push(i);
+    });
+    tage.sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); });   // Montag zuerst
+    t = t.replace(/\s(jede\s+woche|wöchentlich)(?=\s)/i, ' ');   // Platzhalter von "alle 2 Wochen"
+    var namen = tage.map(function (i) { return grossW(TAGE[i]); });
+    beschr = 'jeden ' + (namen.length > 1 ? namen.slice(0, -1).join(', ') + ' und ' + namen[namen.length - 1] : namen[0]);
+    if (intervall > 1) beschr = 'alle ' + intervall + ' Wochen ' + tage.map(function (i) { return KURZ[i]; }).join('+');
+    t = t.replace(m[0], ' ');
+  } else if ((m = t.match(/\s(jeden\s+tag|täglich|jeden\s+morgen|jeden\s+abend|jede\s+nacht|jeden\s+mittag)(?=[\s.,!?])/i))) {
+    art = 'tag';
+    beschr = intervall > 1 ? 'alle ' + intervall + ' Tage' : 'jeden Tag';
+    var tz = /morgen/i.test(m[1]) ? ' morgens ' : /abend/i.test(m[1]) ? ' abends ' : /nacht/i.test(m[1]) ? ' nachts ' : /mittag/i.test(m[1]) ? ' mittags ' : ' ';
+    t = t.replace(m[0], tz);
   }
 
-  text = text.replace(/\s+/g, ' ').trim();
-  var e = parseEintrag(text, jetzt);
-  if (e.fehler && /wann denn/i.test(e.fehler)) { text += ' um 9:00'; e = parseEintrag(text, jetzt); }   // keine Zeit -> 9 Uhr
-  if (e.fehler && /vorbei/i.test(e.fehler) && spaeter) e = parseEintrag(spaeter + (/\d/.test(spaeter) ? '' : ' um 9:00'), jetzt);
-  if (e.fehler) return { typ: 'text', text: e.fehler };
+  var e, start;
+  if (tage || art === 'tag') {
+    // Uhrzeit und Titel aus dem Rest, dann den ersten passenden Tag ab jetzt suchen
+    var rest = t.replace(/\s+/g, ' ').trim();
+    var basis = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate(), 0, 0, 1);
+    e = parseEintrag(rest, basis);   // "täglich ab morgen 8 Uhr", "werktags ab 1.2. 7 Uhr" – sonst ab heute
+    if (e.fehler && /wann denn/i.test(e.fehler)) e = parseEintrag(rest + ' um 9:00', basis);
+    else if (!e.fehler && e.ohneZeit) e = parseEintrag(rest + ' um 9:00', basis);
+    if (e.fehler) e = parseEintrag('heute ' + rest + (/\d/.test(rest) ? '' : ' um 9:00'), basis);
+    if (e.fehler) return { typ: 'text', text: e.fehler };
+    var abTag = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
+    var h = e.start.getHours(), mi = e.start.getMinutes();
+    for (var off = 0; off <= 14; off++) {
+      var d = new Date(abTag.getFullYear(), abTag.getMonth(), abTag.getDate() + off, h, mi);
+      if (d > jetzt && (!tage || tage.indexOf(d.getDay()) >= 0)) { start = d; break; }
+    }
+    var dauer = e.ende ? e.ende - e.start : AP_DAUER_MIN * 60000;
+    e.ende = new Date(start.getTime() + dauer);
+    e.start = start;
+    if (tage) {
+      regel = CalendarApp.newRecurrence().addWeeklyRule().onlyOnWeekdays(tage.map(function (i) { return WD[i]; }));
+    } else {
+      regel = CalendarApp.newRecurrence().addDailyRule();
+    }
+  } else {
+    var text = null, spaeter = null;
+    if ((m = t.match(/\s(?:jeden|jedes)\s+(?:monat\s+)?(?:am\s+)?(\d{1,2})\.(?!\d)\s*(?:des\s+monats\s+|im\s+monat\s+)?|\smonatlich\s+am\s+(\d{1,2})\.\s/i))) {
+      var n = parseInt(m[1] || m[2], 10);
+      if (n < 1 || n > 31) return { typ: 'text', text: 'Den ' + n + '. gibt es nicht. 🙈' };
+      regel = CalendarApp.newRecurrence().addMonthlyRule().onlyOnMonthDay(n);
+      beschr = intervall > 1 ? 'alle ' + intervall + ' Monate am ' + n + '.' : 'jeden ' + n + '. im Monat';
+      var dm = new Date(jetzt.getFullYear(), jetzt.getMonth(), n);
+      if (dm.getDate() !== n || dm < heute) dm = new Date(jetzt.getFullYear(), jetzt.getMonth() + 1, n);
+      text = t.replace(m[0], ' am ' + dm.getDate() + '.' + (dm.getMonth() + 1) + '.' + dm.getFullYear() + ' ');
+      spaeter = t.replace(m[0], ' am ' + n + '.' + ((dm.getMonth() + 1) % 12 + 1) + '.' + (dm.getMonth() === 11 ? dm.getFullYear() + 1 : dm.getFullYear()) + ' ');
+    } else if ((m = t.match(/\s(jedes\s+jahr|jährlich)(?=[\s.,!?])/i))) {
+      regel = CalendarApp.newRecurrence().addYearlyRule(); beschr = intervall > 1 ? 'alle ' + intervall + ' Jahre' : 'jedes Jahr';
+      text = t.replace(m[0], ' ');
+    } else if ((m = t.match(/\s(jede\s+woche|wöchentlich)(?=[\s.,!?])/i))) {
+      regel = CalendarApp.newRecurrence().addWeeklyRule(); beschr = intervall > 1 ? 'alle ' + intervall + ' Wochen' : 'jede Woche';
+      text = t.replace(m[0], ' ');
+    } else if ((m = t.match(/\s(jeden\s+monat|monatlich)(?=[\s.,!?])/i))) {
+      regel = CalendarApp.newRecurrence().addMonthlyRule(); beschr = intervall > 1 ? 'alle ' + intervall + ' Monate' : 'jeden Monat';
+      text = t.replace(m[0], ' ');
+    } else {
+      return null;
+    }
+    text = text.replace(/\s+/g, ' ').trim();
+    e = parseEintrag(text, jetzt);
+    var ohneUhrzeit = (e.fehler && /wann denn/i.test(e.fehler)) || (!e.fehler && e.ohneZeit);
+    if (ohneUhrzeit) { text += ' um 9:00'; e = parseEintrag(text, jetzt); }   // keine Zeit -> 9 Uhr
+    if (e.fehler && /vorbei/i.test(e.fehler) && spaeter) e = parseEintrag(spaeter.replace(/\s+/g, ' ').trim() + (ohneUhrzeit ? ' um 9:00' : ''), jetzt);
+    if (e.fehler) return { typ: 'text', text: e.fehler };
+    if (!e.ende) e.ende = new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
+  }
 
-  var ende = new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
-  var serie = apKal().createEventSeries(e.titel, e.start, ende, regel, { description: AP_MARKE + ' (' + beschr + '): "' + s + '"' });
-  var hinweis = apErinnerungen(serie, e.start, vorher, erinnerMich);
-  return { typ: 'eingetragen', serie: true, titel: e.titel, wann: '🔁 ' + beschr + ' · ab ' + apWannText(e.start),
-           hinweis: hinweis, id: serie.getId(), start: e.start.toISOString() };
+  if (bisEnde && bisEnde < e.start) return { typ: 'text', text: 'Das Ende' + bisText + ' liegt vor dem ersten Termin. 🤔' };
+  if (intervall > 1) regel = regel.interval(intervall);
+  if (bisEnde) regel = regel.until(bisEnde);
+  beschr += bisText;
+
+  var serie = apKal().createEventSeries(e.titel, e.start, e.ende, regel, { description: AP_MARKE + ' (' + beschr + '): "' + s + '"' });
+  var hinweis;
+  if (e.vorher && !e.vorher.length) { serie.removeAllReminders(); hinweis = 'Ohne Erinnerung – wie gewünscht.'; }
+  else hinweis = apErinnerungen(serie, e.start, e.vorher || vorher, erinnerMich);
+  return { typ: 'eingetragen', serie: true, titel: e.titel, wann: '🔁 ' + beschr + ' · ab ' + apWannText(e.start, e.ende),
+           hinweis: hinweis, id: serie.getId(), start: e.start.toISOString(), ende: e.ende.toISOString() };
 }
 
 // ── Geburtstage ─────────────────────────────────────────────────────────────
@@ -210,22 +384,39 @@ function apGeburtstag(wer, wann, jetzt) {
 }
 
 // ── Ändern ──────────────────────────────────────────────────────────────────
-function apNichtGefunden(q) {
+function apNichtGefunden(q, f) {
+  if (f && f.tag) {
+    var wann = f.tag.einTag ? (/^(Heute|Morgen|Übermorgen)$/.test(f.tag.name) ? f.tag.name.toLowerCase() : 'am ' + f.tag.name) : f.tag.name;
+    var was = f.q && !/^am /.test(f.q) ? 'keinen Termin „' + f.q.charAt(0).toUpperCase() + f.q.slice(1) + '“' : 'keinen Termin';
+    return { typ: 'text', text: 'Hm, ' + wann + ' finde ich ' + was + '. 🤔' };
+  }
+  q = String(q || ''); q = q.charAt(0).toUpperCase() + q.slice(1);
   return { typ: 'text', text: 'Hm, ich finde keinen Termin „' + q + '“ in den nächsten ' + Math.round(AP_SUCHFENSTER_TAGE / 30) + ' Monaten. 🤔' };
+}
+
+// Mehrere Termine passen → nachfragen, mit Knöpfen zum Antippen
+function apWelcher(f, verb, nachsatz) {
+  return { typ: 'text', text: 'Da passen mehrere – welchen meinst du?',
+           vorschlaege: f.mehrere.slice(0, 4).map(function (e) {
+             var d = new Date(e.start);
+             return (verb ? verb + ' ' : '') + e.titel + ' ' + apWannKurz(d, new Date()).replace(/ \d{2}:\d{2}$/, '') + (e.ganz ? '' : ' um ' + apDatumText(d).split(' um ')[1]) + (nachsatz || '');
+           }) };
 }
 
 function apAbsagen(was) {
   var f = apFinde(was);
-  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was);
+  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was, f);
+  if (f.mehrere) return apWelcher(f, 'Sag', ' ab');
   if (!apVonAP(f.ev)) return { typ: 'text', text: '„' + f.ev.getTitle() + '“ hast du selbst eingetragen – den lösche ich lieber nicht. Das geht im Kalender.' };
-  var titel = f.ev.getTitle(), wann = apWannText(f.ev.getStartTime());
+  var titel = f.ev.getTitle(), wann = f.json ? f.json.wann : apWannText(f.ev.getStartTime());
   f.ev.deleteEvent();
   return { typ: 'text', text: 'Erledigt – „' + titel + '“ (' + wann + ') ist abgesagt. 👋' };
 }
 
 function apUmbenennen(was, neu) {
   var f = apFinde(was);
-  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was);
+  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was, f);
+  if (f.mehrere) return apWelcher(f, '', ' umbenennen in ' + neu);
   var titel = apTitel(' ' + neu + ' ');
   if (!titel) return { typ: 'text', text: 'Wie soll der Termin denn heißen?' };
   f.ev.setTitle(titel);
@@ -233,13 +424,14 @@ function apUmbenennen(was, neu) {
 }
 
 function apVerschieben(was, wohin, jetzt) {
-  var f = apFinde(was);
-  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was);
+  var f = apFinde(was, jetzt);
+  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was, f);
+  if (f.mehrere) return apWelcher(f, 'Verschieb', ' auf ' + wohin);
   var ev = f.ev, alt = ev.getStartTime(), dauer = ev.getEndTime() - alt;
-  var w = ' ' + wohin + ' ';
+  var w = apNormalisieren(wohin);
   var neu;
-  var tagGenannt = /\s(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|in\s+\S+\s+(tag|tagen|woche|wochen))\s|\d{1,2}\.\d{1,2}\.|\d{1,2}\.?\s+(jan|feb|mär|apr|mai|jun|jul|aug|sep|okt|nov|dez)/i.test(w);
-  var zeitGenannt = /\d{1,2}[:.]\d{2}|\d{1,2}\s*uhr|\sum\s+\d|halb\s+\d|abends|morgens|nachmittags|mittags|früh/i.test(w);
+  var tagGenannt = /\s(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende|nächste\s+woche|in\s+\S+\s+(tag|tagen|woche|wochen))\s|\d{1,2}\.\d{1,2}\.|\d{1,2}\.?\s+(jan|feb|mär|apr|mai|jun|jul|aug|sep|okt|nov|dez)/i.test(w);
+  var zeitGenannt = /\d{1,2}:\d{2}|(^|\s)\d{1,2}\.\d{2}(\s|$)|\d{1,2}\s*(uhr|h\s)|\s(um|gegen|ab)\s+\S|halb\s+\S|viertel|abends|abend|morgens|nachmittags|mittags|früh/i.test(w.replace(/\d{1,2}\.\d{1,2}\.(\d{2,4})?/g, ' '));
   if (!tagGenannt && !zeitGenannt) return { typ: 'text', text: 'Auf wann soll ich „' + ev.getTitle() + '“ verschieben? Z. B. „auf Freitag 10 Uhr“' };
   if (ev.isAllDayEvent()) return { typ: 'text', text: 'Ganztägige Termine verschiebe ich lieber nicht – das geht im Kalender.' };
 
@@ -259,6 +451,37 @@ function apVerschieben(was, wohin, jetzt) {
   if (neu <= jetzt) return { typ: 'text', text: 'Hoppla, der Zeitpunkt ist schon vorbei. 🙈' };
   ev.setTime(neu, new Date(neu.getTime() + dauer));
   return { typ: 'geaendert', text: 'Verschoben! 📆', termin: apEvJson(ev) };
+}
+
+// "verschieb Zahnarzt um eine Stunde", "Zahnarzt 30 Minuten später", "Training 2 Tage früher"
+function apVerschiebenUm(was, zahl, einheit, richtung, jetzt, nurWennGefunden) {
+  var n = apZahl(zahl), e = String(einheit).toLowerCase();
+  if (!n) return null;
+  var min = n * (/^min/.test(e) ? 1 : /^(std|stunde|h)/.test(e) ? 60 : /^tag/.test(e) ? 1440 : 10080);
+  if (/früher|vor|eher/i.test(richtung || '')) min = -min;
+  var f = apFinde(was, jetzt);
+  if ((!f || !f.ev) && nurWennGefunden) return null;   // "Zahnarzt 1 Stunde früher" kann auch ein neuer Eintrag sein
+  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was, f);
+  if (f.mehrere) return apWelcher(f, 'Verschieb', ' um ' + zahl + ' ' + einheit + (richtung ? ' ' + richtung : ''));
+  if (f.ev.isAllDayEvent() && min % 1440) return { typ: 'text', text: 'Ganztägige Termine verschiebe ich nur um ganze Tage.' };
+  var alt = f.ev.getStartTime(), dauer = f.ev.getEndTime() - alt;
+  var neu = new Date(alt.getTime() + Math.round(min) * 60000);
+  if (min % 1440 === 0) neu = new Date(alt.getFullYear(), alt.getMonth(), alt.getDate() + min / 1440, alt.getHours(), alt.getMinutes());   // Zeitumstellung
+  if (neu <= jetzt) return { typ: 'text', text: 'Dann wäre er schon vorbei. 🙈' };
+  if (f.ev.isAllDayEvent()) f.ev.setAllDayDates(neu, new Date(neu.getTime() + dauer));
+  else f.ev.setTime(neu, new Date(neu.getTime() + dauer));
+  return { typ: 'geaendert', text: (min > 0 ? 'Nach hinten geschoben! ⏩' : 'Vorgezogen! ⏪'), termin: apEvJson(f.ev) };
+}
+
+// "Was hab ich morgen?", "Was steht am Freitag an?", "Bin ich am Wochenende frei?"
+function apTagesUebersicht(tag, jetzt, frei) {
+  var von = tag.von < jetzt ? jetzt : tag.von;
+  var evs = apTermineLesen(von, tag.bis).filter(function (e) { return new Date(e.ende) > jetzt; });
+  var name = tag.einTag ? tag.name : tag.name.charAt(0).toUpperCase() + tag.name.slice(1);
+  var kurz = /^(Heute|Morgen|Übermorgen)$/.test(name) ? name : (tag.einTag ? 'Am ' + name : name);
+  if (!evs.length) return { typ: 'text', text: (frei ? 'Ja! ' : '') + kurz + ' ist noch nichts eingetragen. 🌿' };
+  var titel = (frei ? 'Nicht ganz – ' + kurz.charAt(0).toLowerCase() + kurz.slice(1) : kurz) + (von > tag.von ? ' steht noch an:' : ' steht an:');
+  return { typ: 'liste', titel: titel, mehr: Math.max(0, evs.length - 15), eintraege: evs.slice(0, 15) };
 }
 
 // ── Suche ───────────────────────────────────────────────────────────────────

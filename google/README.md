@@ -45,3 +45,11 @@ TZ=Europe/Berlin node tests/app.test.js      # App im Browser (Playwright), 8 Te
 ```
 
 Beides läuft ohne Google mit einer nachgebauten Apps-Script-Umgebung (`tests/gs-umgebung.js`). Die Browser-Tests nutzen den echten Google-Teil darin.
+
+## Chat versteht mehr (`Parser.gs`)
+
+`Parser.gs` gibt es zweimal: hier für Google und als `parser.js` in der App (Live-Vorschau beim Tippen). Nach jeder Änderung kopieren: `cp google/Parser.gs parser.js`. Der Test `tests/parser.test.js` prüft, dass beide gleich sind.
+
+Beispiele, die jetzt klappen: „morgn 10 Zahnarzt“, „Fr 18.12. 20 Uhr Party“, „nächste Woche Freitag Meeting“, „viertel vor 8 Bus“, „morgen 14-16 Uhr Training“, „morgen 18 Uhr Kino 2h lang“, „vom 22. bis 26.12. Urlaub“ (ganztägig), „montags und donnerstags 18 Uhr Training“, „werktags 7 Uhr Bus“, „alle 2 Wochen freitags Putzen“, „täglich 8 Uhr Tabletten bis 31.1.“.
+
+Tests: `TZ=Europe/Berlin node tests/parser.test.js && TZ=Europe/Berlin node tests/google.test.js`

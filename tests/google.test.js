@@ -55,4 +55,49 @@ t('Liste: wird nie größer als 9 KB, erledigte fliegen zuerst raus', ()=>{ cons
   N.props.AP_LISTE_einkauf=JSON.stringify(alt.slice(0,1)); N.ctx.apListeSchreiben('einkauf',alt);
   const r=N.post({aktion:'liste_neu',name:'einkauf',text:'Brot'}); assert(!r.fehler, r.text);
   assert(Buffer.byteLength(N.props.AP_LISTE_einkauf)<=9216); assert(r.eintraege.some(x=>x.text==='Wichtig')); assert(r.eintraege.some(x=>x.text==='Brot')); });
+// ── Chat schlauer: Zeiträume, ganztägig, Annahmen, Vorschläge, Überschneidungen ──
+t('Zeitraum wird als Ende übernommen', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen von 14 bis 16 Uhr Training'});
+  assert.equal(r.typ,'eingetragen'); const x=N.calls.inserted[0]; assert.equal((new Date(x.end.dateTime)-new Date(x.start.dateTime))/60000,120);
+  assert(/14:00–16:00 Uhr/.test(r.wann), r.wann); });
+t('Ganztägig mit date statt dateTime', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen ganztägig Ausflug'});
+  const x=N.calls.inserted[0]; assert(x.start.date&&x.end.date&&!x.start.dateTime); assert(r.ganz); assert(/ganztägig/.test(r.wann));
+  assert.equal(JSON.stringify(x.reminders.overrides.map(o=>o.minutes)),"[900]"); });
+t('Ganztägig ohne Kalender-Dienst', ()=>{ const N=neu({items:[],ohneCalendar:true}); const r=N.post({aktion:'nachricht',text:'übermorgen ganztägig Ausflug'});
+  assert.equal(r.typ,'eingetragen'); assert.equal(N.calls.ganztags.length,1); });
+t('Annahme wird mitgeschickt', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen Steuer'}); assert(/9:00/.test(r.annahme), r.annahme); });
+t('Rückfrage mit Vorschlägen', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'Zahnarzt'});
+  assert.equal(r.typ,'text'); assert(/wann/i.test(r.text)); assert.equal(r.vorschlaege.length,3); assert(r.vorschlaege.every(v=>/Zahnarzt$/.test(v))); });
+t('Ohne Titel: Zeit zum Ergänzen', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen 9 Uhr'}); assert(/09:00 $/.test(r.ergaenzen)); });
+t('Überschneidung wird gemeldet', ()=>{ const u=new Date(+h+2*86400000); const it=[{iCalUID:'k@google.com',summary:'Training',start:{dateTime:iso(u,18)},end:{dateTime:iso(u,20)},reminders:{useDefault:true}}];
+  const N=neu({items:it}); const r=N.post({aktion:'nachricht',text:'übermorgen 19 Uhr Kino'}); assert(/Training/.test(r.warnung), r.warnung);
+  const r2=N.post({aktion:'nachricht',text:'übermorgen 21 Uhr Bar'}); assert(!r2.warnung); });
+
+t('Erinnerung aus dem Satz', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen 10 Uhr Zahnarzt 1 Stunde vorher erinnern',vorher:[10]});
+  assert.equal(JSON.stringify(N.calls.inserted[0].reminders.overrides.map(o=>o.minutes)),'[60]'); assert(/1 Stunde/.test(r.hinweis)); assert.equal(r.titel,'Zahnarzt'); });
+t('Ohne Erinnerung', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen 10 Uhr Kaffee ohne Erinnerung'});
+  assert.equal(N.calls.inserted[0].reminders.overrides.length,0); assert(/Ohne Erinnerung/.test(r.hinweis)); });
+t('Ohne Erinnerung auch ohne Kalender-Dienst', ()=>{ const N=neu({items:[],ohneCalendar:true}); const r=N.post({aktion:'nachricht',text:'übermorgen 10 Uhr Kaffee ohne Erinnerung'}); assert(/Ohne Erinnerung/.test(r.hinweis)); });
+
+// ── Wiederholungen ──
+const serie=(text)=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text}); assert.equal(r.typ,'eingetragen', r.text); assert(r.serie); return {r, s:N.calls.serien[0]}; };
+const regelTeil=(s,n)=>{const x=s.regel.find(x=>x[0]===n); return x&&JSON.parse(JSON.stringify(x[0]==='until'?[x[0],0]:x)).map((v,i)=>x[0]==='until'&&i===1?x[1]:v);};
+t('jeden Montag', ()=>{ const {r,s}=serie('jeden Montag 19 Uhr Müll'); assert.deepStrictEqual(regelTeil(s,'onlyOnWeekdays')[1],['MO']);
+  assert.equal(new Date(s.start).getDay(),1); assert.equal(new Date(s.start).getHours(),19); assert.equal(s.titel,'Müll'); assert(/jeden Montag/.test(r.wann)); });
+t('werktags', ()=>{ const {s}=serie('werktags 7 Uhr Bus'); assert.deepStrictEqual(regelTeil(s,'onlyOnWeekdays')[1],['MO','DI','MI','DO','FR']); assert.equal(s.titel,'Bus');
+  assert([1,2,3,4,5].includes(new Date(s.start).getDay())); });
+t('mehrere Wochentage mit Zeitraum', ()=>{ const {r,s}=serie('montags und donnerstags 18-20 Uhr Training'); assert.deepStrictEqual(regelTeil(s,'onlyOnWeekdays')[1],['MO','DO']);
+  assert.equal((s.ende-s.start)/60000,120); assert(/jeden Montag und Donnerstag/.test(r.wann), r.wann); assert.equal(s.titel,'Training'); });
+t('alle 2 Wochen', ()=>{ const {r,s}=serie('alle 2 Wochen freitags 10 Uhr Putzen'); assert.deepStrictEqual(regelTeil(s,'interval'),['interval',2]); assert.equal(new Date(s.start).getDay(),5); assert(/alle 2 Wochen/.test(r.wann)); });
+t('jeden zweiten Tag', ()=>{ const {s}=serie('jeden zweiten Tag 20 Uhr Pflanzen gießen'); assert(regelTeil(s,'addDailyRule')); assert.deepStrictEqual(regelTeil(s,'interval'),['interval',2]); assert.equal(s.titel,'Pflanzen gießen'); });
+t('täglich bis Datum', ()=>{ const {r,s}=serie('täglich 8 Uhr Tabletten bis 31.1.'); const u=regelTeil(s,'until')[1]; assert.equal(u.getDate(),31); assert.equal(u.getMonth(),0);
+  assert(/bis 31\.1\./.test(r.wann)); assert.equal(s.titel,'Tabletten'); });
+t('jeden 1. im Monat', ()=>{ const {s}=serie('jeden 1. Miete überweisen'); assert.deepStrictEqual(regelTeil(s,'onlyOnMonthDay'),['onlyOnMonthDay',1]); assert.equal(new Date(s.start).getDate(),1); assert.equal(s.titel,'Miete überweisen'); });
+t('ohne Uhrzeit 9:00', ()=>{ const {s}=serie('jeden Sonntag Oma anrufen'); assert.equal(new Date(s.start).getHours(),9); assert.equal(s.titel,'Oma anrufen'); });
+t('Tippfehler in Wiederholung', ()=>{ const {s}=serie('jeden Mitwoch 18 Uhr Chor'); assert.deepStrictEqual(regelTeil(s,'onlyOnWeekdays')[1],['MI']); });
+t('alle 2 Wochen ohne Platzhalter im Titel', ()=>{ const {s}=serie('alle 3 Wochen montags und mittwochs 18 Uhr Chor'); assert.equal(s.titel,'Chor'); });
+t('täglich ab morgen', ()=>{ const {s}=serie('täglich ab morgen 8 Uhr Tabletten'); assert.equal(s.titel,'Tabletten'); const m=new Date(+h+86400000); assert.equal(new Date(s.start).getDate(), m.getDate()); });
+t('werktags ab Datum', ()=>{ const d=new Date(+h+20*86400000); const {s}=serie('werktags ab '+d.getDate()+'.'+(d.getMonth()+1)+'. 7 Uhr Bus'); assert.equal(s.titel,'Bus'); assert(new Date(s.start)>=d); });
+t('Ganztägig mit Tagen vorher', ()=>{ const N=neu({items:[]}); const r=N.post({aktion:'nachricht',text:'übermorgen ganztägig Ausflug 2 Tage vorher erinnern'});
+  assert.equal(JSON.stringify(N.calls.inserted[0].reminders.overrides.map(o=>o.minutes)),'[2340]'); assert(/2 Tage vorher um 9:00/.test(r.hinweis)); });
+t('Monatlich: heutiger Tag schon vorbei, Uhrzeit bleibt', ()=>{ const {s}=serie('jeden '+h.getDate()+'. 00:05 Miete überweisen'); assert.equal(s.titel,'Miete überweisen'); assert.equal(new Date(s.start).getHours(),0); assert.equal(new Date(s.start).getMinutes(),5); });
 console.log(ok,'Tests ok');

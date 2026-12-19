@@ -59,17 +59,67 @@ function apNachricht(text, k, vorher) {
   if (plaudern) return { typ: 'text', text: plaudern };
   t = apOhneGruss(t) || t;                           // "Hallo, morgen 9 Uhr Zahnarzt" → ohne "Hallo"
 
-  var e = parseEintrag(t, new Date());
-  if (e.fehler) return { typ: 'text', text: e.fehler };
+  var jetzt = new Date();
+  var e = parseEintrag(t, jetzt);
+  if (e.fehler) return apFehlerAntwort(e);
 
-  var ende = new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
+  var ende = e.ende || new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
   var beschr = AP_MARKE + ': "' + t + '"';
-  var neu = apEintragSchnell(e.titel, e.start, ende, beschr, apErinnerungsPlan(e.start, vorher, e.erinnerung));   // Schnell.gs
+  if (e.vorher) vorher = e.vorher;   // im Satz genannt ("1 Stunde vorher erinnern") schlägt den Knopf in der App
+  var plan = e.vorher && !e.vorher.length ? { minuten: [], text: 'Ohne Erinnerung – wie gewünscht.' }
+    : e.ganz ? apGanztagsPlan(vorher) : apErinnerungsPlan(e.start, vorher, e.erinnerung);
+  var gleichzeitig = e.ganz ? [] : apUeberschneidungen(e.start, ende);   // vor dem Eintragen lesen
+  var neu = apEintragSchnell(e.titel, e.start, ende, beschr, plan, e.ganz);   // Schnell.gs
   if (!neu) {   // alter Weg
-    var ev = CalendarApp.getDefaultCalendar().createEvent(e.titel, e.start, ende, { description: beschr });
-    neu = { id: ev.getId(), hinweis: apErinnerungen(ev, e.start, vorher, e.erinnerung) };
+    var kal = CalendarApp.getDefaultCalendar(), ev;
+    if (e.ganz) {
+      ev = kal.createAllDayEvent(e.titel, e.start, ende, { description: beschr });
+      ev.removeAllReminders(); plan.minuten.forEach(function (m) { ev.addPopupReminder(m); });
+      neu = { id: ev.getId(), hinweis: plan.text };
+    } else {
+      ev = kal.createEvent(e.titel, e.start, ende, { description: beschr });
+      ev.removeAllReminders(); plan.minuten.forEach(function (m) { ev.addPopupReminder(m); });
+      neu = { id: ev.getId(), hinweis: plan.text };
+    }
   }
-  return { typ: 'eingetragen', titel: e.titel, wann: apWannText(e.start), hinweis: neu.hinweis, id: neu.id, start: e.start.toISOString() };
+  var r = { typ: 'eingetragen', titel: e.titel, wann: apWannText(e.start, e.ende, e.ganz), hinweis: neu.hinweis, id: neu.id,
+            start: e.start.toISOString(), ende: ende.toISOString() };
+  if (e.ganz) r.ganz = true;
+  if (e.annahmen && e.annahmen.length) r.annahme = e.annahmen.join(' ');
+  if (gleichzeitig.length) r.warnung = apUeberschneidungText(gleichzeitig);
+  return r;
+}
+
+// Parser-Fehler → Chat-Antwort, mit Vorschlägen zum Antippen
+function apFehlerAntwort(e) {
+  var r = { typ: 'text', text: e.fehler };
+  if (e.vorschlaege && e.vorschlaege.length) r.vorschlaege = e.vorschlaege.slice(0, 4);
+  if (e.ergaenzen) r.ergaenzen = e.ergaenzen;
+  return r;
+}
+
+// Ganztägig: Erinnerung am Vortag um 9:00 (Google zählt bei ganztägigen Terminen ab 0:00 – 900 Min vorher = 9:00 am Vortag)
+// Ganze Tage aus der App oder dem Satz ("2 Tage vorher") werden zu "… Tage vorher um 9:00"
+function apGanztagsPlan(vorher) {
+  var tage = (vorher || []).filter(function (m) { return m >= 1440; }).map(function (m) { return Math.round(m / 1440); })
+    .filter(function (t, i, a) { return t <= 28 && a.indexOf(t) === i; }).slice(0, 3);
+  if (!tage.length) return { minuten: [900], text: 'Ich erinnere dich am Vortag um 9:00.' };
+  return { minuten: tage.map(function (t) { return t * 1440 - 540; }),
+           text: 'Ich erinnere dich ' + tage.map(function (t) { return t === 1 ? 'am Vortag' : t + ' Tage vorher'; }).join(' und ') + ' um 9:00.' };
+}
+
+// Andere Termine im selben Zeitraum (ohne ganztägige). Kostet eine schnelle Anfrage; bei Fehler einfach keine Warnung.
+function apUeberschneidungen(start, ende) {
+  try {
+    if (!apSchnellDa_()) return [];
+    return apTermineLesen(start, ende).filter(function (x) {
+      return !x.ganz && new Date(x.start) < ende && new Date(x.ende) > start;
+    }).slice(0, 3);
+  } catch (x) { return []; }
+}
+function apUeberschneidungText(liste) {
+  function hm(iso) { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  return 'Zur selben Zeit: ' + liste.map(function (x) { return '„' + x.titel + '“ (' + hm(x.start) + ')'; }).join(', ');
 }
 
 // Löscht nur Einträge, die AP selbst angelegt hat.
@@ -107,7 +157,14 @@ function apTagText(d) {
   return apDatumText(d).split(' um ')[0];
 }
 
-// "Morgen · 10:00 Uhr"
-function apWannText(d) {
-  return apTagText(d) + ' · ' + apDatumText(d).split(' um ')[1] + ' Uhr';
+// "Morgen · 10:00 Uhr", "Morgen · 14:00–16:00 Uhr", "Di 22.12. – Sa 26.12. · ganztägig"
+function apWannText(d, ende, ganz) {
+  if (ganz) {
+    var letzter = ende ? new Date(ende.getTime() - 86400000) : d;
+    var mehr = ende && letzter.toDateString() !== d.toDateString();
+    return apTagText(d) + (mehr ? ' – ' + apTagText(letzter) : '') + ' · ganztägig';
+  }
+  var bis = '';
+  if (ende && ende.toDateString() === d.toDateString()) bis = '–' + apDatumText(ende).split(' um ')[1];
+  return apTagText(d) + ' · ' + apDatumText(d).split(' um ')[1] + bis + ' Uhr';
 }
