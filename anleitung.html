@@ -244,6 +244,17 @@
       <li>Er fragt nach deinem <b>Siri-Link</b>. Den findest du in der Mail <b>„Deine AP-Links“</b> unten (lange drücken → Kopieren) – einfügen, fertig.</li>
       <li>Sag: <b>„Hey Siri, AP“</b> → dann z. B. „Morgen 10 Uhr Zahnarzt“.</li>
     </ol>
+    <h3 id="siri-neu">Auf den eigenen Siri-Code umstellen</h3>
+    <p>Der neue Siri-Code kann nur Neues eintragen. Er liest nichts vor, ändert nichts und löscht nichts. Dein bisheriger Kurzbefehl geht weiter, bis du ihn selbst abschaltest.</p>
+    <ol class="schritte">
+      <li>In AP: <b>Einstellungen → Siri → „Siri-Code einrichten“</b>. Lass das Blatt offen, dort stehen Adresse und Siri-Code zum Kopieren.</li>
+      <li>In der App <b>Kurzbefehle</b>: den AP-Kurzbefehl gedrückt halten → <b>Duplizieren</b>. So bleibt der alte als Reserve. Die Kopie öffnest du mit <b>Bearbeiten</b>.</li>
+      <li>In der Aktion <b>„Inhalte von URL abrufen“</b> ersetzt du den alten Link durch die kopierte <b>Adresse</b>. Hinten darf kein <b>?k=…</b> mehr stehen.</li>
+      <li>Bei derselben Aktion auf <b>„Mehr anzeigen“</b>: Methode <b>POST</b>, Anfragetext <b>JSON</b>. Es müssen drei Textfelder da sein: <b>aktion</b> = <b>nachricht</b>, <b>text</b> = dein gesprochener Text (die Variable), <b>k</b> = dein kopierter <b>Siri-Code</b>.</li>
+      <li>Starte die Kopie einmal und sag „Morgen 10 Uhr Test“. Steht der Termin in AP, gib der Kopie den Namen <b>AP</b> und benenne den alten Kurzbefehl um.</li>
+      <li>Erst wenn es auf allen deinen Geräten klappt: in AP <b>„Alten Siri-Link abschalten“</b>. Das lässt sich dort auch wieder anschalten.</li>
+    </ol>
+    <p>Wechselst du den Geheimcode von AP, gilt auch der Siri-Code nicht mehr. Richte ihn dann einmal neu ein.</p>
   </section>
 
   <section class="teil" id="aktualisieren">

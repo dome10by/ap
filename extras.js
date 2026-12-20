@@ -109,17 +109,18 @@
   function schluessel(t) { return String(t).trim().toLowerCase(); }
   function oftLernen(eintraege) {
     oftKontoPruefen();
-    var neu = false;
+    var neu = false, schon = {};
+    GESEHEN.forEach(function (id) { schon[id] = 1; });
     (eintraege || []).forEach(function (x) {
-      if (!x.id || /^neu-/.test(x.id) || GESEHEN.indexOf(x.id) >= 0) return;   // neu-… = noch unterwegs
-      GESEHEN.push(x.id); neu = true;
+      if (!x.id || /^neu-/.test(x.id) || schon[x.id]) return;   // neu-… = noch unterwegs
+      GESEHEN.push(x.id); schon[x.id] = 1; neu = true;
       var k = schluessel(x.text); if (!k || k.length > 40) return;
       var o = OFT[k] || { t: x.text, n: 0, z: 0 };
       o.n++; o.z = Math.max(o.z, x.zeit || Date.now()); o.t = x.text;
       OFT[k] = o;
     });
     if (!neu) return;
-    GESEHEN = GESEHEN.slice(-400);
+    GESEHEN = GESEHEN.slice(-Math.max(400, (eintraege || []).length));   // nie weniger als die Liste selbst, sonst zählt sie bei jedem Zeichnen neu
     var namen = Object.keys(OFT);
     if (namen.length > 120) {   // nur die wichtigsten behalten
       namen.sort(function (a, b) { return OFT[a].n - OFT[b].n || OFT[a].z - OFT[b].z; }).slice(0, namen.length - 120).forEach(function (k) { delete OFT[k]; });

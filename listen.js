@@ -162,7 +162,8 @@
       var els = box.querySelectorAll('.eintrag');
       if (els.length !== l.length) return r;
       l.forEach(function (x, i) {
-        var e = els[i]; e.dataset.id = x.id;
+        var e = els[i]; if (e.dataset.id === String(x.id)) return;   // Zeile stand schon da und ist beschriftet
+        e.dataset.id = x.id;
         if (x.wer || (x.erledigt && x.abVon)) {   // von einem Freund (geteilte Liste)
           var w = el('span', 'werzeichen', x.erledigt && x.abVon ? '✓ ' + x.abVon : x.wer);
           var vw = e.querySelector('.vorne'); if (vw) vw.appendChild(w);

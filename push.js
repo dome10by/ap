@@ -57,7 +57,7 @@
     var b = el('button', 'knopf' + (leise ? ' leise' : ''), text); b.type = 'button'; b.disabled = laeuft; b.onclick = fn; box.appendChild(b); return b;
   }
   function malen(text) {
-    [titel, box, info].forEach(function (x) { x.hidden = !K; });
+    [titel, box, info].forEach(function (x) { x.hidden = !K || GAST; });
     box.textContent = '';
     var v = typeof SERVER_V === 'number' ? SERVER_V : 0;
     if (iosImBrowser()) info.textContent = 'Am iPhone geht das nur in der installierten App: AP über das Symbol auf dem Home-Bildschirm öffnen und hier einschalten.';
@@ -72,6 +72,21 @@
       info.textContent = 'AP meldet sich dann zu deinen Termin-Erinnerungen direkt auf dem Sperrbildschirm, auch wenn die App zu ist.';
     }
     if (text) info.textContent = text;
+  }
+  // Diagnose: wann ging zuletzt etwas an den Zustelldienst? Kennt Google dieses Gerät nicht mehr, neu anmelden.
+  function zeit(t) { var d = new Date(t); return (d.toDateString() === new Date().toDateString() ? 'heute' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; }
+  function diagnose() {
+    if (laeuft || !an() || !kann()) return;
+    bereit().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      return api({ aktion: 'push_status', endpoint: s ? s.endpoint : '' });
+    }).then(function (r) {
+      if (!r || !r.ok || !an() || laeuft) return;   // alter Google-Teil kennt das nicht
+      if (!r.geraet) return anmelden().then(function () { malen('Dieses Gerät war nicht mehr angemeldet. Jetzt ist es das wieder.'); });
+      var t = [];
+      if (r.uebergeben) t.push('Zuletzt an den Zustelldienst übergeben: ' + zeit(r.uebergeben) + '.');
+      if (r.fehler && r.fehler >= (r.uebergeben || 0)) t.push('Letzter Versuch ging schief (' + zeit(r.fehler) + '), AP versucht es wieder.');
+      if (t.length) info.textContent += ' ' + t.join(' ');
+    }).catch(function () {});
   }
   function fertig(text) { laeuft = false; malen(text); hinweis(); }
 
@@ -134,7 +149,7 @@
     if (Notification.permission !== 'granted') { merken(null); return; }
     if (Date.now() - p.am > 86400000 && navigator.onLine !== false) { laeuft = true; anmelden().catch(function () {}).then(function () { laeuft = false; }); }
   }
-  document.getElementById('themaKnopf').addEventListener('click', function () { if (!laeuft) malen(); });
+  document.getElementById('themaKnopf').addEventListener('click', function () { if (!laeuft) { malen(); diagnose(); } });
   document.addEventListener('visibilitychange', pflegen);
   setTimeout(pflegen, 4000);   // nach den wichtigen Abfragen
   setTimeout(hinweis, 2500); setTimeout(hinweis, 7000);

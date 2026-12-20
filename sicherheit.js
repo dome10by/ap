@@ -1,6 +1,7 @@
 // AP – Sicherheit (im Blatt „Farben“ ganz unten)
 //  • Geheimcode wechseln: neuer Code sofort aktiv, der alte Link geht nirgends mehr (Handy weg, Link weitergegeben …).
 //    Der neue Link kommt per Mail – für die anderen Geräte und Siri. Braucht den Google-Teil ab diesem Update.
+//  • Siri: eigener Code nur zum Eintragen, einzeln erneuerbar und abschaltbar (google/Siri.gs).
 //  • Hier abmelden: Code, Termine, Listen und Chat-Verlauf von DIESEM Gerät löschen (Design bleibt).
 // Hängt sich nur an vorhandene globale Funktionen (api, K, codeSpeichern, kontoKennung, cacheSchreiben, toast, el).
 (function () {
@@ -17,15 +18,82 @@
     'Link weitergegeben oder Handy verloren? Wechsle den Code – der alte geht dann sofort nicht mehr.');
   [titel, reihe, info].forEach(function (x) { blatt.appendChild(x); });
 
-  function sichtbar() { reihe.style.display = K ? '' : 'none'; titel.style.display = info.style.display = reihe.style.display; }
+  // ── Siri: eigener Code, der nur Neues eintragen darf (google/Siri.gs) ──
+  var sTitel = el('label', null, 'Siri'), sReihe = el('div', 'modi sicherheit'), sBox = el('div', 'siricode'), sInfo = el('div', 'hinweisleise');
+  var sNeu = el('button', null, 'Siri-Code einrichten'), sAus = el('button', null, 'Siri-Code abschalten'), sAlt = el('button');
+  [sNeu, sAus, sAlt].forEach(function (b) { b.type = 'button'; sReihe.appendChild(b); });
+  sBox.id = 'siriBox';
+  sAus.hidden = sAlt.hidden = sBox.hidden = true;
+  [sTitel, sReihe, sBox, sInfo].forEach(function (x) { blatt.appendChild(x); });
+  var SIRI_TEXT = 'Mit einem eigenen Code kann Siri nur Neues eintragen, nichts vorlesen, ändern oder löschen.';
+  sInfo.textContent = SIRI_TEXT;
+  var siriStand = null;
+  function siriZeigen(r) {
+    siriStand = r;
+    sNeu.textContent = r.an ? 'Siri-Code erneuern' : 'Siri-Code einrichten';
+    sAus.hidden = !r.an;
+    sAlt.hidden = r.altAn && !r.an;   // erst den neuen Weg einrichten, dann den alten abschalten
+    sAlt.textContent = r.altAn ? 'Alten Siri-Link abschalten' : 'Alten Siri-Link wieder anschalten';
+    var zuletzt = /^(\d{4})-(\d\d)-(\d\d)$/.exec(r.altZuletzt || '');
+    sInfo.textContent = SIRI_TEXT + (!r.altAn ? ' Der alte Siri-Link ist abgeschaltet.'
+      : zuletzt ? ' Der alte Siri-Link wurde zuletzt am ' + (+zuletzt[3]) + '.' + (+zuletzt[2]) + '. benutzt und geht weiter, bis du ihn abschaltest.' : '');
+  }
+  function siriFrage(aktion, knopf) {
+    if (!K || GAST || (knopf && knopf.disabled)) return Promise.resolve(null);
+    if (knopf) knopf.disabled = true;
+    return api({ aktion: aktion }).then(function (r) {
+      if (!r || r.typ !== 'siri') throw new Error('alt');
+      siriZeigen(r); return r;
+    }).catch(function (e) {
+      if (knopf) toast(e && e.netz ? 'Keine Verbindung. Es hat sich nichts geändert.' : 'Das geht erst mit dem neuesten Google-Teil (Anleitung: „AP aktualisieren“).');
+      return null;
+    }).then(function (r) { if (knopf) knopf.disabled = false; return r; });
+  }
+  function kopierZeile(name, wert) {
+    var z = el('div', 'sirizeile'), w = el('code', null, wert), b = el('button', null, name + ' kopieren'); b.type = 'button';
+    b.onclick = function () {
+      var markieren = function () { var a = document.createRange(); a.selectNodeContents(w); var s = getSelection(); s.removeAllRanges(); s.addRange(a); toast('Markiert. Jetzt kopieren.'); };
+      if (navigator.clipboard) navigator.clipboard.writeText(wert).then(function () { toast(name + ' kopiert'); }, markieren); else markieren();
+    };
+    z.appendChild(el('span', null, name)); z.appendChild(w); z.appendChild(b);
+    return z;
+  }
+  sNeu.onclick = function () {
+    if (siriStand && siriStand.an && !confirm('Neuen Siri-Code erstellen?\n\nDer bisherige Siri-Code gilt dann sofort nicht mehr. Trag den neuen danach im Kurzbefehl ein.')) return;
+    siriFrage('siri_neu', sNeu).then(function (r) {
+      if (!r) return;
+      sBox.textContent = '';
+      sBox.appendChild(el('p', null, 'Trag beides in deinen AP-Kurzbefehl ein. Der Code steht nur jetzt hier.'));
+      sBox.appendChild(kopierZeile('Adresse', r.adresse)); sBox.appendChild(kopierZeile('Siri-Code', r.code));
+      var a = el('a', null, 'So geht es Schritt für Schritt'); a.href = 'anleitung.html#siri-neu'; a.target = '_blank'; a.rel = 'noopener'; sBox.appendChild(a);
+      sBox.hidden = false;
+    });
+  };
+  sAus.onclick = function () {
+    if (!confirm('Siri-Code abschalten?\n\nDein neuer Kurzbefehl kann dann nichts mehr eintragen.')) return;
+    siriFrage('siri_aus', sAus).then(function (r) { if (r) { sBox.hidden = true; sBox.textContent = ''; toast('Siri-Code ist abgeschaltet'); } });
+  };
+  sAlt.onclick = function () {
+    var an = siriStand && siriStand.altAn;
+    if (an && !confirm('Alten Siri-Link abschalten?\n\nMach das erst, wenn der neue Kurzbefehl auf allen Geräten funktioniert. Du kannst ihn hier wieder anschalten.')) return;
+    siriFrage(an ? 'siri_alt_aus' : 'siri_alt_an', sAlt).then(function (r) { if (r) toast(r.altAn ? 'Alter Siri-Link geht wieder' : 'Alter Siri-Link ist abgeschaltet'); });
+  };
+
+  function sichtbar() {
+    reihe.style.display = K && !GAST ? '' : 'none';   // als Gast gibt es keinen Geheimcode
+    [titel, info, sTitel, sReihe, sInfo].forEach(function (x) { x.style.display = reihe.style.display; });
+    sBox.hidden = true; sBox.textContent = '';   // ein gezeigter Code bleibt nicht stehen
+  }
   sichtbar();
-  document.getElementById('themaKnopf') && document.getElementById('themaKnopf').addEventListener('click', sichtbar);
+  document.getElementById('themaKnopf') && document.getElementById('themaKnopf').addEventListener('click', function () { sichtbar(); siriFrage('siri_status'); });
 
   wechsel.onclick = function () {
     if (!K || wechsel.disabled) return;
     if (!confirm('Neuen Geheimcode erstellen?\n\nDer alte Link geht dann auf deinen anderen Geräten und bei Siri nicht mehr. ' +
       'Den neuen Link bekommst du per Mail – öffne ihn dort einmal.')) return;
     wechsel.disabled = true; wechsel.textContent = 'Einen Moment …';
+    window.apCodeWechsel = true;
+    var fertigWechsel = function () { window.apCodeWechsel = false; };
     api({ aktion: 'code_neu' }).then(function (r) {
       if (!r || r.ok !== true || !/^[A-Za-z0-9]{24,}$/.test(r.k || '')) throw new Error('alt');
       var pushAn = window.apPushAn && apPushAn();
@@ -38,7 +106,7 @@
     }).catch(function (e) {
       toast(e && e.netz ? 'Keine Verbindung – dein Code bleibt, wie er ist.'
         : 'Das geht erst mit dem neuesten Google-Teil (Anleitung: „AP aktualisieren“).');
-    }).then(function () { wechsel.disabled = false; wechsel.textContent = 'Geheimcode wechseln'; });
+    }).then(function () { fertigWechsel(); wechsel.disabled = false; wechsel.textContent = 'Geheimcode wechseln'; });
   };
 
   abmelden.onclick = function () {

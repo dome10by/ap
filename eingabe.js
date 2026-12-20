@@ -117,7 +117,12 @@
 
   // Befehle, die keine neuen Termine sind (grob, wie apBefehle im Google-Teil)
   var BEFEHLE = [
-    [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)\S/i, '🛒', 'Kommt auf die Einkaufsliste'],
+    [/^((mach|nimm)\s+)?((den|das)\s+)?(letzten?\s*(eintrag|termin)?\s+|wieder\s+)*(rückgängig|zurück)(\s+machen)?$/i, '↩️', 'Letzten Eintrag zurücknehmen'],
+    [/^(erinnere?|sag)\s+(mich|mir)\s+((doch|lieber|stattdessen|bitte|daran|bescheid)\s+)*\S+\s+(minuten?|min|stunden?|std|tage?)\s+vorher(\s+bescheid)?$/i, '🔔', 'Erinnerung beim letzten Eintrag ändern'],
+    [/\svon\s+(der|meiner)\s+\S*liste(\s|$)/i, '🗑️', 'Von der Liste streichen'],
+    [/^.+\s(schon\s+)?(gekauft|abhaken|erledigt)$/i, '✅', 'Auf der Liste abhaken'],
+    [/^(bin|sind|habe?|haben)\s+(ich|wir)\s.*(frei|zeit|vor|termin)\??$/i, '🔎', 'Ich schaue in deinen Kalender'],
+    [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+|den\s+|meinen\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)\S/i, '🛒', 'Kommt auf die Einkaufsliste'],
     [/^(to-?do|aufgabe|task)[:\s]+\S|\s(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(liste)?)$/i, '✅', 'Kommt auf die To-do-Liste'],
     [/\s(absagen|löschen|streichen|entfernen|canceln)$|^(sag|sage)\s+.+\s+ab$|^(lösch|lösche|streich|streiche|entferne)\s/i, '🗑️', 'Termin absagen'],
     [/\sfällt\s+(.*\s)?aus$/i, '🗑️', 'Termin absagen'],
@@ -168,7 +173,9 @@
         zeigeVorschau('🔁', '<b>' + esc(e.titel) + '</b> · wiederholt sich, ab <i>' + esc(wannText(e, jetzt)) + '</i>');
         return;
       }
+      if (apZweiSachen(s)) { zeigeVorschau('✌️', 'Das sind zwei Sachen, ich frage gleich nach'); return; }
       e = parseEintrag(s, jetzt);
+      if (!e.fehler && e.ohneZeit && apUnklareZeit(s)) { zeigeVorschau('🕐', 'Ich frage gleich nach der Uhrzeit'); return; }
     } catch (x) { versteckeVorschau(); return; }
     if (e.fehler) {
       if (e.frage === 'wann' && apKaufArtikel(s)) { zeigeVorschau('🛒', 'Kommt auf die Einkaufsliste'); return; }
@@ -192,10 +199,12 @@
     if (s.length < 4 || /\?$/.test(s)) return null;
     for (var i = 0; i < BEFEHLE.length; i++) if (BEFEHLE[i][0].test(s)) return null;
     if (SERIE.test(' ' + s + ' ')) return null;
-    var jetzt = new Date(), e = parseEintrag(s, jetzt);
+    var jetzt = new Date(), e = apZweiSachen(s) ? null : parseEintrag(s, jetzt);
+    if (e && e.ohneZeit && apUnklareZeit(s)) return null;
     if (!e || e.fehler || !e.titel || !(e.start instanceof Date)) return null;
     return { titel: e.titel, start: e.start, ende: e.ende || null, ganz: !!e.ganz, wann: wannText(e, jetzt) };
   };
+  if (feld.value) aktualisiereVorschau();   // schon getippt, bevor dieses Skript da war
   feld.addEventListener('input', aktualisiereVorschau);
   feld.addEventListener('focus', aktualisiereVorschau);   // Feld von außen gefüllt (Kalender „+ Termin“, Pfeil hoch …) – kein input-Ereignis
   var form = document.getElementById('f');
@@ -231,7 +240,7 @@
           var kn = document.createElement('div');
           kn.className = 'knoepfe vorschlaege';
           liste.forEach(function (v) {
-            kn.appendChild(pille(v, function () { kn.remove(); if (typeof senden === 'function') senden(v); }));
+            kn.appendChild(pille(v, function () { if (r.einzeln && kn.children.length > 1) this.remove(); else kn.remove(); if (typeof senden === 'function') senden(v); }));
           });
           if (r.ergaenzen) {
             kn.appendChild(pille('✏️ ' + r.ergaenzen.trim() + ' …', function () {

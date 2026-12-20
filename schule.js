@@ -160,9 +160,18 @@
   // ── Speichern: je AP-Konto eigener Stand, nur auf diesem Gerät ──
   function konto() { try { return typeof kontoKennung === 'function' ? kontoKennung() : ''; } catch (e) { return ''; } }
   function alles() { try { return JSON.parse(localStorage.getItem('ap_schule') || '{}') || {}; } catch (e) { return {}; } }
+  // Die Konto-Kennung hängt am Geheimcode. Nach einem Code-Wechsel ist es dasselbe AP (gleiche Adresse): Daten mitnehmen.
+  function adr() { var t = typeof API === 'string' ? API : '', h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t ? h.toString(36) : ''; }
   function laden() {
-    var s = alles()[konto()] || {};
-    return { plan: s.plan || leerPlan(), aufgaben: Array.isArray(s.aufgaben) ? s.aufgaben : [], aus: !!s.aus, gesehen: !!s.gesehen };
+    var a = alles(), k = konto(), s = a[k], x = adr();
+    if (!s && x) {
+      var alt = Object.keys(a).filter(function (n) { return a[n] && a[n].adr === x; }).pop();
+      if (alt) { s = a[k] = a[alt]; delete a[alt]; }
+    }
+    if (s && x && s.adr !== x) s.adr = x;
+    if (s) try { localStorage.setItem('ap_schule', JSON.stringify(a)); } catch (e) {}
+    s = s || {};
+    return { adr: x, plan: s.plan || leerPlan(), aufgaben: Array.isArray(s.aufgaben) ? s.aufgaben : [], aus: !!s.aus, gesehen: !!s.gesehen };
   }
   var S = laden(), S_KONTO = konto();
   function speichern() {
@@ -352,6 +361,8 @@
   document.body.appendChild(blatt);
   function blattOffen() { return blatt.classList.contains('an'); }
   var teil = 'ha';
+  // Für die Suche (suche.js)
+  wurzel.apHausaufgaben = function () { return aktuell().aufgaben.map(function (a) { return { text: a.text || a.fach || '', fach: a.fach || '', erledigt: !!a.erledigt, auf: function () { setTimeout(function () { schulBlatt('ha'); }, 300); } }; }); };
   function schulBlatt(welcher) {
     aktuell();
     teil = welcher || (alleFaecher(S.plan).length ? 'ha' : 'plan');

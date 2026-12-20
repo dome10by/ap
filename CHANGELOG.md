@@ -2,7 +2,25 @@
 
 ## Dezember 2026 – Turbo
 
+- Eigener Siri-Code: Siri kann damit nur Neues eintragen, nichts vorlesen, ändern oder löschen. Der alte Siri-Link geht weiter, bis du ihn abschaltest.
+- Neue Anmeldeseite mit Sonnenaufgang in den Farben deines Designs. Aurora ist das Design für alle, die neu anfangen.
+- AP geht jetzt auch ohne Google: als Gast auf diesem Gerät oder erst mal nur ausprobieren. Gast-Daten lassen sich später übernehmen.
+- AP versteht mehr Alltagssätze: „Wir brauchen noch Butter“, „Brot gekauft“, „Mach den letzten Eintrag rückgängig“, „Bin ich morgen um 16 Uhr frei?“. Gibt es mehrere passende Termine, fragt AP nach, statt den nächsten zu nehmen.
+- Die Suche findet jetzt auch Einkauf, To-dos, eigene Listen und Hausaufgaben. Angefangene Texte bleiben beim Neuladen erhalten.
+- Datensicherung in den Einstellungen: alles in eine private Datei speichern und Fehlendes daraus zurückholen.
+- Behoben: Stundenplan und Hausaufgaben waren nach „Geheimcode wechseln“ verschwunden.
+- Kalender, große Listen und der Design-Wechsel reagieren deutlich schneller.
+- Behoben: Knöpfe unter einer neuen Antwort rutschten beim Antippen manchmal weg („Doch nicht“).
 - Erinnerungen als Mitteilung kommen pünktlicher: höchstens 1 statt 5 Minuten vor der Zeit.
+- AP versteht mehr Sätze richtig („Setz … auf die Liste“, „Wann ist mein nächster …“, „Kannst du mir … sagen, dass …“).
+- Helle Schrift auf den Hauptknöpfen in Aurora, Rubin und Gold (dunkler Modus).
+- Kleine Knöpfe (Abhaken, „Kalender“, „Teilen“) lassen sich leichter treffen.
+- Behoben: Nach „Geheimcode wechseln“ konnte eine späte Antwort das Gerät abmelden.
+- Der Tagesplan am Morgen nennt auch die heutigen Gewohnheiten.
+- Die Erinnerungsprüfung liest den Kalender nur noch bei Bedarf und spart so Laufzeit bei Google.
+- Klappt der Versand einer Erinnerung nicht, versucht AP es bis zu 10-mal, nur an das Gerät, dem sie fehlt.
+- „Erinnere mich in 3 Minuten“ erinnert auch dann, wenn „30 Min vorher“ ausgewählt ist.
+- Die Einstellungen zeigen, wann zuletzt eine Erinnerung an den Zustelldienst übergeben wurde.
 - Sind Mitteilungen auf einem neu eingerichteten Gerät aus, weist AP einmal darauf hin.
 - Neue Farbthemen Aurora, Rubin und Gold. Wald ist in Aurora aufgegangen: Wer Wald gewählt hatte, sieht jetzt Aurora.
 - Schmale Bildschirme, offene Tastatur und sehr lange Wörter in Listen: nichts wird mehr abgeschnitten.

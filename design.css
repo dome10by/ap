@@ -195,24 +195,56 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .hkarte.leer small { display: block; font-size: var(--t-2); color: var(--leise); margin-top: 1px; }
 
 /* ═══ Einrichten (ohne Code) ═══ */
-#einrichten { padding: var(--a6) var(--rand); overflow-y: auto; }
-.einr-held { text-align: center; padding: var(--a4) 0 var(--a6); }
-.einr-held img { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 14px 40px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.06); animation: schweben 5s ease-in-out infinite; }
-.einr-held h1 { margin: var(--a5) 0 var(--a1); font-size: var(--t-6); font-weight: 800; }
-.einr-held p { margin: 0 auto; color: var(--leise); font-size: var(--t-3); max-width: 300px; line-height: 1.45; }
-@keyframes schweben { 50% { transform: translateY(-5px); } }
-.einr { padding: var(--a5); }
-.einr h2 { font-size: var(--t-4); font-weight: 700; margin: 0 0 var(--a2); }
-.einr p { font-size: var(--t-3); line-height: 1.5; }
-.einr input { border-radius: var(--r-m); background: var(--feld); }
-.einr .knopf { margin-top: var(--a3); }
-.einr .knopf.leise { margin-top: var(--a2); font-size: var(--t-3); font-weight: 600; }
-.einr .klein { margin: 0 0 var(--a4); font-size: var(--t-2); }
-#einrHinweis { font-size: var(--t-2); margin-top: var(--a3); text-align: center; }
-.einr-vorteile { display: grid; gap: var(--a3); margin: var(--a5) var(--a1) 0; padding: 0; list-style: none; }
-.einr-vorteile li { display: flex; gap: var(--a3); align-items: center; color: var(--leise); font-size: var(--t-3); }
-.einr-vorteile .ico { flex: none; width: 34px; height: 34px; padding: 8px; border-radius: 11px; color: var(--akzent); background: rgba(var(--akzent-rgb), .13); }
-.einr-vorteile b { color: var(--text); font-weight: 600; }
+/* Immer dunkel, egal ob Hell oder Dunkel gewählt ist. h1 bis h4: Farben des Sonnenaufgangs je Design */
+#einrichten { --h1: color-mix(in srgb, var(--akzent) 45%, #fff); --h2: var(--akzent); --h3: color-mix(in srgb, var(--akzent) 55%, #000); --h4: color-mix(in srgb, var(--akzent) 28%, #000);
+  position: relative; overflow: hidden auto; padding: 0; background: #000; color: #fff; color-scheme: dark; -webkit-overflow-scrolling: touch; }
+:root[data-thema="aurora"]:not([data-akzent]) #einrichten { --h1: #b8ffe6; --h2: #2fe0a8; --h3: #7a4dff; --h4: #0d3a33; }
+:root[data-thema="rubin"]:not([data-akzent]) #einrichten { --h1: #ffc2c8; --h2: #f0324b; --h3: #7d0d22; --h4: #3d0812; }
+:root[data-thema="gold"]:not([data-akzent]) #einrichten { --h1: #ffe3ad; --h2: #e8a03a; --h3: #7a4514; --h4: #3a2410; }
+#himmel { position: absolute; inset: 0 0 auto; width: 100%; height: 68%; min-height: 320px; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+#himmel .h1 { stop-color: var(--h1); } #himmel .h2 { stop-color: var(--h2); } #himmel .h3 { stop-color: var(--h3); } #himmel .h4 { stop-color: var(--h4); }
+#himmel .hSaum { stroke: var(--h2); }
+.an-inhalt { position: relative; box-sizing: border-box; min-height: 100%; max-width: 448px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+  padding: max(45vh, 190px) max(24px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+.an-inhalt h1 { margin: 0; text-align: center; font-size: 42px; font-weight: 800; letter-spacing: -.05em; line-height: 1; }
+.an-inhalt h1 span { color: var(--h2); }
+.an-satz { margin: 0 auto 10px; max-width: 300px; text-align: center; font-size: 16px; line-height: 1.4; color: #d4d4da; }
+.an-teil { display: grid; gap: 10px; }
+.an-teil[hidden], #anIos[hidden] { display: none; }
+.an-teil button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 10px 16px; border: 0; border-radius: 15px; background: #1f1f23; color: #fff; font: inherit; font-size: 17px; font-weight: 600; line-height: 1.25; cursor: pointer; transition: transform .12s; }
+.an-teil button svg { width: 20px; height: 20px; flex: none; }
+.an-teil button.an-hell { background: #fff; color: #000; }
+.an-teil button.an-link { background: none; min-height: 44px; font-size: 15px; font-weight: 500; color: #c4c4ca; }
+.an-teil button:active { transform: scale(.98); }
+.an-teil button:disabled { opacity: .55; }
+.an-inhalt :focus-visible { outline: 3px solid var(--h1); outline-offset: 2px; }
+.an-inhalt .einr { background: none; border: 0; box-shadow: none; padding: 0; }
+.an-inhalt .einr h2 { margin: 0; font-size: 20px; text-align: center; }
+.an-inhalt .einr p, .an-teil p { margin: 0; font-size: 15px; line-height: 1.45; color: #c4c4ca; }
+.an-inhalt .einr a { color: var(--h1); padding: 8px 0; }
+.an-teil label { margin: 0; font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #d4d4da; }
+.an-inhalt .an-teil input { box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 12px 16px; border: 1px solid #3a3a40; border-radius: 15px; background: #141417; color: #fff; font: inherit; font-size: 17px; }
+.an-designs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.an-teil .an-designs button { min-height: 48px; font-size: 15px; border: 2px solid transparent; }
+.an-teil .an-designs button[aria-pressed="true"] { border-color: var(--h2); }
+#einrHinweis, #anNote { margin: 0; min-height: 1.4em; text-align: center; font-size: 14px; line-height: 1.4; color: #ffc9c9; }
+#anNote { color: #c4c4ca; } #anNote:empty { display: none; }
+.an-daten { text-align: center; font-size: 13px; color: #a2a2aa; }
+.an-daten summary { display: inline-block; padding: 12px; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+.an-daten summary::-webkit-details-marker { display: none; }
+.an-daten p { margin: 0; line-height: 1.45; }
+@media (min-aspect-ratio: 1/1) { #himmel { left: 50%; right: auto; width: min(100%, 860px); transform: translateX(-50%);
+  -webkit-mask-image: radial-gradient(50% 78% at 50% 45%, #000 45%, transparent); mask-image: radial-gradient(50% 78% at 50% 45%, #000 45%, transparent); } }
+@media (max-height: 620px) { .an-inhalt { padding-top: 200px; } #himmel { height: 50%; min-height: 260px; } .an-satz { margin-bottom: 2px; } }
+@media (max-height: 480px) { .an-inhalt { padding-top: 110px; } #himmel { top: -70px; } }
+@media (prefers-reduced-motion: no-preference) {
+  #sonne { animation: sonnenauf 1.6s ease-out both; } .an-inhalt h1 { animation: an-da .6s ease-out both; }
+  @keyframes sonnenauf { from { opacity: 0; transform: translateY(24px); } } @keyframes an-da { from { opacity: 0; } }
+}
+/* Gast: Hinweis oben in den Einstellungen. Was ein Konto braucht, ist ausgeblendet. */
+.gastbox { margin: 4px 0 14px; padding: 14px 16px; border: 1px solid var(--linie); border-radius: 16px; background: var(--karte); }
+.gastbox p { margin: 6px 0 12px; font-size: 14px; line-height: 1.45; color: var(--leise); }
 
 /* ═══ Willkommen (erster Start) ═══ */
 #willkommen { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; color: #eef2ff;
@@ -308,7 +340,7 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .einr-held img, .w-bild .logo-gross { animation: none; }
+  .w-bild .logo-gross { animation: none; }
 }
 
 /* ── „Was ist neu“-Blatt ── */
@@ -344,6 +376,8 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 /* Neue Nachrichten ploppen aus ihrer Ecke auf */
 .zeile { animation: f-blase .5s var(--feder-stark) both; transform-origin: 0 100%; }
 .zeile.ich { transform-origin: 100% 100%; }
+.zeile.ap { animation-name: f-antwort; }   /* hat Knöpfe: darf sich beim Antippen kaum bewegen */
+@keyframes f-antwort { from { opacity: 0; transform: scale(.97); } 40% { opacity: 1; } }
 @keyframes f-blase { from { opacity: 0; transform: scale(.6); } 40% { opacity: 1; } }
 
 /* Neue Einträge und Karten federn rein (Verzögerung pro Zeile bleibt) */
@@ -471,13 +505,6 @@ button.planzeile { cursor: pointer; }
 @media (max-height: 700px) { .hz-haupt { padding: 12px 18px 16px; } .hz-titel { font-size: 22px; } .hz-reihe { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hz-haupt::after { animation: none; } }
 
-/* Ersteinrichtung im gleichen Look: dunkler Himmel, Sonnenaufgang hinter dem Logo */
-.einr-held { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; padding-block: 34px 64px; margin-bottom: 12px; color: #fff;
-  background: radial-gradient(90% 70% at 50% 105%, color-mix(in srgb, var(--akzent) 80%, transparent), transparent 65%), #05060c; }
-.einr-held::after { content: ''; position: absolute; z-index: -1; left: -25%; right: -25%; top: calc(100% - 36px); height: 600px; border-radius: 50%; background: #05060c;
-  box-shadow: 0 -1px 0 rgba(255,255,255,.75), 0 -8px 26px 2px color-mix(in srgb, var(--akzent) 85%, transparent); }
-.einr-held h1, .einr-held p { color: #fff; }
-
 /* ═══ AP 2.0 · Horizont auch über Kalender und Listen ═══ */
 .ansicht .listenkopf, .ansicht .monatkopf { position: relative; isolation: isolate; overflow: hidden; margin: 10px var(--rand) 8px; border-radius: 24px; color: #fff;
   background: radial-gradient(120% 100% at 50% 118%, color-mix(in srgb, var(--akzent) 80%, transparent), transparent 62%), linear-gradient(180deg, #05060c, color-mix(in srgb, var(--kopf) 80%, #05060c));
@@ -511,3 +538,32 @@ button.planzeile { cursor: pointer; }
 #pushHinweis .ph-ein { background: var(--knopf, var(--akzent)); color: var(--aufakzent, #fff); }
 #pushHinweis .ph-zu { background: none; color: var(--leise); }
 @media (min-width: 860px) { #pushHinweis { width: min(790px, 100% - 2 * var(--rand)); margin-inline: auto; } }
+
+/* Größere Treffflächen für kleine Knöpfe: unsichtbar, das Aussehen bleibt (44 px hoch) */
+.haken, .abschnitt button { position: relative; }
+.haken::after, .abschnitt button::after { content: ''; position: absolute; left: -9px; right: -9px; top: 50%; height: 44px; transform: translateY(-50%); }
+
+/* Horizont-Designs: Der Hauptknopf-Verlauf ist dunkel, darauf braucht es helle Schrift (Lesbarkeit) */
+:root:is([data-thema="aurora"], [data-thema="rubin"], [data-thema="gold"]):not([data-akzent]) .knopf:not(.leise):not(.rot) { color: #fff; }
+
+/* Siri-Code in den Einstellungen */
+.siricode { display: grid; gap: 10px; margin-top: 10px; }
+.siricode[hidden] { display: none; }
+.siricode p { margin: 0; }
+.sirizeile { display: grid; gap: 6px; }
+.sirizeile code { font-size: 12px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; padding: 10px; border-radius: 10px; background: color-mix(in srgb, currentColor 8%, transparent); }
+.sirizeile button { justify-self: start; min-height: 44px; padding: 8px 16px; border: 1px solid var(--linie); border-radius: 12px; background: var(--karte); color: var(--text); font: inherit; font-weight: 600; }
+.siricode a { color: var(--akzent); font-weight: 600; padding: 10px 0; }
+.siricode .knopf { margin-top: 0; }
+.sicherungwahl { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.sicherungwahl input { width: 22px; height: 22px; accent-color: var(--akzent); }
+[data-gast] .widgetbox, [data-gast] label:has(+ .widgetbox), [data-gast] #widgetKopieren, [data-gast] .widgetschritte, [data-gast] #widgetStatus, [data-gast] #widgetStatus + .hinweisleise { display: none; }
+.abschnitt button, .abschnitt > span:not(#heuteTitel) { flex: none; white-space: nowrap; }
+#heuteTitel { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 12px; }
+
+/* Suche: Treffer aus Listen und Hausaufgaben */
+#sucheHier:not(:empty) { margin-top: 14px; display: grid; gap: 8px; }
+.suchzeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 14px; background: var(--karte); color: var(--text); font: inherit; text-align: left; }
+.suchzeile span { min-width: 0; overflow-wrap: anywhere; }
+.suchzeile small { flex: none; color: var(--leise); font-size: 13px; }
+.suchzeile.weg span { text-decoration: line-through; color: var(--leise); }

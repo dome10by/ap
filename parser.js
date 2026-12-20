@@ -49,7 +49,7 @@ var AP_ERSETZEN = {
   mins: 'minuten', minutne: 'minuten', mintuen: 'minuten', stunen: 'stunden', stdn: 'stunden',
   ganztaegig: 'ganztägig', ganztagig: 'ganztägig', ganztags: 'ganztägig',
   erinere: 'erinnere', erriner: 'erinner', errinere: 'erinnere', erinnner: 'erinner', erinnre: 'erinnere', erinern: 'erinnern',
-  abens: 'abends', abnds: 'abends', nachmitags: 'nachmittags', vormitags: 'vormittags'
+  ner: 'einer', nem: 'einem', abens: 'abends', abnds: 'abends', nachmitags: 'nachmittags', vormitags: 'vormittags'
 };
 var AP_KURZTAGE = { mo: 'montag', di: 'dienstag', mi: 'mittwoch', do: 'donnerstag', fr: 'freitag', sa: 'samstag', so: 'sonntag' };
 // Echte Wörter, die nur zufällig einem Wochentag/Monat ähneln
@@ -93,12 +93,32 @@ function apNormalisieren(text) {
 // „Milch und Nudeln einkaufen“ ohne Zeitangabe: gibt „Milch und Nudeln“ zurück (kommt auf die Einkaufsliste), sonst null.
 // Nur fragen, wenn parseEintrag keine Zeit gefunden hat (frage: 'wann'). „Mit Lisa einkaufen“ ist keine Ware.
 function apKaufArtikel(text) {
+  var s = String(text || '').trim().replace(/[.!]+$/, ''), b;
+  // „Wir brauchen noch Butter“, „Wir haben keine Milch mehr“, „Milch ist alle“, „Besorg bitte Tomaten“
+  b = s.match(/^(?:wir\s+brauchen|ich\s+brauche?)\s+(?:(?:noch|unbedingt|wieder|dringend)\s+)+(.+)$/i) || s.match(/^wir\s+brauchen\s+(.+)$/i)
+    || s.match(/^(?:wir\s+haben|ich\s+habe?)\s+(?:gar\s+)?keine?n?\s+(.+?)\s+mehr$/i) || s.match(/^(.+?)\s+(?:ist|sind)\s+alle$/i)
+    || s.match(/^(?:besorge?|kaufe?)\s+(?:(?:bitte|noch|mir|uns)\s+)*(.+)$/i);
+  if (b) return /\?|(^|\s)(hilfe|zeit|urlaub|ruhe|pause|geld|lust|bock|kraft|ahnung|plan|termine?|nicht|kein\S*|wir|ich|das|es|sie|die|dich|mich|ab|an|mit|für|von|zu|um)(\s|$)/i.test(b[1]) ? null : b[1];
+  // „Käse 3,50 € und Milch 1,5 l“: überall steht eine Menge oder ein Preis dabei
+  var teile = s.split(/\s*(?:,(?!\d)|\s+und\s+)\s*/i);
+  if (teile.every(function (x) { return /^\D*[a-zäöüß]{2,}.*\s\d+(?:[.,]\d+)?\s?(€|euro|l|liter|ml|g|gramm|kg|kilo|stück|packung(en)?|dosen?|flaschen?)$|^\d+(?:[.,]\d+)?\s?(€|euro|l|liter|ml|g|gramm|kg|kilo|stück|packung(en)?|dosen?|flaschen?|x)\s+[a-zäöüß]{2,}/i.test(x); })) return s;
   var m = String(text || '').trim().replace(/[.!]+$/, '')
     .match(/^(?:(?:ich|wir)\s+(?:muss|müssen|will|wollen|möchte|möchten|sollte|sollten)\s+|muss\s+)?(?:noch\s+|bitte\s+)*(.+?)\s+(?:ein)?(?:kaufen|besorgen)$/i);
   if (!m || /\?/.test(m[1])) return null;
   if (/(^|\s)(nicht|kein|keine|keinen|erinner\S*|gehen|geh|gehe|zu|ich|wir)(\s|$)/i.test(m[1])) return null;
   if (/^(mit|bei|beim|im|in|für|zum|zur|am|etwas|was|alles|nochmal|wieder|online|schnell|dann|später|mal)(\s|$)/i.test(m[1])) return null;
   return m[1];
+}
+
+// „morgen nach der Schule einkaufen“: Wann das ist, weiß AP nicht. Gibt „nach der Schule“ zurück, sonst null.
+function apUnklareZeit(text) {
+  var m = String(text || '').match(/(?:^|\s)((?:nach|vor)\s+(?:der|dem|meiner|meinem)\s+(?:schule|arbeit|uni|essen|mittagessen|abendessen|frühstück|training|unterricht|feierabend|sport))(?=[\s.,!]|$)/i);
+  return m ? m[1].toLowerCase().replace(/\s(\S)(\S*)$/, function (x, a, b) { return ' ' + a.toUpperCase() + b; }) : null;
+}
+// „Morgen muss ich Milch kaufen und um 18 Uhr zum Training“ sind zwei Sachen: [Einkauf, Termin], sonst null
+function apZweiSachen(text) {
+  var m = String(text || '').trim().replace(/[.!]+$/, '').match(/^(heute|morgen|übermorgen|(?:am\s+)?(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag))\s+(?:muss|will|soll|möchte)\s+ich\s+(?:noch\s+)?(.+?)\s+(?:ein)?kaufen\s+und\s+(?:dann\s+)?(um\s+\d{1,2}(?:[:.]\d{2})?\s*uhr\s+.+)$/i);
+  return m ? [m[2] + ' auf die Einkaufsliste', m[1].charAt(0).toUpperCase() + m[1].slice(1) + ' ' + m[3]] : null;
 }
 
 function parseEintrag(text, jetzt) {
@@ -584,6 +604,8 @@ function apVorschlagHeute(jetzt, titel) {
 // Übrig gebliebene Füllwörter entfernen -> Titel
 function apTitel(rest) {
   var t = ' ' + String(rest).replace(/§/g, ' ') + ' ';
+  // „Kannst du mir morgen früh sagen, dass ich Sportzeug brauche“ → „Sportzeug brauche“
+  if (/\s(kannst|könntest)\s+du\s+(mir|mich)\s/i.test(t)) t = t.replace(/\s(kannst|könntest)\s+du\s+(mir|mich)\s/i, ' ').replace(/\s(sagen|erinnern),?\s+(dass|daran,?\s+dass)\s+(ich|wir)\s/i, ' ');
   t = t.replace(/\s(bitte|termin:?|trag|trage|eintragen|notier|notiere|speicher|speichere)(?=[\s.,!?:])/gi, ' ');
   t = t.replace(/\s(erinner(e|n)?\s+(mich|uns)|denk\s+(dran|daran)|vergiss\s+nicht)(?=[\s.,!?])/gi, ' ');
   t = t.replace(/\s+/g, ' ').trim();
