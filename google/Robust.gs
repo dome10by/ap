@@ -3,7 +3,7 @@
 
 // Bei jeder Änderung am Google-Teil hochzählen. Die App zeigt einen Hinweis, wenn ein Script älter ist,
 // als sie es braucht (siehe SCRIPT_MIN in index.html).
-var AP_VERSION = 5;   // 5: „Milch einkaufen“ ohne Zeit, 4: Push-Erinnerungen, 3: Stapel + Heute mitschicken (Tempo), Widget, Ziele/Gewohnheiten
+var AP_VERSION = 6;   // 6: eigener Siri-Code, mehr Alltagssätze, Datensicherung, 5: „Milch einkaufen“ ohne Zeit, 4: Push-Erinnerungen, 3: Stapel + Heute mitschicken (Tempo), Widget, Ziele/Gewohnheiten
 
 // Vorübergehende Google-Fehler: kurz warten und nochmal versuchen (max. 3 Versuche, ~1,5 s)
 // nurLimit: nur bei "zu viele Anfragen" wiederholen – für Schreib-Aktionen, damit nichts doppelt angelegt wird

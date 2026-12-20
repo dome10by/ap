@@ -5,6 +5,8 @@
 // Optional: Ohne diese Datei läuft alles andere weiter, nur der Push-Schalter in der App geht dann nicht.
 
 var AP_PUSH_TAKT_MIN = 1;            // Zeitauslöser: jede Minute, damit die Erinnerung pünktlich kommt
+var AP_PUSH_LESEN_MIN = 5;          // spätestens so oft den Kalender neu lesen (Änderungen direkt im Google Kalender)
+var AP_PUSH_VERSUCHE = 10;           // so oft bei Störungen erneut versuchen, dann aufgeben
 var AP_PUSH_VORAUS_TAGE = 15;        // so weit schaut AP nach Terminen (Vorlauf bis 2 Wochen)
 var AP_PUSH_MAX_GERAETE = 8;
 var AP_PUSH_ABSENDER = 'https://dome10by.github.io/ap/';   // Kontaktangabe für die Zustelldienste, keine Mail-Adresse
@@ -19,6 +21,10 @@ function apPush_(d) {
   if (d.aktion === 'push_aus') {
     apPushMitSperre_(function () { apPushAbosSpeichern_(apPushAbos_().filter(function (a) { return a.e !== d.endpoint; })); });
     return { ok: true };
+  }
+  if (d.aktion === 'push_status') {   // für die Diagnose in den Einstellungen: nur Zeiten, keine Inhalte
+    var st = apPushStatus_();
+    return { ok: true, geraet: apPushAbos_().some(function (a) { return a.e === d.endpoint; }), uebergeben: st.ok || 0, fehler: st.fehler || 0 };
   }
   if (d.aktion === 'push_test') {
     var abo = apPushAbos_().filter(function (a) { return a.e === d.endpoint; })[0];
@@ -93,35 +99,64 @@ function apPushTaktSenden_(jetzt) {
     if (p.getProperty('AP_PUSH_TAKT') !== String(AP_PUSH_TAKT_MIN)) apPushTaktStellen_(true);
     try { merk = JSON.parse(p.getProperty('AP_PUSH_GESENDET') || '{}') || {}; } catch (x) {}
     var zuletzt = Number(merk.takt || 0);
+    // Meistens ist nichts dran: dann ohne Kalender-Abfrage beenden, das spart Googles Tageslaufzeit.
+    // Gelesen wird bei jeder Änderung über AP, kurz vor der nächsten Erinnerung, bei offenen Versuchen und alle 5 Minuten.
+    var stand = typeof apStand_ === 'function' ? apStand_() : String(n);
+    if (zuletzt && n >= zuletzt && n - zuletzt < AP_PUSH_LESEN_MIN * 60000 && merk.stand === stand
+        && !Object.keys(merk.offen || {}).length && !(merk.naechste <= n + AP_PUSH_TAKT_MIN * 60000)) return 0;
     var termine = apTermineLesen(jetzt, new Date(n + AP_PUSH_VORAUS_TAGE * 86400000));
-    var gesendet = merk.ids || {};
+    var gesendet = merk.ids || {}, offen = merk.offen || {}, status = null;
     Object.keys(gesendet).forEach(function (k) { if (n - gesendet[k] > 3600000) delete gesendet[k]; });
-    apPushFaellig_(termine, n, zuletzt, gesendet).forEach(function (f) {
-      var ok = false;
+    Object.keys(offen).forEach(function (k) { if (n - offen[k].w > 30 * 60000) delete offen[k]; });
+    apPushFaellig_(termine, n, zuletzt, gesendet, offen).forEach(function (f) {
+      var hat = (offen[f.ids[0]] && offen[f.ids[0]].ok || []).slice(), alle = true, neu = false;
       abos.forEach(function (a) {
-        if (tot.indexOf(a.e) >= 0) return;
+        var h = apPushKennung_(a.e);
+        if (tot.indexOf(a.e) >= 0 || hat.indexOf(h) >= 0) return;   // dieses Gerät hat sie schon
         var s = apPushSenden_(a, f.nachricht);
-        if (s === 'weg') tot.push(a.e); else if (s === 'ok') ok = true;
+        status = status || apPushStatus_();
+        if (s === 'weg') tot.push(a.e);
+        else if (s === 'ok') { hat.push(h); neu = true; status.ok = n; }
+        else { alle = false; status.fehler = n; }
       });
-      if (ok) { anzahl++; f.ids.forEach(function (id) { gesendet[id] = n; }); }   // sonst versucht es der nächste Takt nochmal
+      if (neu) anzahl++;
+      f.ids.forEach(function (id, i) {
+        var versuche = (offen[id] ? offen[id].v : 0) + 1;
+        if (alle || versuche >= AP_PUSH_VERSUCHE) { gesendet[id] = n; delete offen[id]; }   // fertig oder aufgeben, nie endlos
+        else offen[id] = { w: f.wann[i], v: versuche, ok: hat };   // die nächsten Takte versuchen es wieder
+      });
     });
-    p.setProperty('AP_PUSH_GESENDET', JSON.stringify({ takt: n, ids: gesendet }));
+    Object.keys(offen).slice(0, -20).forEach(function (k) { delete offen[k]; });   // eine Eigenschaft fasst 9 KB
+    var naechste = null;   // erste Erinnerung nach diesem Takt
+    termine.forEach(function (t) {
+      (t.vorher || []).forEach(function (m) {
+        var wann = new Date(t.start).getTime() - m * 60000;
+        if (wann > n + AP_PUSH_TAKT_MIN * 60000 && (naechste === null || wann < naechste)) naechste = wann;
+      });
+    });
+    var neu = { takt: n, ids: gesendet, offen: offen, stand: stand };
+    if (naechste !== null) neu.naechste = naechste;
+    p.setProperty('AP_PUSH_GESENDET', JSON.stringify(neu));
+    if (status) p.setProperty('AP_PUSH_STATUS', JSON.stringify(status));
   } finally { lock.releaseLock(); }
   apPushEntfernen_(tot);
   return anzahl;
 }
+function apPushStatus_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('AP_PUSH_STATUS') || '{}') || {}; } catch (x) { return {}; }
+}
 
 // Welche Erinnerungen sind bis zum nächsten Takt dran? Lieber ein paar Minuten zu früh als zu spät.
-// Nachholen: was seit dem letzten Takt liegen blieb (höchstens 30 Minuten).
-function apPushFaellig_(termine, n, zuletzt, gesendet) {
-  var ab = Math.max(zuletzt || n, n - 30 * 60000) - 1, bis = n + AP_PUSH_TAKT_MIN * 60000, aus = [];
+// Nachholen: was seit dem letzten Takt liegen blieb oder noch nicht ankam (höchstens 30 Minuten).
+function apPushFaellig_(termine, n, zuletzt, gesendet, offen) {
+  var frueh = n - 30 * 60000, ab = Math.max(zuletzt || n, frueh) - 1, bis = n + AP_PUSH_TAKT_MIN * 60000, aus = [];
   termine.forEach(function (t) {
-    var start = new Date(t.start).getTime(), ids = [];
+    var start = new Date(t.start).getTime(), ids = [], zeiten = [];
     (t.vorher || []).forEach(function (m) {
       var wann = start - m * 60000, id = apPushKennung_(t.id + '|' + start + '|' + m);
-      if (wann > ab && wann <= bis && !gesendet[id]) ids.push(id);
+      if (wann <= bis && !gesendet[id] && (wann > ab || (offen[id] && wann >= frueh))) { ids.push(id); zeiten.push(wann); }
     });
-    if (ids.length) aus.push({ ids: ids, nachricht: {   // mehrere Erinnerungen im selben Takt: nur eine Mitteilung
+    if (ids.length) aus.push({ ids: ids, wann: zeiten, nachricht: {   // mehrere Erinnerungen im selben Takt: nur eine Mitteilung
       titel: String(t.titel || 'Termin').slice(0, 120), text: t.wann, tag: 'ap-' + ids[0] } });
   });
   return aus;

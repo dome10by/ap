@@ -15,6 +15,7 @@ Der Geheimcode steht **nie** hier, sondern in den Skripteigenschaften (`AP_SCHLU
 | `Widget.gs` | Home-Widget: Farben aus der App merken, Termine + Listen fürs Widget |
 | `Teilen.gs` | Geteilte Listen: eine eigene Liste mit Freunden gemeinsam abhaken (optional – ohne die Datei läuft alles andere weiter) |
 | `Ziele.gs` | Gewohnheiten (Serien, abgleichen zwischen Geräten) und Wochenrückblick in der Sonntagsmail |
+| `Siri.gs` | Eigener Siri-Code, der nur Neues eintragen darf (optional, ohne die Datei gilt nur der alte Siri-Link) |
 | `Push.gs` | Erinnerungen als Mitteilung aufs Handy (optional – ohne die Datei läuft alles andere weiter) |
 | `appsscript.json` | Projekteinstellungen (Berechtigungen, Kalender-Dienst) |
 

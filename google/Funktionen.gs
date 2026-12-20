@@ -33,6 +33,9 @@ function apErinnerungsPlan(start, vorher, nurPuenktlich) {
     var v = vorher.filter(function (m) { return m > 0; });
     var min = vorher.slice(0, 5).map(function (m) { return Math.max(0, Math.min(40320, parseInt(m, 10) || 0)); })
       .filter(function (m, i, a) { return a.indexOf(m) === i; });   // doppelte raus
+    // Liegen alle gewählten Zeiten schon in der Vergangenheit („in 3 Minuten“ + „30 Min vorher“), käme nie etwas: dann pünktlich
+    var rest = (start.getTime() - Date.now()) / 60000;
+    if (rest > 0 && min.every(function (m) { return m >= rest; })) return { minuten: min.concat([0]), text: 'Dafür ist es zu knapp, ich sag dir pünktlich Bescheid.' };
     return { minuten: min,
              text: v.length ? 'Ich sag dir ' + apVorherText(v[0]) + ' vorher Bescheid.' : 'Ich sag dir pünktlich Bescheid.' };
   }
@@ -123,6 +126,8 @@ function apFinde(suchtext, jetztArg) {
   var name = q || (tag ? 'am ' + tag.name : '');
   if (!treffer.length) return { ev: null, q: name, tag: tag };
   var r = { ev: apHole(treffer[0].id, treffer[0].start) || null, q: name, json: treffer[0] };
+  var verschieden = treffer.filter(function (e, i) { return treffer.slice(0, i).every(function (x) { return x.id !== e.id; }); });
+  if (!tag && verschieden.length > 1) r.mehrere = verschieden.slice(0, 6);
   if (treffer.length > 1 && (!q || tag)) r.mehrere = treffer.slice(0, 6);
   return r;
 }
@@ -141,34 +146,94 @@ function apHole(id, startIso) {
 
 // ── Befehle im Chat ─────────────────────────────────────────────────────────
 // Liefert eine Antwort oder null (dann versucht AP einen normalen Eintrag).
+// ── Der letzte Eintrag (10 Minuten lang), damit „rückgängig“ und „stattdessen“ einen eindeutigen Bezug haben ──
+function apMerkeLetzten_(r) {
+  var c = CacheService.getScriptCache();
+  if (r.typ === 'eingetragen' && r.id) c.put('ap_letzter', JSON.stringify({ id: r.id, start: r.start, serie: !!r.serie, titel: r.titel }), 600);
+  else if (r.neueIds) { c.put('ap_letzter', JSON.stringify({ liste: r.name, ids: r.neueIds }), 600); delete r.neueIds; }
+  else if (r.typ === 'geaendert' || /abgesagt|abgehakt|gestrichen/.test(r.text || '')) c.remove('ap_letzter');   // danach wäre „der letzte“ nicht mehr eindeutig
+  return r;
+}
+function apLetzterBefehl_(t) {
+  var s = t.replace(/[.!]+$/, '').trim(), roh, l = null;
+  var weg = /^(?:(?:mach|nimm|bitte)\s+)*(?:(?:den|das|die|meinen)\s+)?(?:(?:letzten?|letztes)\s*(?:eintrag|termin)?\s+|wieder\s+)*(?:rückgängig|zurück)(?:\s+machen)?$|^(?:lösch|lösche)\s+(?:den\s+)?letzten\s+(?:eintrag|termin)$/i.test(s);
+  var m = s.match(/^(?:erinner|erinnere|sag)\s+(?:mich|mir)\s+(?:(?:doch|lieber|stattdessen|bitte|daran|bescheid)\s+)*(\S+)\s+(minuten?|min|stunden?|std|tage?)\s+vorher(?:\s+bescheid)?$/i);
+  if (!weg && !m) return null;
+  var c = CacheService.getScriptCache();
+  try { roh = c.get('ap_letzter'); l = roh ? JSON.parse(roh) : null; } catch (x) {}
+  if (weg) {
+    if (!l) return { typ: 'text', text: 'Ich weiß gerade nicht, welchen Eintrag du meinst. Schreib zum Beispiel: „Sag Zahnarzt ab“' };
+    c.remove('ap_letzter');
+    if (l.liste) {
+      apListeAendern(l.liste, function (x) { for (var i = x.length - 1; i >= 0; i--) if (l.ids.indexOf(x[i].id) >= 0) x.splice(i, 1); });
+      return apListeAntwort(l.liste, 'Okay, ist wieder von der Liste runter.');
+    }
+    return apApi({ aktion: 'loeschen', id: l.id, start: l.start, serie: l.serie });
+  }
+  var n = apZahl(m[1]); if (!n) return null;
+  if (!l || !l.id) return { typ: 'text', text: 'Welchen Termin meinst du? Trag ihn zum Beispiel so ein: „Morgen 9 Uhr Zahnarzt, 30 Minuten vorher erinnern“' };
+  var min = Math.round(n * (/^min/i.test(m[2]) ? 1 : /^(std|stunde)/i.test(m[2]) ? 60 : 1440));
+  var ev = l.serie ? CalendarApp.getEventSeriesById(l.id) : apHole(l.id, l.start);
+  if (!ev) return { typ: 'text', text: 'Den Termin finde ich nicht mehr.' };
+  apErinnerungen(ev, new Date(l.start), [min], true);
+  return { typ: 'text', text: 'Okay, bei „' + l.titel + '“ sag ich dir jetzt ' + apVorherText(min) + ' vorher Bescheid. 🔔' };
+}
+
+// „Milch von der Liste streichen“, „Brot gekauft“: nur wenn genau dieser Eintrag draufsteht
+function apVonListe_(s) {
+  var m = s.match(/^(?:streich|streiche|lösch|lösche|nimm|entferne?)\s+(.+?)\s+von\s+(?:der|meiner)\s+(.*?)-?\s*liste(?:\s+(?:runter|weg))?$/i)
+    || s.match(/^(.+?)\s+von\s+(?:der|meiner)\s+(.*?)-?\s*liste\s+(?:streichen|löschen|entfernen|nehmen|runter)$/i);
+  var k = m ? null : s.match(/^(?:ich\s+(?:habe?)\s+)?(?:die\s+|das\s+|den\s+)?(.+?)\s+(?:ist\s+|sind\s+|habe?\s+ich\s+)?(?:schon\s+)?(?:gekauft|abhaken|erledigt)$/i);
+  if (!m && !k) return null;
+  var was = (m || k)[1].toLowerCase().trim(), name = m && m[2] ? (/^einkaufs?$/i.test(m[2]) ? 'einkauf' : /^to-?do$/i.test(m[2]) ? 'todo' : apListeFinden(m[2])) : null;
+  if (m && m[2] && !name) return null;
+  var namen = name ? [name] : ['einkauf', 'todo'].concat(apEigeneListen().map(function (x) { return x.name; }));
+  for (var i = 0; i < namen.length; i++) {
+    var da = apListeAktuell(namen[i]).filter(function (x) { return !x.erledigt && x.text.toLowerCase() === was; });
+    if (da.length !== 1) continue;
+    var r = apApi({ aktion: m ? 'liste_weg' : 'liste_ab', name: namen[i], id: da[0].id, erledigt: true });
+    r.titel = r.text = '„' + da[0].text + '“ ist ' + (m ? 'gestrichen.' : 'abgehakt. ✅');
+    return r;
+  }
+  return m ? { typ: 'text', text: '„' + m[1] + '“ steht nicht auf der Liste.' } : null;
+}
+
+// „Bin ich morgen um 16 Uhr frei?“
+function apFreiUm_(s, jetzt) {
+  var m = s.match(/^(?:bin|sind|habe?|haben)\s+(?:ich|wir)\s+(.+?)\s+(?:frei|zeit|was\s+vor|schon\s+was(?:\s+vor)?|einen\s+termin)\??$/i);
+  var z = m && m[1].match(/(?:^|\s)(?:um|ab|gegen)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*uhr(?=\s|$)/i);
+  if (!z || +z[1] > 23) return null;
+  var tag = apTagAus(m[1].replace(z[0], ' ').trim() || 'heute', jetzt);
+  if (!tag || !tag.einTag || tag.rest.trim()) return null;
+  var a = new Date(tag.von.getFullYear(), tag.von.getMonth(), tag.von.getDate(), +z[1], +(z[2] || 0)), b = new Date(a.getTime() + 30 * 60000);
+  var evs = apTermineLesen(a, b).filter(function (e) { return !e.ganz && new Date(e.start) < b && new Date(e.ende) > a; });
+  if (evs.length) return { typ: 'liste', titel: 'Nein, da hast du schon was:', mehr: 0, eintraege: evs.slice(0, 5) };
+  return { typ: 'text', text: 'Ja! ' + apWannText(a) + ' ist noch frei. 🌿' };
+}
+
 function apBefehle(t, jetzt, vorher) {
   var m;
   var s = t.replace(/([^\d])[.!]+$/, '$1').trim();   // "24.12." behält seinen Punkt
 
   // Listen anzeigen
-  if (/^(was (muss|soll) ich (noch )?(ein)?kaufen|einkaufsliste|einkauf|meine einkaufsliste|zeig (mir )?(die )?einkaufsliste)\??$/i.test(s))
+  if (/^(was (muss|soll) ich (noch )?(ein)?kaufen|was (brauche?|brauchen|fehlt) (ich |wir |uns |mir )?(noch )?((alles )?(vom|aus dem|im) (supermarkt|laden))?|einkaufsliste|einkauf|meine einkaufsliste|zeig (mir )?(die )?einkaufsliste)\??$/i.test(s))
     return apListeAntwort('einkauf');
   if (/^(was (muss|soll) ich (noch )?(tun|machen|erledigen)|to-?dos?|meine to-?dos?|aufgaben|meine aufgaben|to-?do-?liste|zeig (mir )?(die |meine )?(to-?dos?|aufgaben))\??$/i.test(s))
     return apListeAntwort('todo');
+
+  // „Setz Klopapier auf die Liste“: das Befehlswort gehört nicht zum Eintrag
+  if (/\s(auf|in|zur)\s+.*(liste|einkaufszettel|to-?dos?)(\s+hinzu)?$/i.test(s)) s = s.replace(/^(setze?|schreibe?|tue?|füge?|packe?|notiere?)\s+(mir\s+)?(bitte\s+)?/i, '').replace(/\s+hinzu$/i, '');
 
   // Eigene Listen: "neue Liste Baumarkt", "Baumarkt-Liste", "Bohrer auf die Baumarkt-Liste"
   m = s.match(/^(?:neue|erstelle|leg)\s+(?:eine\s+)?(?:neue\s+)?liste\s+(?:an\s+)?[„"]?(.+?)[“"]?(?:\s+an)?$/i);
   if (m) return apListeAnlegen(m[1]);
   m = s.match(/^(?:zeig\s+(?:mir\s+)?(?:die\s+|meine\s+)?)?(?:liste\s+)?(.+?)(?:-?\s*liste)?\??$/i);
   if (m && apListeFinden(m[1]) && (/liste/i.test(s))) return apListeAntwort(apListeFinden(m[1]));
-  m = s.match(/^(.+?)\s+(?:auf|in|zur)\s+(?:die\s+|meine\s+)?(?:liste\s+)?(.+?)(?:-?\s*liste)$/i)
-    || s.match(/^(.+?)\s+(?:auf|in|zur)\s+(?:die\s+|meine\s+)?liste\s+(.+)$/i);
-  if (m && apListeFinden(m[2])) return apListeHinzu(apListeFinden(m[2]), m[1]);
+  var neu = apAufListe_(s);
+  if (neu) return apListeHinzu(neu.name, neu.text);
 
-  // Auf die Einkaufsliste
-  m = s.match(/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$/i)
-    || s.match(/^(?:kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)(.+)$/i);
-  if (m) return apListeHinzu('einkauf', m[1]);
-
-  // Auf die To-do-Liste
-  m = s.match(/^(?:to-?do|aufgabe|task)[:\s]+(.+)$/i)
-    || s.match(/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(?:liste)?)$/i);
-  if (m) return apListeHinzu('todo', m[1]);
+  var runter = apVonListe_(s) || apFreiUm_(s, jetzt);
+  if (runter) return runter;
 
   // Suche: "Wann ist der Zahnarzt?", "Such Zahnarzt"
   m = s.match(/^wann\s+(?:ist|war|sind|waren|habe ich|hab ich|hatte ich)\s+(?:nochmal\s+|noch mal\s+)?(?:der|die|das|den|mein|meine|meinen)?\s*(.+?)\??$/i)
@@ -188,6 +253,7 @@ function apBefehle(t, jetzt, vorher) {
   var EH = '(minuten|minute|min|stunden|stunde|std|h|tage|tag|wochen|woche)';
   m = s.match(new RegExp('^(?:verschieb|verschiebe|verleg|verlege|schieb|schiebe)\\s+(.+?)\\s+um\\s+' + ZE + '\\s+' + EH + '(?:\\s+(nach\\s+hinten|später|nach\\s+vorne|vor|früher|eher))?$', 'i'))
     || s.match(new RegExp('^(.+?)\\s+' + ZE + '\\s+' + EH + '\\s+(später|früher|eher|nach\\s+hinten|nach\\s+vorne)(?:\\s+(?:verschieben|legen|schieben))?$', 'i'));
+  if (m) m[1] = m[1].replace(/^(?:verschieb|verschiebe|verleg|verlege|schieb|schiebe)\s+/i, '');   // „Verschieb das Training eine Stunde nach hinten“
   if (m) { var um = apVerschiebenUm(m[1], m[2] === 'halbe' ? '0.5' : m[2], m[3], m[4], jetzt, !/^(verschieb|verleg|schieb)/i.test(s)); if (um) return um; }
 
   // "Zahnarzt ist jetzt am Freitag", "Training ist doch um 19 Uhr"
@@ -215,8 +281,29 @@ function apBefehle(t, jetzt, vorher) {
   m = s.match(/^(.+?)\s+auf\s+(.+?)\s+(verschieben|verlegen|legen)$/i);
   if (m) return apVerschieben(m[1], m[2], jetzt);
 
+  return apNeuBesonderes_(s, jetzt, vorher);
+}
+
+// Soll etwas auf eine Liste? Antwort { name, text } oder null (Chat und Siri.gs)
+function apAufListe_(s) {
+  if (/\s(auf|in|zur)\s+.*(liste|einkaufszettel|to-?dos?)(\s+hinzu)?$/i.test(s)) s = s.replace(/^(setze?|schreibe?|tue?|füge?|packe?|notiere?)\s+(mir\s+)?(bitte\s+)?/i, '').replace(/\s+hinzu$/i, '');
+  var m = s.match(/^(.+?)\s+(?:auf|in|zur)\s+(?:die\s+|meine\s+)?(?:liste\s+)?(.+?)(?:-?\s*liste)$/i)
+    || s.match(/^(.+?)\s+(?:auf|in|zur)\s+(?:die\s+|meine\s+)?liste\s+(.+)$/i);
+  if (m && apListeFinden(m[2])) return { name: apListeFinden(m[2]), text: m[1] };
+  // Auf die Einkaufsliste
+  m = s.match(/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+|den\s+|meinen\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$/i)
+    || (/\snicht$/i.test(s) ? null : s.match(/^(?:kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)(.+)$/i));
+  if (m) return { name: 'einkauf', text: m[1] };
+  // Auf die To-do-Liste
+  m = s.match(/^(?:to-?do|aufgabe|task)[:\s]+(.+)$/i)
+    || s.match(/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(?:liste)?)$/i);
+  return m ? { name: 'todo', text: m[1] } : null;
+}
+
+// Geburtstage und Wiederholungen eintragen, sonst null (Chat und Siri.gs)
+function apNeuBesonderes_(s, jetzt, vorher) {
   // Geburtstag: "Mama hat am 3. Mai Geburtstag", "Geburtstag Mama 3.5."
-  m = s.match(/^(.+?)\s+hat\s+(.+?)\s+geburtstag$/i);
+  var m = s.match(/^(.+?)\s+hat\s+(.+?)\s+geburtstag$/i);
   if (m) return apGeburtstag(m[1], m[2], jetzt);
   m = s.match(/^geburtstag\s+(?:von\s+)?(\S+(?:\s\S+)?)\s+(?:am\s+)?(\d.+)$/i);
   if (m) return apGeburtstag(m[1], m[2], jetzt);
@@ -497,7 +584,7 @@ function apTagesUebersicht(tag, jetzt, frei) {
 
 // ── Suche ───────────────────────────────────────────────────────────────────
 function apSuche(q) {
-  q = String(q || '').replace(/^(der|die|das|den|mein|meine|meinen|termin|nach)\s+/i, '').replace(/[?„“"]/g, '').trim();
+  q = String(q || '').replace(/^(mein(e|en)?\s+)?(nächste[rns]?)\s+/i, '').replace(/^(der|die|das|den|mein|meine|meinen|termin|nach)\s+/i, '').replace(/[?„“"]/g, '').trim();
   if (!q) return { typ: 'text', text: 'Wonach soll ich suchen?' };
   var jetzt = new Date();
   var evs = apTermineLesen(new Date(jetzt.getTime() - 365 * 86400000), new Date(jetzt.getTime() + 365 * 86400000), q);   // Schnell.gs
@@ -645,17 +732,34 @@ function apListeAntwort(name, text) {
            titel: text || (offen ? (name === 'einkauf' ? 'Das musst du noch kaufen:' : eigen ? 'Auf „' + lt + '“ steht:' : 'Das steht noch an:') : leer),
            eintraege: l };
 }
-function apListeHinzu(name, text, cid) {   // cid: Kennung von der App, damit ein zweimal gesendeter Eintrag nicht doppelt landet
-  var teile = String(text).replace(/^(noch\s+)/i, '').split(/\s*(?:(?<!\d),|,(?!\d))\s*|\s+und\s+/i)
+function apListeHinzu(name, text, cid, genau) {   // cid: Kennung von der App, damit ein zweimal gesendeter Eintrag nicht doppelt landet; genau: nicht an Komma/„und“ teilen (Sicherung)
+  var teile = genau ? [String(text).trim()].filter(Boolean) : String(text).replace(/^(noch\s+)/i, '').split(/\s*(?:(?<!\d),|,(?!\d))\s*|\s+und\s+/i)
     .map(function (x) { return x.trim().replace(/^[-•]\s*/, ''); }).filter(Boolean)
     .map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
   if (!teile.length) return { typ: 'text', text: 'Was soll ich draufschreiben?' };
+  var ids = [];
   apListeAendern(name, function (l) {
     if (cid && l.some(function (x) { return x.cid === cid; })) return;   // schon angekommen
-    teile.forEach(function (x) { l.push({ id: Utilities.getUuid().slice(0, 8), text: x.slice(0, 120), erledigt: false, zeit: Date.now(), cid: cid ? String(cid).slice(0, 60) : undefined }); });
+    teile.forEach(function (x) { var id = Utilities.getUuid().slice(0, 8); ids.push(id); l.push({ id: id, text: x.slice(0, 120), erledigt: false, zeit: Date.now(), cid: cid ? String(cid).slice(0, 60) : undefined }); });
   });
   var was = teile.length === 1 ? '„' + teile[0] + '“ ist' : teile.length + ' Sachen sind';
-  return apListeAntwort(name, was + (AP_LISTEN[name] ? ' auf der ' + AP_LISTEN[name] : ' auf „' + apListeTitel(name) + '“') + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
+  var r = apListeAntwort(name, was + (AP_LISTEN[name] ? ' auf der ' + AP_LISTEN[name] : ' auf „' + apListeTitel(name) + '“') + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
+  r.neueIds = ids;   // nur für „rückgängig“, apMerkeLetzten_ nimmt es wieder heraus
+  return r;
+}
+
+// Wiederholung aus einer Sicherung oder vom Gastmodus: { art, alle, tage, monatstag, bis }. Alles geprüft, sonst null.
+function apRegelAus_(x) {
+  var art = { tag: 'addDailyRule', woche: 'addWeeklyRule', monat: 'addMonthlyRule', jahr: 'addYearlyRule' }[String(x.art)];
+  if (!art) return null;
+  var r = CalendarApp.newRecurrence()[art](), w = CalendarApp.Weekday, WT = [w.SUNDAY, w.MONDAY, w.TUESDAY, w.WEDNESDAY, w.THURSDAY, w.FRIDAY, w.SATURDAY];
+  var tage = Array.isArray(x.tage) ? x.tage.filter(function (t, i, a) { return WT[t] !== undefined && a.indexOf(t) === i; }) : [];
+  if (x.art === 'woche' && tage.length) r = r.onlyOnWeekdays(tage.map(function (t) { return WT[t]; }));
+  if (x.art === 'monat' && x.monatstag >= 1 && x.monatstag <= 31) r = r.onlyOnMonthDay(Math.floor(x.monatstag));
+  if (x.alle > 1 && x.alle <= 99) r = r.interval(Math.floor(x.alle));
+  var bis = x.bis ? new Date(x.bis) : null;
+  if (bis && !isNaN(bis)) r = r.until(bis);
+  return r;
 }
 
 // ── Termin aus dem Formular der App (ohne Text-Verstehen) ───────────────────
@@ -675,6 +779,7 @@ function apTerminNeu(d) {
   else if (d.wieder === 'woche') { regel = CalendarApp.newRecurrence().addWeeklyRule(); beschrW = 'jede Woche'; }
   else if (d.wieder === 'monat') { regel = CalendarApp.newRecurrence().addMonthlyRule(); beschrW = 'jeden Monat'; }
   else if (d.wieder === 'jahr') { regel = CalendarApp.newRecurrence().addYearlyRule(); beschrW = 'jedes Jahr'; }
+  else if (d.regel && typeof d.regel === 'object') { regel = apRegelAus_(d.regel); if (!regel) return { typ: 'text', text: 'Diese Wiederholung kenne ich nicht.', fehler: true }; beschrW = 'wiederholt sich'; }
   var beschr = AP_MARKE + (beschrW ? ' (' + beschrW + ')' : '') + ': Formular in der App';
   var wann = ganz ? apTagText(start) + ' · ganztägig' : apWannText(start);
   if (regel) {
@@ -749,7 +854,7 @@ function apApi(d) {
   }
   if (a === 'suche') return apSuche(d.q);
   if (a === 'liste') return apListeAntwort(d.name);
-  if (a === 'liste_neu') return apListeHinzu(d.name, d.text, d.cid);
+  if (a === 'liste_neu') { var rn = apListeHinzu(d.name, d.text, d.cid, d.genau === true); delete rn.neueIds; return rn; }
   if (a === 'termin_neu') return apTerminNeu(d);
   if (a === 'wetter') return apWetterApp();
   if (a === 'ziele') return apZieleLesen();                  // Ziele.gs: Gewohnheiten

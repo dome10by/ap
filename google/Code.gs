@@ -60,6 +60,7 @@ function apCodeWechseln_() {
     var k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
     p.setProperties({ AP_SCHLUESSEL: k, AP_SCHLUESSEL_ALT: alt });
     p.deleteProperty('AP_PUSH_ABOS');   // Mitteilungen: verlorene Geräte bekommen ab jetzt nichts mehr (Push.gs)
+    p.deleteProperty('AP_SIRI');        // ein verlorenes Handy soll auch über Siri nichts mehr eintragen (Siri.gs)
     var links = apLinks_(k), mailOk = true;
     try { apLinksMail_(links, true); } catch (x) { mailOk = false; console.log('Links-Mail ging nicht: ' + x); }
     return { k: k, links: links, mailOk: mailOk };
@@ -124,17 +125,21 @@ function doPost(e) {
   var d = {};
   try { d = JSON.parse(e.postData.contents); } catch (x) {}
   if (!d || typeof d !== 'object') d = {};   // z. B. "null" als Inhalt
-  if (!d.k && e && e.parameter && e.parameter.k) d.k = e.parameter.k;   // Siri-Link: ?k=…
+  var ausUrl = !d.k && !!(e && e.parameter && e.parameter.k);
+  if (ausUrl) d.k = e.parameter.k;   // alter Siri-Link: ?k=…
+  var siriDa = typeof apSiri_ === 'function';   // Siri.gs
   var r;
   try {
     if (typeof d.aktion === 'string' && d.aktion.indexOf('geteilt_') === 0 && !d.k)   // Freund mit Teilen-Link: nur diese eine Liste (Teilen.gs)
       r = typeof apGeteilt_ === 'function' ? apGeteilt_(d) : { typ: 'text', text: 'Diese Liste ist nicht (mehr) geteilt.', weg: true };
+    else if (siriDa && apSiriCodeOk_(d.k)) r = apSiri_(d, ausUrl);   // Siri-Code: nur Neues eintragen
     else if (!apSchluesselOk(d.k)) {
       var grund = apFehlversuch_(d.k);   // zählt mit, sperrt ab vielen Versuchen, schickt dir dann eine Warnung
       r = d.aktion === 'pruefen' ? { ok: false } : { typ: 'text', text: 'Kein Zugriff.' };
       if (grund === 'alt') r.codeAlt = true;   // App sagt dann: Code wurde gewechselt, neuer Link ist in deiner Mail
       if (grund === 'gesperrt') r.gesperrt = true;
     }
+    else if (ausUrl && siriDa && !apSiriAltOk_()) r = { typ: 'text', text: 'Dieser alte Siri-Link ist abgeschaltet. Nimm den neuen Kurzbefehl aus den AP-Einstellungen.' };
     else r = apMitTuer_(function () { return apAntwort_(d); });   // Code stimmt: Tür auf
     if (r && r.typ) r.sprich = apSprich(r);                                  // für Siri
   } catch (x) {
@@ -152,6 +157,7 @@ function apAntwort_(d) {
   if (d.aktion === 'pruefen') return { ok: true, name: typeof apName_ === 'function' ? apName_() : '', v: fehlt.length ? 0 : AP_VERSION };
   if (fehlt.length) return { typ: 'text', text: apUnvollstaendigText_(fehlt) };   // App zeigt dazu den Update-Hinweis
   if (d.aktion === 'code_neu') { var w = apCodeWechseln_(); return { ok: true, k: w.k, mailOk: w.mailOk }; }   // nicht doppelt-geschützt: Wiederholung käme mit altem Code
+  if (typeof apSiriVerwalten_ === 'function' && /^siri_/.test(String(d.aktion))) return apSiriVerwalten_(d);   // Siri.gs
   if (d.aktion === 'start') return apMitWiederholung(function () { return apStart(d); });   // Schnell.gs / Robust.gs
   if (typeof apWidget_ === 'function') {   // Widget.gs (Home-Widget)
     if (d.aktion === 'widget') return apMitWiederholung(function () { return apWidget_(); });
@@ -212,7 +218,7 @@ function apStapel_(d) {
 // Schickt die App eine Änderung nochmal (Netz kurz weg, Antwort kam nicht an), hat sie dieselbe
 // Auftragsnummer. Dann nicht nochmal ausführen, sondern die erste Antwort schicken – sonst stünde
 // der Termin doppelt im Kalender. Ohne Nummer (ältere App, Siri) läuft alles wie bisher.
-function apNurEinmal_(d, fn) {
+function apNurEinmal_(d, fn, sekunden) {   // sekunden: wie lange die Antwort gemerkt wird (sonst 6 Stunden)
   var nr = typeof d.auftrag === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(d.auftrag) ? d.auftrag : '';
   if (!nr) return fn();
   var c = CacheService.getScriptCache(), schl = 'ap_auftrag_' + String(d.aktion).slice(0, 30) + '_' + nr, alt;
@@ -224,7 +230,7 @@ function apNurEinmal_(d, fn) {
   if (alt) { try { return JSON.parse(alt); } catch (x) {} }
   var r;
   try { r = fn(); } catch (x) { c.remove(schl); throw x; }
-  try { var s = JSON.stringify(r); if (s.length < 90000) c.put(schl, s, 21600); else c.remove(schl); } catch (x) {}
+  try { var s = JSON.stringify(r); if (s.length < 90000) c.put(schl, s, sekunden || 21600); else c.remove(schl); } catch (x) {}
   return r;
 }
 
@@ -256,18 +262,37 @@ function apNachricht(text, k, vorher) {
     return apListe();
   }
 
+  var letzter = apLetzterBefehl_(t);   // „Mach das rückgängig“, „stattdessen 30 Minuten vorher“ (Funktionen.gs)
+  if (letzter) return letzter;
   var befehl = apBefehle(apOhneGruss(t) || t, new Date(), vorher);   // Listen, Ändern, Suche, Wiederholen … (Funktionen.gs)
-  if (befehl) return befehl;
+  if (befehl) return apMerkeLetzten_(befehl);
 
   var plaudern = apPlaudern(t, new Date());          // "was geht", "danke", "gute nacht" … (Plaudern.gs)
   if (plaudern) return { typ: 'text', text: plaudern };
-  t = apOhneGruss(t) || t;                           // "Hallo, morgen 9 Uhr Zahnarzt" → ohne "Hallo"
+  return apMerkeLetzten_(apEintragen_(apOhneGruss(t) || t, vorher));  // "Hallo, morgen 9 Uhr Zahnarzt" → ohne "Hallo"
+}
 
+// Satz verstehen und als Termin oder Einkauf eintragen (Chat und Siri.gs)
+function apEintragen_(t, vorher) {
   var jetzt = new Date();
+  // Eine Frage ist kein Termin: „Bin ich um 16 Uhr frei?“ darf nie etwas eintragen
+  if (/^(bin|sind|hab|habe|haben|was|wann|wie|wo|wer|warum|wieso|welche[rsn]?|gibt|ist|kann|kannst|weißt)\s.*\?$/i.test(t))
+    return { typ: 'text', text: 'Die Frage verstehe ich noch nicht. 🤔 Frag zum Beispiel: „Was steht morgen an?“ oder „Wann ist der Zahnarzt?“' };
+  var zwei = apZweiSachen(t);   // Parser.gs
+  if (zwei) return { typ: 'text', text: 'Das sind zwei Sachen. Tipp an, was ich eintragen soll:', vorschlaege: zwei, einzeln: true };
   var e = parseEintrag(t, jetzt);
+  var unklar = !e.fehler && e.ohneZeit ? apUnklareZeit(t) : null;
+  if (unklar) {
+    var ohne = t.replace(/[.!]+$/, ''), st = /arbeit|feierabend|training|sport/i.test(unklar) ? [17, 18, 19] : /abendessen/i.test(unklar) ? [19, 20, 21] : /frühstück/i.test(unklar) ? [9, 10, 11] : [14, 15, 16];
+    return { typ: 'text', text: 'Wann genau ist das, ' + unklar + '?', vorschlaege: st.map(function (h) { return ohne + ' um ' + h + ' Uhr'; }) };
+  }
   var kauf = e.frage === 'wann' ? apKaufArtikel(t) : null;   // „Milch und Nudeln einkaufen“ ohne Zeit (Parser.gs)
   if (kauf) return apListeHinzu('einkauf', kauf);
-  if (e.fehler) return apFehlerAntwort(e);
+  if (e.fehler) {
+    var f = apFehlerAntwort(e);
+    if (e.frage === 'wann' && e.titel && !/\?/.test(t) && /en$/i.test(e.titel)) f.vorschlaege = [e.titel + ' auf die To-do-Liste'].concat(f.vorschlaege || []).slice(0, 4);   // „Müll rausbringen“
+    return f;
+  }
 
   var ende = e.ende || new Date(e.start.getTime() + AP_DAUER_MIN * 60000);
   var beschr = AP_MARKE + ': "' + t + '"';
