@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Sicherheit: Skripte, Bilder und Verbindungen nur von AP selbst und vom eigenen Google-Teil – fremder Code kann nichts nachladen oder wegschicken -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://oqrxjdlevyqfhzcpzsoz.supabase.co https://script.google.com https://script.googleusercontent.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <title>AP</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -35,7 +35,7 @@
 <script>
   // Farbthema sofort setzen, bevor etwas gezeichnet wird (sonst blitzt kurz das Standard-Blau auf)
   (function () {
-    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', lila: '#170d30', oled: '#000000', ozean: '#061c24', rose: '#2a1020', kaffee: '#1e140d', graphit: '#16181c', aurora: '#061a1c', rubin: '#23070b', gold: '#17130a' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
+    var KOPF = { mitternacht: '#0d1636', sonne: '#2a0f24', lila: '#170d30', oled: '#000000', ozean: '#061c24', rose: '#2a1020', kaffee: '#1e140d', graphit: '#16181c', aurora: '#061a1c', rubin: '#23070b', gold: '#17130a', neon: '#0b0614', polar: '#0b1826', sommer: '#0a2230' }, THEMEN = KOPF, h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
     function lies(k, s) { try { return localStorage.getItem(k) || s; } catch (e) { return s; } }
     window.apFarben = function () {
       var t = lies('ap_thema', ''), m = lies('ap_modus', 'auto');
@@ -145,6 +145,24 @@
           --ichblase: linear-gradient(135deg, #8f6d12, #5e470a); --knopf: linear-gradient(135deg, #8f6d12, #5e470a); }
   :root[data-thema="gold"][data-hell] { --aufakzent: #fff; --bg: #faf7ee; --bg2: #f2ecdb; --karte: #ffffff; --karte2: #fdfbf5; --feld: #f4eede; --linie: #e8dfc6;
           --text: #17130a; --leise: #7a6c46; --akzent: #86660c; --akzent-rgb: 134,102,12; --schatten: 0 6px 20px rgba(0,0,0,.08); }
+  :root[data-thema="neon"] { --aufakzent: #14041a; --kopf: #0b0614; --kopfglanz: #5b12c9; --kopfleise: #e0b8ff;
+          --bg: #0b0713; --bg2: #07040d; --karte: #171026; --karte2: #1f1633; --feld: #1b132d; --linie: #38265c;
+          --text: #fbf4ff; --leise: #b9a3d6; --akzent: #ff5cf3; --akzent2: #6a2bff; --akzent-rgb: 255,92,243;
+          --ichblase: linear-gradient(135deg, #b81fae, #5b22d6); --knopf: linear-gradient(135deg, #b81fae, #5b22d6); }
+  :root[data-thema="neon"][data-hell] { --aufakzent: #fff; --bg: #fbf4ff; --bg2: #f3e6fb; --karte: #ffffff; --karte2: #fdf9ff; --feld: #f5eafc; --linie: #e6d2f3;
+          --text: #1a0a2b; --leise: #75608c; --akzent: #a8159e; --akzent-rgb: 168,21,158; --schatten: 0 6px 20px rgba(26,10,43,.08); }
+  :root[data-thema="polar"] { --aufakzent: #0b1826; --kopf: #0b1826; --kopfglanz: #2b6f8f; --kopfleise: #bfe6f5;
+          --bg: #0c1723; --bg2: #08111a; --karte: #142433; --karte2: #1a2e40; --feld: #182a3b; --linie: #294459;
+          --text: #f1faff; --leise: #9fbccc; --akzent: #7fe3ff; --akzent2: #4aa3c9; --akzent-rgb: 127,227,255;
+          --ichblase: linear-gradient(135deg, #1f7fa3, #1b4f86); --knopf: linear-gradient(135deg, #1f7fa3, #1b4f86); }
+  :root[data-thema="polar"][data-hell] { --aufakzent: #fff; --bg: #f2f8fb; --bg2: #e5f0f6; --karte: #ffffff; --karte2: #f8fcfe; --feld: #e8f2f7; --linie: #d1e3ec;
+          --text: #0b1826; --leise: #597485; --akzent: #13698a; --akzent-rgb: 19,105,138; --schatten: 0 6px 20px rgba(11,24,38,.08); }
+  :root[data-thema="sommer"] { --aufakzent: #2b1007; --kopf: #0a2230; --kopfglanz: #148a8f; --kopfleise: #ffd3bf;
+          --bg: #0c2029; --bg2: #08171e; --karte: #13303c; --karte2: #193b48; --feld: #173642; --linie: #28525f;
+          --text: #fff8f3; --leise: #a9c8ce; --akzent: #ff9a70; --akzent2: #14a3a3; --akzent-rgb: 255,154,112;
+          --ichblase: linear-gradient(135deg, #c2502a, #0f7078); --knopf: linear-gradient(135deg, #c2502a, #0f7078); }
+  :root[data-thema="sommer"][data-hell] { --aufakzent: #fff; --bg: #fff8f2; --bg2: #fdecdf; --karte: #ffffff; --karte2: #fffcf9; --feld: #fdf0e6; --linie: #f3ddcd;
+          --text: #0a2230; --leise: #66757b; --akzent: #b5461f; --akzent-rgb: 181,70,31; --schatten: 0 6px 20px rgba(10,34,48,.08); }
   /* eigene Akzentfarbe (überschreibt die des Themas) */
   :root[data-akzent] { --akzent: var(--ak); --akzent2: var(--ak2); --akzent-rgb: var(--ak-rgb); --ichblase: linear-gradient(135deg, var(--ak), var(--ak2)); --knopf: linear-gradient(135deg, var(--ak), var(--ak3)); }
   :root[data-akzent][data-hell] { --akzent: var(--akh, var(--ak)); }
@@ -629,6 +647,7 @@
     <p class="an-satz">Schreib einfach, woran du denken willst. AP merkt es sich.</p>
     <div class="an-teil" id="anWege">
       <button type="button" class="an-hell" id="anGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.700 17.700 9.500 24 9.500Z"/><path fill="#4285F4" d="M46.100 24.600c0-1.600-.100-3.100-.400-4.600H24v9h12.400c-.500 2.900-2.200 5.300-4.600 6.900l7.400 5.800c4.400-4.100 6.900-10.100 6.900-17.100Z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.700 24c0-1.600.300-3.100.800-4.600l-7.900-6.200A24 24 0 0 0 0 24c0 3.900.900 7.500 2.600 10.800l7.900-6.200Z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.400-5.800c-2.100 1.400-4.800 2.300-8.500 2.300-6.300 0-11.600-4.200-13.500-10l-7.900 6.200C6.500 42.600 14.600 48 24 48Z"/></svg>Mit Google fortfahren</button>
+      <button type="button" id="anMailKnopf" hidden>Mit E-Mail anmelden</button>
       <button type="button" id="anGast">Als Gast auf diesem Gerät</button>
       <button type="button" class="an-link" id="anProbe">Erst ausprobieren</button>
     </div>
@@ -639,6 +658,17 @@
       <p id="anIos" hidden>Am iPhone zuerst: Teilen, dann „Zum Home-Bildschirm“, und AP dort öffnen. Gast-Daten aus Safari ziehen nicht mit um.</p>
       <button type="button" class="an-hell" id="anFertig">Los geht's</button>
       <button type="button" class="an-link" id="anPersonZurueck">Zurück</button>
+    </form>
+    <form class="an-teil" id="anMail" hidden>
+      <h2 id="anMailTitel">Mit E-Mail anmelden</h2>
+      <label for="anMailAdresse">E-Mail</label>
+      <input id="anMailAdresse" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="200">
+      <label for="anPasswort">Passwort</label>
+      <input id="anPasswort" type="password" autocomplete="current-password" maxlength="200">
+      <p id="anPwHinweis" hidden>Mindestens 10 Zeichen. Am besten eins, das du nur für AP nimmst.</p>
+      <button type="submit" class="an-hell" id="anMailOk">Anmelden</button>
+      <button type="button" class="an-link" id="anNeuesKonto">Neues Konto anlegen</button>
+      <button type="button" class="an-link" id="anMailZurueck">Zurück</button>
     </form>
     <div class="an-teil einr" id="anLink" hidden>
       <h2>Mit Google verbinden</h2>
@@ -666,6 +696,7 @@
       <div id="chat" role="log" aria-live="polite" aria-label="Unterhaltung"></div>
     </div>
     <div id="tipps">
+      <button type="button" id="neuUnten" hidden>Neue Nachricht ↓</button>
       <button type="button" id="funktionen" aria-expanded="false" aria-controls="tippMenue">Funktionen<svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button>
       <div id="tippMenue" role="group" aria-labelledby="funktionen" hidden>
         <h3>Ziele</h3>
@@ -822,6 +853,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="gast.js"></script>
+<script src="konto.js"></script>
 <script>
   // Google-Teil von AP. Jeder hat seinen eigenen (kommt aus dem Link #u=…&k=…).
   // Ohne eigenen Eintrag gilt die ursprüngliche Adresse (Dominics AP).
@@ -832,10 +864,10 @@
   // Als Gast beantwortet gast.js alle Anfragen auf dem Gerät. Ein AP-Link beendet das nur nach Rückfrage.
   var GAST = !!window.apGast && apGast.an();
   if (GAST && /[#&]k=[A-Za-z0-9]{24}/.test(location.hash)) {
-    if (confirm('Dieser Link verbindet AP mit einem Google-Konto. Deine Gast-Daten bleiben auf diesem Gerät. Verbinden?')) { apGast.verlassen(); GAST = false; }
+    if (confirm('Dieser Link verbindet AP mit einem Google-Konto. ' + (apGast.stand() === 'konto' ? 'Dein AP-Konto bleibt bestehen.' : 'Deine Gast-Daten bleiben auf diesem Gerät.') + ' Verbinden?')) { apGast.verlassen(); GAST = false; }
     else { LINK_ABGELEHNT = true; history.replaceState(null, '', location.pathname); }
   }
-  var API = GAST ? 'gast:' : (function () {
+  var API = GAST ? (apGast.stand() === 'konto' ? 'konto:' + apKonto.id() : 'gast:') : (function () {
     var m = location.hash.match(/u=([^&]+)/), u = m ? entschluesseln(m[1]) : '', alt = '';
     try { alt = localStorage.getItem('ap_u') || ''; } catch (e) {}
     if (adresseOk(u)) {
@@ -1006,7 +1038,7 @@
     if (v === 'kal') ladeKalender();
     if (v === 'einkauf' || v === 'todo') ladeListe(v);
   }
-  document.querySelectorAll('nav button[data-v]').forEach(function (b) { b.onclick = function () { zeigeAnsicht(b.dataset.v); }; });
+  document.querySelectorAll('nav button[data-v]').forEach(function (b) { b.onclick = function () { if (b.dataset.v === 'chat' && aktiv === 'chat') nachOben(); zeigeAnsicht(b.dataset.v); }; });
   $('zumKalender').onclick = function () { zeigeAnsicht('kal'); };
 
   // ── Heute-Leiste ──
@@ -1021,7 +1053,7 @@
     var heute = HEUTE.termine.filter(function (t) { return amTag(t, h0); });
     var morgen = HEUTE.termine.filter(function (t) { return amTag(t, plusTage(h0, 1)); });
     var zeigen = heute.length ? heute : morgen;
-    $('heuteTitel').textContent = heute.length ? 'Heute · ' + heute.length + (heute.length === 1 ? ' Termin' : ' Termine') : 'Heute frei ✨ · Morgen';
+    $('heuteTitel').textContent = heute.length ? 'Heute · ' + heute.length + (heute.length === 1 ? ' Termin' : ' Termine') : 'Frei ✨ · Morgen';
     if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es! 🌿')); return; }
     zeigen.forEach(function (t) {
       var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : '') + (t.vorlaeufig ? ' vorlaeufig' : ''));
@@ -1057,12 +1089,25 @@
   try { VERLAUF = JSON.parse(localStorage.getItem('ap_verlauf') || '[]'); } catch (e) {}
   function merke(eintrag) { VERLAUF.push(eintrag); VERLAUF = VERLAUF.slice(-60); try { localStorage.setItem('ap_verlauf', JSON.stringify(VERLAUF)); } catch (e) {} }
   var letzterTag = '', letzterSprecher = '';
-  function nachUnten() { requestAnimationFrame(function () { scroller.scrollTop = scroller.scrollHeight; }); }
+  // AP öffnet oben bei der Startkarte. Erst wenn du schreibst oder selbst scrollst, folgt die Ansicht dem Chat.
+  var obenBleiben = true, unten = false;   // unten = Ansicht hängt am Ende des Chats
+  function nachUnten() { requestAnimationFrame(function () { if (!obenBleiben) { unten = true; scroller.scrollTop = scroller.scrollHeight; } }); }
+  function nachOben() { obenBleiben = true; unten = false; $('neuUnten').hidden = true; scroller.scrollTop = 0; }
+  scroller.addEventListener('scroll', function () { if (scroller.scrollTop > 60) { obenBleiben = false; $('neuUnten').hidden = true; } }, { passive: true });
+  $('neuUnten').onclick = function () { obenBleiben = false; this.hidden = true; nachUnten(); };
+  // Älteres einklappen: unter der Startkarte stehen nur die letzten Nachrichten
+  function verlaufKuerzen() {
+    var z = chat.querySelectorAll('.zeile'), ab = z[z.length - 4]; if (z.length < 7) return;
+    var weg = [], tag = null; [].some.call(chat.children, function (k) { if (k === ab) return true; if (k.className === 'tagtrenner') tag = k; weg.push(k); });
+    weg = weg.filter(function (k) { return k !== tag; }); weg.forEach(function (k) { k.hidden = true; });
+    var kn = el('button', 'pille', 'Frühere Nachrichten anzeigen'); kn.type = 'button'; kn.id = 'frueher';
+    kn.onclick = function () { var h = scroller.scrollHeight, t = scroller.scrollTop; obenBleiben = false; kn.remove(); weg.forEach(function (k) { k.hidden = false; }); scroller.scrollTop = t + scroller.scrollHeight - h; };
+    chat.insertBefore(kn, chat.firstChild);
+  }
   // Wächst oben etwas (Heute-Leiste, Ziele), bleibt das Ende des Chats stehen. Sonst rutscht ein Knopf unter dem Finger weg.
   if (window.ResizeObserver) (function () {
-    var unten = false;
     scroller.addEventListener('scroll', function () { unten = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 30; }, { passive: true });
-    var w = new ResizeObserver(function () { if (unten) scroller.scrollTop = scroller.scrollHeight; });
+    var w = new ResizeObserver(function () { if (unten && !obenBleiben) scroller.scrollTop = scroller.scrollHeight; });
     [].forEach.call(scroller.children, function (k) { w.observe(k); });
     new MutationObserver(function (l) { l.forEach(function (m) { m.addedNodes.forEach(function (k) { if (k.nodeType === 1) w.observe(k); }); }); }).observe(scroller, { childList: true });
   })();
@@ -1070,6 +1115,7 @@
   function zeile(wer, zeit) {
     zeit = zeit ? new Date(zeit) : new Date();
     var tagKey = tagAnfang(zeit).toISOString();
+    if (gestartet !== 2) obenBleiben = true; else if (wer === 'ich') obenBleiben = false; else if (obenBleiben && aktiv === 'chat') requestAnimationFrame(function () { $('neuUnten').hidden = !obenBleiben || z.getBoundingClientRect().top + 40 < scroller.getBoundingClientRect().bottom; });
     if (tagKey !== letzterTag) { var tr = el('div', 'tagtrenner'); tr.appendChild(el('span', null, tagName(zeit))); chat.appendChild(tr); letzterTag = tagKey; letzterSprecher = ''; }
     var z = el('div', 'zeile ' + wer + (letzterSprecher === wer ? ' folge' : ''));
     letzterSprecher = wer;
@@ -1295,7 +1341,7 @@
   function monatBenutzt(schl) { MONATS_ZEIT[schl] = Date.now(); cacheSchreiben('monate_zeit', MONATS_ZEIT); }
   function monatMerken(schl, termine) {
     if (MONATS_CACHE[schl] && JSON.stringify(MONATS_CACHE[schl]) === JSON.stringify(termine)) return;   // nichts Neues: nicht nochmal speichern
-    MONATS_CACHE[schl] = termine;
+    MONATS_CACHE[schl] = termine; setTimeout(function () { document.dispatchEvent(new Event('ap-monate')); }, 0);
     if (!MONATS_ZEIT[schl]) MONATS_ZEIT[schl] = Date.now();
     // nur die 6 zuletzt gebrauchten Monate behalten
     var namen = Object.keys(MONATS_CACHE).sort(function (a, b) { return (MONATS_ZEIT[a] || 0) - (MONATS_ZEIT[b] || 0); });
@@ -2016,7 +2062,10 @@
     { id: 'graphit', name: 'Graphit', a: '#16181c', b: '#8fa3bf', c: '#3a3f48' },
     { id: 'aurora', name: 'Aurora', a: '#061a1c', b: '#2fe0a8', c: '#137a63' },
     { id: 'rubin', name: 'Rubin', a: '#23070b', b: '#ff4d5e', c: '#8e1f2f' },
-    { id: 'gold', name: 'Gold', a: '#17130a', b: '#e8bd4a', c: '#7a5f16' }
+    { id: 'gold', name: 'Gold', a: '#17130a', b: '#e8bd4a', c: '#7a5f16' },
+    { id: 'neon', name: 'Neon', a: '#0b0614', b: '#ff3df0', c: '#5b12c9' },
+    { id: 'polar', name: 'Polarlicht', a: '#0b1826', b: '#7fe3ff', c: '#2b6f8f' },
+    { id: 'sommer', name: 'Sommer', a: '#0a2230', b: '#ff8a5c', c: '#148a8f' }
   ];
   var AKZENTE = ['', '#3b6cf0', '#22c3d6', '#2fbf71', '#f5b40a', '#ff7a2f', '#ff4d5e', '#ff5fa8', '#9b6bff'];
   function farbenSetzen(schluessel, wert) {
@@ -2036,7 +2085,8 @@
     return new Promise(function (fertig) {
       widgetDesignSenden.z = setTimeout(function () {   // mehrere Klicks hintereinander → nur eine Anfrage
         var f = apFarben();
-        api({ aktion: 'design', thema: f.thema, modus: f.modus, akzent: f.akzent })
+        api({ aktion: 'design', thema: { neon: 'lila', polar: 'ozean', sommer: 'sonne' }[f.thema] || f.thema,   // das Widget kennt die drei neuen noch nicht: ähnlichstes nehmen
+          modus: f.modus, akzent: f.akzent })
           .then(function (r) { fertig(r); }, function () { fertig(null); });
       }, sofort ? 0 : 1200);
     });
@@ -2351,6 +2401,12 @@
   var GEZEIGT = {};   // welche Einträge schon zu sehen waren (nur neue fliegen rein)
   var SPAETER = {};
   var ZEILEN = {};    // fertige Zeilen je Liste: was sich nicht geändert hat, bleibt stehen (schnell auch bei 1000 Einträgen)
+  // Reihenfolge auf dem Schirm: Offenes zuerst, Einkauf nach Regalen (regale.js)
+  function listenFolge(name) {
+    var regale = name === 'einkauf' && window.apRegale && apRegale.an();
+    return (LISTEN[name] || []).map(function (x, i) { return { x: x, i: i, r: regale && !x.erledigt ? apRegale.regal(x.text).nr : 0 }; })
+      .sort(function (a, b) { return (a.x.erledigt ? 1 : 0) - (b.x.erledigt ? 1 : 0) || a.r - b.r || a.i - b.i; }).map(function (e) { return e.x; });
+  }
   function zeichneListe(name) {
     var box = $('l-' + name); if (!box) return;
     // Lange Liste, die gerade niemand sieht: erst bauen, wenn AP steht (oder sobald man sie öffnet)
@@ -2361,7 +2417,8 @@
     delete SPAETER[name];
     fertigGeladen(box);
     var vorher = GEZEIGT[name], jetzt = {}, alte = ZEILEN[name] || {}, zeilen = ZEILEN[name] = {}, heute = tagSchluessel(new Date());
-    var l = (LISTEN[name] || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
+    var l = listenFolge(name), koepfe = name === 'einkauf' && window.apRegale && apRegale.ueberschriften(l), letztes = '';
+    box.querySelectorAll('.regal').forEach(function (k) { k.remove(); });
     if (!l.length) { box.textContent = ''; box.appendChild(el('div', 'leerhinweis', name === 'einkauf' ? 'Die Einkaufsliste ist leer. 🛒✨\nSchreib unten, was du brauchst.' : 'Keine To-dos. Stark! 💪')); return; }
     var neuNr = 0, stelle = box.firstChild;
     l.forEach(function (x) {
@@ -2373,6 +2430,7 @@
         if (vorher ? !vorher[x.id] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
       }
       zeilen[x.id] = { bild: bild, e: e };
+      if (koepfe) { var rn = x.erledigt ? 'Erledigt' : apRegale.regal(x.text).name; if (rn !== letztes) { letztes = rn; var rk = el('div', 'regal', rn); rk.setAttribute('role', 'presentation'); box.insertBefore(rk, stelle); } }
       if (e === stelle) stelle = stelle.nextSibling; else box.insertBefore(e, stelle);
     });
     while (stelle) { var weg = stelle; stelle = stelle.nextSibling; box.removeChild(weg); }
@@ -2398,6 +2456,7 @@
       setTimeout(function () { listeAktion({ aktion: 'liste_ab', name: name, id: x.id }); }, 220);   // jeder Tipp = ein Umschalten auf dem Server
     };
     vorne.appendChild(h);
+    if (name === 'einkauf' && window.apRegale) { var rz = el('span', 'regalzeichen', apRegale.regal(x.text).zeichen); rz.setAttribute('aria-hidden', 'true'); vorne.appendChild(rz); }
     vorne.appendChild(el('div', 'txt', x.text));
     e.appendChild(vorne);
     wischbar(e, vorne, function (richtung) {
@@ -2501,6 +2560,7 @@
       var t = 'Schön, dass du da bist! ✨ Schreib mir einfach, woran ich denken soll.\n\nZum Beispiel:\n• „Morgen 9 Uhr Zahnarzt“\n• „Jeden Montag 19 Uhr Müll rausbringen“\n• „Milch auf die Einkaufsliste“\n• „Zahnarzt auf 10 Uhr verschieben“';
       sag(t); merke({ wer: 'ap', text: t, zeit: Date.now() });
     }
+    verlaufKuerzen(); nachOben(); gestartet = 2;   // 2 = ab jetzt sind Nachrichten neu
     zuletztGeholt = Date.now();
     ladeStart();
     abarbeiten();   // Änderungen von letztem Mal, die noch nicht raus sind
@@ -2547,6 +2607,9 @@
       var m = tagAnfang(new Date()); m.setDate(1);
       var schl = tagSchluessel(rasterStart(m));
       if (!MONATS_CACHE[schl] || Date.now() - (vorladen.zuletzt || 0) > 10 * 60000) { vorladen.zuletzt = Date.now(); holeMonat(m).catch(function () {}); }
+      // Letzte Tage eines langen Monats: Die 7-Tage-Leiste reicht über die geladenen 42 Tage hinaus
+      var woche = plusTage(tagAnfang(new Date()), 6), n = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+      if (plusTage(rasterStart(m), 42) <= woche && !MONATS_CACHE[tagSchluessel(rasterStart(n))]) holeMonat(n).catch(function () {});
     }, 1500);
   }
   function codePruefen() {
@@ -2601,8 +2664,10 @@
   }
 
   // Beim Zurückkehren in die App: Heute neu laden
+  var wegSeit = 0;
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { if (updateBereit && updateMoeglich()) location.reload(); return; }
+    if (document.hidden) { wegSeit = Date.now(); if (updateBereit && updateMoeglich()) location.reload(); return; }
+    if (wegSeit && Date.now() - wegSeit > 5 * 60000 && !feld.value && !offenesBlatt) nachOben();   // nach längerer Pause wieder bei der Startkarte
     auffrischen();
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
@@ -2644,6 +2709,7 @@
 </script>
 <script src="support.js"></script>
 <script src="extras.js"></script>
+<script src="regale.js"></script>
 <script src="geteilt.js"></script>
 <script src="listen.js"></script>
 <script src="termin.js"></script>

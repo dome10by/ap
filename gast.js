@@ -3,7 +3,7 @@
 //  • gast-motor.js (erzeugt aus google/*.gs) beantwortet die Anfragen, die sonst an Google gehen.
 //  • Lesen, Ausführen und Speichern passieren in EINER Transaktion: Erst wenn gespeichert ist, kommt die Antwort.
 //    So kann auch ein zweiter offener Tab nichts überschreiben.
-// ap_gast: '1' = Gast, 'probe' = Ausprobieren, 'alt' = Gast-Daten liegen noch hier, AP ist aber verbunden.
+// ap_gast: 'konto' = AP-Konto mit E-Mail (gleicher Motor, konto.js gleicht mit dem Server ab), '1' = Gast, 'probe' = Ausprobieren, 'alt' = Gast-Daten liegen noch hier, AP ist aber verbunden.
 (function () {
   'use strict';
   var CODE = 'GASTaufDiesemGeraet0123456789abc';   // kein Geheimnis: gilt nur für den Motor auf diesem Gerät
@@ -34,8 +34,8 @@
   }
   function leer() { return { version: 1, props: { AP_SCHLUESSEL: CODE }, termine: [], merk: {} }; }
   // fn(zustand) → { r, geaendert }. Läuft synchron in der Transaktion.
-  function mitStand(name, fn) {
-    return Promise.all([oeffnen(), laden()]).then(function (x) {
+  function mitStand(name, fn, ohneMotor) {
+    return Promise.all([oeffnen(), ohneMotor || laden()]).then(function (x) {
       return new Promise(function (ja, nein) {
         var tx = x[0].transaction('stand', 'readwrite'), s = tx.objectStore('stand'), aus;
         s.get(name).onsuccess = function (e) {
@@ -48,14 +48,17 @@
       });
     });
   }
-  function welcher() { return stand() === 'probe' ? 'probe' : 'gast'; }
+  function welcher() { return stand() === 'konto' ? apKonto.satz() : stand() === 'probe' ? 'probe' : 'gast'; }
   var NUR_KONTO = { teilen: 'Listen teilen geht erst, wenn AP mit einem Konto verbunden ist.', push: 'Mitteilungen bei geschlossener App gehen erst mit einem Konto.', siri: 'Siri geht erst mit einem Konto.' };
+  var NOCH_NICHT = { teilen: 'Listen teilen geht mit dem AP-Konto noch nicht.', push: 'Mitteilungen bei geschlossener App gehen mit dem AP-Konto noch nicht.', siri: 'Siri geht mit dem AP-Konto noch nicht.' };
   function anfrage(d, name) {
     var art = /^(teilen|push|siri)_/.exec(d.aktion || '');
-    if (art) return Promise.resolve({ typ: 'text', text: NUR_KONTO[art[1]] });
-    return mitStand(name || welcher(), function (z) { return apGastMotor(z, Object.assign({}, d, { k: CODE })); }).then(function (r) {
+    if (art) return Promise.resolve({ typ: 'text', text: (stand() === 'konto' ? NOCH_NICHT : NUR_KONTO)[art[1]] });
+    var konto = !name && stand() === 'konto';
+    return mitStand(name || welcher(), function (z) { var x = apGastMotor(z, Object.assign({}, d, { k: CODE })); return { r: { r: x.r, neu: x.geaendert }, geaendert: x.geaendert }; }).then(function (x) {
+      var r = x.r; if (konto && x.neu) apKonto.anstossen();
       (r.antworten || [r]).forEach(function (a) {   // Ehrlich bleiben: Als Gast gibt es keinen Server, der erinnert.
-        if (a && a.typ === 'eingetragen' && /Bescheid|erinnere/.test(a.hinweis || '')) a.hinweis = 'Auf diesem Gerät gespeichert. Erinnern kann ich dich als Gast nur, solange AP offen ist.';
+        if (a && a.typ === 'eingetragen' && /Bescheid|erinnere/.test(a.hinweis || '')) a.hinweis = konto ? 'Gespeichert. Erinnern kann ich dich mit dem AP-Konto im Moment nur, solange AP offen ist.' : 'Auf diesem Gerät gespeichert. Erinnern kann ich dich als Gast nur, solange AP offen ist.';
       });
       return r;
     }, function (e) {
@@ -85,22 +88,26 @@
   // Nach dem Verbinden mit Google: Gast-Daten bleiben liegen und lassen sich übernehmen. Beispiele verschwinden.
   function verlassen() {
     if (stand() === 'probe') { setze(''); return loeschen('probe').catch(function () {}); }
+    if (stand() === 'konto') setze('');   // Daten und Anmeldung bleiben, beim nächsten Anmelden geht es weiter
     if (stand() === '1') setze('alt');
     return Promise.resolve();
   }
   window.apGast = {
     stand: stand, CODE: CODE, anfrage: anfrage, starten: starten, verlassen: verlassen,
-    an: function () { return stand() === '1' || stand() === 'probe'; },
-    serien: function () { return mitStand('gast', function (z) { return { r: z.termine.filter(function (t) { return t.regel; }) }; }); },
+    an: function () { return stand() === '1' || stand() === 'probe' || stand() === 'konto'; },
+    setze: setze, datensatz: function (name, fn) { return mitStand(name, fn, true); }, datensatzWeg: loeschen,
+    serien: function () { return mitStand(stand() === 'konto' ? welcher() : 'gast', function (z) { return { r: z.termine.filter(function (t) { return t.regel; }) }; }); },
     weg: function () { return loeschen(welcher()).then(function () { setze(''); }); }
   };
 
   // Von index.html direkt beim Start aufgerufen, damit die Knöpfe ab dem ersten Bild reagieren
   apGast.oberflaeche = function () {
-    var $ = function (id) { return document.getElementById(id); }, wege = $('anWege'), link = $('anLink'), person = $('anPerson'), note = $('anNote');
+    var $ = function (id) { return document.getElementById(id); }, wege = $('anWege'), link = $('anLink'), person = $('anPerson'), note = $('anNote'), mail = $('anMail');
     if (!wege) return;
-    function blick(x) { [wege, link, person].forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0; $('anZurueck').textContent = apGast.an() ? 'Zurück zu AP' : 'Zurück'; }
-    window.apAnmeldeBlick = function (was) { blick(was === 'link' ? link : wege); };
+    function blick(x) { [wege, link, person, mail].forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0; $('anZurueck').textContent = apGast.an() ? 'Zurück zu AP' : 'Zurück'; }
+    window.apAnmeldeBlick = function (was) { blick(was === 'link' ? link : was === 'mail' ? mail : wege); };
+    apKonto.anmeldeseite(blick);
+    $('anMailZurueck').onclick = function () { if (apGast.an()) document.body.classList.remove('ohne-code'); else blick(wege); };
     $('anGoogle').onclick = function () { blick(link); };
     $('anZurueck').onclick = function () { $('einrHinweis').textContent = ''; if (apGast.an()) document.body.classList.remove('ohne-code'); else blick(wege); };
     function los(art) {
@@ -131,6 +138,7 @@
     if (apGast.an()) document.documentElement.setAttribute('data-gast', '');
     var s = stand(), blatt = $('blattThema'), kopf = blatt && blatt.querySelector('.blattkopf');
     if (!s || !kopf) return;
+    if (s === 'konto') { apKonto.einstellungen(kopf); apKonto.starten(); erinnern(); setInterval(erinnern, 20000); return; }
     var box = el('div', 'gastbox'), reihe = el('div', 'modi sicherheit');
     function knopf(t, fn) { var b = el('button', null, t); b.type = 'button'; b.onclick = fn; reihe.appendChild(b); return b; }
     box.appendChild(el('b', null, s === 'probe' ? 'Du probierst AP gerade aus' : s === 'alt' ? 'Gast-Daten auf diesem Gerät' : 'Du nutzt AP als Gast'));
@@ -138,7 +146,7 @@
       : s === 'alt' ? 'Deine Einträge aus der Gast-Zeit liegen noch hier. Du kannst sie in dein Google-Konto übernehmen.'
       : 'Alles liegt nur in diesem Browser auf diesem Gerät. Löschst du die Browser-Daten oder nutzt AP lange nicht, kann es weg sein. Mach dir ab und zu eine Sicherung (weiter unten).'));
     var frage = { probe: 'Beispiele löschen und leer als Gast anfangen?', alt: 'Gast-Daten von diesem Gerät löschen?\n\nWas du nicht übernommen hast, ist danach weg.', '1': 'Alle Gast-Daten löschen?\n\nTermine, Listen und Verlauf sind danach weg und lassen sich ohne Sicherung nicht zurückholen.' }[s];
-    if (s === 'alt') knopf('Gast-Daten übernehmen', function () { if (window.apGastUebernehmen) apGastUebernehmen(); });
+    if (s === 'alt') knopf('Gast-Daten übernehmen', function () { if (window.apGastUebernehmen) apGastUebernehmen(); else window.addEventListener('load', function () { apGastUebernehmen(); }, { once: true }); });
     else knopf('Mit Google verbinden', function () { if (typeof blattZu === 'function') blattZu(); document.body.classList.add('ohne-code'); blick(link); });
     knopf(s === 'probe' ? 'Leer als Gast anfangen' : 'Gast-Daten löschen', function () {
       if (!confirm(frage)) return;

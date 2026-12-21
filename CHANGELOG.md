@@ -2,6 +2,11 @@
 
 ## Dezember 2026 – Turbo
 
+- AP öffnet jetzt bei der Startkarte statt ganz unten im Chat. Ältere Nachrichten sind eingeklappt, ein Tipp auf „Chat“ führt zurück nach oben.
+- Lebender Horizont: Die Sonne wandert mit der Uhrzeit, Termine liegen als Punkte auf dem Bogen, nachts scheint der Mond.
+- Die nächsten 7 Tage als Leiste auf der Startseite. Tipp auf einen Tag öffnet ihn im Kalender.
+- Einkaufsliste nach Supermarkt-Regalen sortiert, abschaltbar mit „Nach Regal“.
+- Drei neue Designs: Neon, Polarlicht und Sommer.
 - Eigener Siri-Code: Siri kann damit nur Neues eintragen, nichts vorlesen, ändern oder löschen. Der alte Siri-Link geht weiter, bis du ihn abschaltest.
 - Neue Anmeldeseite mit Sonnenaufgang in den Farben deines Designs. Aurora ist das Design für alle, die neu anfangen.
 - AP geht jetzt auch ohne Google: als Gast auf diesem Gerät oder erst mal nur ausprobieren. Gast-Daten lassen sich später übernehmen.

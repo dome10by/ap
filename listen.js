@@ -158,7 +158,7 @@
         box.textContent = '';
         box.appendChild(el('div', 'leerhinweis', 'Noch nichts auf „' + titelVon(name) + '“.\nSchreib unten, was draufsoll.'));
       }
-      var l = (LISTEN[name] || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
+      var l = listenFolge(name);
       var els = box.querySelectorAll('.eintrag');
       if (els.length !== l.length) return r;
       l.forEach(function (x, i) {

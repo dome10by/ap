@@ -207,14 +207,14 @@
   setTimeout(zusatzTeile, 400);
 
   // ── „Was ist neu“: einmal nach dem großen Update zeigen (nur wer AP schon kannte) ──
-  var NEU = 1;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  var NEU = 2;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
   var PUNKTE = [
-    ['blitz', 'Schneller & offline', 'AP startet sofort und merkt sich Änderungen ohne Netz. Sie werden geschickt, sobald du wieder online bist.'],
-    ['kal', 'Neue Kalenderansichten', 'Tag, 7 Tage, Monat und Jahr. Wischen zum Blättern, Termine am PC einfach ziehen. Mit Feiertagen.'],
-    ['palette', 'Farbthemen & Hell/Dunkel', 'Such dir dein Lieblingsthema aus. Weiche Übergänge überall.'],
-    ['todo', 'Eigene Listen', 'Neben Einkauf und To-dos jetzt beliebig viele eigene Listen, auch zum Teilen.'],
-    ['sonne', 'Wetter im Überblick', 'Heute auf einen Blick: Termine, Geburtstage und ob du einen Schirm brauchst.'],
-    ['chat', 'Chat versteht mehr', 'Serien wie „jeden zweiten Montag“, „daran erinnern“ und Termine in der Vergangenheit.']
+    ['sonne', 'Dein Tag als Horizont', 'AP öffnet jetzt hier. Die Sonne wandert mit der Uhrzeit über die Startkarte. Die Punkte auf dem Bogen sind deine Termine.'],
+    ['kal', 'Die nächsten 7 Tage', 'Direkt auf der Startseite. Tipp auf einen Tag und du siehst, was ansteht.'],
+    ['einkauf', 'Einkauf nach Regalen', 'Deine Liste sortiert sich so, wie du durch den Supermarkt läufst.'],
+    ['palette', 'Sechs neue Designs', 'Neon, Polarlicht, Sommer, Aurora, Rubin und Gold. Du findest sie oben im Zahnrad.'],
+    ['chat', 'AP versteht dich besser', 'Schreib einfach „Wir brauchen noch Butter“, „Bin ich morgen um 16 Uhr frei?“ oder „Rückgängig“.'],
+    ['blitz', 'Viel schneller', 'Kalender öffnen und Einträge hinzufügen geht deutlich flotter, vor allem mit vielen Terminen.']
   ];
   function wasIstNeu() {
     if (typeof blattAuf !== 'function') return;

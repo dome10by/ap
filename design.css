@@ -211,7 +211,8 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .an-inhalt h1 span { color: var(--h2); }
 .an-satz { margin: 0 auto 10px; max-width: 300px; text-align: center; font-size: 16px; line-height: 1.4; color: #d4d4da; }
 .an-teil { display: grid; gap: 10px; }
-.an-teil[hidden], #anIos[hidden] { display: none; }
+.an-teil[hidden], #anIos[hidden], .an-teil button[hidden], .an-teil p[hidden] { display: none; }
+.an-teil h2 { margin: 0; font-size: 20px; }
 .an-teil button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 10px 16px; border: 0; border-radius: 15px; background: #1f1f23; color: #fff; font: inherit; font-size: 17px; font-weight: 600; line-height: 1.25; cursor: pointer; transition: transform .12s; }
 .an-teil button svg { width: 20px; height: 20px; flex: none; }
 .an-teil button.an-hell { background: #fff; color: #000; }
@@ -244,6 +245,15 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 }
 /* Gast: Hinweis oben in den Einstellungen. Was ein Konto braucht, ist ausgeblendet. */
 .gastbox { margin: 4px 0 14px; padding: 14px 16px; border: 1px solid var(--linie); border-radius: 16px; background: var(--karte); }
+.gastbox .kontomail { margin-bottom: 0; overflow-wrap: anywhere; }
+.gastbox .klein { margin: 12px 0 0; font-size: 13px; }
+.gastbox button[hidden] { display: none; }
+.streit { margin: 0 0 12px; padding: 12px; border: 1px solid var(--linie); border-radius: 12px; }
+.geraete { font-size: 14px; color: var(--leise); }
+.geraet { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linie); }
+.geraet:first-child { margin-top: 12px; }
+.geraet b { display: block; color: var(--text); }
+.geraet button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--linie); border-radius: 12px; background: none; color: inherit; font: inherit; }
 .gastbox p { margin: 6px 0 12px; font-size: 14px; line-height: 1.45; color: var(--leise); }
 
 /* ═══ Willkommen (erster Start) ═══ */
@@ -501,6 +511,40 @@ button.planzeile { cursor: pointer; }
 .hz-feld b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .hz-feld span { font-size: 12px; opacity: .72; }
 #horizont :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+/* Himmel: Farbe nach Tageszeit, Sonne und Termine auf dem Bogen */
+.hz-himmel { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; pointer-events: none; }
+.hz-himmel i { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
+.hz-sonne { width: 22px; height: 22px; background: radial-gradient(circle at 40% 35%, #fff, #ffe9a8 55%, #ffc24d); box-shadow: 0 0 14px 4px rgba(255,205,96,.75), 0 0 44px 16px rgba(255,170,60,.4); transition: left 1s, top 1s; }
+.hz-punkt { width: 10px; height: 10px; background: #fff; border: 2px solid #05060c; box-shadow: 0 0 0 1.5px #fff; }
+.hz-punkt.vorbei { opacity: .45; }
+#horizont::before { content: ""; position: absolute; inset: 0; z-index: -1; transition: opacity 1s; }
+#horizont[data-zeit="morgen"]::before { background: radial-gradient(90% 75% at 30% 78%, rgba(255,150,90,.6), rgba(255,90,140,.22) 50%, transparent 75%); }
+#horizont[data-zeit="tag"]::before { background: radial-gradient(100% 80% at 50% 78%, rgba(90,180,255,.5), rgba(60,120,255,.18) 55%, transparent 78%); }
+#horizont[data-zeit="abend"]::before { background: radial-gradient(95% 80% at 70% 78%, rgba(255,110,60,.6), rgba(190,60,200,.28) 50%, transparent 76%); }
+#horizont[data-zeit="nacht"] .hz-sonne { width: 18px; height: 18px; background: radial-gradient(circle at 35% 35%, #fff, #cfd8ea 70%); box-shadow: 0 0 16px 4px rgba(200,215,255,.45); }
+#horizont[data-zeit="nacht"]::before { background: radial-gradient(1px 1px at 72% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 86% 34%, #fff, transparent), radial-gradient(1px 1px at 60% 30%, #fff, transparent), radial-gradient(1px 1px at 92% 12%, #fff, transparent), radial-gradient(1px 1px at 78% 46%, #fff, transparent); opacity: .7; }
+/* Die nächsten 7 Tage */
+#wochenleiste { flex: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px var(--rand) 0; padding: 6px; border-radius: 20px; background: var(--karte); border: 1px solid var(--linie); }
+#wochenleiste button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; padding: 7px 0 6px; border: 0; border-radius: 14px; background: none; color: var(--text); font: inherit; cursor: pointer; transition: transform .14s; }
+#wochenleiste button:active { transform: scale(.94); }
+#wochenleiste button > span:first-child { font-size: 12px; color: var(--leise); }
+#wochenleiste b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#wochenleiste .heute { background: var(--knopf); color: #fff; }
+#wochenleiste .heute > span:first-child { color: #fff; }
+.wl-punkte { display: flex; gap: 3px; height: 6px; }
+.wl-punkte i { width: 6px; height: 6px; border-radius: 50%; }
+#wochenleiste .heute .wl-punkte i { box-shadow: 0 0 0 1px #fff; }
+#wochenleiste :focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+@media (min-width: 860px) { #wochenleiste { width: min(790px, 100% - 2 * var(--rand)); box-sizing: border-box; margin-inline: auto; } }
+@media (max-height: 700px) { #wochenleiste { display: none; } }
+/* Einkauf nach Regalen */
+.regal { padding: 10px 18px 6px; font-size: 13px; font-weight: 700; color: var(--leise); }
+.regalzeichen { flex: none; font-size: 21px; line-height: 1; }
+.eintrag.erledigt .regalzeichen { opacity: .4; }
+#regalKnopf { float: right; margin: -4px var(--rand) 6px 8px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--linie); border-radius: 16px; background: var(--karte); color: var(--leise); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; }
+#regalKnopf::after { content: ""; position: absolute; inset: -6px 0; }
+#regalKnopf[aria-pressed="true"] { background: var(--knopf); border-color: transparent; color: #fff; }
+#l-einkauf { clear: both; }
 @media (min-width: 860px) { #horizont { width: min(790px, 100% - 2 * var(--rand)); margin-inline: auto; } }
 @media (max-height: 700px) { .hz-haupt { padding: 12px 18px 16px; } .hz-titel { font-size: 22px; } .hz-reihe { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hz-haupt::after { animation: none; } }
@@ -540,11 +584,11 @@ button.planzeile { cursor: pointer; }
 @media (min-width: 860px) { #pushHinweis { width: min(790px, 100% - 2 * var(--rand)); margin-inline: auto; } }
 
 /* Größere Treffflächen für kleine Knöpfe: unsichtbar, das Aussehen bleibt (44 px hoch) */
-.haken, .abschnitt button { position: relative; }
-.haken::after, .abschnitt button::after { content: ''; position: absolute; left: -9px; right: -9px; top: 50%; height: 44px; transform: translateY(-50%); }
+.haken, .abschnitt button, .listenkopf button { position: relative; }
+.haken::after, .abschnitt button::after, .listenkopf button::after { content: ''; position: absolute; left: -9px; right: -9px; top: 50%; height: 44px; transform: translateY(-50%); }
 
 /* Horizont-Designs: Der Hauptknopf-Verlauf ist dunkel, darauf braucht es helle Schrift (Lesbarkeit) */
-:root:is([data-thema="aurora"], [data-thema="rubin"], [data-thema="gold"]):not([data-akzent]) .knopf:not(.leise):not(.rot) { color: #fff; }
+:root:is([data-thema="aurora"], [data-thema="rubin"], [data-thema="gold"], [data-thema="neon"], [data-thema="polar"], [data-thema="sommer"]):not([data-akzent]) :is(.knopf:not(.leise):not(.rot), .rund:not(.leise)) { color: #fff; }
 
 /* Siri-Code in den Einstellungen */
 .siricode { display: grid; gap: 10px; margin-top: 10px; }
@@ -567,3 +611,9 @@ button.planzeile { cursor: pointer; }
 .suchzeile span { min-width: 0; overflow-wrap: anywhere; }
 .suchzeile small { flex: none; color: var(--leise); font-size: 13px; }
 .suchzeile.weg span { text-decoration: line-through; color: var(--leise); }
+
+/* Start: ältere Nachrichten eingeklappt, Hinweis auf Neues unterhalb */
+#chat > [hidden] { display: none; }
+#frueher { display: block; margin: var(--a2) auto; min-height: 36px; color: var(--leise); }
+#neuUnten { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 3; min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--r-voll); background: var(--akzent); color: var(--aufakzent, #fff); font: 700 14px/1 inherit; font-family: inherit; box-shadow: var(--sch-akzent); }
+#neuUnten[hidden] { display: none; }
