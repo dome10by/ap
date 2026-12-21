@@ -536,12 +536,12 @@ button.planzeile { cursor: pointer; }
 #wochenleiste .heute .wl-punkte i { box-shadow: 0 0 0 1px #fff; }
 #wochenleiste :focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
 @media (min-width: 860px) { #wochenleiste { width: min(790px, 100% - 2 * var(--rand)); box-sizing: border-box; margin-inline: auto; } }
-@media (max-height: 700px) { #wochenleiste { display: none; } }
+@media (max-height: 700px) { #wochenleiste, .hz-himmel { display: none; } }   /* niedrig: der Bogen liegt hinter der Uhrzeit */
 /* Einkauf nach Regalen */
 .regal { padding: 10px 18px 6px; font-size: 13px; font-weight: 700; color: var(--leise); }
 .regalzeichen { flex: none; font-size: 21px; line-height: 1; }
 .eintrag.erledigt .regalzeichen { opacity: .4; }
-#regalKnopf { float: right; margin: -4px var(--rand) 6px 8px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--linie); border-radius: 16px; background: var(--karte); color: var(--leise); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; }
+#regalKnopf { float: right; width: auto; margin: -4px max(var(--rand), calc((100% - 790px) / 2)) 6px 8px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--linie); border-radius: 16px; background: var(--karte); color: var(--leise); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; }
 #regalKnopf::after { content: ""; position: absolute; inset: -6px 0; }
 #regalKnopf[aria-pressed="true"] { background: var(--knopf); border-color: transparent; color: #fff; }
 #l-einkauf { clear: both; }
