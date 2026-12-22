@@ -109,7 +109,7 @@
       text: 'Dein persönlicher Assistent für Termine, Erinnerungen und Listen – direkt in deinem Google Kalender.' },
     { bild: 'chat', titel: 'Schreib einfach drauflos', text: 'So wie du einem Freund schreibst. Ich verstehe Uhrzeiten, Wiederholungen und Geburtstage.' },
     { bild: 'kacheln', titel: 'Alles an einem Ort', text: 'Kalender, Einkaufsliste und To-dos. In Listen wischst du nach rechts zum Abhaken.' },
-    { bild: 'farben', titel: 'Mach es zu deinem AP', text: 'Elf Farbthemen, Hell und Dunkel, eigene Akzentfarbe. Oben über das Paletten-Symbol.' }
+    { bild: 'farben', titel: 'Mach es zu deinem AP', text: '14 Farbdesigns, Hell und Dunkel, eigene Akzentfarbe. Oben im Zahnrad.' }
   ];
   function seitenBild(art) {
     var b = knoten('div', 'w-bild');
@@ -207,20 +207,20 @@
   setTimeout(zusatzTeile, 400);
 
   // ── „Was ist neu“: einmal nach dem großen Update zeigen (nur wer AP schon kannte) ──
-  var NEU = 2;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  var NEU = 3;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
   var PUNKTE = [
-    ['sonne', 'Dein Tag als Horizont', 'AP öffnet jetzt hier. Die Sonne wandert mit der Uhrzeit über die Startkarte. Die Punkte auf dem Bogen sind deine Termine.'],
-    ['kal', 'Die nächsten 7 Tage', 'Direkt auf der Startseite. Tipp auf einen Tag und du siehst, was ansteht.'],
-    ['einkauf', 'Einkauf nach Regalen', 'Deine Liste sortiert sich so, wie du durch den Supermarkt läufst.'],
-    ['palette', 'Sechs neue Designs', 'Neon, Polarlicht, Sommer, Aurora, Rubin und Gold. Du findest sie oben im Zahnrad.'],
-    ['chat', 'AP versteht dich besser', 'Schreib einfach „Wir brauchen noch Butter“, „Bin ich morgen um 16 Uhr frei?“ oder „Rückgängig“.'],
-    ['blitz', 'Viel schneller', 'Kalender öffnen und Einträge hinzufügen geht deutlich flotter, vor allem mit vielen Terminen.']
+    ['palette', 'Designs als Liste', 'Alle 14 Farbdesigns stehen untereinander, jedes mit eigener kleiner Vorschau. Du findest sie oben im Zahnrad.'],
+    ['blitz', 'Alles reagiert sofort', 'Menüs lassen sich mitten in der Bewegung wieder schließen. Du musst nie auf eine Animation warten.'],
+    ['einkauf', 'Wischen mit Schwung', 'Ein kurzer Schnipser reicht: nach rechts erledigt, nach links gelöscht. Rückgängig geht direkt danach.'],
+    ['kal', 'Kalender am Finger', 'Der Monat folgt deinem Finger beim Wischen und die Auswahl gleitet zum neuen Tag.'],
+    ['chat', 'Platz für lange Nachrichten', 'Das Schreibfeld wächst jetzt mit deinem Text mit.'],
+    ['stern', 'Sicherung mit Fortschritt', 'Du siehst genau, wie weit deine Datensicherung ist.']
   ];
   function wasIstNeu() {
     if (typeof blattAuf !== 'function') return;
-    var b = $('blattNeu');
+    var b = $('blattWasIstNeu');   // eigene Kennung: „blattNeu“ gehört dem Termin-Formular
     if (!b) {
-      b = knoten('div', 'blatt'); b.id = 'blattNeu'; b.hidden = true;
+      b = knoten('div', 'blatt'); b.id = 'blattWasIstNeu'; b.hidden = true;
       b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'neuTitel');
       b.appendChild(knoten('div', 'griff'));
       var h = knoten('h2', null, 'Was ist neu in AP ✨'); h.id = 'neuTitel'; b.appendChild(h);
@@ -264,15 +264,14 @@
   // ── Im Farben-Blatt: Einführung nochmal ansehen ──
   var blatt = $('blattThema');
   if (blatt) {
-    var nochmal = knoten('button', 'knopf leise'); nochmal.type = 'button';
-    nochmal.appendChild(bild('funken')); nochmal.appendChild(document.createTextNode(' Einführung nochmal ansehen'));
-    nochmal.style.display = 'flex'; nochmal.style.alignItems = 'center'; nochmal.style.justifyContent = 'center'; nochmal.style.gap = '8px'; nochmal.style.marginTop = '20px';
-    nochmal.onclick = function () { if (typeof window.blattZu === 'function') window.blattZu(); setTimeout(willkommen, 280); };
-    blatt.appendChild(nochmal);
-    var neuK = knoten('button', 'knopf leise'); neuK.type = 'button';
-    neuK.appendChild(bild('stern')); neuK.appendChild(document.createTextNode(' Was ist neu?'));
-    neuK.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px';
-    neuK.onclick = function () { if (typeof blattZu === 'function') blattZu(); setTimeout(wasIstNeu, 280); };
-    blatt.appendChild(neuK);
+    var nochmal = knoten('button'); nochmal.type = 'button';
+    nochmal.appendChild(bild('funken')); nochmal.appendChild(knoten('span', null, 'Einführung nochmal ansehen'));
+    nochmal.onclick = function () { if (typeof window.blattZu === 'function') window.blattZu(); willkommen(); };
+    blatt.appendChild(knoten('h3', 'gruppe', 'AP kennenlernen'));
+    var kennen = knoten('div', 'aktionen'); kennen.appendChild(nochmal); blatt.appendChild(kennen);
+    var neuK = knoten('button'); neuK.type = 'button';
+    neuK.appendChild(bild('stern')); neuK.appendChild(knoten('span', null, 'Was ist neu?'));
+    neuK.onclick = wasIstNeu;
+    kennen.appendChild(neuK);
   }
 })();

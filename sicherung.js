@@ -123,7 +123,8 @@
     var heute = tagAnfang(new Date()), von = plusTage(heute, -180), stuecke = [], i;
     for (i = 0; i < 13; i++) stuecke.push([plusTage(von, i * 42), plusTage(von, (i + 1) * 42)]);
     var termine = {}, fertig = 0, gesamt = stuecke.length + 2;
-    function schritt() { fertig++; melde('Ich hole deine Daten … ' + Math.round(fertig / gesamt * 100) + ' %'); }
+    function schritt() { fertig++; melde('Ich hole deine Daten …', fertig, gesamt); }
+    melde('Ich hole deine Daten …', 0, gesamt);
     function arbeiter() {
       var s = stuecke.shift(); if (!s) return Promise.resolve();
       return frage({ aktion: 'termine', von: s[0].toISOString(), bis: s[1].toISOString() }).then(function (r) {
@@ -148,15 +149,48 @@
     });
   }
 
-  var titel = el('label', null, 'Datensicherung'), reihe = el('div', 'modi sicherheit');
-  var bSichern = el('button', null, 'Sicherung erstellen'), bLaden = el('button', null, 'Sicherung laden');
-  var box = el('div', 'siricode'), info = el('div', 'hinweisleise', 'Speichert Termine (6 Monate zurück, 1 Jahr voraus), Listen, Gewohnheiten, Schule und Aussehen in einer Datei. Dein Geheimcode ist nicht drin.');
+  var titel = el('h3', 'gruppe', 'Datensicherung'), reihe = el('div', 'aktionen');
+  function aktion(symbol, text) { var b = el('button'); b.type = 'button'; b.appendChild(ico(symbol)); b.appendChild(el('span', null, text)); reihe.appendChild(b); return b; }
+  var bSichern = aktion('ablage', 'Sicherung erstellen'), bLaden = aktion('zurueck', 'Sicherung laden');
+  var box = el('div', 'siricode'), ansage = el('div', 'unsichtbar'), info = el('div', 'hinweisleise', 'Speichert Termine (6 Monate zurück, 1 Jahr voraus), Listen, Gewohnheiten, Schule und Aussehen in einer Datei. Dein Geheimcode ist nicht drin.');
   var datei = document.createElement('input'); datei.type = 'file'; datei.accept = '.json,application/json'; datei.hidden = true; datei.id = 'sicherungDatei';
-  [bSichern, bLaden].forEach(function (b) { b.type = 'button'; reihe.appendChild(b); });
-  box.hidden = true; box.setAttribute('role', 'status');
-  [titel, reihe, box, info, datei].forEach(function (x) { blatt.appendChild(x); });
-  function zeige(t) { box.textContent = ''; box.hidden = false; box.appendChild(el('p', null, t)); }
+  box.hidden = true; ansage.setAttribute('role', 'status');
+  [titel, reihe, box, ansage, info, datei].forEach(function (x) { blatt.appendChild(x); });
+  function sage(t) { if (ansage.textContent !== t) ansage.textContent = t; }   // Vorlesen: jede Phase einmal, nicht jedes Prozent
+  function zeige(t) { fertigStand = false; anzeigeWeg(); box.textContent = ''; box.hidden = false; box.appendChild(el('p', null, t)); sage(t); }
   function knopf(t, cls, fn) { var b = el('button', cls, t); b.type = 'button'; b.onclick = fn; box.appendChild(b); return b; }
+
+  // ── Fortschrittsbalken ── Zahl und Balken kommen aus derselben Rechnung: erledigte Schritte durch alle Schritte.
+  // Ohne bekannte Gesamtzahl läuft der Balken unbestimmt und zeigt keine Prozent.
+  var anzeige = null, fertigStand = false;
+  function anzeigeWeg() { if (anzeige) clearTimeout(anzeige.uhr); anzeige = null; }
+  function fortschritt(text, fertig, gesamt) {
+    if (!anzeige) {
+      var a = anzeige = { wurzel: el('div', 'fortschritt'), kopf: el('div', 'fs-kopf'), text: el('span'), prozent: el('b'), spur: el('div', 'fs-spur'), balken: el('i'), hinweis: el('p', 'fs-hinweis') };
+      a.kopf.appendChild(a.text); a.kopf.appendChild(a.prozent); a.spur.appendChild(a.balken); a.kopf.setAttribute('aria-hidden', 'true');
+      a.spur.setAttribute('role', 'progressbar'); a.spur.setAttribute('aria-valuemin', '0'); a.spur.setAttribute('aria-valuemax', '100');
+      [a.kopf, a.spur, a.hinweis].forEach(function (x) { a.wurzel.appendChild(x); });
+      box.textContent = ''; box.hidden = false; box.appendChild(a.wurzel); insBild();
+    }
+    var p = gesamt ? Math.floor(fertig / gesamt * 100) : null;
+    apBew.text(anzeige.text, text); sage(text); anzeige.spur.setAttribute('aria-label', text);
+    anzeige.wurzel.classList.toggle('unbestimmt', p === null);
+    anzeige.prozent.textContent = p === null ? '' : p + ' %';
+    if (p === null) anzeige.spur.removeAttribute('aria-valuenow'); else anzeige.spur.setAttribute('aria-valuenow', String(p));
+    anzeige.balken.style.transform = p === null ? '' : 'scaleX(' + p / 100 + ')';
+    anzeige.hinweis.textContent = '';
+    clearTimeout(anzeige.uhr);
+    if (p !== 100) anzeige.uhr = setTimeout(function () { if (anzeige && laeuft) { var t = 'Das Netz ist gerade langsam. Ich warte noch auf die Antwort.'; anzeige.hinweis.textContent = t; sage(t); } }, 5000);
+  }
+  function fertigMelden(text) { clearTimeout(anzeige.uhr); anzeige.wurzel.classList.add('fertig'); anzeige.hinweis.textContent = ''; anzeige.text.textContent = text; anzeige.kopf.insertBefore(apBew.haken(), anzeige.text); }
+  function gescheitert(t, nochmal) {   // Der Balken bleibt stehen, wo er war. Ein neuer Versuch beginnt wieder bei 0.
+    if (!anzeige) zeige(t);
+    else { clearTimeout(anzeige.uhr); anzeige.wurzel.classList.add('fehler'); anzeige.text.textContent = 'Abgebrochen'; anzeige.hinweis.textContent = ''; apBew.schuettel(anzeige.spur); box.appendChild(el('p', null, t)); sage(t); }
+    if (nochmal) knopf('Nochmal versuchen', 'knopf leise', nochmal);
+    insBild();
+    anzeige = null;
+  }
+  function insBild() { if (box.offsetParent) box.scrollIntoView({ block: 'nearest', behavior: apBew.ruhig() ? 'auto' : 'smooth' }); }   // nur wenn es sonst unter dem Rand läge
   var laeuft = false;
   function sperren(an) { laeuft = an; bSichern.disabled = bLaden.disabled = an; }
   function fehlerText(e) { return e && e.netz ? 'Keine Verbindung. Ohne sie kann ich nicht alles lesen, deshalb habe ich nichts gemacht.' : 'Das hat nicht vollständig geklappt, deshalb habe ich abgebrochen. Versuch es bitte nochmal.'; }
@@ -167,43 +201,59 @@
   // Gast-Daten ins verbundene Konto holen: gleicher Weg wie beim Laden einer Datei, mit Vorschau
   window.apGastUebernehmen = function () {
     if (!K || laeuft || GAST) return;
-    sperren(true); zeige('Ich lese deine Gast-Daten …'); box.scrollIntoView({ block: 'center' });
-    standHolen(zeige, function (d) { return apGast.anfrage(d, 'gast'); }).then(function (g) {
+    sperren(true); fertigStand = false; anzeigeWeg(); fortschritt('Ich lese deine Gast-Daten …'); box.scrollIntoView({ block: 'center' });
+    standHolen(function (t, f, g) { fortschritt('Ich lese deine Gast-Daten …', f, g * 2); }, function (d) { return apGast.anfrage(d, 'gast'); }).then(function (g) {
       g.schule = (lies('ap_schule') || {})[hash('gast:|' + apGast.CODE)] || {};
-      return standHolen(zeige).then(function (s) { var d = ausStand(g, {}); vorschau(d, plan(d, s, new Date()), true); });
-    }).catch(function (e) { zeige(fehlerText(e)); }).then(function () { sperren(false); });
+      return standHolen(function (t, f, n) { fortschritt('Ich vergleiche mit deinem Konto …', n + f, n * 2); }).then(function (s) { var d = ausStand(g, {}); vorschau(d, plan(d, s, new Date()), true); });
+    }).catch(function (e) { gescheitert(fehlerText(e), window.apGastUebernehmen); }).then(function () { sperren(false); });
   };
   function hash(t) { for (var h = 5381, i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }   // wie kontoKennung()
 
-  bSichern.onclick = function () {
+  function sichern() {
     if (!K || laeuft) return;
-    sperren(true); zeige('Ich hole deine Daten …');
-    standHolen(zeige).then(function (s) {
+    sperren(true); fertigStand = false; anzeigeWeg();
+    var gesamt = 0;
+    standHolen(function (t, f, g) { gesamt = g + 1; fortschritt(t, f, gesamt); }).then(function (s) {   // + 1: die Datei selbst
+      fortschritt('Ich schreibe die Datei …', gesamt - 1, gesamt);
+      return new Promise(function (weiter) { setTimeout(function () { weiter(s); }, 0); });   // erst zeichnen lassen, dann rechnen
+    }).then(function (s) {
       var einst = {}; EINSTELLUNGEN.forEach(function (k) { var v = localStorage.getItem(k); if (v) einst[k] = v; });
       var d = ausStand(s, einst);
       var json = ohneGeheimes(JSON.stringify(d, null, 2), [K, API]), u = d.umfang, t = new Date();
-      zeige('Deine Sicherung ist bereit: ' + [zahl(u.termine, 'Termin', 'Termine'), zahl(u.eintraege, 'Listeneintrag', 'Listeneinträge'), zahl(u.gewohnheiten, 'Gewohnheit', 'Gewohnheiten'), zahl(u.aufgaben, 'Hausaufgabe', 'Hausaufgaben')].join(', ') + '. Die Datei ist privat, gib sie nicht weiter.');
+      fortschritt('Die Datei ist fertig', gesamt, gesamt); fertigMelden('Die Datei ist fertig'); anzeige = null; fertigStand = true;
+      var bereit = 'Deine Sicherung ist bereit: ' + [zahl(u.termine, 'Termin', 'Termine'), zahl(u.eintraege, 'Listeneintrag', 'Listeneinträge'), zahl(u.gewohnheiten, 'Gewohnheit', 'Gewohnheiten'), zahl(u.aufgaben, 'Hausaufgabe', 'Hausaufgaben')].join(', ') + '. Speichere sie jetzt. Die Datei ist privat, gib sie nicht weiter.';
+      box.appendChild(el('p', null, bereit)); sage(bereit);
       var name = 'AP-Sicherung-PRIVAT-' + t.getFullYear() + '-' + zz(t.getMonth() + 1) + '-' + zz(t.getDate()) + '.json';
-      knopf('Datei speichern', 'knopf', function () {
+      var k = knopf('Datei speichern', 'knopf', function () {
         var f = null; try { f = new File([json], name, { type: 'application/json' }); } catch (e) {}
-        if (f && matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }   // iPhone: „In Dateien sichern“
+        if (f && matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) {   // iPhone: „In Dateien sichern“
+          k.disabled = true; melden('Wähle im Teilen-Menü „In Dateien sichern“.');
+          navigator.share({ files: [f] }).then(function () { melden('Übergeben. Schau kurz nach, ob die Datei an deinem Wunschort liegt.'); },   // mehr verrät das iPhone nicht
+            function (e) { melden(e && e.name === 'AbortError' ? 'Noch nicht gespeichert. Tipp nochmal auf „Datei speichern“.' : 'Teilen hat nicht geklappt, deshalb ist noch nichts gespeichert. Versuch es bitte nochmal.'); }).then(function () { k.disabled = false; });
+          return;
+        }
         var a = document.createElement('a'), url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
         a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        melden('Download gestartet. Die Datei landet bei deinen Downloads.');
       });
-    }).catch(function (e) { zeige(fehlerText(e)); }).then(function () { sperren(false); });
-  };
+      var meldung = el('p', 'fs-hinweis'); box.appendChild(meldung);
+      function melden(x) { apBew.text(meldung, x); sage(x); }
+      insBild();
+    }).catch(function (e) { gescheitert(fehlerText(e), sichern); }).then(function () { sperren(false); });
+  }
+  bSichern.onclick = sichern;
 
   bLaden.onclick = function () { if (K && !laeuft) { datei.value = ''; datei.click(); } };
-  datei.onchange = function () {
-    var f = datei.files && datei.files[0]; if (!f || laeuft) return;
+  datei.onchange = function () { einlesen(datei.files && datei.files[0]); };
+  function einlesen(f) {
+    if (!f || laeuft) return;
     if (f.size > MAX_BYTES) return zeige('Die Datei ist zu groß für eine AP-Sicherung.');
-    sperren(true);
+    sperren(true); fertigStand = false; anzeigeWeg(); fortschritt('Ich lese die Datei …');
     f.text().then(function (roh) {
-      var p = pruefen(roh); if (p.fehler) { zeige(p.fehler); return; }
-      zeige('Ich vergleiche die Sicherung mit deinem jetzigen Stand …');
-      return standHolen(zeige).then(function (s) { vorschau(p.daten, plan(p.daten, s, new Date())); });
-    }).catch(function (e) { zeige(fehlerText(e)); }).then(function () { sperren(false); });
-  };
+      var p = pruefen(roh); if (p.fehler) { gescheitert(p.fehler); return; }
+      return standHolen(function (t, x, g) { fortschritt('Ich vergleiche mit deinem jetzigen Stand …', x, g); }).then(function (s) { vorschau(p.daten, plan(p.daten, s, new Date())); });
+    }).catch(function (e) { gescheitert(fehlerText(e), function () { einlesen(f); }); }).then(function () { sperren(false); });
+  }
 
   function vorschau(d, p, gast) {
     var am = new Date(d.erstellt), aussehen = obj(obj(d.nurAufDiesemGeraet).aussehen);
@@ -222,12 +272,13 @@
   // Nummer je Eintrag. Bricht es ab und startet man neu, vergleicht plan() wieder mit dem Stand: nichts steht doppelt da.
   function nr(s) { var a = 5381, b = 52711; for (var i = 0; i < s.length; i++) { a = (a * 33 ^ s.charCodeAt(i)) >>> 0; b = (b * 31 + s.charCodeAt(i)) >>> 0; } return 'sich_' + a.toString(36) + '_' + b.toString(36); }
   function holen(p, aussehen) {
-    sperren(true);
+    sperren(true); anzeigeWeg();
     var lauf = Date.now().toString(36);   // neue Nummern je Lauf: nach Löschen und erneutem Laden kommt wirklich alles wieder
-    var fertig = 0, fehlt = 0, namen = {}, gesamt = p.listen.length + p.eintraege.length + p.termine.length + p.reihen.length + (p.gewohnheiten.length ? 1 : 0);
+    var fertig = 0, fehlt = 0, namen = {}, gesamt = p.listen.length + p.eintraege.length + p.termine.length + p.reihen.length + (p.gewohnheiten.length ? 1 : 0) + 1;   // + 1: Schule und Aussehen auf dem Gerät
     function tun(fn) {
-      return fn().then(function () { fertig++; }, function (e) { if (e && e.netz) throw e; fehlt++; }).then(function () { zeige('Ich ergänze … ' + (fertig + fehlt) + ' von ' + gesamt); });
+      return fn().then(function () { fertig++; }, function (e) { if (e && e.netz) throw e; fehlt++; }).then(function () { fortschritt('Ich ergänze Fehlendes …', fertig + fehlt, gesamt); });
     }
+    fortschritt('Ich ergänze Fehlendes …', 0, gesamt);
     function reihum(l, fn) { return l.reduce(function (k, x) { return k.then(function () { return tun(function () { return fn(x); }); }); }, Promise.resolve()); }
     reihum(p.listen, function (t) { return frage({ aktion: 'liste_anlegen', titel: t, auftrag: nr('liste|' + t) + lauf }).then(function (r) { if (!r.neu) throw new Error('liste'); }); })
       .then(function () { return frage({ aktion: 'listen' }); })
@@ -267,14 +318,16 @@
           localStorage.setItem('ap_schule', JSON.stringify(alle));
         }
         if (aussehen) EINSTELLUNGEN.forEach(function (n) { if (typeof aussehen[n] === 'string' && aussehen[n].length < 60) localStorage.setItem(n, aussehen[n]); });
-        zeige(fehlt ? 'Fast alles ist wieder da. ' + zahl(fehlt, 'Eintrag ging', 'Einträge gingen') + ' nicht. Lade die Sicherung nochmal, dann versuche ich nur die fehlenden.' : 'Fertig, alles Fehlende ist wieder da. ✨');
+        fortschritt('Fertig', gesamt, gesamt); if (!fehlt) fertigMelden('Fertig'); anzeige = null;
+        var ende = fehlt ? 'Fast alles ist wieder da. ' + zahl(fehlt, 'Eintrag ging', 'Einträge gingen') + ' nicht. Lade die Sicherung nochmal, dann versuche ich nur die fehlenden.' : 'Fertig, alles Fehlende ist wieder da. ✨';
+        box.appendChild(el('p', null, ende)); sage(ende);
         knopf('AP neu laden', 'knopf', function () { location.reload(); });
       })
-      .catch(function (e) { zeige(e && e.netz ? 'Die Verbindung ist weg. ' + fertig + ' von ' + gesamt + ' sind schon da. Lade die Sicherung später nochmal, es entsteht nichts doppelt.' : 'Das Ergänzen wurde unterbrochen. Lade die Sicherung nochmal, es entsteht nichts doppelt.'); })
+      .catch(function (e) { gescheitert(e && e.netz ? 'Die Verbindung ist weg. ' + fertig + ' von ' + (gesamt - 1) + ' sind schon da. Lade die Sicherung später nochmal, es entsteht nichts doppelt.' : 'Das Ergänzen wurde unterbrochen. Lade die Sicherung nochmal, es entsteht nichts doppelt.'); })
       .then(function () { sperren(false); });
   }
 
-  function sichtbar() { [titel, reihe, info].forEach(function (x) { x.style.display = K ? '' : 'none'; }); if (!laeuft) { box.hidden = true; box.textContent = ''; } }
+  function sichtbar() { [titel, reihe, info].forEach(function (x) { x.style.display = K ? '' : 'none'; }); if (!K || (!laeuft && !fertigStand)) { box.hidden = true; box.textContent = ''; } }   // läuft noch oder Datei wartet: stehen lassen
   sichtbar();
   var auf = document.getElementById('themaKnopf'); if (auf) auf.addEventListener('click', sichtbar);
 })(typeof window !== 'undefined' ? window : this);

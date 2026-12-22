@@ -35,10 +35,28 @@
   --sch-3: 0 -12px 48px rgba(0,0,0,.45);
   --sch-akzent: 0 6px 18px rgba(var(--akzent-rgb), .38);
 
-  /* Bewegung */
+  /* Bewegung: eine Dauer je Aufgabe. Alles, was der Finger führt, rechnet bewegung.js als Feder. */
   --raus: cubic-bezier(.2,.8,.2,1);
-  --feder: cubic-bezier(.3,1.5,.5,1);
-  --schnell: .14s; --mittel: .24s; --lang: .36s;
+  --feder: cubic-bezier(.3,1.4,.5,1); --feder-weich: cubic-bezier(.3,1.18,.5,1); --feder-stark: cubic-bezier(.3,1.35,.5,1);
+  --t-druck: .08s;                    /* Finger drauf */
+  --t-klein: .15s;                    /* Farbe, Umriss */
+  --t-zeichen: .22s;                  /* Haken, Symbol */
+  --t-menue: .24s;                    /* kleine Menüs, Zurückfedern */
+  --t-blatt: .32s;                    /* große Flächen */
+  --t-design: .4s;                    /* Farbwechsel */
+  --schnell: var(--t-klein); --mittel: var(--t-menue); --lang: var(--t-blatt);
+  --druck-klein: .94; --druck-gross: .98;
+
+  /* Akzent als Schrift und als Fläche unter Schrift: immer gut lesbar, auch mit eigener Akzentfarbe */
+  --akzent-text: color-mix(in srgb, var(--akzent) 88%, var(--text));
+  --akzent-voll: var(--akzent);
+
+  /* Bedeutung statt Farbe */
+  --erfolg: var(--gruen); --fehler: var(--rot); --warnung: var(--gold);
+  --hinweis-flaeche: color-mix(in srgb, var(--kopf) 94%, #fff);   /* Hinweis- und Rückgängig-Leiste */
+
+  /* Tiefe: 0 Grund, 1 Inhalt, 2 kleine Menüs, 3 große Blätter, 4 Hinweise */
+  --e-geist: 4; --e-menue: 5; --e-schleier: 10; --e-blatt: 11; --e-hinweis: 20;
 }
 :root[data-hell] {
   --sch-1: 0 1px 2px rgba(16,24,48,.06);
@@ -60,8 +78,8 @@ h1, h2, h3, .gruss, .monatkopf b, .listenkopf b { font-family: var(--schrift-tit
 /* Tastatur-Fokus sichtbar (PC), Finger-Tipps ohne Rahmen */
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; border-radius: var(--r-s); }
-.blatt input:focus, .eingabe input:focus, .einr input:focus { border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(var(--akzent-rgb), .22); }
-.blatt input, .eingabe input, .einr input { transition: border-color var(--mittel), box-shadow var(--mittel); }
+.blatt input:focus, .eingabe :is(input, textarea):focus, .einr input:focus { border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(var(--akzent-rgb), .22); }
+.blatt input, .eingabe :is(input, textarea), .einr input { transition: border-color var(--mittel), box-shadow var(--mittel); }
 
 /* ── Kopf ── */
 header { padding: calc(var(--a3) + env(safe-area-inset-top)) var(--rand) var(--a4); gap: var(--a3); border-radius: 0 0 var(--r-xl) var(--r-xl); }
@@ -81,7 +99,7 @@ header { padding: calc(var(--a3) + env(safe-area-inset-top)) var(--rand) var(--a
 .listenhinweis { padding: 0 var(--rand) var(--a3); font-size: var(--t-2); }
 .tagliste h3 { font-size: var(--t-3); font-weight: 700; letter-spacing: .01em; margin: var(--a2) var(--a1) var(--a3); }
 .blatt h2 { font-size: var(--t-5); font-weight: 800; margin: var(--a1) 0 var(--a3); display: flex; align-items: center; gap: var(--a2); }
-.blatt h2 .ico { width: 22px; height: 22px; color: var(--akzent); }
+.blatt h2 .ico { width: 22px; height: 22px; color: var(--akzent-text); }
 .blatt label { font-size: var(--t-2); letter-spacing: .06em; margin: var(--a5) 0 var(--a2); }
 
 /* ── Karten: ein Radius, ein Schatten ── */
@@ -112,14 +130,14 @@ header { padding: calc(var(--a3) + env(safe-area-inset-top)) var(--rand) var(--a
 .tagtrenner { margin: var(--a4) 0 var(--a2); }
 .tagtrenner span { font-size: var(--t-1); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-radius: var(--r-voll); padding: 4px 10px; }
 
-.pille { border-radius: var(--r-voll); padding: 6px var(--a3); font-size: var(--t-2); font-weight: 600; }
+.pille { border-radius: var(--r-voll); min-height: 36px; padding: 6px var(--a3); font-size: var(--t-2); font-weight: 600; }
 .knoepfe { gap: var(--a2); }
 
 #tipps { padding: var(--a1) var(--a3); }
 #funktionen { font-size: var(--t-2); box-shadow: var(--sch-1); }
 
 .eingabe { gap: var(--a2); padding: var(--a2) var(--a3) var(--a3); }
-.eingabe input { border-radius: var(--r-voll); padding: 12px var(--a4); box-shadow: var(--sch-1); }
+.eingabe :is(input, textarea) { border-radius: 23px; padding: 11px var(--a4); min-height: 46px; box-shadow: var(--sch-1); }
 .rund { width: 46px; height: 46px; box-shadow: var(--sch-akzent); }
 .rund.leise { box-shadow: var(--sch-1); }
 
@@ -131,13 +149,11 @@ header { padding: calc(var(--a3) + env(safe-area-inset-top)) var(--rand) var(--a
 .raster .wt { font-size: var(--t-1); letter-spacing: .06em; text-transform: uppercase; }
 .tag { border-radius: var(--r-m); font-size: var(--t-3); font-weight: 500; }
 .tag.heute:not(.gewaehlt) { background: rgba(var(--akzent-rgb), .12); }
-.tag.gewaehlt { box-shadow: var(--sch-akzent); }
 .tag .pkt { width: 5px; height: 5px; margin-left: -2.5px; bottom: 6px; }
 .tag.gewaehlt .pkt { background: var(--aufakzent, #fff); }
 .tagliste { padding: 0 var(--a3) var(--a5); }
 .umschalter { margin: var(--a3) var(--rand) 0; border-radius: var(--r-m); padding: 3px; }
 .umschalter button { border-radius: var(--r-s); font-size: var(--t-2); }
-.umschalter button.an { box-shadow: var(--sch-1); }
 .wtag h3 { font-family: var(--schrift-titel); font-size: var(--t-3); font-weight: 700; }
 .wtag h3 small { font-size: var(--t-2); }
 .wtag .frei { font-size: var(--t-2); }
@@ -152,19 +168,22 @@ header { padding: calc(var(--a3) + env(safe-area-inset-top)) var(--rand) var(--a
 /* ── Leiste unten ── */
 nav { padding: var(--a1) var(--a1) calc(var(--a1) + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--karte) 88%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); }
 nav button { font-size: var(--t-1); font-weight: 600; letter-spacing: .01em; padding: var(--a1) 0 2px; }
-nav button.an span { background: rgba(var(--akzent-rgb), .16); }
-.zahl { font-size: 10px; border-radius: var(--r-voll); min-width: 17px; text-align: center; padding: 1px 5px; box-shadow: 0 0 0 2px var(--karte); }
+.zahl { font-style: normal; font-size: 10px; border-radius: var(--r-voll); min-width: 17px; text-align: center; padding: 1px 5px; box-shadow: 0 0 0 2px var(--karte); }
 
 /* ── Blätter ── */
-#schleier { background: rgba(5,8,22,.48); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-.blatt { border-radius: var(--r-xl) var(--r-xl) 0 0; padding: var(--a2) var(--rand) calc(var(--rand) + env(safe-area-inset-bottom)); box-shadow: var(--sch-3); transition: transform .32s var(--raus); }
+#schleier { background: rgba(4,6,14,.56); z-index: var(--e-schleier); }   /* ohne Unschärfe: die kostete beim Öffnen am meisten */
+.blatt { border-radius: var(--r-xl) var(--r-xl) 0 0; padding: var(--a2) var(--rand) calc(var(--rand) + env(safe-area-inset-bottom)); box-shadow: var(--sch-3); z-index: var(--e-blatt); }
+@media (max-width: 859px) { header { transition: border-radius var(--t-blatt); } body:has(.blatt.an) header { border-radius: 22px; } }
+.blatt:not(.an):not([inert]) { visibility: hidden; }   /* gebaut, aber nie geöffnet */
+/* Kopf bleibt beim Scrollen stehen: nichts wird oben abgeschnitten */
+.blattkopf { position: sticky; top: calc(var(--a2) * -1); z-index: 2; margin: calc(var(--a2) * -1) calc(var(--rand) * -1) 0; padding: var(--a2) var(--rand) 1px; background: var(--bg); }
+.blattkopf::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 .griff { width: 36px; height: 5px; border-radius: var(--r-voll); margin: 0 auto var(--a3); opacity: .9; }
 .blatt input { border-radius: var(--r-m); padding: 12px 14px; }
 .knopf { border-radius: var(--r-m); padding: 14px; font-size: var(--t-4); font-weight: 700; box-shadow: var(--sch-akzent); }
 .knopf.rot, .knopf.leise { box-shadow: none; }
 .knopf:disabled { opacity: .6; }
 .hinweisleise { font-size: var(--t-2); line-height: 1.45; }
-.thema { border-radius: var(--r-l); }
 .modi { border-radius: var(--r-m); }
 .modi button { border-radius: var(--r-s); font-size: var(--t-3); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .modi button .ico { width: 17px; height: 17px; }
@@ -174,12 +193,12 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 /* ═══ Leere Zustände ═══ */
 .leer-zustand { display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--a8) var(--a6) var(--a6); animation: rein .35s var(--raus) backwards; }
 .leer-zustand .leer-bild { position: relative; width: 76px; height: 76px; border-radius: 24px; display: grid; place-items: center; margin-bottom: var(--a4);
-  color: var(--akzent); background: linear-gradient(145deg, rgba(var(--akzent-rgb), .2), rgba(var(--akzent-rgb), .06)); box-shadow: inset 0 0 0 1px rgba(var(--akzent-rgb), .18); }
+  color: var(--akzent-text); background: linear-gradient(145deg, rgba(var(--akzent-rgb), .2), rgba(var(--akzent-rgb), .06)); box-shadow: inset 0 0 0 1px rgba(var(--akzent-rgb), .18); }
 .leer-zustand .leer-bild .ico { width: 34px; height: 34px; stroke-width: 1.7; }
 .leer-zustand .leer-bild::after { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px var(--bg); }
 .leer-zustand b { font-family: var(--schrift-titel); font-size: var(--t-4); font-weight: 700; margin-bottom: var(--a1); }
 .leer-zustand span { color: var(--leise); font-size: var(--t-3); line-height: 1.45; max-width: 290px; }
-.leer-zustand button { margin-top: var(--a4); border: 1px solid var(--linie); background: var(--karte); border-radius: var(--r-voll); padding: 9px var(--a4); font-size: var(--t-3); font-weight: 600; color: var(--akzent);
+.leer-zustand button { margin-top: var(--a4); border: 1px solid var(--linie); background: var(--karte); border-radius: var(--r-voll); padding: 9px var(--a4); font-size: var(--t-3); font-weight: 600; color: var(--akzent-text);
   display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--sch-1); transition: transform var(--schnell); }
 .leer-zustand button .ico { width: 16px; height: 16px; }
 .leer-zustand button:active { transform: scale(.96); }
@@ -190,7 +209,7 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .leer-zustand.fehler .leer-bild::after { display: none; }
 /* Heute-Leiste: eine breite, ruhige Karte */
 .hkarte.leer { flex: 1 1 200px; width: auto; min-width: 200px; max-width: 360px; display: flex; align-items: center; gap: var(--a3); white-space: normal; line-height: 1.35; padding: var(--a3) var(--a4); }
-.hkarte.leer .ico { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 11px; color: var(--akzent); background: rgba(var(--akzent-rgb), .14); stroke-width: 2; }
+.hkarte.leer .ico { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 11px; color: var(--akzent-text); background: rgba(var(--akzent-rgb), .14); stroke-width: 2; }
 .hkarte.leer b { display: block; color: var(--text); font-size: var(--t-3); }
 .hkarte.leer small { display: block; font-size: var(--t-2); color: var(--leise); margin-top: 1px; }
 
@@ -217,7 +236,7 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .an-teil button svg { width: 20px; height: 20px; flex: none; }
 .an-teil button.an-hell { background: #fff; color: #000; }
 .an-teil button.an-link { background: none; min-height: 44px; font-size: 15px; font-weight: 500; color: #c4c4ca; }
-.an-teil button:active { transform: scale(.98); }
+.an-teil button:active { transform: scale(var(--druck-gross)); transition-duration: var(--t-druck); }
 .an-teil button:disabled { opacity: .55; }
 .an-inhalt :focus-visible { outline: 3px solid var(--h1); outline-offset: 2px; }
 .an-inhalt .einr { background: none; border: 0; box-shadow: none; padding: 0; }
@@ -285,7 +304,7 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .w-kacheln { display: grid; grid-template-columns: repeat(2, 110px); gap: var(--a3); }
 .w-kacheln div { height: 92px; border-radius: 20px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font-size: var(--t-2); font-weight: 600; color: var(--kopfleise); }
 .w-kacheln .ico { width: 28px; height: 28px; color: #fff; }
-.w-kacheln div:first-child .ico { color: var(--akzent); }
+.w-kacheln div:first-child .ico { color: var(--akzent-text); }
 .w-seite.an .w-kacheln div { animation: rein .45s var(--feder) backwards; }
 .w-seite.an .w-kacheln div:nth-child(2) { animation-delay: .08s; } .w-seite.an .w-kacheln div:nth-child(3) { animation-delay: .16s; } .w-seite.an .w-kacheln div:nth-child(4) { animation-delay: .24s; }
 /* Mini-Farben */
@@ -309,9 +328,7 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
   header { padding: var(--a4) var(--a8); border-radius: 0; }
   nav { background: var(--karte); -webkit-backdrop-filter: none; backdrop-filter: none; padding: var(--a5) var(--a3); }
   nav button { font-size: var(--t-3); border-radius: var(--r-m); }
-  :root nav button.an { background: rgba(var(--akzent-rgb), .14); }
   :root nav button:hover { background: rgba(var(--akzent-rgb), .08); }
-  nav button.an span { background: none; }
   /* Kalender: Tage nicht riesig, Tagesliste gleich daneben sichtbar */
   #v-kal .scroll > .umschalter { max-width: 300px; margin-top: var(--a4); }
   .tag { aspect-ratio: auto; height: 58px; }
@@ -336,7 +353,7 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .neuknopf { box-shadow: var(--sch-akzent); display: grid; place-items: center; }
 .neuknopf .ico { width: 26px; height: 26px; }
 #eigenForm .rund .ico { width: 22px; height: 22px; }
-#neuTerminTipp .ico { color: var(--akzent); }
+#neuTerminTipp .ico { color: var(--akzent-text); }
 /* eigene Liste: Titel mit Listen-Icon wie Einkauf/To-dos */
 #eigenTitel { display: inline-flex; align-items: center; gap: 9px; }
 #eigenTitel::before { content: ''; width: 24px; height: 24px; flex: none; background: var(--akzent);
@@ -362,60 +379,91 @@ nav button.an span { background: rgba(var(--akzent-rgb), .16); }
 .neu-ico { flex: none; width: 36px; height: 36px; border-radius: var(--r-m); display: grid; place-items: center; color: #fff; background: var(--knopf); }
 .neu-ico .ico { width: 20px; height: 20px; }
 
-/* ═══ Bewegung: Stil „Federnd“ (von Dominic gewählt) ═══
-   Knöpfe geben nach und federn zurück, Neues ploppt auf, die Leiste hüpft.
-   Alles nur CSS (plus ein Klick-Helfer in design.js), keine Bibliothek.
+/* ═══ Bewegung ═══
+   Hier stehen Zustände (gedrückt, erledigt, neu). Federn, Schwung und Tiefe rechnet bewegung.js.
    Bei „Bewegung reduzieren“ schaltet die Regel in index.html alles ab. */
-:root { --feder-weich: cubic-bezier(.3,1.25,.5,1); --feder-stark: cubic-bezier(.3,1.45,.5,1); }
 
-/* Drücken: schnell rein, federnd zurück */
-.rund, .pille, .hkarte, .tkarte, .knopf, #tipps button, .kopfknopf, .tag, .monatkopf button, .karte.tippbar, .neuknopf, .leer-zustand button, .modi button, .thema, .farbpunkt {
-  transition: transform .45s var(--feder), background .2s, opacity .2s, filter .2s; }
-.rund:active, .pille:active, .hkarte:active, .tkarte:active, .knopf:active, #tipps button:active, .kopfknopf:active, .monatkopf button:active, .karte.tippbar:active, .neuknopf:active, .leer-zustand button:active, .modi button:active, .thema:active, .farbpunkt:active {
-  transform: scale(.92); transition-duration: .1s; transition-timing-function: ease; }
-.tag:active { transform: scale(.86); transition-duration: .1s; }
-.haken { transition: background .2s, border-color .2s, transform .45s var(--feder); }
-.haken:active { transform: scale(.82); transition-duration: .1s; }
+/* Drücken: sofort nachgeben, weich zurück. Kleine Knöpfe geben mehr nach als große Flächen. */
+.rund, .pille, .kopfknopf, #tipps button, .monatkopf button, .neuknopf, .leer-zustand button, .modi button, .umschalter button, .farbpunkt, .tag, .abschnitt button, .listenkopf button, #regalKnopf, #neuUnten,
+.hkarte, .tkarte, .knopf, .karte.tippbar, .thema, .aktionen button, .suchzeile {
+  transition: transform var(--t-menue) var(--feder), background var(--t-klein), color var(--t-klein), opacity var(--t-klein), filter var(--t-klein); }
+:is(.rund, .pille, .kopfknopf, .monatkopf button, .neuknopf, .leer-zustand button, .modi button, .umschalter button, .farbpunkt, .abschnitt button, .listenkopf button, #regalKnopf, #funktionen):active {
+  transform: scale(var(--druck-klein)); transition-duration: var(--t-druck); transition-timing-function: ease-out; }
+#neuUnten:active { transform: translateX(-50%) scale(var(--druck-klein)); transition-duration: var(--t-druck); }
+:is(.hkarte, .tkarte, .knopf, .karte.tippbar, .thema, .aktionen button, .suchzeile, #tippMenue button):active {
+  transform: scale(var(--druck-gross)); transition-duration: var(--t-druck); transition-timing-function: ease-out; filter: brightness(1.06); }
+:root[data-hell] :is(.hkarte, .tkarte, .thema, .aktionen button, .suchzeile):active { filter: brightness(.97); }
+.tag:active { transform: scale(.9); transition-duration: var(--t-druck); }
+button:disabled { cursor: default; }
+/* Arbeitet gerade: ein ruhiger Schimmer läuft durch die Schrift, nur solange wirklich etwas läuft */
+button[aria-busy="true"] > span, .knopf[aria-busy="true"], .fortschritt:not(.fertig, .fehler) .fs-kopf span { color: transparent; -webkit-text-fill-color: transparent; background-image: linear-gradient(100deg, var(--schimmer, var(--text)) 35%, color-mix(in srgb, var(--schimmer, var(--text)) 45%, transparent) 50%, var(--schimmer, var(--text)) 65%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; animation: schimmer 1.6s linear infinite; }
+.knopf[aria-busy="true"] { --schimmer: var(--text); background-color: var(--feld); -webkit-background-clip: text; background-clip: text; box-shadow: inset 0 0 0 1px var(--linie); opacity: 1; }
+@keyframes schimmer { from { background-position: 120% 0; } to { background-position: -20% 0; } }
 
-/* Abhaken: Kreis zieht sich zusammen und springt mit Haken auf (Klasse kommt aus design.js) */
-.haken.plopp { animation: f-plopp .45s var(--feder); }
-@keyframes f-plopp { 0% { transform: scale(1); } 35% { transform: scale(.72); } 100% { transform: scale(1); } }
-.haken .ico { transition: transform .4s var(--feder-stark) .06s; }
-.txt { transition: opacity .3s; }
+/* Abhaken: Kreis gibt nach, der Haken zeichnet sich, dann tritt der Text zurück */
+.haken { transition: background var(--t-klein), border-color var(--t-klein), transform var(--t-menue) var(--feder); }
+.haken:active { transform: scale(.86); transition-duration: var(--t-druck); }
+.haken.plopp { animation: f-plopp var(--t-menue) var(--feder); }
+@keyframes f-plopp { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
+.haken .ico { transform: none; stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset 0s; }
+.erledigt .haken .ico { transform: none; stroke-dashoffset: 0; transition: stroke-dashoffset var(--t-zeichen) ease-out .04s; }
+.eintrag .txt { transition: opacity var(--t-zeichen) .06s, color var(--t-zeichen) .06s; }
+.eintrag.wandert { position: relative; z-index: 1; }
 
-/* Neue Nachrichten ploppen aus ihrer Ecke auf */
-.zeile { animation: f-blase .5s var(--feder-stark) both; transform-origin: 0 100%; }
+/* Neues erscheint aus seiner Ecke. Verlauf beim Öffnen bleibt ruhig (Klasse „alt“). */
+.zeile { animation: f-blase var(--t-menue) var(--raus) backwards; transform-origin: 0 100%; }
 .zeile.ich { transform-origin: 100% 100%; }
-.zeile.ap { animation-name: f-antwort; }   /* hat Knöpfe: darf sich beim Antippen kaum bewegen */
-@keyframes f-antwort { from { opacity: 0; transform: scale(.97); } 40% { opacity: 1; } }
-@keyframes f-blase { from { opacity: 0; transform: scale(.6); } 40% { opacity: 1; } }
+.zeile.ap { animation-name: f-antwort; }
+.zeile.alt { animation: none; }
+@keyframes f-antwort { from { opacity: 0; transform: translateY(6px); } }
+@keyframes f-blase { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+.eintrag.neu, .tkarte.neu, .hkarte.neu { animation: f-rein var(--t-menue) var(--raus) backwards; }
+@keyframes f-rein { from { opacity: 0; transform: translateY(8px); } }
 
-/* Neue Einträge und Karten federn rein (Verzögerung pro Zeile bleibt) */
-.eintrag.neu, .tkarte.neu, .hkarte.neu { animation: f-rein .5s var(--feder-weich) backwards; }
-@keyframes f-rein { from { opacity: 0; transform: translateY(14px) scale(.9); } 40% { opacity: 1; } }
+/* Ansicht wechseln: kurzer Weg, sofort bedienbar */
+.ansicht.an.von-rechts { animation: f-vonRechts var(--t-menue) var(--raus); }
+.ansicht.an.von-links { animation: f-vonLinks var(--t-menue) var(--raus); }
+@keyframes f-vonRechts { from { opacity: 0; transform: translateX(22px); } to { transform: none; } }
+@keyframes f-vonLinks { from { opacity: 0; transform: translateX(-22px); } to { transform: none; } }
 
-/* Ansicht wechseln: gleitet mit leichtem Nachschwingen */
-.ansicht.an.von-rechts { animation: f-vonRechts .48s var(--feder-weich); }
-.ansicht.an.von-links { animation: f-vonLinks .48s var(--feder-weich); }
-.raster.von-rechts { animation: f-vonRechts .42s var(--feder-weich); }
-.raster.von-links { animation: f-vonLinks .42s var(--feder-weich); }
-@keyframes f-vonRechts { from { opacity: 0; transform: translateX(44px); } 35% { opacity: 1; } to { transform: none; } }
-@keyframes f-vonLinks { from { opacity: 0; transform: translateX(-44px); } 35% { opacity: 1; } to { transform: none; } }
+/* Eine Markierung, die gleitet: Leiste, Umschalter, Modus, Tag (bewegung.js: gleite) */
+nav, .raster, .umschalter, .modi { isolation: isolate; }
+nav button, nav button span, .umschalter button, .modi button { position: relative; }
+nav button.an span::before, .umschalter button.an::before, .modi button.an::before, .tag.gewaehlt::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+nav button.an span::before { background: rgba(var(--akzent-rgb), .18); }
+.umschalter button.an::before, .modi button.an::before { background: var(--karte); box-shadow: var(--sch-1); }
+:root:not([data-hell]) :is(.umschalter, .modi) button.an::before { background: color-mix(in srgb, var(--karte2) 80%, var(--akzent) 20%); }
+.tag.gewaehlt::before { background: var(--akzent-voll); box-shadow: var(--sch-akzent); }
+nav button span { transition: transform var(--t-menue) var(--feder); }
+nav button:active span { transform: scale(.92); transition-duration: var(--t-druck); }
+@media (min-width: 860px) {
+  nav button.an::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(var(--akzent-rgb), .14); }
+  nav button.an span::before { content: none; }
+}
 
-/* Leiste unten: Symbol hüpft, wenn es aktiv wird */
-nav button span { transition: background .25s, transform .45s var(--feder); }
-nav button:active span { transform: scale(.86); transition-duration: .1s; }
-nav button.an span .ico { animation: f-hops .5s var(--feder); }
-@keyframes f-hops { 30% { transform: translateY(-5px) scale(1.14); } }
+/* Hinweis und Rückgängig: über Eingabe und Leiste, nie davor */
+#toast, #rueck { z-index: var(--e-hinweis); bottom: calc(154px + env(safe-area-inset-bottom)); opacity: 0; pointer-events: none; transform: translate(-50%, 14px) scale(.96); transition: opacity var(--t-klein), transform var(--t-menue) var(--feder-weich); }
+#toast { background: var(--hinweis-flaeche); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#toast.an, #rueck.an { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#rueck.an { pointer-events: auto; }
+@media (min-width: 860px) { #toast, #rueck { bottom: var(--a8); } }
 
-/* Hinweis unten federt hoch */
-#toast { transition: opacity .2s, transform .5s var(--feder); transform: translate(-50%, 26px) scale(.9); }
-#toast.an { transform: translate(-50%, 0) scale(1); }
+/* Mikrofon und Senden wechseln sich ab */
+#f .rund:not(.leise) .ico { transition: transform var(--t-zeichen) var(--feder), opacity var(--t-klein); }
+#f.leer .rund:not(.leise) .ico { transform: translateX(-3px) scale(.82) rotate(-12deg); }
+#f:not(.leer) .rund.leise:not(.hoert) { opacity: .62; }
 
-/* Senden-Knopf ploppt, sobald Text drin ist */
-#f .rund:not(.leise) { transition: transform .45s var(--feder), opacity .2s, filter .2s; }
-#f:not(.leer) .rund:not(.leise) { animation: f-bereit .4s var(--feder); }
-@keyframes f-bereit { from { transform: scale(.85); } }
+/* Funktionen: das Plus dreht sich zum Schließen, das Menü wächst aus dem Knopf */
+#funktionen .ico { transform: none; transition: transform var(--t-menue) var(--feder-weich); color: var(--akzent-text); }
+#funktionen[aria-expanded=true] .ico { transform: rotate(135deg); }
+#tippMenue { z-index: var(--e-menue); transform-origin: 36px 100%; box-shadow: 0 16px 44px rgba(0,0,0,.4); }
+:root[data-hell] #tippMenue { box-shadow: 0 16px 44px rgba(16,24,48,.2); }
+
+/* Bilder von Zeilen und Seiten, die gerade verschwinden */
+.geist { position: fixed; z-index: var(--e-geist); box-sizing: border-box; pointer-events: none; }
+.geist .eintrag { margin: 0; height: 100%; }
+.altbild { position: absolute; margin: 0; pointer-events: none; }
+#kalMonat, #kalWoche, #kalJahr { position: relative; overflow-x: clip; }
 
 /* Support bleibt bei kurzen Fenstern und in der mobilen Leiste erreichbar. */
 @media (min-width: 860px) {
@@ -472,7 +520,7 @@ header .kopfknopf.fokus { display: inline-flex; align-items: center; justify-con
   /* Der Schatten füllt einen Streifen unter der Leiste, falls iOS die Höhe zu klein meldet. */
   nav { --leiste: var(--bg); background: var(--leiste); box-shadow: 0 50px 0 var(--leiste), 0 100px 0 var(--leiste); border-top-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
     padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
-  nav .creator { margin-top: 7px; font-size: 10px; line-height: 12px; letter-spacing: .06em; color: var(--leise); opacity: .6; }
+  nav .creator { margin-top: 7px; font-size: 10px; line-height: 12px; letter-spacing: .06em; color: var(--leise); }
 }
 /* Installierte App: iOS meldet 100dvh teils um die Statusleiste zu klein. */
 @media (max-width: 859px) and (display-mode: standalone) {
@@ -495,7 +543,7 @@ button.planzeile { cursor: pointer; }
 #horizont { flex: none; position: relative; isolation: isolate; overflow: hidden; margin: 12px var(--rand) 0; border-radius: 26px; color: #fff;
   background: radial-gradient(120% 90% at 50% 108%, color-mix(in srgb, var(--akzent) 75%, transparent), transparent 62%), linear-gradient(180deg, #05060c, color-mix(in srgb, var(--kopf) 80%, #05060c));
   box-shadow: 0 18px 40px -18px rgba(var(--akzent-rgb), .65), inset 0 0 0 1px rgba(255,255,255,.09); }
-.hz-haupt { position: relative; isolation: isolate; overflow: hidden; }
+.hz-haupt { position: relative; }   /* die Erde läuft unter den Kacheln weiter, ohne Schnittkante */
 .hz-haupt::after { content: ""; position: absolute; z-index: -1; left: -30%; right: -30%; top: calc(100% - 26px); height: 600px; border-radius: 50%; background: #05060c;
   box-shadow: 0 -1px 0 rgba(255,255,255,.75), 0 -8px 26px 2px color-mix(in srgb, var(--akzent) 85%, transparent); animation: aufgang .9s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes aufgang { from { transform: translateY(16px); opacity: .3; } }
@@ -504,10 +552,10 @@ button.planzeile { cursor: pointer; }
 .hz-datum { font-size: 13px; font-weight: 600; letter-spacing: .02em; opacity: .7; }
 .hz-titel { font-size: 28px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .hz-wann { font-size: 15px; opacity: .85; }
-.hz-reihe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 10px 10px; }
+.hz-reihe { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 10px 10px; }
 #horizont .hz-feld { display: flex; flex-direction: column; align-items: center; padding: 9px 4px; border-radius: 17px; background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); transition: transform .14s ease, background .2s; }
 #horizont .hz-feld:hover { background: rgba(255,255,255,.15); }
-#horizont .hz-feld:active, .hz-haupt:active { transform: scale(.97); }
+#horizont .hz-feld:active { transform: scale(var(--druck-klein)); transition-duration: var(--t-druck); }
 .hz-feld b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .hz-feld span { font-size: 12px; opacity: .72; }
 #horizont :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
@@ -526,7 +574,7 @@ button.planzeile { cursor: pointer; }
 /* Die nächsten 7 Tage */
 #wochenleiste { flex: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px var(--rand) 0; padding: 6px; border-radius: 20px; background: var(--karte); border: 1px solid var(--linie); }
 #wochenleiste button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; padding: 7px 0 6px; border: 0; border-radius: 14px; background: none; color: var(--text); font: inherit; cursor: pointer; transition: transform .14s; }
-#wochenleiste button:active { transform: scale(.94); }
+#wochenleiste button:active { transform: scale(var(--druck-klein)); }
 #wochenleiste button > span:first-child { font-size: 12px; color: var(--leise); }
 #wochenleiste b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #wochenleiste .heute { background: var(--knopf); color: #fff; }
@@ -562,7 +610,7 @@ button.planzeile { cursor: pointer; }
 .hz-stand { flex-basis: 100%; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
 .hz-stand span { opacity: .8; }
 .hz-stand i { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.16); overflow: hidden; }
-.hz-stand i i { height: 100%; width: 0; background: #fff; transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.hz-stand i i { height: 100%; width: 100%; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .45s var(--raus); }
 .ansicht .monatkopf { padding: 16px 12px 28px; }
 .ansicht .monatkopf b { font-size: 23px; font-weight: 800; }
 .ansicht .monatkopf button { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
@@ -597,11 +645,11 @@ button.planzeile { cursor: pointer; }
 .sirizeile { display: grid; gap: 6px; }
 .sirizeile code { font-size: 12px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; padding: 10px; border-radius: 10px; background: color-mix(in srgb, currentColor 8%, transparent); }
 .sirizeile button { justify-self: start; min-height: 44px; padding: 8px 16px; border: 1px solid var(--linie); border-radius: 12px; background: var(--karte); color: var(--text); font: inherit; font-weight: 600; }
-.siricode a { color: var(--akzent); font-weight: 600; padding: 10px 0; }
+.siricode a { color: var(--akzent-text); font-weight: 600; padding: 10px 0; }
 .siricode .knopf { margin-top: 0; }
 .sicherungwahl { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .sicherungwahl input { width: 22px; height: 22px; accent-color: var(--akzent); }
-[data-gast] .widgetbox, [data-gast] label:has(+ .widgetbox), [data-gast] #widgetKopieren, [data-gast] .widgetschritte, [data-gast] #widgetStatus, [data-gast] #widgetStatus + .hinweisleise { display: none; }
+[data-gast] .widgetbox, [data-gast] .gruppe:has(+ .widgetbox), [data-gast] #widgetKopieren + .mehr-dazu, [data-gast] #widgetKopieren, [data-gast] .widgetschritte, [data-gast] #widgetStatus, [data-gast] #widgetStatus + .hinweisleise { display: none; }
 .abschnitt button, .abschnitt > span:not(#heuteTitel) { flex: none; white-space: nowrap; }
 #heuteTitel { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 12px; }
 
@@ -615,5 +663,130 @@ button.planzeile { cursor: pointer; }
 /* Start: ältere Nachrichten eingeklappt, Hinweis auf Neues unterhalb */
 #chat > [hidden] { display: none; }
 #frueher { display: block; margin: var(--a2) auto; min-height: 36px; color: var(--leise); }
-#neuUnten { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 3; min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--r-voll); background: var(--akzent); color: var(--aufakzent, #fff); font: 700 14px/1 inherit; font-family: inherit; box-shadow: var(--sch-akzent); }
+#neuUnten { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 3; min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--r-voll); background: var(--akzent-voll); color: var(--aufakzent, #fff); font: 700 14px/1 inherit; font-family: inherit; box-shadow: var(--sch-akzent); }
 #neuUnten[hidden] { display: none; }
+
+/* ═══ AP 2.2 · Farbwechsel ═══
+   Als Farbe angemeldet, kann der Browser die Werte selbst überblenden. Schnell weitergetippt: weiter vom gerade sichtbaren Ton. */
+@property --kopf { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --kopfglanz { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --kopfleise { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --bg2 { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --karte { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --karte2 { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --feld { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --linie { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --leise { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --akzent { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --akzent2 { syntax: '<color>'; inherits: true; initial-value: #000; }
+html.wechsel { transition: --kopf var(--t-design), --kopfglanz var(--t-design), --kopfleise var(--t-design), --bg var(--t-design), --bg2 var(--t-design), --karte var(--t-design), --karte2 var(--t-design), --feld var(--t-design), --linie var(--t-design), --text var(--t-design), --leise var(--t-design), --akzent var(--t-design), --akzent2 var(--t-design); }
+html.wechsel :is(button, input, textarea, .vorne, .haken) { transition-property: transform, opacity; }   /* sonst laufen zwei Überblendungen gegeneinander */
+
+/* ═══ Einstellungen ═══ */
+.blatt .gruppe { margin: 30px 0 10px; font-size: var(--t-4); font-weight: 700; letter-spacing: -.01em; }
+.blatt .gruppe:has(+ .gruppe-unter) { margin-bottom: 2px; }
+.gruppe-unter { margin: 0 0 12px; font-size: var(--t-3); color: var(--leise); }
+.blattkopf + .gruppe { margin-top: 6px; }
+/* Designs: eins unter dem anderen, mit eigener kleiner Landschaft */
+.themen { display: grid; gap: 8px; }
+.thema { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 16px 8px 9px; border: 1px solid var(--linie); border-radius: var(--r-l); background: var(--karte); color: var(--text); font: inherit; text-align: left; }
+.thema b { min-width: 0; font-size: var(--t-4); font-weight: 500; overflow-wrap: anywhere; }
+.thema i { position: relative; flex: none; width: 66px; height: 42px; border-radius: 11px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  background: radial-gradient(75% 95% at 50% 88%, color-mix(in srgb, var(--vb) 88%, transparent), transparent 78%), linear-gradient(180deg, var(--va), var(--vc)); }
+.thema i::before { content: ''; position: absolute; left: -22%; right: -22%; top: 68%; height: 90px; border-radius: 50%; background: #05060c; box-shadow: 0 -1px 0 rgba(255,255,255,.8), 0 -3px 9px 1px var(--vb); }
+.thema i::after { content: ''; position: absolute; left: 62%; top: 44%; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 7px 2px color-mix(in srgb, var(--vb) 70%, #fff); }
+.thema-wahl { flex: none; margin-left: auto; display: flex; align-items: center; gap: 9px; color: var(--akzent-text); opacity: 0; transition: opacity var(--t-klein); }
+.thema-wahl small { font-size: var(--t-2); font-weight: 600; }
+.thema-wahl .ico { width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: var(--akzent-voll); color: var(--aufakzent, #fff); stroke-width: 3; transform: scale(.6); transition: transform var(--t-zeichen) var(--feder); }
+.thema.an { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 11%, var(--karte)); box-shadow: inset 0 0 0 1px var(--akzent); }
+.thema.an b { font-weight: 700; }
+.thema.an .thema-wahl { opacity: 1; } .thema.an .thema-wahl .ico { transform: none; }
+.akzente { gap: 10px; }
+.farbpunkt { position: relative; width: 36px; height: 36px; }
+.farbpunkt::after { content: ''; position: absolute; inset: -6px -5px; }
+.modi button { min-height: 44px; }
+/* Zwei Aktionen sind zwei Knöpfe, kein Umschalter */
+.aktionen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.6em), 1fr)); gap: 10px; }
+.aktionen button { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: var(--r-m); background: var(--karte); color: var(--text); font: inherit; font-size: var(--t-3); font-weight: 600; line-height: 1.25; text-align: left; box-shadow: var(--sch-1); }
+.aktionen button[hidden] { display: none; }
+.aktionen button .ico { flex: none; width: 20px; height: 20px; color: var(--akzent-text); }
+.aktionen button span { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.aktionen button:disabled { opacity: .55; }
+.mehr-dazu { margin-top: 6px; font-size: var(--t-3); }
+.mehr-dazu summary { min-height: 44px; display: flex; align-items: center; color: var(--akzent-text); font-weight: 600; cursor: pointer; list-style: none; }
+.mehr-dazu summary::-webkit-details-marker { display: none; }
+.mehr-dazu summary::after { content: ''; width: 7px; height: 7px; margin-left: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform var(--t-klein); }
+.mehr-dazu[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+
+/* Fortschritt der Datensicherung */
+:has(> .fortschritt) { scroll-margin-block: 72px 18px; }
+.fortschritt { display: grid; gap: 9px; padding: 14px 16px 12px; border: 1px solid var(--linie); border-radius: var(--r-l); background: var(--karte); }
+.fs-kopf { display: flex; align-items: center; gap: 9px; font-size: var(--t-3); font-weight: 600; }
+.fs-kopf b { margin-left: auto; min-width: 3.2em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fs-spur { height: 8px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--akzent) 20%, var(--feld)); }
+.fs-spur i { display: block; height: 100%; border-radius: inherit; background: var(--akzent); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--raus), background var(--t-menue); }
+.unbestimmt .fs-spur i { width: 35%; animation: fs-lauf 1.3s ease-in-out infinite alternate; }
+@keyframes fs-lauf { from { transform: translateX(-20%); } to { transform: translateX(205%); } }
+.fertig .fs-spur i { background: var(--erfolg); } .fehler .fs-spur i { background: var(--fehler); }
+.siricode p.fs-hinweis { min-height: 1.4em; font-size: var(--t-2); color: var(--leise); }
+.gutzeichen { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--erfolg); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gutzeichen circle { fill: color-mix(in srgb, var(--erfolg) 18%, transparent); stroke: none; transform-origin: center; animation: plopp var(--t-menue) var(--feder); }
+.gutzeichen path { stroke-dasharray: 1; animation: gz-strich .28s ease-out .08s backwards; }
+@keyframes gz-strich { from { stroke-dashoffset: 1; } }
+
+/* ═══ Jedes Design hat sein eigenes Licht ═══ Es liegt nur auf der Startkarte. Bis auf Polarlicht steht alles still. */
+#horizont { transition: transform var(--t-menue) var(--raus); }
+#horizont::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--licht, none); }
+:root:not([data-thema]) { --licht: radial-gradient(70% 60% at 84% 6%, rgba(92,134,255,.3), transparent 70%); }
+[data-thema="aurora"] { --licht: radial-gradient(60% 26% at 76% 20%, rgba(122,77,255,.42), transparent 72%), radial-gradient(70% 20% at 34% 34%, rgba(47,224,168,.26), transparent 74%); }
+[data-thema="rubin"] { --licht: radial-gradient(70% 62% at 88% 0%, rgba(255,60,84,.32), transparent 70%); }
+[data-thema="gold"] { --licht: linear-gradient(112deg, transparent 56%, rgba(255,226,150,.16) 63%, transparent 70%), radial-gradient(80% 50% at 80% 0%, rgba(232,189,74,.24), transparent 72%); }
+[data-thema="neon"] { --licht: radial-gradient(46% 52% at 96% 4%, rgba(255,92,243,.34), transparent 72%), radial-gradient(46% 52% at 4% 30%, rgba(60,110,255,.3), transparent 72%); }
+[data-thema="sommer"] { --licht: radial-gradient(64% 58% at 82% 8%, rgba(255,176,110,.42), transparent 72%), linear-gradient(180deg, rgba(20,163,163,.22), transparent 58%); }
+[data-thema="sonne"] { --licht: linear-gradient(180deg, rgba(120,40,130,.34), rgba(255,110,80,.2) 62%, transparent); }
+[data-thema="lila"] { --licht: radial-gradient(70% 58% at 78% 10%, rgba(155,107,255,.36), transparent 72%); }
+[data-thema="ozean"] { --licht: linear-gradient(102deg, transparent 40%, rgba(120,235,250,.12) 47%, transparent 55%, rgba(120,235,250,.09) 63%, transparent 71%), linear-gradient(180deg, rgba(20,130,150,.3), transparent 66%); }
+[data-thema="rose"] { --licht: radial-gradient(74% 60% at 80% 4%, rgba(255,134,186,.34), transparent 72%); }
+[data-thema="kaffee"] { --licht: radial-gradient(80% 64% at 78% 0%, rgba(224,160,90,.28), transparent 72%); }
+[data-thema="graphit"] { --licht: linear-gradient(160deg, rgba(200,214,235,.14), transparent 46%); }
+/* Polarlicht: zwei Schleier wandern sehr langsam. Nur Verschieben, das kostet keine Rechenzeit fürs Zeichnen. */
+[data-thema="polar"] #horizont::after { inset: -10% -30% 0; background: radial-gradient(34% 30% at 34% 30%, rgba(110,255,214,.4), transparent 74%), radial-gradient(38% 26% at 66% 20%, rgba(127,170,255,.42), transparent 74%); animation: polarlicht 26s ease-in-out infinite alternate; }
+@keyframes polarlicht { from { transform: translateX(-9%) scaleY(1); } to { transform: translateX(11%) scaleY(1.16); } }
+/* OLED: wirklich schwarz, keine Lichthöfe */
+[data-thema="oled"]:not([data-hell]) :is(#horizont, .ansicht .listenkopf, .ansicht .monatkopf) { background: #000; box-shadow: inset 0 0 0 1px #2a2a30; }
+[data-thema="oled"] :is(.hz-haupt, .listenkopf, .monatkopf)::after { background: #000 !important; box-shadow: 0 -1px 0 rgba(255,255,255,.55) !important; }
+[data-thema="oled"]:not([data-hell]) .hz-sonne { box-shadow: none; }
+[data-thema="oled"]:not([data-hell]) #horizont::before { opacity: .35; }
+
+/* Termine in Antworten: Zeit klein darüber, Titel stehen alle auf einer Kante und brechen nicht mitten im Wort */
+.termin { display: grid; gap: 1px; padding: 10px 0; }
+.termin .wann { min-width: 0; font-size: var(--t-2); }
+.termin > :last-child { min-width: 0; overflow-wrap: break-word; }
+
+/* Zeiger drüber (nur Geräte mit Maus): Karten heben sich, „Mehr“-Pfeile rücken vor */
+@media (hover: hover) and (pointer: fine) {
+  .hkarte:not(.leer):hover, .aktionen button:not(:disabled):hover, .thema:not(.an):hover { transform: translateY(-2px); }
+  .thema:not(.an):hover { border-color: color-mix(in srgb, var(--akzent) 45%, var(--linie)); }
+  .mehr-dazu summary:hover::after { transform: rotate(45deg) translate(1px, 1px); }
+}
+
+/* Kleine Bildschirme und große Schrift */
+#f.leer textarea { height: 46px; white-space: nowrap; overflow: hidden; }   /* sonst zählt der Platzhalter als zweite Zeile */
+.themen { container-type: inline-size; }
+@container (max-width: 290px) { .thema small { display: none; } .thema { gap: 10px; padding-right: 10px; } .thema i { width: 54px; } }   /* Haken, Rahmen und fetter Name bleiben */
+.thema:not(.an) small { display: none; }
+@media (max-height: 700px) { .hz-haupt::after { top: calc(100% - 13px); } }
+.wischt-schon .ansicht .listenhinweis:not(#jHinweis) { height: 0; padding-block: 0; overflow: hidden; }
+#regalKnopf { margin-bottom: 10px; }
+#horizont::after { -webkit-mask: linear-gradient(#000 40%, transparent 66%); mask: linear-gradient(#000 40%, transparent 66%); }   /* Licht gehört an den Himmel, nicht auf die Kacheln */
+.zchip.neu .ring > .ico { margin: auto; width: 22px; height: 22px; transform: none; }
+:root[data-hell] .zchip .serie { color: #855600; }
+@media (max-width: 359px) { .abschnitt { letter-spacing: .02em; } .abschnitt button { font-size: var(--t-2); } }
+
+/* Lesbarkeit je Design (gemessen mit messen/kontrast.js) */
+:root[data-hell] { --akzent-text: color-mix(in srgb, var(--akzent) 78%, var(--text)); }
+:root:not([data-hell]):is(:not([data-thema]), [data-thema="lila"], [data-thema="oled"]) { --akzent-text: color-mix(in srgb, var(--akzent) 58%, var(--text)); --akzent-voll: color-mix(in srgb, var(--akzent) 82%, #000); }
+:root[data-hell][data-thema="rose"] { --akzent-voll: color-mix(in srgb, var(--akzent) 92%, #000); }
+.listenwahl .n, .an > .n { opacity: 1; }

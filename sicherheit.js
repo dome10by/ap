@@ -9,19 +9,20 @@
   if (!blatt || typeof api !== 'function') return;
   var BLEIBT = ['ap_thema', 'ap_modus', 'ap_akzent', 'ap_groesse', 'ap_kalmodus', 'ap_willkommen', 'ap_neu'];   // nur Aussehen und „schon gesehen“, nichts Privates
 
-  var titel = el('label', null, 'Sicherheit');
-  var reihe = el('div', 'modi sicherheit');
-  var wechsel = el('button', null, 'Geheimcode wechseln'); wechsel.type = 'button';
-  var abmelden = el('button', null, 'Hier abmelden'); abmelden.type = 'button';
+  function aktion(symbol, text) { var b = el('button'); b.type = 'button'; b.appendChild(ico(symbol)); b.appendChild(el('span', null, text || '')); return b; }
+  function nenne(b, text) { b.lastChild.textContent = text; }
+  var titel = el('h3', 'gruppe', 'Sicherheit');
+  var reihe = el('div', 'aktionen');
+  var wechsel = aktion('schluessel', 'Geheimcode wechseln'), abmelden = aktion('raus', 'Hier abmelden');
   reihe.appendChild(wechsel); reihe.appendChild(abmelden);
   var info = el('div', 'hinweisleise', 'Nur wer deinen Link mit Code hat, kommt an deine Termine und Listen. ' +
     'Link weitergegeben oder Handy verloren? Wechsle den Code – der alte geht dann sofort nicht mehr.');
   [titel, reihe, info].forEach(function (x) { blatt.appendChild(x); });
 
   // ── Siri: eigener Code, der nur Neues eintragen darf (google/Siri.gs) ──
-  var sTitel = el('label', null, 'Siri'), sReihe = el('div', 'modi sicherheit'), sBox = el('div', 'siricode'), sInfo = el('div', 'hinweisleise');
-  var sNeu = el('button', null, 'Siri-Code einrichten'), sAus = el('button', null, 'Siri-Code abschalten'), sAlt = el('button');
-  [sNeu, sAus, sAlt].forEach(function (b) { b.type = 'button'; sReihe.appendChild(b); });
+  var sTitel = el('h3', 'gruppe', 'Siri'), sReihe = el('div', 'aktionen'), sBox = el('div', 'siricode'), sInfo = el('div', 'hinweisleise');
+  var sNeu = aktion('mikro', 'Siri-Code einrichten'), sAus = aktion('zu', 'Siri-Code abschalten'), sAlt = aktion('wieder');
+  [sNeu, sAus, sAlt].forEach(function (b) { sReihe.appendChild(b); });
   sBox.id = 'siriBox';
   sAus.hidden = sAlt.hidden = sBox.hidden = true;
   [sTitel, sReihe, sBox, sInfo].forEach(function (x) { blatt.appendChild(x); });
@@ -30,10 +31,10 @@
   var siriStand = null;
   function siriZeigen(r) {
     siriStand = r;
-    sNeu.textContent = r.an ? 'Siri-Code erneuern' : 'Siri-Code einrichten';
+    nenne(sNeu, r.an ? 'Siri-Code erneuern' : 'Siri-Code einrichten');
     sAus.hidden = !r.an;
     sAlt.hidden = r.altAn && !r.an;   // erst den neuen Weg einrichten, dann den alten abschalten
-    sAlt.textContent = r.altAn ? 'Alten Siri-Link abschalten' : 'Alten Siri-Link wieder anschalten';
+    nenne(sAlt, r.altAn ? 'Alten Siri-Link abschalten' : 'Alten Siri-Link wieder anschalten');
     var zuletzt = /^(\d{4})-(\d\d)-(\d\d)$/.exec(r.altZuletzt || '');
     sInfo.textContent = SIRI_TEXT + (!r.altAn ? ' Der alte Siri-Link ist abgeschaltet.'
       : zuletzt ? ' Der alte Siri-Link wurde zuletzt am ' + (+zuletzt[3]) + '.' + (+zuletzt[2]) + '. benutzt und geht weiter, bis du ihn abschaltest.' : '');
@@ -91,7 +92,7 @@
     if (!K || wechsel.disabled) return;
     if (!confirm('Neuen Geheimcode erstellen?\n\nDer alte Link geht dann auf deinen anderen Geräten und bei Siri nicht mehr. ' +
       'Den neuen Link bekommst du per Mail – öffne ihn dort einmal.')) return;
-    wechsel.disabled = true; wechsel.textContent = 'Einen Moment …';
+    wechsel.disabled = true; wechsel.setAttribute('aria-busy', 'true'); nenne(wechsel, 'Einen Moment …');
     window.apCodeWechsel = true;
     var fertigWechsel = function () { window.apCodeWechsel = false; };
     api({ aktion: 'code_neu' }).then(function (r) {
@@ -106,7 +107,7 @@
     }).catch(function (e) {
       toast(e && e.netz ? 'Keine Verbindung – dein Code bleibt, wie er ist.'
         : 'Das geht erst mit dem neuesten Google-Teil (Anleitung: „AP aktualisieren“).');
-    }).then(function () { fertigWechsel(); wechsel.disabled = false; wechsel.textContent = 'Geheimcode wechseln'; });
+    }).then(function () { fertigWechsel(); wechsel.disabled = false; wechsel.removeAttribute('aria-busy'); nenne(wechsel, 'Geheimcode wechseln'); });
   };
 
   abmelden.onclick = function () {

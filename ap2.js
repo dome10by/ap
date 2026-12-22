@@ -73,6 +73,7 @@
     return 'in ' + std + ' Std.' + (rest ? ' ' + rest + ' Min.' : '');
   }
   function setze(e, text) { if (e.textContent !== text) e.textContent = text; }
+  function wechsle(e, text) { apBew.text(e, text); }
 
   function zeichne() {
     var jetzt = new Date();
@@ -86,30 +87,44 @@
 
     setze(datum, jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }));
     if (naechster) {
-      setze(titel, naechster.titel);
+      wechsle(titel, naechster.titel);
       setze(wann, naechster.start <= jetzt ? 'Läuft gerade bis ' + uhrzeit(naechster.ende)
         : naechster.start < tag1 ? uhrzeit(naechster.start) + ' Uhr · ' + abstand(naechster.start - jetzt)
         : 'Morgen um ' + uhrzeit(naechster.start) + ' Uhr');
     } else if (heutige.length) {
-      setze(titel, heutige[0].titel); setze(wann, 'Heute');
+      wechsle(titel, heutige[0].titel); setze(wann, 'Heute');
     } else if (localStorage.getItem('ap_c_heute') === null) {
       setze(titel, 'Dein Tag'); setze(wann, 'Termine werden geladen …');
     } else {
-      setze(titel, 'Alles ruhig');
+      wechsle(titel, 'Alles ruhig');
       setze(wann, 'Kein Termin in Sicht. Schreib mir, was ansteht.');
     }
     var st = jetzt.getHours(), phase = st < 5 || st >= 22 ? 'nacht' : st < 9 ? 'morgen' : st < 17 ? 'tag' : 'abend';
     if (karte.dataset.zeit !== phase) karte.dataset.zeit = phase;
     aufBogen(sonne, phase === 'nacht' ? .5 : tagAnteil(jetzt));
     punkte.textContent = '';
-    heutige.filter(function (t) { return !t.ganz && t.start >= tag0; }).slice(0, 8).forEach(function (t) { var i = neu('i', 'hz-punkt' + (t.ende < jetzt ? ' vorbei' : '')); aufBogen(i, tagAnteil(t.start)); punkte.appendChild(i); });
+    var letzter = -1;   // gleichzeitige Termine liegen nebeneinander statt übereinander
+    heutige.filter(function (t) { return !t.ganz && t.start >= tag0; }).sort(function (a, b) { return a.start - b.start; }).slice(0, 8).forEach(function (t) { var i = neu('i', 'hz-punkt' + (t.ende < jetzt ? ' vorbei' : '')); letzter = Math.max(tagAnteil(t.start), letzter + .055); aufBogen(i, Math.min(1, letzter)); punkte.appendChild(i); });
     wocheZeichnen(tag0, localStorage.getItem('ap_c_heute') === null ? null : termine().filter(function (t) { return amTag(t, tag0); }));
     felder.forEach(function (f) {
       var n = f.ansicht === 'kal' ? heutige.length : badge(f.ansicht);
-      setze(f.zahl, String(n));
+      apBew.zahl(f.zahl, n);
       f.knopf.setAttribute('aria-label', n + ' ' + (f.ansicht === 'kal' ? 'Termine heute' : f.name + ' offen'));
     });
   }
+
+  // Die Karte neigt sich ein wenig zum Zeiger oder Finger. Höchstens 3 Grad, danach zurück in die Ruhelage.
+  function neige(x, y) { karte.style.transform = x === null ? '' : 'perspective(900px) rotateX(' + (-y * 3).toFixed(2) + 'deg) rotateY(' + (x * 3).toFixed(2) + 'deg)'; }
+  var neigt = 0;
+  function zeiger(e) {
+    if (apBew.ruhig()) return;
+    var r = karte.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+    cancelAnimationFrame(neigt); neigt = requestAnimationFrame(function () { neige(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))); });
+  }
+  function gerade() { cancelAnimationFrame(neigt); neige(null); }
+  karte.addEventListener('pointerdown', zeiger, { passive: true });
+  karte.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') zeiger(e); }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { karte.addEventListener(n, function (e) { if (n !== 'pointerup' || e.pointerType !== 'mouse') gerade(); }, { passive: true }); });
 
   var geplant = false;
   function bald() { if (geplant) return; geplant = true; requestAnimationFrame(function () { geplant = false; zeichne(); }); }
@@ -118,7 +133,8 @@
   waechter.observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) zeichne(); });
   document.addEventListener('ap-monate', bald);
-  setInterval(zeichne, 30000);
+  setInterval(function () { if (!document.hidden && karte.offsetParent) zeichne(); }, 30000);   // nur, wenn die Karte zu sehen ist
+  nav.addEventListener('click', bald);
   zeichne();
 
   // ── Listen: Fortschritt im Kopf (zählt nur, was schon auf dem Schirm steht) ──
@@ -128,10 +144,12 @@
     function zaehle() {
       var alle = box.querySelectorAll('.eintrag:not(.platz):not(.weg)').length, fertig = box.querySelectorAll('.eintrag.erledigt:not(.weg)').length;
       setze(text, !alle ? 'Noch nichts drauf' : fertig === alle ? 'Alles erledigt ✓' : (alle - fertig) + ' offen · ' + fertig + ' erledigt');
-      balken.style.width = (alle ? Math.round(fertig / alle * 100) : 0) + '%';
+      balken.style.transform = 'scaleX(' + (alle ? fertig / alle : 0) + ')';
     }
-    new MutationObserver(function (m) {
-      if (m.some(function (x) { return !stand.contains(x.target); })) zaehle();
+    var gleich = false;
+    new MutationObserver(function (m) {   // viele Änderungen auf einmal: einmal zählen
+      if (gleich || !m.some(function (x) { return !stand.contains(x.target); })) return;
+      gleich = true; requestAnimationFrame(function () { gleich = false; zaehle(); });
     }).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     zaehle();
   }

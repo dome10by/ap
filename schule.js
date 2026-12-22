@@ -202,7 +202,7 @@
     '.hakarte .haken { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }',
     '.hakarte.erledigt { opacity: .55; }',
     '.hakarte.erledigt .was { text-decoration: line-through; }',
-    '.hkarte.schulweg { transition: opacity .25s ease, transform .25s ease, width .3s ease .15s, margin .3s ease .15s, padding .3s ease .15s; }',
+    '.hkarte.schulweg { transition: opacity .2s ease, transform .2s ease, width .24s ease, margin .24s ease, padding .24s ease; }',
     '.hkarte.schulweg.zu { opacity: 0; transform: scale(.9); width: 0; padding-left: 0; padding-right: 0; margin-right: -10px; border-width: 0; overflow: hidden; }',
     '#blattSchule .umschalter { margin: 0 0 6px; }',
     '#blattSchule .schulteil[hidden] { display: none; }',
@@ -218,7 +218,7 @@
     '.ha-gruppe { margin-top: 18px; }',
     '.ha-gruppe h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--leise); display: flex; justify-content: space-between; align-items: baseline; }',
     '.ha-gruppe h3.rot { color: var(--rot); }',
-    '.ha-gruppe h3 button { border: 0; background: none; color: var(--akzent); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 0; }',
+    '.ha-gruppe h3 button { border: 0; background: none; color: var(--akzent-text); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 0; }',
     '.ha-zeile { display: flex; align-items: center; gap: 12px; background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 11px 12px 11px 14px; margin-bottom: 8px;',
     '  transition: opacity .25s ease, transform .25s ease; }',
     '.ha-zeile.neu { animation: rein .3s cubic-bezier(.2,.8,.3,1.2) backwards; }',
@@ -226,13 +226,13 @@
     '.ha-zeile .mitte { flex: 1; min-width: 0; }',
     '.ha-zeile .t { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }',
     '.ha-zeile .u { font-size: 13px; color: var(--leise); margin-top: 3px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }',
-    '.ha-zeile .u .ff { font-weight: 700; color: var(--akzent); background: rgba(var(--akzent-rgb), .14); border-radius: 7px; padding: 1px 7px; }',
+    '.ha-zeile .u .ff { font-weight: 700; color: var(--akzent-text); background: rgba(var(--akzent-rgb), .14); border-radius: 7px; padding: 1px 7px; }',
     '.ha-zeile .u .rot { color: var(--rot); font-weight: 600; }',
     '.ha-zeile.erledigt .t { text-decoration: line-through; color: var(--leise); }',
     '.ha-zeile .weg-knopf { flex: none; border: 0; background: none; color: var(--leise); padding: 6px; border-radius: 10px; }',
     '.ha-zeile .weg-knopf .ico { width: 19px; height: 19px; }',
     '.ha-leer { text-align: center; color: var(--leise); padding: 22px 10px 8px; font-size: 15px; line-height: 1.45; }',
-    '.ha-leer .ico { width: 34px; height: 34px; color: var(--akzent); display: block; margin: 0 auto 8px; }',
+    '.ha-leer .ico { width: 34px; height: 34px; color: var(--akzent-text); display: block; margin: 0 auto 8px; }',
     '.plan-tag { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 14px; margin-top: 10px; }',
     '.plan-tag.heute { border-color: rgba(var(--akzent-rgb), .7); box-shadow: 0 0 0 3px rgba(var(--akzent-rgb), .14); }',
     '.plan-tag b { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; margin-bottom: 8px; }',
@@ -242,7 +242,7 @@
     '.plan-tag .fachchip.neu { animation: plopp .22s cubic-bezier(.3,1.6,.5,1) backwards; }',
     '.plan-tag .fachchip .nr { font-size: 11px; font-weight: 700; color: var(--leise); margin-right: 4px; }',
     '.plan-tag .fachchip button { border: 0; background: none; color: var(--leise); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; padding: 0; font-size: 15px; line-height: 1; }',
-    '.plan-tag .plus { border: 1px dashed var(--linie); background: none; color: var(--akzent); border-radius: 14px; padding: 5px 11px; font-size: 14px; font-weight: 600; }',
+    '.plan-tag .plus { border: 1px dashed var(--linie); background: none; color: var(--akzent-text); border-radius: 14px; padding: 5px 11px; font-size: 14px; font-weight: 600; }',
     '.plan-tag form { display: none; margin-top: 8px; gap: 6px; }',
     '.plan-tag form.an { display: flex; }',
     '.plan-tag form input { flex: 1; min-width: 0; padding: 9px 12px; font-size: 16px; border-radius: 12px; }',
@@ -253,7 +253,7 @@
     '.schul-schalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 12px 14px; background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; font-size: 15px; }',
     '.schul-schalter small { display: block; color: var(--leise); font-size: 13px; margin-top: 2px; }',
     '#blattSchule .schul-schalter input { flex: none; width: 26px; height: 26px; padding: 0; margin: 0; accent-color: var(--akzent); }',
-    '.karte .ha-fach { font-size: 12px; font-weight: 700; color: var(--akzent); text-transform: uppercase; letter-spacing: .3px; }',
+    '.karte .ha-fach { font-size: 12px; font-weight: 700; color: var(--akzent-text); text-transform: uppercase; letter-spacing: .3px; }',
     '@media (prefers-reduced-motion: reduce) { .hkarte.schulweg, .ha-zeile { transition: none; } .ha-zeile.neu, .plan-tag .fachchip.neu { animation: none; } }'
   ].join('\n');
   document.head.appendChild(css);
@@ -509,6 +509,7 @@
       liste.appendChild(w);
     });
   }
+  var ordnen;
   function haZeile(a, jetzt, neu) {
     var n = abstand(a.bis, jetzt), z = knoten('div', 'ha-zeile' + (a.erledigt ? ' erledigt' : '') + (neu ? ' neu' : ''));
     var h = knoten('button', 'haken'); h.type = 'button'; h.appendChild(bild('haken')); h.setAttribute('aria-label', a.erledigt ? 'Wieder offen' : 'Erledigt');
@@ -517,7 +518,7 @@
       z.classList.toggle('erledigt', an);
       erledigen(a.id, an, an);
       schulKarten();
-      setTimeout(function () { z.classList.add('weg'); setTimeout(function () { zeichneAufgaben(); }, bewegungAus ? 0 : 230); }, bewegungAus ? 0 : 420);
+      clearTimeout(ordnen); ordnen = setTimeout(function () { if (blattOffen()) zeichneAufgaben(); }, 450);   // erst sortieren, wenn niemand mehr tippt
     };
     z.appendChild(h);
     var m = knoten('div', 'mitte');
@@ -527,7 +528,7 @@
     u.appendChild(knoten('span', !a.erledigt && n < 0 ? 'rot' : null, (n < 0 && !a.erledigt ? 'war fällig ' : 'bis ') + tagWort(ausSchluessel(a.bis), jetzt, true)));
     m.appendChild(u); z.appendChild(m);
     var x = knoten('button', 'weg-knopf'); x.type = 'button'; x.setAttribute('aria-label', 'Löschen'); x.appendChild(bild('muell'));
-    x.onclick = function () { tipp(); z.classList.add('weg'); setTimeout(function () { loeschen(a.id); zeichneAufgaben(); }, bewegungAus ? 0 : 220); };
+    x.onclick = function () { var ort = z.getBoundingClientRect(); tipp(); loeschen(a.id); zeichneAufgaben(); apBew.geist(z, ort); };
     z.appendChild(x);
     return z;
   }
@@ -602,7 +603,7 @@
       if (/^\s*(?:meine\s+|zeig\s+(?:mir\s+)?(?:meine\s+)?)?(?:hausaufgaben|ha|stundenplan)(?:\s+(?:anzeigen|zeigen|ansehen))?\s*\??\s*$/i.test(text)) {
         sag(text, 'ich'); var plan = /stundenplan/i.test(text); sag(plan ? 'Hier ist dein Stundenplan 🗓️' : 'Hier sind deine Hausaufgaben 📚');
         if (typeof sendenZustand === 'function') sendenZustand();
-        setTimeout(function () { schulBlatt(plan ? 'plan' : 'ha'); }, 250); return;
+        schulBlatt(plan ? 'plan' : 'ha'); return;
       }
       var x = verstehe(text, aktuell().plan, new Date());
       if (!x || !x.text) return altSenden.apply(this, arguments);

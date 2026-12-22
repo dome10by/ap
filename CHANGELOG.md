@@ -1,5 +1,22 @@
 # Was ist neu in AP
 
+## AP 2.2 – Design und Bewegung
+
+- Die 14 Farbdesigns stehen jetzt untereinander, jedes mit eigener kleiner Landschaft. Das aktive ist am Haken, am Rahmen und am Wort „Aktiv“ zu erkennen. Der Wechsel blendet weich über, die Einstellungen bleiben offen.
+- Jedes Design hat sein eigenes Licht auf der Startkarte. Bei OLED-Schwarz sind die Hauptflächen wirklich schwarz.
+- Die Datensicherung zeigt zusätzlich zur Prozentzahl einen Balken. Beides kommt aus demselben Wert. Bricht die Verbindung ab, steht das da, und ein neuer Versuch fängt bei 0 an.
+- „Gespeichert“ steht erst da, wenn das Gerät es bestätigt hat.
+- Niemand muss mehr auf eine Animation warten: Einstellungen, Menüs, Kalender und Listen lassen sich mitten in der Bewegung umkehren.
+- Wischen achtet auf Weg und Tempo. Ein kurzer Schnipser reicht zum Abhaken, Löschen verlangt weiterhin deutlich mehr.
+- Beim Öffnen eines Blatts tritt der Hintergrund einen Schritt zurück. Der Kopf des Blatts bleibt beim Scrollen stehen.
+- Abgehakte Einträge wandern an ihren neuen Platz, statt zu springen.
+- Den Monat blätterst du mit dem Finger, das Bild folgt.
+- Das Chatfeld wächst bei längeren Texten mit. Umschalt + Enter macht eine neue Zeile.
+- Schrift ist in allen Designs besser lesbar, vor allem im hellen Modus.
+- Behoben: Das Termin-Formular und „Was ist neu“ konnten sich gegenseitig verdrängen.
+- Behoben: Der Haken an geschafften Gewohnheiten stand schief.
+- Behoben: Auf sehr schmalen Bildschirmen ragte die Uhrzeit im Termin-Formular aus dem Bild.
+
 ## Dezember 2026 – Turbo
 
 - AP öffnet jetzt bei der Startkarte statt ganz unten im Chat. Ältere Nachrichten sind eingeklappt, ein Tipp auf „Chat“ führt zurück nach oben.

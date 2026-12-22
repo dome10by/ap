@@ -29,13 +29,13 @@
     '.listenwahl { display: flex; gap: 8px; overflow-x: auto; padding: 14px 14px 0; scrollbar-width: none; }',
     '.listenwahl::-webkit-scrollbar { display: none; }',
     '.listenwahl button { flex: none; border: 1px solid var(--linie); background: var(--karte); border-radius: 16px; padding: 7px 13px; font-size: 14px; font-weight: 600; color: var(--text); box-shadow: var(--schatten); }',
-    '.listenwahl button.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }',
-    '.listenwahl button .n { font-size: 12px; opacity: .7; margin-left: 5px; }',
-    '.listenwahl button.neu { border-style: dashed; color: var(--akzent); box-shadow: none; background: none; }',
+    '.listenwahl button.an { background: var(--akzent-voll); border-color: var(--akzent-voll); color: var(--aufakzent, #fff); }',
+    '.listenwahl button .n { font-size: 12px; font-weight: 500; margin-left: 5px; }',
+    '.listenwahl button.neu { border-style: dashed; color: var(--akzent-text); box-shadow: none; background: none; }',
     '.listenwahl + .listenkopf { padding-top: 10px; }',
     '#v-liste .listenkopf b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 10px; }',
     '#v-liste .listenkopf button { white-space: nowrap; }',
-    '.eintrag .wiederzeichen { flex: none; font-size: 12px; font-weight: 600; color: var(--akzent); background: var(--feld); border-radius: 9px; padding: 3px 8px; white-space: nowrap; }',
+    '.eintrag .wiederzeichen { flex: none; font-size: 12px; font-weight: 600; color: var(--akzent-text); background: var(--feld); border-radius: 9px; padding: 3px 8px; white-space: nowrap; }',
     '.eintrag.erledigt .wiederzeichen { color: var(--leise); }',
     '.eintrag .txt { cursor: pointer; }',
     '#blattEintrag .knoepfe, #blattListe .knoepfe { margin-top: 4px; }'
@@ -223,8 +223,7 @@
     if (typeof apNeuerTermin === 'function' && !x.erledigt) {   // termin.js: Erinnerung als Termin im Kalender
       var erinn = el('button', 'knopf leise', 'Daran erinnern …'); erinn.type = 'button';
       erinn.onclick = function () {
-        blattZu();
-        setTimeout(function () { apNeuerTermin(null, { titel: x.text, vorher: [0], kopf: 'Erinnerung für „' + x.text + '“' }); }, 300);
+        apNeuerTermin(null, { titel: x.text, vorher: [0], kopf: 'Erinnerung für „' + x.text + '“' });   // löst dieses Blatt direkt ab
       };
       b.appendChild(erinn);
     }
@@ -237,7 +236,7 @@
     if (!INFO) return;   // alter Google-Teil kann Texte/Wiederholen nicht speichern
     var txt = ev.target.closest && ev.target.closest('.eintrag .txt'); if (!txt) return;
     var e = txt.closest('.eintrag'), box = e.parentNode, name = box && box.id ? box.id.slice(2) : '';
-    if (e.querySelector('.vorne').style.transform) return;   // war ein Wischen
+    if (e.querySelector('.vorne').gewischt) return;   // war ein Wischen
     var x = (LISTEN[name] || []).filter(function (y) { return y.id === e.dataset.id; })[0];
     if (x && !/^neu-/.test(x.id)) eintragBlatt(name, x);   // noch unterwegs → erst nach dem Speichern bearbeitbar
   });
@@ -275,7 +274,7 @@
       b.appendChild(weg);
     }
     blattAuf(b);
-    setTimeout(function () { feldN.focus(); }, 250);
+    feldN.focus({ preventScroll: true });
   }
   function neueListe() {
     listenBlatt('Neue Liste', '', 'Liste anlegen', function (titel) {

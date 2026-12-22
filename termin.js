@@ -11,7 +11,7 @@
     '.neuknopf { position: absolute; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom) * 0); width: 56px; height: 56px; border-radius: 50%; border: 0; z-index: 4;',
     '  font-size: 28px; line-height: 1; color: #fff; background: var(--knopf, linear-gradient(135deg, #4a7bff, #1b2f8a)); box-shadow: 0 8px 24px rgba(0,0,0,.3); }',
     '.neuknopf:active { transform: scale(.94); }',
-    '#blattNeu .zwei { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }',
+    '#blattNeu .zwei { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 10px; }',
     '#blattNeu .zwei input:disabled { opacity: .4; }',
     '#blattNeu .knoepfe { margin-top: 4px; }'
   ].join('\n');
@@ -83,12 +83,12 @@
 
     ok.onclick = function () {
       var t = titel.value.trim();
-      if (!t) { fehler.textContent = 'Wie heißt der Termin?'; titel.focus(); return; }
+      if (!t) { fehler.textContent = 'Wie heißt der Termin?'; titel.focus(); apBew.schuettel(titel); return; }
       if (!datum.value) { fehler.textContent = 'Bitte ein Datum wählen.'; return; }
       var s = new Date(datum.value + 'T' + (ganz ? '12:00' : (zeit.value || '09:00')));   // ganztägig: Mittag – Mitternacht wäre östlich von Berlin (Google-Teil) schon der Vortag
       if (isNaN(s)) { fehler.textContent = 'Das Datum verstehe ich nicht.'; return; }
       fehler.textContent = '';
-      ok.disabled = true; ok.textContent = 'Trage ein …';
+      ok.disabled = true; ok.setAttribute('aria-busy', 'true'); ok.textContent = 'Trage ein …';
       var d = { aktion: 'termin_neu', titel: t, start: s.toISOString(), ganz: ganz, dauer: ganz ? 1440 : dauer, vorher: ganz ? null : (vorher.length ? vorher : [0]), wieder: wieder };
       if (JSON.stringify(d) !== letzter) { letzter = JSON.stringify(d); cid = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
       d.cid = cid;   // gleiches Formular nach Funkloch nochmal abgeschickt → Google-Teil trägt nicht doppelt ein
@@ -111,14 +111,14 @@
         if (typeof aktualisieren === 'function') aktualisieren(); else if (typeof ladeHeute === 'function') ladeHeute();
         if (aktiv === 'kal' && typeof ladeKalender === 'function') ladeKalender();
       }).catch(function (x) {
-        ok.disabled = false; ok.textContent = 'Eintragen';
+        ok.disabled = false; ok.removeAttribute('aria-busy'); ok.textContent = 'Eintragen'; apBew.schuettel(ok);
         fehler.textContent = x && x.alt ? 'Ganztägig und Wiederholen gehen erst mit dem neuen Google-Teil. Im Chat klappt z. B. „jeden Montag 19 Uhr Training“.'
           : x && x.text ? x.text : 'Hat nicht geklappt. Bist du online?';
         if (offenesBlatt !== b || !b.contains(ok)) toast('„' + t + '“ ist nicht eingetragen. ' + fehler.textContent);   // Blatt schon zu: sonst merkt es niemand
       });
     };
     blattAuf(b);
-    setTimeout(function () { if (!vorgabe.titel) titel.focus(); }, 280);
+    if (!vorgabe.titel) titel.focus({ preventScroll: true });
   }
   window.apNeuerTermin = neuerTermin;
 

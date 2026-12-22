@@ -54,18 +54,18 @@
     '.zleiste::-webkit-scrollbar { display: none; }',
     '.zchip { flex: none; width: 70px; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--text); scroll-snap-align: start; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
     '.zchip .ring { width: 56px; height: 56px; position: relative; display: grid; place-items: center; border-radius: 50%; background: var(--karte); box-shadow: var(--schatten); transition: transform .18s cubic-bezier(.3,1.6,.5,1), background .25s; }',
-    '.zchip .ring svg { position: absolute; inset: 0; width: 56px; height: 56px; transform: rotate(-90deg); }',
+    '.zchip .ring > svg { position: absolute; inset: 0; width: 56px; height: 56px; transform: rotate(-90deg); }',
     '.zchip .ring circle { fill: none; stroke-width: 4; }',
     '.zchip .ring .spur { stroke: var(--linie); }',
     '.zchip .ring .fort { stroke: var(--akzent); stroke-linecap: round; transition: stroke-dashoffset .45s cubic-bezier(.2,.8,.3,1); }',
     '.zchip .em { font-size: 24px; line-height: 1; position: relative; transition: transform .2s; }',
-    '.zchip .em.buchst { font-size: 20px; font-weight: 800; color: var(--akzent); }',
+    '.zchip .em.buchst { font-size: 20px; font-weight: 800; color: var(--akzent-text); }',
     '.zchip.fertig .ring { background: rgba(var(--akzent-rgb), .16); }',
-    '.zchip .haekchen { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: var(--akzent); color: var(--aufakzent, #fff); display: grid; place-items: center; transform: scale(0); transition: transform .25s cubic-bezier(.3,1.6,.5,1); border: 2px solid var(--bg); }',
+    '.zchip .haekchen { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: var(--akzent-voll); color: var(--aufakzent, #fff); display: grid; place-items: center; transform: scale(0); transition: transform .25s cubic-bezier(.3,1.6,.5,1); border: 2px solid var(--bg); }',
     '.zchip .haekchen .ico { width: 12px; height: 12px; stroke-width: 3; }',
     '.zchip.fertig .haekchen { transform: scale(1); }',
-    '.zchip .name { font-size: 12px; font-weight: 600; max-width: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '.zchip .serie { position: absolute; top: -4px; right: 0; font-size: 11px; font-weight: 800; background: var(--karte); border: 1px solid var(--linie); color: var(--gold); border-radius: 10px; padding: 1px 5px; display: inline-flex; align-items: center; gap: 1px; }',
+    '.zchip .name { font-size: 12px; font-weight: 600; max-width: 74px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: break-word; }',
+    '.zchip .serie { position: absolute; top: -4px; right: 0; font-size: 11px; font-weight: 800; background: var(--karte); border: 1px solid var(--linie); color: var(--gold); border-radius: 10px; padding: 1px 5px; z-index: 1; display: inline-flex; align-items: center; gap: 1px; }',
     '.zchip .serie .ico { width: 11px; height: 11px; fill: currentColor; stroke: none; }',
     '.zchip.frei { opacity: .5; }',
     '.zchip:active .ring { transform: scale(.92); }',
@@ -73,7 +73,7 @@
     '@keyframes zplopp { 0% { transform: scale(.85); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }',
     '.zchip.neu .ring { background: none; border: 2px dashed var(--linie); box-shadow: none; color: var(--leise); }',
     '.zkarte { flex: none; display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--linie); background: var(--karte); border-radius: 18px; padding: 10px 14px; box-shadow: var(--schatten); color: var(--text); scroll-snap-align: start; max-width: 240px; }',
-    '.zkarte > .ico { width: 26px; height: 26px; color: var(--akzent); flex: none; }',
+    '.zkarte > .ico { width: 26px; height: 26px; color: var(--akzent-text); flex: none; }',
     '.zkarte b { display: block; font-size: 14px; }',
     '.zkarte span { display: block; font-size: 12px; color: var(--leise); margin-top: 1px; }',
     '.zkarte.glanz { background: linear-gradient(135deg, rgba(var(--akzent-rgb), .22), var(--karte) 75%); border-color: rgba(var(--akzent-rgb), .45); }',
@@ -88,14 +88,14 @@
     '.zblatt .zkopf .em { font-size: 24px; width: 32px; text-align: center; }',
     '.zblatt .zkopf b { flex: 1; font-size: 16px; }',
     '.zblatt .zkopf small { display: block; font-size: 12px; color: var(--leise); font-weight: 600; }',
-    '.zblatt .zkopf .bearb { border: 0; background: none; color: var(--akzent); font-size: 14px; font-weight: 600; padding: 6px; }',
+    '.zblatt .zkopf .bearb { border: 0; background: none; color: var(--akzent-text); font-size: 14px; font-weight: 600; padding: 6px; }',
     '.zblatt .punkte { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }',
     '.zblatt .punkte button { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--leise); font-weight: 600; }',
     '.zblatt .punkte i { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--linie); display: grid; place-items: center; transition: background .2s, border-color .2s, transform .2s; }',
-    '.zblatt .punkte .ja i { background: var(--akzent); border-color: var(--akzent); color: var(--aufakzent, #fff); }',
+    '.zblatt .punkte .ja i { background: var(--akzent-voll); border-color: var(--akzent-voll); color: var(--aufakzent, #fff); }',
     '.zblatt .punkte .ja i .ico { width: 14px; height: 14px; stroke-width: 3; }',
     '.zblatt .punkte .nein i { opacity: .35; border-style: dashed; }',
-    '.zblatt .punkte .heute span { color: var(--akzent); }',
+    '.zblatt .punkte .heute span { color: var(--akzent-text); }',
     '.zblatt .erfolge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }',
     '.zblatt .erfolge div { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 10px 6px; text-align: center; font-size: 12px; color: var(--leise); }',
     '.zblatt .erfolge div b { display: block; font-size: 26px; line-height: 1.2; filter: grayscale(1); opacity: .35; }',
@@ -107,7 +107,7 @@
     '.zblatt .wahl.icons .pille { font-size: 22px; padding: 6px 9px; line-height: 1; }',
     '.zblatt .zahlen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 4px 0 6px; }',
     '.zblatt .zahlen div { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px; box-shadow: var(--schatten); }',
-    '.zblatt .zahlen b { display: block; font-size: 26px; line-height: 1.1; color: var(--akzent); }',
+    '.zblatt .zahlen b { display: block; font-size: 26px; line-height: 1.1; color: var(--akzent-text); }',
     '.zblatt .zahlen span { font-size: 12px; color: var(--leise); font-weight: 600; }',
     '.zblatt .balken { height: 8px; border-radius: 6px; background: var(--linie); overflow: hidden; margin-top: 8px; }',
     '.zblatt .balken i { display: block; height: 100%; width: 0; background: var(--akzent); border-radius: 6px; transition: width .7s cubic-bezier(.2,.8,.3,1); }',
@@ -121,7 +121,7 @@
     '.zblatt .fsaeulen i { width: 100%; max-width: 28px; border-radius: 8px 8px 3px 3px; background: var(--akzent); min-height: 3px; height: 3px; transition: height .6s cubic-bezier(.2,.8,.3,1); }',
     '.zblatt .fsaeulen i.leer { background: var(--linie); }',
     '.zblatt .held { text-align: center; padding: 8px 0 14px; }',
-    '.zblatt .held b { display: block; font-size: 44px; line-height: 1.05; color: var(--akzent); font-weight: 800; }',
+    '.zblatt .held b { display: block; font-size: 44px; line-height: 1.05; color: var(--akzent-text); font-weight: 800; }',
     '.zblatt .held span { color: var(--leise); font-size: 14px; font-weight: 600; }',
     // Fokus-Timer
     '.fuhr { position: relative; width: 230px; height: 230px; margin: 6px auto 4px; display: grid; place-items: center; }',
@@ -470,7 +470,7 @@
     }));
     if (neu) blatt.appendChild(knopf('knopf leise', 'Abbrechen', function () { ziele().length ? zieleZeigen() : blattZu(); }));
     blattAuf(blatt);
-    if (neu) setTimeout(function () { try { feld.focus(); } catch (e) {} }, 350);
+    if (neu) try { feld.focus({ preventScroll: true }); } catch (e) {}
   }
 
   // ── Fokus-Timer ──

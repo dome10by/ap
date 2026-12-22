@@ -12,22 +12,21 @@
   // Die Auswahl schließt vor der Aktion, damit Dialoge den Auslöser als Rücksprungziel merken.
   var ausloeser = document.getElementById('funktionen');
   var menue = document.getElementById('tippMenue');
+  function zu() { return ausloeser.getAttribute('aria-expanded') !== 'true'; }   // gilt sofort, das Bild zieht nach
   function platzAnpassen() {
-    if (menue.hidden) return;
+    if (zu()) return;
     var oben = window.visualViewport ? window.visualViewport.offsetTop : 0;
     menue.style.setProperty('--platz', Math.max(0, tipps.getBoundingClientRect().top - oben - 8) + 'px');
   }
   function schliessen(fokus) {
-    menue.hidden = true;
-    ausloeser.setAttribute('aria-expanded', 'false');
+    ausloeser.setAttribute('aria-expanded', 'false'); apBew.menue(menue, false);
     if (fokus) ausloeser.focus({ preventScroll: true });
   }
   if (ausloeser && menue) {
     ausloeser.onclick = function () {
-      if (!menue.hidden) { schliessen(true); return; }
+      if (!zu()) { schliessen(true); return; }
       if (typeof parseEintrag === 'function') tippsAnpassen();
-      menue.hidden = false;
-      ausloeser.setAttribute('aria-expanded', 'true');
+      ausloeser.setAttribute('aria-expanded', 'true'); apBew.menue(menue, true);
       platzAnpassen();
       menue.scrollTop = 0;
       menue.querySelector('button').focus({ preventScroll: true });
@@ -49,7 +48,7 @@
       if (knopf && knopf.id !== 'erinnKnopf') schliessen(true);
     }, true);
     document.addEventListener('keydown', function (e) {
-      if (menue.hidden) return;
+      if (zu()) return;
       if (e.key === 'Escape') { e.preventDefault(); schliessen(true); }
       // Die Zahlentasten wechseln die Ansicht ohne Klick oder Fokuswechsel.
       else if (!tipps.getClientRects().length) schliessen(false);
@@ -57,7 +56,7 @@
     function ausserhalb(e) {
       // WebKit erzeugt bei der Vibration je einen Klick auf Label und Schalter.
       if (e.target.closest && e.target.closest('[data-ap-haptik]')) return;
-      if (!menue.hidden && !tipps.contains(e.target)) schliessen(false);
+      if (!zu() && !tipps.contains(e.target)) schliessen(false);
     }
     document.addEventListener('click', ausserhalb, true);
     document.addEventListener('focusin', ausserhalb);
@@ -79,7 +78,7 @@
     '#vorschau .vz { flex: none; font-size: 15px; }' +
     '#vorschau .vt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
     '#vorschau .vt b { color: var(--text); font-weight: 600; }' +
-    '#vorschau .vt i { font-style: normal; color: var(--akzent); font-weight: 600; }' +
+    '#vorschau .vt i { font-style: normal; color: var(--akzent-text); font-weight: 600; }' +
     '#vorschau.warn .vt { color: var(--leise); }' +
     '#vorschau .vh { display: block; font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
     '.karte .info.annahme, .karte .info.warnung { font-size: 13px; }' +

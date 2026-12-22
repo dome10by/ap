@@ -36,13 +36,10 @@
     '.oft .oftTitel { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--leise); margin-right: 2px; }',
     '.oft button { flex: none; border: 1px dashed var(--linie); background: var(--karte); border-radius: 16px; padding: 6px 12px; font-size: 14px; box-shadow: var(--schatten); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }',
     '.oft button:active { transform: scale(.95); }',
-    '.oft button .plus { color: var(--akzent); font-weight: 700; margin-right: 3px; }',
-    '#rueck { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); display: flex; align-items: center; gap: 14px;',
-    '         background: #0d1636; color: #fff; padding: 8px 8px 8px 16px; border-radius: 14px; font-size: 15px; opacity: 0; pointer-events: none; transition: .25s; z-index: 21;',
-    '         box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 92%; }',
-    '#rueck.an { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }',
+    '.oft button .plus { color: var(--akzent-text); font-weight: 700; margin-right: 3px; }',
+    '#rueck { position: fixed; left: 50%; display: flex; align-items: center; gap: 14px; background: var(--hinweis-flaeche); color: #fff; padding: 6px 6px 6px 16px; border-radius: var(--r-m); font-size: 15px; z-index: var(--e-hinweis); box-shadow: 0 10px 30px rgba(0,0,0,.35); max-width: 92%; }',
     '#rueck span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '#rueck button { flex: none; border: 0; background: rgba(255,255,255,.12); color: #fac254; font-weight: 700; border-radius: 10px; padding: 7px 11px; font-size: 14px; }',
+    '#rueck button { flex: none; min-height: 44px; border: 0; background: rgba(255,255,255,.14); color: #fff; font-weight: 700; border-radius: var(--r-s); padding: 7px 14px; font-size: 14px; }',
     '.knopf.teilenknopf { display: flex; align-items: center; justify-content: center; gap: 8px; }',
     '.konfetti { position: fixed; top: -12px; width: 9px; height: 14px; border-radius: 2px; z-index: 30; pointer-events: none; animation: konfetti 1.6s cubic-bezier(.25,.6,.4,1) forwards; }',
     '@keyframes konfetti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9; } }',
@@ -64,7 +61,7 @@
     rueckKnopf.onclick = function () { rueck.classList.remove('an'); rueckgaengig(); };
     rueck.classList.add('an');
     var t = $('toast'); if (t) t.classList.remove('an');
-    clearTimeout(rueckZeigen.z); rueckZeigen.z = setTimeout(function () { rueck.classList.remove('an'); }, 5000);
+    clearTimeout(rueckZeigen.z); rueckZeigen.z = setTimeout(function () { rueck.classList.remove('an'); }, 7000);
   }
   // Die normale „… gelöscht“-Meldung übernimmt jetzt die Rückgängig-Leiste
   var altToast = toast;
@@ -222,7 +219,7 @@
     '', '.woche h2 { margin-bottom: 4px; }',
     '.woche .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }',
     '.woche .zahlen div { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 10px; text-align: center; box-shadow: var(--schatten); }',
-    '.woche .zahlen b { display: block; font-size: 26px; line-height: 1.1; color: var(--akzent); }',
+    '.woche .zahlen b { display: block; font-size: 26px; line-height: 1.1; color: var(--akzent-text); }',
     '.woche .zahlen span { font-size: 12px; color: var(--leise); font-weight: 600; }',
     '.woche .balken { display: flex; align-items: flex-end; gap: 8px; height: 130px; padding: 10px 4px 0; }',
     '.woche .balken button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; border: 0; background: none; padding: 0; gap: 5px; }',
@@ -230,7 +227,7 @@
     '.woche .balken i.leer { background: var(--linie); }',
     '.woche .balken .z { font-size: 12px; font-weight: 700; color: var(--text); }',
     '.woche .balken .t { font-size: 12px; color: var(--leise); font-weight: 600; }',
-    '.woche .balken .heute .t { color: var(--akzent); }',
+    '.woche .balken .heute .t { color: var(--akzent-text); }',
     '.woche .zeilen div { display: flex; justify-content: space-between; padding: 10px 2px; border-top: 1px solid var(--linie); font-size: 15px; }',
     '.woche .zeilen div:first-child { border-top: 0; }',
     '.woche .zeilen span:last-child { color: var(--leise); font-weight: 600; }',
@@ -357,7 +354,7 @@
     '.woche .wetter3 > div { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 10px 8px; text-align: center; font-size: 13px; color: var(--leise); }',
     '.woche .wetter3 b { display: block; font-size: 24px; line-height: 1.2; }',
     '.woche .wetter3 strong { color: var(--text); font-size: 15px; }',
-    '.woche .wetter3 .regen { font-size: 12px; color: var(--akzent); font-weight: 600; margin-top: 2px; }',
+    '.woche .wetter3 .regen { font-size: 12px; color: var(--akzent-text); font-weight: 600; margin-top: 2px; }',
     '.woche .wettertipp { font-size: 14px; margin-top: 8px; color: var(--text); }'
   ].join('\n');
   var WETTER = lies('ap_wetter', null);

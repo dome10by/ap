@@ -106,7 +106,7 @@
       var vorne = el('div', 'vorne');
       var h = el('button', 'haken'); h.type = 'button'; h.appendChild(ico('haken'));
       h.setAttribute('aria-label', x.text + ' erledigt'); h.setAttribute('aria-pressed', x.erledigt ? 'true' : 'false');
-      h.onclick = function () { var an = !e.classList.contains('erledigt'); e.classList.toggle('erledigt', an); haptik(an); setTimeout(function () { aendern(g, { aktion: 'geteilt_ab', id: x.id, erledigt: an }); }, 220); };
+      h.onclick = function () { var an = !e.classList.contains('erledigt'); e.classList.toggle('erledigt', an); haptik(an); aendern(g, { aktion: 'geteilt_ab', id: x.id, erledigt: an }); };
       vorne.appendChild(h);
       vorne.appendChild(el('div', 'txt', x.text));
       var wer = x.erledigt && x.abVon ? '✓ ' + x.abVon : x.wer;
