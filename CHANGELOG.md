@@ -1,5 +1,12 @@
 # Was ist neu in AP
 
+## AP 2.0 Glas: Einrichtungsseite
+
+- Die Seite „AP einrichten“ ist neu, im Glas-Look und im selben Design wie AP: Einladung holen, AP aufs Gerät legen, anmelden.
+- Das eigene Gerät ist schon ausgewählt. Dazu Hilfe, wenn etwas hakt, etwa „Code kommt nicht an“ oder „neues App-Symbol holen“.
+- Die Schritte für den eigenen Google-Teil stehen weiter unten. „AP aktualisieren“ zeigt jetzt auf die neuesten Dateien statt auf die alte Vorlage.
+- Neue Leute kommen direkt von der Anmeldeseite dorthin.
+
 ## AP 2.0 Glas: Anmeldung und Symbol
 
 - Anmelden mit E-Mail und eigenem Passwort oder mit Google. Den AP-Link braucht man dafür nicht mehr, er geht aber weiter.
