@@ -116,7 +116,7 @@
     var ein = el('button', 'ph-ein', 'Einschalten'), zu = el('button', 'ph-zu', 'Nicht jetzt'); ein.type = zu.type = 'button';
     hinweisBox.appendChild(el('span', null, 'Mitteilungen sind auf diesem Gerät aus.'));
     hinweisBox.appendChild(ein); hinweisBox.appendChild(zu);
-    ein.onclick = function () { document.getElementById('themaKnopf').click(); einschalten(); };
+    ein.onclick = function () { apEinst('mitteilungen'); einschalten(); };
     zu.onclick = function () { weggeklickt(true); hinweis(); };
     heute.parentNode.insertBefore(hinweisBox, heute);
   }

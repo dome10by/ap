@@ -37,6 +37,7 @@
   };
   Wert.prototype.schreibe = function (x) { this.x = x; this.teile.forEach(function (t) { var s = t[1](x); for (var k in s) t[0].style[k] = s[k]; }); };
   Wert.prototype.stopp = function () { var a = this.a; this.a = null; if (a) a.forEach(function (x) { x.onfinish = null; x.cancel(); }); };
+  var LEER = { opacity: '1' };   // Ruhewert je Eigenschaft, sonst „none“
   Wert.prototype.setze = function (x) { this.stopp(); this.schreibe(x); };
   Wert.prototype.halt = function () { var j = this.jetzt(); this.setze(j.x); return j; };   // unter dem Finger anhalten
   Wert.prototype.zu = function (nach, o) {
@@ -49,7 +50,7 @@
     var n = Math.max(2, Math.ceil(this.dauer * 60)), xs = [];
     for (var i = 0; i <= n; i++) xs.push(i === n ? nach : f(this.dauer * i / n).x);
     this.schreibe(nach);
-    this.a = this.teile.map(function (t) { return t[0].animate(xs.map(function (x) { var s = t[1](x); if (s.transform === '') s.transform = 'none'; return s; }), {   // leer hieße: nimm den Inline-Wert, und der steht schon am Ziel
+    this.a = this.teile.map(function (t) { return t[0].animate(xs.map(function (x) { var s = t[1](x); for (var e in s) if (s[e] === '') s[e] = LEER[e] || 'none'; return s; }), {   // leer hieße: nimm den Inline-Wert, und der steht schon am Ziel
       duration: ich.dauer * 1000, delay: o.warte || 0, fill: 'backwards', easing: 'linear' }); });
     var dieser = this.a;
     dieser[0].onfinish = function () { if (ich.a !== dieser) return; ich.stopp(); if (o.fertig) o.fertig(); };
@@ -58,6 +59,24 @@
   function px(x) { return Math.abs(x) < .05 ? 'none' : x.toFixed(2) + 'px'; }
   function schiebX(x) { return { transform: px(x) === 'none' ? '' : 'translate3d(' + px(x) + ',0,0)' }; }
   function schiebY(y) { return { transform: px(y) === 'none' ? '' : 'translate3d(0,' + px(y) + ',0)' }; }
+
+  // ── Zahl ── für alles, was nicht nur ein Element verschiebt (Bühne, Sonne, Leuchtrand): malen(x, v) läuft pro Bild, solange die Feder schwingt.
+  var ZAHLART = { fest: { k: 380, d: 36 }, gross: { k: 300, d: 32 }, weit: { k: 90, d: 17 }, saftig: { k: 250, d: 23 }, tropfen: { k: 420, d: 24 } };
+  function Zahl(start, malen, art) { var a = ZAHLART[art] || ZAHLART.fest, ich = this; this.k = a.k; this.d = a.d; this.x = this.z = start; this.v = 0; this.malen = malen; this.r = 0; this.bild = function (n) { ich.schritt(n); }; malen(start, 0); }
+  Zahl.prototype.laeuft = function () { return !!this.r; };
+  Zahl.prototype.setze = function (x) { cancelAnimationFrame(this.r); this.r = 0; this.v = 0; this.x = this.z = x; this.malen(x, 0); };
+  Zahl.prototype.ziel = function (z, v) {
+    this.z = z; if (v != null) this.v = v; var f = this.fein();
+    if (ruhig() || document.hidden || (Math.abs(this.x - z) < f && Math.abs(this.v) < f * 20)) return this.setze(z);
+    if (!this.r) { this.l = performance.now(); this.r = requestAnimationFrame(this.bild); }
+  };
+  Zahl.prototype.fein = function () { return Math.max(.0008, Math.min(.3, Math.abs(this.z) * .002)); };
+  Zahl.prototype.schritt = function (n) {
+    var dt = Math.min(.064, Math.max(0, (n - this.l) / 1000)), f = this.fein(); this.l = n;
+    for (; dt > 0; dt -= 1 / 240) { var s = Math.min(dt, 1 / 240); this.v += (-this.k * (this.x - this.z) - this.d * this.v) * s; this.x += this.v * s; }
+    if (Math.abs(this.x - this.z) < f && Math.abs(this.v) < f * 20) return this.setze(this.z);
+    this.r = requestAnimationFrame(this.bild); this.malen(this.x, this.v);
+  };
 
   // ── Schwung ── Tempo aus den letzten Messpunkten vor dem Loslassen, unglaubwürdige Werte zählen nicht
   function Tempo() { this.p = []; }
@@ -81,9 +100,9 @@
   function tiefeWert() {
     if (tiefe) return tiefe;
     var sch = document.getElementById('schleier');
-    hinten = ['header', 'main', 'nav'].map(function (s) { return document.querySelector(s); });
+    hinten = ['header', 'main', 'nav', '#buehne'].map(function (s) { return document.querySelector(s); }).filter(Boolean);
     tiefe = new Wert([[sch, function (p) { return { opacity: String(Math.max(0, Math.min(1, p))) }; }]].concat(hinten.map(function (h) {
-      return [h, function (p) { return { transform: p < .004 || !tiefe.zurueck ? '' : 'scale(' + (1 - .035 * p).toFixed(5) + ')' }; }];
+      return [h, function (p) { return { scale: p < .004 || !tiefe.zurueck ? '' : (1 - .035 * p).toFixed(5) }; }];   // eigene Eigenschaft, damit die Bewegung der Startseite (transform) unberührt bleibt
     })), 0, .004);
     return tiefe;
   }
@@ -95,7 +114,22 @@
     }
     t.zu(p, o);
   }
-  function blattWert(b) { return b.apY || (b.apY = new Wert([[b, schiebY]], 0)); }
+  // ── Keim ── Ein Blatt wächst aus dem, was gerade angetippt wurde: Der Ausschnitt geht von Kachelgröße auf Blattgröße, der Text bleibt unverzerrt
+  var keim = null;
+  document.addEventListener('click', function (e) {
+    var q = e.target.closest && e.target.closest('.g-kachel, .g-haupt, .hkarte, .tkarte, .eintrag, .zblock, .neuknopf, .zchip, .jmonat, #wochenleiste button, .kopfknopf, .abschnitt button'); keim = q && !q.closest('.blatt') ? { e: q, t: e.timeStamp } : null;
+  }, true);
+  function schiebBlatt(b) { return function (y) {
+    var k = b.apKeim; if (!k) return schiebY(y); var q = y / k.h, r = Math.max(0, q);
+    return { transform: Math.abs(q) < .0005 ? '' : 'translate3d(' + (k.x * r).toFixed(1) + 'px,' + (k.y * q).toFixed(1) + 'px,0)', clipPath: q < .0005 ? 'inset(-60px -60px -60px -60px round 30px)' : 'inset(0px ' + (k.b * r).toFixed(1) + 'px ' + (k.u * r).toFixed(1) + 'px 0px round 28px)', opacity: String(Math.max(0, Math.min(1, (1 - q) * 5))) };
+  }; }
+  function keimen(b) {   // Maße vom angetippten Element, sonst fährt das Blatt wie gewohnt von unten ein
+    var k = keim; keim = null; b.apKeim = null; if (!k || !k.e.isConnected || performance.now() - k.t > 900 || innerWidth >= 860 || ruhig()) return false;
+    var z = lupe(b), s = k.e.getBoundingClientRect(), t = b.getBoundingClientRect(); if (!s.width || s.bottom < 0 || s.top > innerHeight) return false;
+    b.apKeim = { e: k.e, x: (s.left - t.left) / z, y: (s.top - t.top) / z, b: Math.max(0, (t.width - s.width) / z), u: Math.max(0, (t.height - s.height) / z), h: b.offsetHeight + 24 }; return true;
+  }
+  function blattWert(b) { return b.apY || (b.apY = new Wert([[b, schiebBlatt(b)]], 0)); }
+  function keimWeg(b) { if (!b.apKeim) return; b.apKeim = null; b.style.clipPath = b.style.opacity = ''; }
   // Blätter, die erst zur Laufzeit gebaut werden, bekommen denselben Kopf und dieselbe Beschriftung wie die festen
   function ruesten(b) {
     var griff = b.querySelector(':scope > .griff'), h = b.querySelector(':scope > h2');
@@ -109,20 +143,21 @@
     ruesten(b);
     var w = blattWert(b), neu = b.hidden || !b.apOffen;
     b.hidden = false; b.removeAttribute('inert'); b.apOffen = true; b.classList.add('an');
-    if (neu && !w.a) { w.setze(b.offsetHeight + 24); b.scrollTop = 0; }
-    w.zu(0, { art: ART.fest }); tiefeZu(1);
+    if (neu && !w.a) { keimWeg(b); b.style.transform = ''; b.scrollTop = 0; keimen(b); w.setze(b.offsetHeight + 24); }
+    w.zu(0, { art: b.apKeim ? { dauer: .44, daempf: .84 } : ART.fest }); tiefeZu(1);
   }
   function blattZu(b, tempo, nurBlatt) {
     var w = blattWert(b); b.apOffen = false; b.classList.remove('an'); b.setAttribute('inert', '');
-    w.zu(b.offsetHeight / 1 + 24, { tempo: tempo, art: ART.fest, fertig: function () { if (!b.apOffen) { b.hidden = true; b.removeAttribute('inert'); w.schreibe(0); } } });
+    if (b.apKeim && !b.apKeim.e.isConnected) keimWeg(b);
+    w.zu(b.apKeim ? b.apKeim.h : b.offsetHeight + 24, { tempo: tempo, art: ART.fest, fertig: function () { if (!b.apOffen) { b.hidden = true; b.removeAttribute('inert'); keimWeg(b); w.schreibe(0); } } });
     if (!nurBlatt) tiefeZu(0);
   }
   // Am Kopf nach unten ziehen oder schnippen schließt. Gilt für jedes Blatt.
   function blattZiehen(schliessen) {
     document.addEventListener('pointerdown', function (e) {
       var kopf = e.target.closest && e.target.closest('.blatt.an > .blattkopf'); if (!kopf || e.button > 0 || !e.isPrimary || e.target.closest('button, a, input')) return;
-      var b = kopf.parentNode, w = blattWert(b), start = w.halt().x, y0 = e.clientY, z = lupe(b), h = b.offsetHeight, t = new Tempo(), y = start, id = e.pointerId;
-      t.merke(e.timeStamp, e.clientY); tiefeWert().halt();
+      var b = kopf.parentNode, w = blattWert(b), start = b.apKeim ? (w.setze(0), 0) : w.halt().x, y0 = e.clientY, z = lupe(b), h = b.offsetHeight, t = new Tempo(), y = start, id = e.pointerId;
+      keimWeg(b); t.merke(e.timeStamp, e.clientY); tiefeWert().halt();
       try { kopf.setPointerCapture(id); } catch (x) {}
       function zug(ev) {
         if (ev.pointerId !== id) return;
@@ -236,7 +271,7 @@
     g.animate([{ opacity: .8, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px) scale(.98)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).onfinish = function () { g.remove(); };
   }
 
-  window.apBew = { ART: ART, Wert: Wert, Tempo: Tempo, feder: feder, wohin: wohin, gummi: gummi, lupe: lupe, ruhig: ruhig, schiebX: schiebX, schiebY: schiebY,
+  window.apBew = { ART: ART, Wert: Wert, Zahl: Zahl, Tempo: Tempo, feder: feder, wohin: wohin, gummi: gummi, lupe: lupe, ruhig: ruhig, schiebX: schiebX, schiebY: schiebY,
     blattAuf: blattAuf, blattZu: blattZu, blattZiehen: blattZiehen, menue: menue, gleite: gleite, merke: merke, wandern: wandern, geist: geist, blaettern: blaettern,
     zahl: zahl, text: text, schuettel: schuettel, pop: pop, spiel: spiel, haken: haken, aufloesen: aufloesen };
 })();

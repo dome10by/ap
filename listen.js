@@ -23,35 +23,17 @@
   var INFO_KONTO = konto();
   var aktuell = '';                       // gerade offene eigene Liste
 
-  // ── Stil ──
-  var css = document.createElement('style');
-  css.textContent = [
-    '.listenwahl { display: flex; gap: 8px; overflow-x: auto; padding: 14px 14px 0; scrollbar-width: none; }',
-    '.listenwahl::-webkit-scrollbar { display: none; }',
-    '.listenwahl button { flex: none; border: 1px solid var(--linie); background: var(--karte); border-radius: 16px; padding: 7px 13px; font-size: 14px; font-weight: 600; color: var(--text); box-shadow: var(--schatten); }',
-    '.listenwahl button.an { background: var(--akzent-voll); border-color: var(--akzent-voll); color: var(--aufakzent, #fff); }',
-    '.listenwahl button .n { font-size: 12px; font-weight: 500; margin-left: 5px; }',
-    '.listenwahl button.neu { border-style: dashed; color: var(--akzent-text); box-shadow: none; background: none; }',
-    '.listenwahl + .listenkopf { padding-top: 10px; }',
-    '#v-liste .listenkopf b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 10px; }',
-    '#v-liste .listenkopf button { white-space: nowrap; }',
-    '.eintrag .wiederzeichen { flex: none; font-size: 12px; font-weight: 600; color: var(--akzent-text); background: var(--feld); border-radius: 9px; padding: 3px 8px; white-space: nowrap; }',
-    '.eintrag.erledigt .wiederzeichen { color: var(--leise); }',
-    '.eintrag .txt { cursor: pointer; }',
-    '#blattEintrag .knoepfe, #blattListe .knoepfe { margin-top: 4px; }'
-  ].join('\n');
-  document.head.appendChild(css);
 
   // ── Ansicht für eigene Listen ──
   var sektion = el('section', 'ansicht'); sektion.id = 'v-liste';
   sektion.innerHTML =
     '<div class="scroll">' +
-    '  <div class="listenkopf"><b id="eigenTitel"></b><div class="rechtsknoepfe" style="display:flex;gap:14px;align-items:center">' +
-    '    <button type="button" id="eigenTeilen">Teilen</button><button type="button" id="eigenAufr">Aufräumen</button><button type="button" id="eigenMehr" aria-label="Liste umbenennen oder löschen">•••</button></div></div>' +
-    '  <div class="listenhinweis">Wischen: → erledigt · ← löschen · Antippen: bearbeiten</div>' +
+    '  <div class="listenkopf"><b id="eigenTitel"></b><div class="rechtsknoepfe">' +
+    '    <button type="button" id="eigenTeilen" class="teilen"><svg class="ico" aria-hidden="true"><use href="#i-teilen"/></svg><span class="unsichtbar">Teilen</span></button><button type="button" id="eigenAufr">Aufräumen</button><button type="button" id="eigenMehr" aria-label="Liste umbenennen oder löschen"><svg class="ico" aria-hidden="true"><use href="#i-mehr"/></svg></button></div></div>' +
     '  <div id="l-eigen"></div>' +
+    '  <div class="listenhinweis">Wischen: → erledigt · ← löschen · Antippen: bearbeiten</div>' +
     '</div>' +
-    '<form class="eingabe" id="eigenForm"><input placeholder="Neuer Eintrag" autocomplete="off" enterkeyhint="done"><button class="rund" aria-label="Hinzufügen">＋</button></form>';
+    '<form class="eingabe" id="eigenForm"><input placeholder="Neuer Eintrag" autocomplete="off" enterkeyhint="done"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>';
   document.querySelector('main').appendChild(sektion);
   var eigenBox = $('l-eigen');
 
@@ -70,15 +52,15 @@
     scroll.insertBefore(l, scroll.firstChild);
     leisten.push(l);
   });
+  var GRUND = [{ name: 'einkauf', titel: 'Einkauf', offen: 0 }, { name: 'todo', titel: 'To-dos', offen: 0 }];
   function leisteZeichnen() {
     if (INFO && INFO_KONTO !== konto()) { INFO = null; listenHolen.alt = false; schreib('ap_listen', null); }   // Konto gewechselt
     var an = aktiv === 'liste' || eigen(aktiv) ? aktuell : aktiv === 'geteilt' && window.apGeteiltAn ? window.apGeteiltAn() : aktiv;
     var mit = window.apGeteiltLeiste ? window.apGeteiltLeiste() : [];   // Listen von Freunden (geteilt.js)
     leisten.forEach(function (l) {
       l.textContent = '';
-      l.hidden = !INFO && !mit.length;
-      if (l.hidden) return;
-      (INFO || []).concat(mit).forEach(function (x) {
+      l.hidden = false;   // Einkauf und To-dos wechseln immer hier, auch wenn der Server eigene Listen noch nicht kennt
+      (INFO || GRUND).concat(mit).forEach(function (x) {
         var b = el('button', (x.name === an ? 'an' : '') + (x.geteilt ? ' geteilt' : '')); b.type = 'button';
         if (x.geteilt) b.setAttribute('aria-label', x.titel + ' (geteilt)');
         b.appendChild(document.createTextNode(x.titel));

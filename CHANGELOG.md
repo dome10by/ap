@@ -1,5 +1,14 @@
 # Was ist neu in AP
 
+## AP 2.0 Glas
+
+- Neue Optik für die ganze App: Glasflächen über weichem Licht, das beim Wechseln und Scrollen mitfließt.
+- Startseite: Der nächste Termin steht groß da. Wischen über die Uhrzeit blättert durch den Tag, Antippen öffnet ihn.
+- To-dos und Einkauf als Kacheln: Antippen öffnet ein Fenster, dort lässt sich abhaken und eintragen.
+- Der Chat hat einen eigenen Platz in der Leiste. Ein Punkt zeigt neue Nachrichten von AP.
+- Einstellungen als Übersicht mit Unterseiten, Support und Anleitung stehen unter „Hilfe und Support“.
+- Sechs Farbdesigns statt 14: Aurora, Ozean, Sonnenuntergang, Rosé, Graphit, OLED-Schwarz. Wer ein anderes gewählt hatte, sieht das ähnlichste.
+
 ## AP 2.2 – Design und Bewegung
 
 - Die 14 Farbdesigns stehen jetzt untereinander, jedes mit eigener kleiner Landschaft. Das aktive ist am Haken, am Rahmen und am Wort „Aktiv“ zu erkennen. Der Wechsel blendet weich über, die Einstellungen bleiben offen.

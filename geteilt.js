@@ -50,34 +50,16 @@
             function (e) { clearTimeout(uhr); throw e; });
   }
 
-  // ── Stil ──
-  var css = document.createElement('style');
-  css.textContent = [
-    '#v-geteilt .listenkopf b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 10px; }',
-    '#v-geteilt .listenkopf button { white-space: nowrap; }',
-    '.geteiltvon { margin: -4px 18px 8px; font-size: 13px; color: var(--leise); display: flex; align-items: center; gap: 6px; }',
-    '.geteiltvon i { width: 8px; height: 8px; border-radius: 50%; background: var(--gruen); box-shadow: 0 0 0 0 rgba(47,191,113,.6); animation: geteiltPuls 2.4s ease-out infinite; }',
-    '.geteiltvon.aus i { background: var(--leise); animation: none; }',
-    '@keyframes geteiltPuls { 0% { box-shadow: 0 0 0 0 rgba(47,191,113,.55); } 70% { box-shadow: 0 0 0 7px rgba(47,191,113,0); } 100% { box-shadow: 0 0 0 0 rgba(47,191,113,0); } }',
-    '.eintrag .werzeichen { flex: none; font-size: 12px; color: var(--leise); white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }',
-    '.eintrag.unterwegs .vorne { opacity: .65; }',
-    '.listenwahl button.geteilt::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gruen); margin-right: 6px; vertical-align: 1px; }',
-    '.listenwahl button.an.geteilt::before { background: #fff; }',
-    '#blattTeilen .erklaer { font-size: 14px; color: var(--leise); line-height: 1.45; margin: 2px 0 14px; }',
-    '#blattTeilen .linkfeld { font-size: 12px; word-break: break-all; background: var(--feld); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; color: var(--leise); user-select: all; -webkit-user-select: all; }',
-    '@media (prefers-reduced-motion: reduce) { .geteiltvon i { animation: none; } }'
-  ].join('\n');
-  document.head.appendChild(css);
 
   // ── Ansicht für geteilte Listen (vom Freund) ──
   var sektion = el('section', 'ansicht'); sektion.id = 'v-geteilt';
   sektion.innerHTML =
     '<div class="scroll">' +
-    '  <div class="listenkopf"><b id="gTitel"></b><div style="display:flex;gap:14px;align-items:center">' +
-    '    <button type="button" id="gAufr">Aufräumen</button><button type="button" id="gMehr" aria-label="Geteilte Liste verlassen">•••</button></div></div>' +
+    '  <div class="listenkopf"><b id="gTitel"></b><div class="rechtsknoepfe">' +
+    '    <button type="button" id="gAufr">Aufräumen</button><button type="button" id="gMehr" aria-label="Geteilte Liste verlassen"><svg class="ico" aria-hidden="true"><use href="#i-mehr"/></svg></button></div></div>' +
     '  <div class="geteiltvon" id="gVon"><i></i><span></span></div>' +
-    '  <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>' +
     '  <div id="g-box" role="list"></div>' +
+    '  <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>' +
     '</div>' +
     '<form class="eingabe" id="gForm"><input placeholder="Neuer Eintrag" autocomplete="off" enterkeyhint="done" aria-label="Neuer Eintrag auf der geteilten Liste"><button class="rund" aria-label="Hinzufügen"></button></form>';
   document.querySelector('main').appendChild(sektion);

@@ -16,22 +16,6 @@
   var HOECHSTENS = 15000; // spätestens dann hört AP auf zuzuhören
   var GESPERRT = 'ap_sprache_gesperrt';
 
-  // ── Stil (nur Themen-Variablen) ──
-  var css = document.createElement('style');
-  css.textContent =
-    '#mikro { position: relative; overflow: hidden; transition: background-color .2s ease, color .2s ease, transform .15s ease; }' +
-    '#mikro:active { transform: scale(.92); }' +
-    '#mikro .wellen { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 3px; }' +
-    '#mikro .wellen i { width: 3px; height: 16px; border-radius: 2px; background: currentColor; transform: scaleY(.3); animation: apWelle .9s ease-in-out infinite; }' +
-    '#mikro .wellen i:nth-child(2) { animation-delay: .15s; } #mikro .wellen i:nth-child(3) { animation-delay: .3s; } #mikro .wellen i:nth-child(4) { animation-delay: .45s; }' +
-    '#mikro.hoert .ico { opacity: 0; } #mikro.hoert .wellen { display: flex; }' +
-    '#mikro.hoert.spricht .wellen i { animation-duration: .5s; }' +
-    '@keyframes apWelle { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }' +
-    '#f.hoert input { border-color: var(--rot); font-style: italic; }' +
-    '#f.hoert input::placeholder { color: var(--rot); opacity: .85; }' +
-    '#f.hoert .rund:not(.leise) { opacity: 1; filter: none; }' +
-    '@media (prefers-reduced-motion: reduce) { #mikro .wellen i { animation: none; transform: scaleY(.7); } #mikro { transition: none; } }';
-  document.head.appendChild(css);
 
   var wellen = document.createElement('span');
   wellen.className = 'wellen'; wellen.setAttribute('aria-hidden', 'true');

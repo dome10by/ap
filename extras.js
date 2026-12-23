@@ -25,29 +25,6 @@
     uhr: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
   };
 
-  // ── Stil ──
-  var css = document.createElement('style');
-  css.textContent = [
-    '.unter { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '.listenkopf .rechtsknoepfe { display: flex; gap: 14px; align-items: center; }',
-    '.listenkopf .teilen { display: inline-flex; align-items: center; gap: 4px; }',
-    '.oft { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 6px 14px 2px; scrollbar-width: none; align-items: center; }',
-    '.oft::-webkit-scrollbar { display: none; }',
-    '.oft .oftTitel { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--leise); margin-right: 2px; }',
-    '.oft button { flex: none; border: 1px dashed var(--linie); background: var(--karte); border-radius: 16px; padding: 6px 12px; font-size: 14px; box-shadow: var(--schatten); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }',
-    '.oft button:active { transform: scale(.95); }',
-    '.oft button .plus { color: var(--akzent-text); font-weight: 700; margin-right: 3px; }',
-    '#rueck { position: fixed; left: 50%; display: flex; align-items: center; gap: 14px; background: var(--hinweis-flaeche); color: #fff; padding: 6px 6px 6px 16px; border-radius: var(--r-m); font-size: 15px; z-index: var(--e-hinweis); box-shadow: 0 10px 30px rgba(0,0,0,.35); max-width: 92%; }',
-    '#rueck span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '#rueck button { flex: none; min-height: 44px; border: 0; background: rgba(255,255,255,.14); color: #fff; font-weight: 700; border-radius: var(--r-s); padding: 7px 14px; font-size: 14px; }',
-    '.knopf.teilenknopf { display: flex; align-items: center; justify-content: center; gap: 8px; }',
-    '.konfetti { position: fixed; top: -12px; width: 9px; height: 14px; border-radius: 2px; z-index: 30; pointer-events: none; animation: konfetti 1.6s cubic-bezier(.25,.6,.4,1) forwards; }',
-    '@keyframes konfetti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9; } }',
-    '.tastenhilfe { display: none; }',
-    '@media (min-width: 860px) and (hover: hover) { .tastenhilfe { display: block; padding: 14px 12px 0; margin-top: auto; font-size: 12px; line-height: 1.7; color: var(--leise); }',
-    '  .tastenhilfe kbd { font: 600 11px -apple-system, system-ui, sans-serif; border: 1px solid var(--linie); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; margin-right: 4px; } }'
-  ].join('\n');
-  document.head.appendChild(css);
 
   // ── Rückgängig-Leiste ──
   var rueck = document.createElement('div'); rueck.id = 'rueck'; rueck.setAttribute('role', 'status');
@@ -177,10 +154,10 @@
   ['einkauf', 'todo'].forEach(function (name) {
     var auf = document.querySelector('[data-aufraeumen="' + name + '"]'); if (!auf) return;
     var kopf = auf.parentNode, gruppe = el('div', 'rechtsknoepfe');
-    var b = el('button', 'teilen'); b.type = 'button'; b.innerHTML = SVG.teilen; b.appendChild(document.createTextNode('Teilen'));
+    var b = el('button', 'teilen'); b.type = 'button'; b.appendChild(ico('teilen'));
     b.setAttribute('aria-label', (name === 'einkauf' ? 'Einkaufsliste' : 'To-dos') + ' teilen');
     b.onclick = function () { listeTeilen(name); };
-    kopf.insertBefore(gruppe, auf); gruppe.appendChild(b); gruppe.appendChild(auf);
+    kopf.insertBefore(gruppe, auf); if ($('regalKnopf') && name === 'einkauf') gruppe.appendChild($('regalKnopf')); gruppe.appendChild(b); gruppe.appendChild(auf);
   });
 
   var altZeichneListe = zeichneListe;
@@ -215,24 +192,6 @@
 
   // ── 9. Deine Woche: Überblick als Blatt ──
   // Termine der nächsten 7 Tage als Balken, freie Tage, offene Listen und was du zuletzt abgehakt hast.
-  css.textContent += [
-    '', '.woche h2 { margin-bottom: 4px; }',
-    '.woche .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }',
-    '.woche .zahlen div { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 12px 10px; text-align: center; box-shadow: var(--schatten); }',
-    '.woche .zahlen b { display: block; font-size: 26px; line-height: 1.1; color: var(--akzent-text); }',
-    '.woche .zahlen span { font-size: 12px; color: var(--leise); font-weight: 600; }',
-    '.woche .balken { display: flex; align-items: flex-end; gap: 8px; height: 130px; padding: 10px 4px 0; }',
-    '.woche .balken button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; border: 0; background: none; padding: 0; gap: 5px; }',
-    '.woche .balken i { display: block; width: 100%; max-width: 34px; border-radius: 9px 9px 4px 4px; background: var(--akzent); min-height: 4px; transition: height .5s cubic-bezier(.2,.8,.3,1); }',
-    '.woche .balken i.leer { background: var(--linie); }',
-    '.woche .balken .z { font-size: 12px; font-weight: 700; color: var(--text); }',
-    '.woche .balken .t { font-size: 12px; color: var(--leise); font-weight: 600; }',
-    '.woche .balken .heute .t { color: var(--akzent-text); }',
-    '.woche .zeilen div { display: flex; justify-content: space-between; padding: 10px 2px; border-top: 1px solid var(--linie); font-size: 15px; }',
-    '.woche .zeilen div:first-child { border-top: 0; }',
-    '.woche .zeilen span:last-child { color: var(--leise); font-weight: 600; }',
-    '.woche .zeilen div.tippbar { cursor: pointer; }'
-  ].join('\n');
 
   // Passt zur Kalender-Ansicht mit Monat / 7 Tage / Tag, falls vorhanden – sonst Monat mit gewähltem Tag
   function kalenderAm(d, modus) {
@@ -343,20 +302,6 @@
   })();
 
   // ── 10. Wetter: Karte vorne in der Heute-Leiste + 3 Tage im Überblick (Google-Teil holt es bei Open-Meteo, 0 €) ──
-  css.textContent += [
-    '', '#heuteKarten { scroll-padding: 0 18px; }',
-    '.hkarte.wetterkarte { width: 132px; background: linear-gradient(160deg, rgba(var(--akzent-rgb, 59,108,240), .16), var(--karte) 70%); }',
-    '.wetterkarte .wi { font-size: 26px; line-height: 1; }',
-    '.wetterkarte .wt { font-size: 20px; font-weight: 800; margin-top: 6px; }',
-    '.wetterkarte .wt small { font-size: 14px; font-weight: 600; color: var(--leise); }',
-    '.wetterkarte .wx { font-size: 13px; color: var(--leise); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '.woche .wetter3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }',
-    '.woche .wetter3 > div { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 10px 8px; text-align: center; font-size: 13px; color: var(--leise); }',
-    '.woche .wetter3 b { display: block; font-size: 24px; line-height: 1.2; }',
-    '.woche .wetter3 strong { color: var(--text); font-size: 15px; }',
-    '.woche .wetter3 .regen { font-size: 12px; color: var(--akzent-text); font-weight: 600; margin-top: 2px; }',
-    '.woche .wettertipp { font-size: 14px; margin-top: 8px; color: var(--text); }'
-  ].join('\n');
   var WETTER = lies('ap_wetter', null);
   function wetterKonto() {
     if (!WETTER || WETTER.konto === konto()) return;

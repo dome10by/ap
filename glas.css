@@ -1,0 +1,41 @@
+/* AP 2.0 Glas: Licht, Material und Bauteile. Farben kommen aus Variablen, damit alle Designs dieselben Bauteile nutzen. */
+:root { --grund: #0a1230; --k1: #ff4a1f; --k2: #f6821a; --k3: #1660ff; --k4: #0fa6cc; --tinte: #fff; --tinte2: rgba(255,255,255,.9); --matt: rgba(255,255,255,.2); --glas1: rgba(255,255,255,.2); --glas2: rgba(255,255,255,.03); --glas3: rgba(255,255,255,.09); --koerper: rgba(10,10,58,.42); --toenung: rgba(8,14,48,.1); --kante: rgba(255,255,255,.62); --kante2: rgba(255,255,255,.16); --schatten: rgba(4,8,36,.3); --voll: #fff; --aufvoll: #0a1230; --deckel: rgba(14,24,74,.56); --schleier: rgba(4,8,30,.34); --glanz: rgba(255,255,255,.34) }
+:root[data-hell] .leiste { --koerper: rgba(255,255,255,.1) }
+:root[data-hell] { --grund: #e8eefc; --k1: #ffa98f; --k2: #ffd48a; --k3: #8dbbff; --k4: #92e0ec; --tinte: #0b1535; --tinte2: rgba(11,21,53,.8); --matt: rgba(11,21,53,.13); --koerper: rgba(255,255,255,.1); --glas1: rgba(255,255,255,.72); --glas2: rgba(255,255,255,.34); --glas3: rgba(255,255,255,.52); --toenung: rgba(255,255,255,.12); --kante: #fff; --kante2: rgba(255,255,255,.6); --schatten: rgba(40,66,130,.18); --voll: #0b1535; --aufvoll: #fff; --deckel: rgba(246,249,255,.84); --schleier: rgba(30,50,110,.26); --glanz: rgba(255,255,255,.8) }
+.licht { position: absolute; inset: 0; overflow: hidden; background: var(--grund); transition: background .5s }
+.licht i { position: absolute; display: block; border-radius: 50% }
+.kugel { left: 0; top: 0; width: 0; height: 0; will-change: transform }
+.kugel > i { width: 680px; height: 680px; left: -340px; top: -340px; background: radial-gradient(closest-side, var(--f) 0 34%, color-mix(in srgb, var(--f) 82%, transparent) 48%, color-mix(in srgb, var(--f) 44%, transparent) 66%, color-mix(in srgb, var(--f) 13%, transparent) 84%, transparent); animation: schweben 15s ease-in-out infinite alternate; will-change: transform }
+.k1 > i { --f: var(--k1) } .k2 > i { --f: var(--k2); animation-duration: 19s; animation-delay: -6s } .k3 > i { --f: var(--k3); animation-duration: 17s; animation-delay: -9s } .k4 > i { --f: var(--k4); animation-duration: 22s; animation-delay: -4s }
+@keyframes schweben { from { transform: translate3d(-26px,-20px,0) rotate(0) scale(1,.92) } to { transform: translate3d(34px,30px,0) rotate(38deg) scale(1.14,1) } }
+.licht .finger { left: -170px; top: -170px; width: 340px; height: 340px; opacity: 0; background: radial-gradient(closest-side, var(--glanz), transparent) }
+.licht::after { content: ""; position: absolute; inset: 0; background: var(--toenung) }
+
+.glas { position: relative; color: var(--tinte); border-radius: 30px; background: linear-gradient(135deg, var(--glas1), var(--glas2) 55%, var(--glas3)), var(--koerper); box-shadow: inset 0 1px 1px var(--kante), inset 0 -1px 1px var(--kante2), inset 0 0 0 .5px var(--kante2), 0 14px 30px var(--schatten); overflow: hidden; isolation: isolate }
+.glas::before { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 260px; height: 260px; margin: -130px; border-radius: 50%; background: radial-gradient(closest-side, var(--glanz), transparent); transform: translate(var(--lx,0), var(--ly,0)); opacity: 0; transition: opacity .5s; pointer-events: none }
+.glas.gedrueckt::before { opacity: 1; transition-duration: .08s }
+.glas::after { content: ""; position: absolute; z-index: -1; inset: 0; width: 55%; background: linear-gradient(100deg, transparent, var(--glanz), transparent); transform: translateX(-130%) skewX(-14deg); pointer-events: none }
+.glas.streif::after { animation: streif .95s var(--w,0ms) cubic-bezier(.3,.1,.3,1) }
+@keyframes streif { to { transform: translateX(260%) skewX(-14deg) } }
+
+.leiste { --koerper: rgba(10,10,58,.12); position: absolute; z-index: 5; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); width: min(330px, 88%); translate: -50% 0; padding: 6px; border-radius: 36px; overflow: visible; -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); touch-action: none }
+.reihe { display: flex } .reihe button { flex: 1; height: 54px; display: grid; place-items: center }
+.linse { position: absolute; left: 6px; top: 6px; bottom: 6px; border-radius: 28px; overflow: hidden; pointer-events: none; background: linear-gradient(160deg, var(--kante), var(--glas1) 42%, var(--glas3)); box-shadow: inset 0 1px 1.500px var(--kante), inset 0 -2px 5px var(--kante2), 0 5px 14px var(--schatten); will-change: transform }
+.kopie { position: absolute; left: 0; top: 0; height: 100%; will-change: transform } .kopie button { height: 100% }
+
+.zurueck { will-change: scale } .zurueck .leiste { -webkit-backdrop-filter: none; backdrop-filter: none }   /* Hintergrund bleibt beim Zurücktreten ein fertiges Bild */
+.f-dunkel { position: absolute; inset: 0; z-index: 8; background: var(--schleier) }
+.fenster { position: absolute; z-index: 9; left: 0; top: 0; overflow: hidden; color: var(--tinte); touch-action: none; will-change: transform, width, height; -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 18px 40px var(--schatten) }
+.fenster[hidden], .f-dunkel[hidden] { display: none }
+.f-deck { position: absolute; inset: 0; background: var(--deckel); will-change: opacity }
+.fenster::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(150deg, var(--glas3), transparent 34%); box-shadow: inset 0 1px 1px var(--kante), inset 0 -1px 1px var(--kante2), inset 0 0 0 .5px var(--kante2); pointer-events: none }
+.f-alt, .f-inhalt { position: absolute; left: 0; top: 0; transform-origin: 0 0 } .f-alt { pointer-events: none } .f-alt .bild { box-shadow: none; visibility: visible !important } .f-inhalt { display: flex; flex-direction: column; will-change: transform, opacity }
+
+.rolle { display: inline-flex; font-variant-numeric: tabular-nums; line-height: 1; -webkit-mask: linear-gradient(transparent 2%, #000 16%, #000 58%, rgba(0,0,0,.52)); mask: linear-gradient(transparent 2%, #000 16%, #000 58%, rgba(0,0,0,.52)) }
+.walze { position: relative; display: block; height: 1em; overflow: hidden; overflow: clip } .walze .platz { visibility: hidden } .band { position: absolute; left: 0; top: 0; will-change: transform } .band > span { display: block; height: 1em } .fest { display: block; height: 1em; transform: translateY(-.06em) }
+
+.haken { width: 28px; height: 28px; border-radius: 50%; position: relative; flex: none; box-shadow: inset 0 0 0 2px var(--tinte2) } .haken::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--voll); scale: 0; transition: scale .42s cubic-bezier(.3,1.7,.45,1) }
+.haken svg { position: absolute; inset: 3px; width: 22px; height: 22px; color: var(--aufvoll) } .haken path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .24s .1s ease-out } .f > .haken::before { scale: 1 } .f > .haken path { stroke-dashoffset: 0 }
+.strich { background: linear-gradient(currentColor, currentColor) 0 56%/0 2px no-repeat; transition: background-size .32s .06s ease-out, opacity .3s } .f .strich { background-size: 100% 2px; opacity: .62 }
+.schalter { width: 60px; height: 36px; border-radius: 18px; padding: 3px; background: var(--matt); box-shadow: inset 0 1px 2px var(--schatten); transition: background .25s; flex: none } .schalter::before { content: ""; display: block; width: 30px; height: 30px; border-radius: 15px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.28); transition: transform .42s cubic-bezier(.3,1.6,.4,1), width .2s } .schalter:active::before { width: 36px } .schalter[aria-checked=true] { background: #1fae62 } .schalter[aria-checked=true]::before { transform: translateX(24px) } .schalter[aria-checked=true]:active::before { transform: translateX(18px) }
+@media (prefers-reduced-motion: reduce) { .kugel > i, .glas.streif::after { animation: none } .haken::before, .haken path, .strich, .schalter::before { transition: none } }

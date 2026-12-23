@@ -69,23 +69,6 @@
 
   if (typeof parseEintrag !== 'function') return;
 
-  // ── Stil (nur Farb-Variablen der Themen, keine festen Farben) ──
-  var css = document.createElement('style');
-  css.textContent =
-    '#vorschau { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 14px 2px; padding: 0 12px; max-height: 0; opacity: 0; overflow: hidden;' +
-    ' font-size: 14px; color: var(--leise); transition: max-height .18s ease, opacity .18s ease, padding .18s ease; }' +
-    '#vorschau.an { max-height: 64px; opacity: 1; padding: 6px 12px; }' +
-    '#vorschau .vz { flex: none; font-size: 15px; }' +
-    '#vorschau .vt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
-    '#vorschau .vt b { color: var(--text); font-weight: 600; }' +
-    '#vorschau .vt i { font-style: normal; color: var(--akzent-text); font-weight: 600; }' +
-    '#vorschau.warn .vt { color: var(--leise); }' +
-    '#vorschau .vh { display: block; font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
-    '.karte .info.annahme, .karte .info.warnung { font-size: 13px; }' +
-    '.knoepfe.vorschlaege { margin-top: 8px; }' +
-    '@media (min-width: 860px) { #vorschau { width: calc(100% - 28px); max-width: 792px; margin-left: auto; margin-right: auto; } }' +
-    '@media (prefers-reduced-motion: reduce) { #vorschau { transition: none; } }';
-  document.head.appendChild(css);
 
   // ── Live-Vorschau ──
   var vorschau = document.createElement('div');

@@ -201,6 +201,7 @@
   // Gast-Daten ins verbundene Konto holen: gleicher Weg wie beim Laden einer Datei, mit Vorschau
   window.apGastUebernehmen = function () {
     if (!K || laeuft || GAST) return;
+    if (window.apEinst) apEinst('sicherung');   // der Knopf steht auf der Hauptseite, der Fortschritt hier
     sperren(true); fertigStand = false; anzeigeWeg(); fortschritt('Ich lese deine Gast-Daten …'); box.scrollIntoView({ block: 'center' });
     standHolen(function (t, f, g) { fortschritt('Ich lese deine Gast-Daten …', f, g * 2); }, function (d) { return apGast.anfrage(d, 'gast'); }).then(function (g) {
       g.schule = (lies('ap_schule') || {})[hash('gast:|' + apGast.CODE)] || {};

@@ -6,16 +6,6 @@
   'use strict';
   if (typeof api !== 'function' || typeof blattAuf !== 'function') return;
 
-  var css = document.createElement('style');
-  css.textContent = [
-    '.neuknopf { position: absolute; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom) * 0); width: 56px; height: 56px; border-radius: 50%; border: 0; z-index: 4;',
-    '  font-size: 28px; line-height: 1; color: #fff; background: var(--knopf, linear-gradient(135deg, #4a7bff, #1b2f8a)); box-shadow: 0 8px 24px rgba(0,0,0,.3); }',
-    '.neuknopf:active { transform: scale(.94); }',
-    '#blattNeu .zwei { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 10px; }',
-    '#blattNeu .zwei input:disabled { opacity: .4; }',
-    '#blattNeu .knoepfe { margin-top: 4px; }'
-  ].join('\n');
-  document.head.appendChild(css);
 
   var DAUER = [['15 Min', 15], ['30 Min', 30], ['1 Std', 60], ['1,5 Std', 90], ['2 Std', 120], ['3 Std', 180]];
   var ERINN = [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]];
@@ -125,7 +115,7 @@
   // Einstiege
   var kal = $('v-kal');
   if (kal) {
-    var plus = el('button', 'neuknopf', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Neuer Termin');
+    var plus = mitIco('button', 'neuknopf', 'plus', 'Neuer Termin'); plus.type = 'button';
     plus.onclick = function () { neuerTermin(typeof tagDatum !== 'undefined' && typeof kalModus !== 'undefined' && kalModus === 'tag' ? tagDatum : gewaehlt); };
     kal.appendChild(plus);
   }

@@ -41,11 +41,11 @@
     ueberschriften: function (l) { var g = {}, n = 0; l.forEach(function (x) { if (!x.erledigt) { g[regal(x.text).nr] = 1; n++; } }); return an() && n >= 5 && Object.keys(g).length > 1; }
   };
   if (ZEILEN.einkauf) { delete ZEILEN.einkauf; zeichneListe('einkauf'); }   // index.html hat schon gezeichnet, bevor es Symbole gab
-  var hinweis = document.querySelector('#v-einkauf .listenhinweis');
-  if (hinweis) {
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'regalKnopf'; b.textContent = 'Nach Regal';
+  var kopf = document.querySelector('#v-einkauf .listenkopf .rechtsknoepfe') || document.querySelector('#v-einkauf .listenkopf');
+  if (kopf) {
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'regalKnopf'; b.setAttribute('aria-label', 'Nach Regal'); b.title = 'Nach Regal sortieren'; b.appendChild(ico('regal'));
     b.setAttribute('aria-pressed', String(an()));
     b.onclick = function () { try { localStorage.setItem('ap_regale', an() ? 'aus' : 'an'); } catch (e) {} b.setAttribute('aria-pressed', String(an())); haptik(); zeichneListe('einkauf'); };
-    hinweis.parentNode.insertBefore(b, hinweis);
+    kopf.insertBefore(b, kopf.firstChild);
   }
 })(typeof window !== 'undefined' ? window : this);

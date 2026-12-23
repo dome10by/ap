@@ -45,6 +45,8 @@
       }
       if (t === 'wald') { t = 'aurora'; try { localStorage.setItem('ap_thema', t); } catch (e) {} }   // Wald ging in Aurora auf
       if (!THEMEN[t]) t = 'mitternacht';
+      // Zur Auswahl stehen sechs Designs. Die übrigen sind nur ausgeblendet: gezeigt wird das ähnlichste, die gespeicherte Wahl bleibt stehen.
+      t = { rubin: 'sonne', gold: 'sonne', sommer: 'sonne', kaffee: 'sonne', neon: 'rose', lila: 'rose', polar: 'ozean', mitternacht: 'ozean' }[t] || t;
       if (t === 'mitternacht') h.removeAttribute('data-thema'); else h.setAttribute('data-thema', t);
       var hell = m === 'hell' || (m === 'auto' && mq && mq.matches);
       if (hell) h.setAttribute('data-hell', ''); else h.removeAttribute('data-hell');
@@ -173,7 +175,7 @@
   @media (min-width: 860px) { :root nav button:hover { background: rgba(var(--akzent-rgb),.08); } }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { height: 100%; background: var(--kopf); }
+  html { height: 100%; background: var(--bg); }
   body { height: 100%; height: 100dvh; margin: 0; font: 17px -apple-system, system-ui, sans-serif; color: var(--text); background: var(--bg);
          display: flex; flex-direction: column; overscroll-behavior: none; overflow: hidden; }
   button { font: inherit; color: inherit; cursor: pointer; }
@@ -436,7 +438,7 @@
   .einr a { color: var(--akzent-text); font-weight: 600; text-decoration: none; }
 
   /* ── Eigene Icons (SVG, Farbe = Textfarbe) ── */
-  .ico { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.14em; }
+  .ico { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.14em; }
   [hidden] { display: none !important; }   /* hidden gewinnt immer, auch gegen display-Regeln */
   .kopfknopf, .rund, .monatkopf button { display: inline-grid; place-items: center; }
   .kopfknopf .ico { width: 20px; height: 20px; }
@@ -560,26 +562,29 @@
   }
 </style>
 <link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="glas.css">
+<link rel="stylesheet" href="system.css">
+<link rel="stylesheet" href="glas-app.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 20.5 11.5z"/></symbol>
-  <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-kal" viewBox="0 0 24 24"><path d="M4 9.5h16M8 3.5v3M16 3.5v3"/><rect x="4" y="5" width="16" height="14.5" rx="3"/></symbol>
   <symbol id="i-einkauf" viewBox="0 0 24 24"><path d="M5.5 8h13l-1.1 11.2a1.5 1.5 0 0 1-1.5 1.3H8.1a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol>
   <symbol id="i-todo" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 12.3l2.7 2.7L16 9.7"/></symbol>
-  <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></symbol>
-  <symbol id="i-mikro" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/></symbol>
+  <symbol id="i-mikro" viewBox="0 0 24 24"><rect x="9.3" y="4" width="5.4" height="10" rx="2.7"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/></symbol>
   <symbol id="i-senden" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-links" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
-  <symbol id="i-rechts" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-links" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-rechts" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
   <symbol id="i-zu" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-schluessel" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="M11 12.5L19.5 4M16.5 7l3 3M13.8 9.7l2 2"/></symbol>
   <symbol id="i-raus" viewBox="0 0 24 24"><path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5"/></symbol>
-  <symbol id="i-haken" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3L18.5 7.5"/></symbol>
   <symbol id="i-muell" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M10 11v6M14 11v6"/></symbol>
   <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
-  <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5M4.5 16.5h15M10.2 19.5a2 2 0 0 0 3.6 0"/></symbol>
   <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-sanduhr" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/></symbol>
   <symbol id="i-wieder" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></symbol>
@@ -587,9 +592,22 @@
   <symbol id="i-kreis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></symbol>
   <symbol id="i-neu" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-ablage" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="13" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/></symbol>
-  <symbol id="i-zahnrad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
-  <symbol id="i-farbe" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.2-1-1.6-1-2.6 0-.9.8-1.6 1.8-1.6h2.1a3.7 3.7 0 0 0 3.7-3.7C20.5 6.7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.4" cy="7.4" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/></symbol>
+  <symbol id="i-zahnrad" viewBox="0 0 24 24"><path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="8.7" cy="16.5" r="2.3"/></symbol>
+  <symbol id="i-regal" viewBox="0 0 24 24"><path d="M4 10.5h16M4 19h16M7 10.5V6h4v4.5M14 10.5V7.5h3.5v3M8 19v-4h3v4M14 19v-5h3v5"/></symbol>
+  <symbol id="i-teilen" viewBox="0 0 24 24"><path d="M12 14.5V4.5M8.3 8 12 4.3 15.7 8M8 11.5H6.5v8h11v-8H16"/></symbol>
+  <symbol id="i-mehr" viewBox="0 0 24 24"><path d="M6 12v.01M12 12v.01M18 12v.01" stroke-width="2.6"/></symbol>
+  <symbol id="i-stift" viewBox="0 0 24 24"><path d="M5 19l.9-3.7L15.6 5.6a2 2 0 0 1 2.8 2.8L8.7 18.1zM13.8 7.4l2.8 2.8"/></symbol>
+  <symbol id="i-heute" viewBox="0 0 24 24"><path d="M3 17h18M7.5 17a4.5 4.5 0 0 1 9 0M12 6.5V9M5.4 10.2l1.7 1.5M18.6 10.2l-1.7 1.5"/></symbol>
+  <symbol id="i-listen" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8.2 5.5M4 16.5 5.5 18l2.7-3M12 7.2h8M12 16.7h8"/></symbol>
+  <symbol id="i-sicherung" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 16v1.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V16"/></symbol>
+  <symbol id="i-schild" viewBox="0 0 24 24"><path d="M12 3.8 5.5 6.2v5.3c0 4 2.7 7 6.5 8.7 3.8-1.7 6.5-4.7 6.5-8.7V6.2z"/></symbol>
+  <symbol id="i-hilfe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.7 9.7a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1.1.9-1.1 1.7M12 16.4v.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11.3V16M12 8v.1"/></symbol>
+  <symbol id="i-schrift" viewBox="0 0 24 24"><path d="M3.5 18 8 6.5 12.5 18M5 14.5h6M14.5 18l2.7-7 2.8 7M15.3 16h3.9"/></symbol>
+  <symbol id="i-widget" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></symbol>
+  <symbol id="i-farbe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></symbol>
 </svg>
+<div id="buehne" class="licht" aria-hidden="true"></div>
 <header>
   <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="AP"><path d="M117 340 L178 186 H214 L275 340 H238 L224 302 H168 L154 340 Z M178 272 H214 L196 222 Z M290 186 H342 C377 186 398 208 398 244 C398 280 377 302 342 302 H325 V340 H290 Z M325 216 V272 H339 C355 272 363 262 363 244 C363 226 355 216 339 216 Z" fill="#f4f7ff"/><circle cx="420" cy="180" r="21" fill="#fac254"/></svg>
   <div class="kopftext">
@@ -601,21 +619,6 @@
 </header>
 
 <div id="einrichten">
-  <svg id="himmel" viewBox="0 0 390 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-      <radialGradient id="hGlanz"><stop offset="0" class="h1" stop-opacity=".95"/><stop offset=".18" class="h2" stop-opacity=".55"/><stop offset=".55" class="h3" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-      <linearGradient id="hRand" x1="0" x2="1"><stop offset="0" class="h3" stop-opacity=".6"/><stop offset=".5" stop-color="#fff"/><stop offset="1" class="h2" stop-opacity=".6"/></linearGradient>
-      <radialGradient id="hPlanet" cx=".5" cy="0" r=".22"><stop offset="0" class="h4"/><stop offset=".5" stop-color="#07090c"/><stop offset="1" stop-color="#000"/></radialGradient>
-      <radialGradient id="hKern"><stop offset="0" stop-color="#fff"/><stop offset=".3" class="h1" stop-opacity=".85"/><stop offset="1" class="h2" stop-opacity="0"/></radialGradient>
-      <filter id="hWeich" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
-    </defs>
-    <g fill="#fff" opacity=".45"><circle cx="34" cy="60" r="1"/><circle cx="180" cy="128" r=".8"/><circle cx="352" cy="212" r="1"/><circle cx="300" cy="44" r=".7"/><circle cx="96" cy="196" r=".6"/></g>
-    <g id="sonne"><ellipse cx="195" cy="300" rx="210" ry="150" fill="url(#hGlanz)"/></g>
-    <circle cx="195" cy="942" r="640" fill="url(#hPlanet)"/>
-    <path class="hSaum" d="M-20 334A640 640 0 0 1 410 334" fill="none" stroke-width="7" opacity=".55" filter="url(#hWeich)"/>
-    <path d="M-20 334A640 640 0 0 1 410 334" fill="none" stroke="url(#hRand)" stroke-width="2"/>
-    <ellipse cx="195" cy="302" rx="70" ry="22" fill="url(#hKern)"/>
-  </svg>
   <div class="an-inhalt">
     <h1>AP<span>.</span></h1>
     <p class="an-satz">Schreib einfach, woran du denken willst. AP merkt es sich.</p>
@@ -628,7 +631,7 @@
     <form class="an-teil" id="anPerson" onsubmit="return false" hidden>
       <label for="anName">Wie soll AP dich nennen? (freiwillig)</label>
       <input id="anName" maxlength="30" autocomplete="given-name" placeholder="Dein Name">
-      <div class="an-designs" role="group" aria-label="Design"><button type="button" data-design="aurora">Aurora</button><button type="button" data-design="rubin">Rubin</button><button type="button" data-design="gold">Gold</button></div>
+      <div class="an-designs" role="group" aria-label="Design"><button type="button" data-design="aurora">Aurora</button><button type="button" data-design="ozean">Ozean</button><button type="button" data-design="sonne">Sonne</button></div>
       <p id="anIos" hidden>Am iPhone zuerst: Teilen, dann „Zum Home-Bildschirm“, und AP dort öffnen. Gast-Daten aus Safari ziehen nicht mit um.</p>
       <button type="button" class="an-hell" id="anFertig">Los geht's</button>
       <button type="button" class="an-link" id="anPersonZurueck">Zurück</button>
@@ -671,7 +674,7 @@
     </div>
     <div id="tipps">
       <button type="button" id="neuUnten" hidden>Neue Nachricht ↓</button>
-      <button type="button" id="funktionen" aria-expanded="false" aria-controls="tippMenue"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Funktionen</button>
+      <button type="button" id="funktionen" aria-expanded="false" aria-controls="tippMenue"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span class="unsichtbar">Funktionen</span></button>
       <div id="tippMenue" role="group" aria-labelledby="funktionen" hidden>
         <h3>Ziele</h3>
         <button type="button" id="zielNeuTipp"><svg class="ico" aria-hidden="true"><use href="#i-ziel"/></svg>Gewohnheit starten</button>
@@ -689,7 +692,7 @@
     </div>
     <form class="eingabe leer" id="f">
       <button type="button" class="rund leise" id="mikro" aria-label="Sprechen"><svg class="ico" aria-hidden="true"><use href="#i-mikro"/></svg></button>
-      <textarea id="t" rows="1" placeholder="Schreib mir einfach …" autocomplete="off" enterkeyhint="send" aria-label="Nachricht an AP"></textarea>
+      <textarea id="t" rows="1" placeholder="Schreib, was ansteht" autocomplete="off" enterkeyhint="send" aria-label="Nachricht an AP"></textarea>
       <button class="rund" aria-label="Senden"><svg class="ico" aria-hidden="true"><use href="#i-senden"/></svg></button>
     </form>
   </section>
@@ -701,6 +704,7 @@
       <div id="kalMonat">
         <div class="monatkopf"><button id="mVor" aria-label="Vorheriger Monat"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="mTitel" aria-live="polite"></b><button id="mNach" aria-label="Nächster Monat"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
         <div class="raster" id="raster" aria-label="Tage im Monat"></div>
+        <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
         <div class="legende" id="legende"></div>
         <label class="landwahl">Feiertage für <select id="landWahl" aria-label="Bundesland für Feiertage">
           <option value="">ganz Deutschland</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option>
@@ -708,7 +712,6 @@
           <option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option>
           <option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option>
           <option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select></label>
-        <div class="tagliste"><h3 id="tagTitel"></h3><div id="tagTermine"></div></div>
       </div>
       <div id="kalWoche" hidden>
         <div class="monatkopf"><button id="wVor" aria-label="Vorherige 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="wTitel"></b><button id="wNach" aria-label="Nächste 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
@@ -735,28 +738,29 @@
   <section class="ansicht" id="v-einkauf">
     <div class="scroll">
       <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Einkauf</b><button data-aufraeumen="einkauf">Erledigte weg</button></div>
-      <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
       <div id="l-einkauf" role="list" aria-label="Einkaufsliste"></div>
+      <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
     </div>
-    <form class="eingabe" data-liste="einkauf"><input placeholder="z. B. Milch, Eier und Brot" autocomplete="off" enterkeyhint="done" aria-label="Neu auf die Einkaufsliste"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
+    <form class="eingabe" data-liste="einkauf"><input placeholder="Milch, Eier und Brot" autocomplete="off" enterkeyhint="done" aria-label="Neu auf die Einkaufsliste"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
   <section class="ansicht" id="v-todo">
     <div class="scroll">
       <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg>To-dos</b><button data-aufraeumen="todo">Erledigte weg</button></div>
-      <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
       <div id="l-todo" role="list" aria-label="To-dos"></div>
+      <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
     </div>
-    <form class="eingabe" data-liste="todo"><input placeholder="z. B. Steuer machen" autocomplete="off" enterkeyhint="done" aria-label="Neues To-do"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
+    <form class="eingabe" data-liste="todo"><input placeholder="Neues To-do" autocomplete="off" enterkeyhint="done" aria-label="Neues To-do"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
 </main>
 
-<nav aria-label="Ansichten">
-  <button data-v="chat" class="an" aria-current="page"><span><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>Chat</button>
-  <button data-v="kal"><span><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg></span>Kalender</button>
-  <button data-v="einkauf"><span><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg></span>Einkauf<i class="zahl" id="z-einkauf" hidden></i></button>
-  <button data-v="todo"><span><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span>To-dos<i class="zahl" id="z-todo" hidden></i></button>
-  <button type="button" id="supportKnopf" aria-haspopup="dialog" aria-controls="blattSupport"><span><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.4 2.7C12 12.5 12 13 12 14m0 3h.01"/></svg></span>Support</button>
-  <small class="creator">Made by Dominic.M</small>
+<nav class="glas leiste" aria-label="Ansichten">
+  <div class="reihe">
+    <button data-v="heute" class="an" aria-current="page"><span><svg class="ico" aria-hidden="true"><use href="#i-heute"/></svg></span><b class="unsichtbar">Heute</b></button>
+    <button data-v="kal"><span><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg></span><b class="unsichtbar">Kalender</b></button>
+    <button data-v="einkauf"><span><svg class="ico" aria-hidden="true"><use href="#i-listen"/></svg></span><b class="unsichtbar">Listen</b><i class="zahl" id="z-einkauf" hidden></i></button>
+    <button data-v="chat"><span><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span><b class="unsichtbar">Chat</b></button>
+  </div>
+  <button data-v="todo" hidden>To-dos<i class="zahl" id="z-todo" hidden></i></button>
 </nav>
 
 <div id="schleier" aria-hidden="true"></div>
@@ -794,8 +798,8 @@
 <div class="blatt" id="blattThema" role="dialog" aria-modal="true" aria-labelledby="themaTitel" hidden>
   <div class="blattkopf"><div class="griff"></div>
   <h2 id="themaTitel"><svg class="ico" aria-hidden="true"><use href="#i-zahnrad"/></svg>Einstellungen</h2></div>
+  <button type="button" id="supportKnopf" aria-haspopup="dialog" aria-controls="blattSupport"><svg class="ico" aria-hidden="true"><use href="#i-stift"/></svg><span>Support und Ideen</span></button>
   <h3 class="gruppe">Farbdesign</h3>
-  <p class="gruppe-unter">Wähle dein persönliches Design.</p>
   <div class="themen" id="themen" role="group" aria-label="Farbdesign"></div>
   <h3 class="gruppe">Hell oder Dunkel</h3>
   <div class="modi" id="modi">
@@ -824,7 +828,7 @@
     <li>Home-Bildschirm lange drücken → <b>Bearbeiten</b> → <b>Widget hinzufügen</b> → Scriptable → Widget antippen → Script: <b>AP</b>.</li>
   </ol></details>
   <div class="hinweisleise" id="widgetStatus" role="status"></div>
-  <div class="hinweisleise">„Auto“ folgt deinem Gerät. Farben bleiben auf diesem Gerät, mit Home-Widget auch in deinem eigenen Google-Konto.</div>
+  <div class="hinweisleise" id="autoHinweis">„Auto“ folgt deinem Gerät. Farben bleiben auf diesem Gerät, mit Home-Widget auch in deinem eigenen Google-Konto.</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -894,6 +898,9 @@
   function fertigGeladen(box) { box.removeAttribute('aria-busy'); }
   function zz(n) { return (n < 10 ? '0' : '') + n; }
   function hhmm(d) { return zz(d.getHours()) + ':' + zz(d.getMinutes()); }
+  function bisText(start, ende) {   // endet es an einem anderen Tag als heute (oder als es beginnt), gehört der Wochentag dazu
+    var ab = new Date(Math.max(new Date(start), Date.now())), e = new Date(ende); return 'bis ' + (new Date(e - 1).toDateString() === ab.toDateString() ? '' : e.toLocaleDateString('de-DE', { weekday: 'short' }) + ', ') + hhmm(e);
+  }
   var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], TAGE_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   function tagAnfang(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
@@ -1013,7 +1020,6 @@
     });
     var vorher = document.querySelector('nav button.an'), jetzt = null;
     document.querySelectorAll('nav button[data-v]').forEach(function (b) { var an = b.dataset.v === v; if (an) jetzt = b; b.classList.toggle('an', an); if (an) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    if (vorher && jetzt) { if (innerWidth < 860) apBew.gleite(vorher.querySelector('span'), jetzt.querySelector('span')); else apBew.gleite(vorher, jetzt); }
     if (v === 'kal') ladeKalender();
     if (v === 'einkauf' || v === 'todo') ladeListe(v);
   }
@@ -1032,12 +1038,13 @@
     var heute = HEUTE.termine.filter(function (t) { return amTag(t, h0); });
     var morgen = HEUTE.termine.filter(function (t) { return amTag(t, plusTage(h0, 1)); });
     var zeigen = heute.length ? heute : morgen;
-    $('heuteTitel').textContent = heute.length ? 'Heute · ' + heute.length + (heute.length === 1 ? ' Termin' : ' Termine') : 'Frei ✨ · Morgen';
+    $('heuteTitel').textContent = heute.length ? 'Heute' : 'Morgen';
     if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es! 🌿')); return; }
     zeigen.forEach(function (t) {
       var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : '') + (t.vorlaeufig ? ' vorlaeufig' : ''));
       k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganztägig' : hhmm(s)));
       k.appendChild(el('div', 'was', t.titel));
+      k.dataset.id = t.id; if (!t.ganz) k.appendChild(el('span', 'bis', bisText(t.start, t.ende))); var kf = katFarbe(t); if (kf) k.style.setProperty('--kat', kf);
       k.onclick = function () { oeffneTermin(t); };
       box.appendChild(k);
     });
@@ -1453,6 +1460,7 @@
     }
   }
   function zeigeTag(animiert) {
+    document.dispatchEvent(new Event('ap-tag'));
     $('tagTitel').textContent = tagName(gewaehlt);
     var box = $('tagTermine'); box.textContent = ''; fertigGeladen(box);
     if (monatLaedt) { platzhalter(box, 'termin', 2); return; }
@@ -2100,11 +2108,10 @@
   function farbenZeigen() {
     var jetzt = apFarben(), box = $('themen'), ak = $('akzente');
     if (!box.firstChild) {   // einmal bauen, danach nur noch umschalten: Scrollstand, Fokus und Druckgefühl bleiben
-      THEMEN_LISTE.forEach(function (t) {
-        var k = el('button', 'thema'), i = el('i'), w = el('span', 'thema-wahl'); k.type = 'button'; k.dataset.wert = t.id;
-        i.style.setProperty('--va', t.a); i.style.setProperty('--vb', t.b); i.style.setProperty('--vc', t.c); i.setAttribute('aria-hidden', 'true');
+      ['aurora', 'ozean', 'sonne', 'rose', 'graphit', 'oled'].map(function (id) { return THEMEN_LISTE.filter(function (t) { return t.id === id; })[0]; }).forEach(function (t) {   // die übrigen bleiben im Code, falls eines zurückkommen soll
+        var k = el('button', 'thema'), w = el('span', 'thema-wahl'); k.type = 'button'; k.dataset.wert = t.id;
         w.setAttribute('aria-hidden', 'true'); w.appendChild(el('small', null, 'Aktiv')); w.appendChild(ico('haken'));
-        k.appendChild(i); k.appendChild(el('b', null, t.name)); k.appendChild(w);
+        k.appendChild(el('b', null, t.name)); k.appendChild(w);
         k.onclick = function () { farbenSetzen('ap_thema', t.id); };
         box.appendChild(k);
       });
@@ -2691,7 +2698,7 @@
   var wegSeit = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { wegSeit = Date.now(); if (updateBereit && updateMoeglich()) location.reload(); return; }
-    if (wegSeit && Date.now() - wegSeit > 5 * 60000 && !feld.value && !offenesBlatt) nachOben();   // nach längerer Pause wieder bei der Startkarte
+    if (wegSeit && Date.now() - wegSeit > 5 * 60000 && !feld.value && !offenesBlatt) { nachOben(); if (aktiv === 'chat') zeigeAnsicht('heute'); }   // nach längerer Pause wieder auf „Heute“
     auffrischen();
     if (swReg) swReg.update().catch(function () {});   // nach neuer Version schauen
   });
@@ -2748,6 +2755,8 @@
 <script src="tagesplan.js"></script>
 <script src="push.js"></script>
 <script src="ziele.js"></script>
-<script src="ap2.js"></script>
+<script src="glas.js"></script>
+<script src="heute.js"></script>
+<script src="einstellungen.js"></script>
 </body>
 </html>

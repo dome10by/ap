@@ -90,45 +90,46 @@
 
   // ── Gruß: wird bei langem Namen kleiner statt abgeschnitten ──
   var gruss = $('gruss');
-  function gruessPassen() {
+  var passtFuer = '';
+  function gruessPassen() {   // misst nur neu, wenn sich Name, Breite oder Schriftgröße ändern
     if (!gruss) return;
+    var fuer = [gruss.textContent, window.innerWidth, document.documentElement.getAttribute('style')].join('|'); if (fuer === passtFuer) return;
     gruss.style.removeProperty('--gruss-groesse');
-    var g = 20;
-    while (gruss.scrollWidth > gruss.clientWidth - 6 && g > 14) { g--; gruss.style.setProperty('--gruss-groesse', g + 'px'); }
+    var platz = gruss.clientWidth, g = 14; if (!platz) return;   // noch unsichtbar, später noch einmal
+    while (gruss.scrollWidth > platz && g > 11) { g--; gruss.style.setProperty('--gruss-groesse', g + 'px'); }
+    passtFuer = fuer;
   }
   if (gruss) {
     new MutationObserver(gruessPassen).observe(gruss, { childList: true, characterData: true, subtree: true });
     window.addEventListener('resize', gruessPassen);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(gruessPassen);
-    gruessPassen(); setTimeout(gruessPassen, 600);
+    requestAnimationFrame(gruessPassen); setTimeout(gruessPassen, 600);
   }
 
   // ── Willkommen: kurze Einführung beim allerersten Start ──
   var SEITEN = [
     { bild: 'logo', titel: function () { var n = typeof window.apName === 'function' ? window.apName() : ''; return n ? 'Hallo ' + n + '!' : 'Hallo, ich bin AP'; },
-      text: 'Dein persönlicher Assistent für Termine, Erinnerungen und Listen – direkt in deinem Google Kalender.' },
-    { bild: 'chat', titel: 'Schreib einfach drauflos', text: 'So wie du einem Freund schreibst. Ich verstehe Uhrzeiten, Wiederholungen und Geburtstage.' },
-    { bild: 'kacheln', titel: 'Alles an einem Ort', text: 'Kalender, Einkaufsliste und To-dos. In Listen wischst du nach rechts zum Abhaken.' },
-    { bild: 'farben', titel: 'Mach es zu deinem AP', text: '14 Farbdesigns, Hell und Dunkel, eigene Akzentfarbe. Oben im Zahnrad.' }
+      text: 'Du schreibst, woran du denken willst. AP erinnert dich.' },
+    { bild: 'chat', titel: 'Schreib einfach drauflos', text: 'AP versteht Uhrzeiten, Wiederholungen und Geburtstage.' },
+    { bild: 'kacheln', titel: 'Alles an einem Ort', text: 'Drei Orte: Heute, Kalender, Listen. In Listen wischst du nach rechts zum Abhaken.' },
+    { bild: 'farben', titel: 'Mach es zu deinem AP', text: '14 Designs, hell und dunkel. Du findest sie oben in den Einstellungen.' }
   ];
   function seitenBild(art) {
     var b = knoten('div', 'w-bild');
-    if (art === 'logo') { b.appendChild(knoten('div', 'glanz')); var i = knoten('img', 'logo-gross'); i.src = 'icon-512.png'; i.alt = ''; b.appendChild(i); }
-    else if (art === 'chat') {
+    if (art === 'logo') return b;   // hier spricht die Landschaft allein
+    if (art === 'chat') {
       var c = knoten('div', 'w-chat');
       c.appendChild(knoten('i', 'w-ich', 'Morgen 9 Uhr Zahnarzt'));
-      var a = knoten('i', 'w-ap', 'Hab ich notiert! ✨'); var s = knoten('small'); s.appendChild(bild('glocke')); s.appendChild(document.createTextNode('Morgen 09:00 · 30 Min vorher')); a.appendChild(s); c.appendChild(a);
+      var a = knoten('i', 'w-ap', 'Zahnarzt'); var s = knoten('small'); s.appendChild(bild('glocke')); s.appendChild(document.createTextNode('Morgen 09:00 · 30 Min vorher')); a.appendChild(s); c.appendChild(a);
       c.appendChild(knoten('i', 'w-ich', 'Milch auf die Einkaufsliste'));
       b.appendChild(c);
     } else if (art === 'kacheln') {
       var k = knoten('div', 'w-kacheln');
-      [['chat', 'Chat'], ['kal', 'Kalender'], ['einkauf', 'Einkauf'], ['todo', 'To-dos']].forEach(function (x) { var d = knoten('div'); d.appendChild(bild(x[0])); d.appendChild(document.createTextNode(x[1])); k.appendChild(d); });
+      [['kal', 'Kalender'], ['einkauf', 'Einkauf'], ['todo', 'To-dos'], ['ziel', 'Gewohnheiten']].forEach(function (x) { var d = knoten('div'); d.appendChild(bild(x[0])); d.appendChild(document.createTextNode(x[1])); k.appendChild(d); });
       b.appendChild(k);
     } else {
       var f = knoten('div', 'w-farben');
-      [['#23398f', '#0d1636', '#3b6cf0'], ['#a8366a', '#2a0f24', '#ff7a4d'], ['#1f6a45', '#0b1f16', '#34c77a'], ['#5a2fb0', '#170d30', '#9b6bff'], ['#0f6475', '#061c24', '#22c3d6'], ['#6e4a2c', '#1e140d', '#e0a05a']].forEach(function (x) {
-        var e = knoten('b'); e.style.background = 'radial-gradient(120% 140% at 15% 0%, ' + x[0] + ' 0%, ' + x[1] + ' 65%)'; e.style.setProperty('--b', x[2]); f.appendChild(e);
-      });
+      ['aurora', 'ozean', 'sonne', 'rose', 'graphit', 'oled'].forEach(function (k) { var e = knoten('b'); e.className = 'g-probe'; e.dataset.probe = k; f.appendChild(e); });
       b.appendChild(f);
     }
     return b;
@@ -149,7 +150,10 @@
     w.appendChild(bahn);
     var unten = knoten('div', 'w-unten'), weiter = knoten('button', 'weiter', 'Weiter'); weiter.type = 'button';
     unten.appendChild(punkte); unten.appendChild(weiter); w.appendChild(unten);
-    document.body.appendChild(w); weiter.focus({ preventScroll: true });   // Tastatur/VoiceOver starten im Dialog, nicht dahinter
+    var himmel = null, lw = window.apGlas ? knoten('div', 'licht') : null; if (lw) { lw.setAttribute('aria-hidden', 'true'); w.insertBefore(lw, w.firstChild); }
+    document.body.appendChild(w); if (lw) himmel = new apGlas.Licht(lw, [[[.1, .15, 1], [.9, .1, .85], [.9, .7, 1], [.1, .9, .9]], [[.9, .1, .95], [.2, .3, .8], [.1, .8, 1.05], [.95, .75, .9]], [[.5, .05, 1.05], [.95, .6, .85], [.05, .5, .95], [.6, .98, .95]]]);   // beim Weiterwischen fließt das Licht mit
+    function malTag() { if (himmel) himmel.lage.setze(bahn.scrollLeft / Math.max(1, bahn.clientWidth * (SEITEN.length - 1)) * 2); }
+    weiter.focus({ preventScroll: true });   // Tastatur/VoiceOver starten im Dialog, nicht dahinter
     var nr = 0;
     function zeige(i) { nr = i; bahn.scrollTo({ left: i * bahn.clientWidth, behavior: 'smooth' }); }
     function markiere(i) {
@@ -160,7 +164,7 @@
       tipp();
     }
     markiere.letzt = 0;
-    bahn.addEventListener('scroll', function () { markiere(Math.round(bahn.scrollLeft / Math.max(1, bahn.clientWidth))); }, { passive: true });
+    bahn.addEventListener('scroll', function () { malTag(); markiere(Math.round(bahn.scrollLeft / Math.max(1, bahn.clientWidth))); }, { passive: true });
     function fertig() {
       schreib('ap_willkommen', '1'); tipp(true);
       w.classList.add('zu'); document.removeEventListener('keydown', taste);
@@ -207,14 +211,13 @@
   setTimeout(zusatzTeile, 400);
 
   // ── „Was ist neu“: einmal nach dem großen Update zeigen (nur wer AP schon kannte) ──
-  var NEU = 3;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  var NEU = 4;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
   var PUNKTE = [
-    ['palette', 'Designs als Liste', 'Alle 14 Farbdesigns stehen untereinander, jedes mit eigener kleiner Vorschau. Du findest sie oben im Zahnrad.'],
-    ['blitz', 'Alles reagiert sofort', 'Menüs lassen sich mitten in der Bewegung wieder schließen. Du musst nie auf eine Animation warten.'],
-    ['einkauf', 'Wischen mit Schwung', 'Ein kurzer Schnipser reicht: nach rechts erledigt, nach links gelöscht. Rückgängig geht direkt danach.'],
-    ['kal', 'Kalender am Finger', 'Der Monat folgt deinem Finger beim Wischen und die Auswahl gleitet zum neuen Tag.'],
-    ['chat', 'Platz für lange Nachrichten', 'Das Schreibfeld wächst jetzt mit deinem Text mit.'],
-    ['stern', 'Sicherung mit Fortschritt', 'Du siehst genau, wie weit deine Datensicherung ist.']
+    ['heute', 'Dein nächster Termin ganz groß', 'Wisch über die Uhrzeit und du blätterst durch den Tag. Antippen öffnet den Termin.'],
+    ['farbe', 'Glas und Licht', 'Sechs Designs mit eigenem Licht, hell und dunkel. Beim Wechseln fließt das Licht mit.'],
+    ['todo', 'Abhaken ohne Umweg', 'Tipp auf To-dos oder Einkauf: Ein Fenster geht auf, dort hakst du ab und trägst ein.'],
+    ['chat', 'Der Chat hat seinen eigenen Platz', 'Unten rechts. Ein Punkt zeigt dir, wenn AP etwas geschrieben hat.'],
+    ['zahnrad', 'Einstellungen aufgeräumt', 'Eine Übersicht und dahinter Seiten. Support und Anleitung findest du unter Hilfe und Support.']
   ];
   function wasIstNeu() {
     if (typeof blattAuf !== 'function') return;
@@ -223,8 +226,8 @@
       b = knoten('div', 'blatt'); b.id = 'blattWasIstNeu'; b.hidden = true;
       b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'neuTitel');
       b.appendChild(knoten('div', 'griff'));
-      var h = knoten('h2', null, 'Was ist neu in AP ✨'); h.id = 'neuTitel'; b.appendChild(h);
-      b.appendChild(knoten('p', 'neu-unter', 'Ein großes Update ist da. Das Wichtigste in Kürze:'));
+      var h = knoten('h2', null, 'Neu in AP'); h.id = 'neuTitel'; b.appendChild(h);
+      b.appendChild(knoten('p', 'neu-unter', 'AP sieht ab jetzt anders aus. Deine Termine, Listen und Einstellungen sind unverändert da.'));
       var ul = knoten('ul', 'neu-liste');
       PUNKTE.forEach(function (p) {
         var li = knoten('li'); var i = knoten('span', 'neu-ico'); i.appendChild(bild(p[0])); li.appendChild(i);
