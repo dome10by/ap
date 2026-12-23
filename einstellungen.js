@@ -14,6 +14,7 @@
     ['widget', 'Widget und Siri', 'widget', 'Home-Bildschirm und Stimme'],
     ['sicherung', 'Datensicherung', 'sicherung', 'Alles in einer Datei mitnehmen'],
     ['sicherheit', 'Sicherheit', 'schild', 'Anmeldung, Geheimcode, Abmelden'],
+    ['freunde', 'Freunde einladen', 'leute', 'Wer ein Konto anlegen darf'],
     ['hilfe', 'Hilfe und Support', 'hilfe', 'Einführung, Fragen und Ideen'],
     ['ueber', 'Über AP', 'info', 'Made by Dominic.M']
   ];
@@ -24,7 +25,7 @@
   }
   function hin(id, l) { l.forEach(function (e) { if (e) seite[id].appendChild(e); }); }
   SEITEN.forEach(function (s) {
-    var d = seite[s[0]] = neu('section', 'einst-seite'), z = zeile[s[0]] = neu('button', 'einst-zeile'), t = neu('span', 'ez-text'); d.hidden = true; d.dataset.seite = s[0]; d.setAttribute('aria-label', s[1]);
+    var d = seite[s[0]] = neu('section', 'einst-seite'), z = zeile[s[0]] = neu('button', 'einst-zeile'), t = neu('span', 'ez-text'); d.hidden = true; d.dataset.seite = s[0]; d.setAttribute('aria-label', s[1]); z.hidden = s[0] === 'freunde';   // kommt erst mit dem Ja vom Server (konto.js)
     z.type = 'button'; z.dataset.seiteAuf = s[0]; t.append(neu('b', null, s[1]), neu('small', null, s[3])); z.append(ico(s[2]), t, neu('span', 'ez-wert'), ico('rechts')); z.onclick = function () { haptik(); auf(s[0]); }; menue.appendChild(z);
   });
   var push = [$('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')], plan = $('tagesplanWahl') ? [$('tagesplanWahl').previousElementSibling, $('tagesplanWahl'), $('tagesplanWahl').nextElementSibling] : [];
@@ -88,6 +89,8 @@
     blatt.addEventListener('pointerup', aus); blatt.addEventListener('pointercancel', aus);
   })();
   $('themaKnopf').addEventListener('click', function () { zu(true); werte(); });
+  // Für Seiten, deren Inhalt erst später kommt (freunde.js)
+  window.apEinstSeite = function (id, inhalt) { seite[id].textContent = ''; if (inhalt) seite[id].appendChild(inhalt); else if (offen === id) zu(true); zeile[id].hidden = !inhalt; return seite[id]; };
   window.apEinst = function (id) { if (blatt.hidden || !blatt.classList.contains('an')) $('themaKnopf').click(); auf(id, true); };
   new MutationObserver(function () { if (!offen && blatt.classList.contains('an')) werte(); }).observe($('pushBox') || blatt, { childList: true });
 
@@ -109,5 +112,7 @@
     w.ready.then(function () { var r = Math.hypot(Math.max(p[0], innerWidth - p[0]), Math.max(p[1], innerHeight - p[1])); h.animate({ clipPath: ['circle(0 at ' + p[0] + 'px ' + p[1] + 'px)', 'circle(' + r + 'px at ' + p[0] + 'px ' + p[1] + 'px)'] }, { duration: 480, easing: 'cubic-bezier(.3,.1,.2,1)', pseudoElement: '::view-transition-new(root)' }); }).catch(function () {});
     w.finished.catch(function () {}).then(function () { if (h.apWandel === w) { h.apWandel = null; h.classList.remove('kreis'); } });
   };
+  if (blatt.classList.contains('an')) werte();   // jemand war schneller als das Laden
+  window.dispatchEvent(new Event('ap-einst'));
   setTimeout(werte, 1500);   // beim Öffnen wird ohnehin neu gelesen, der Start wartet nicht darauf
 })();

@@ -104,7 +104,7 @@ nav .zahl { position: absolute; top: 5px; left: 50%; margin: 0 0 0 9px; min-widt
 .blatt :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { background: var(--glas1); color: var(--tinte); box-shadow: inset 0 0 0 .5px var(--kante2); }
 
 /* ═══ Anmeldung ═══ */
-.an-inhalt h1 span { color: inherit; } .an-teil button, .an-inhalt .an-teil input { background: linear-gradient(135deg, var(--glas1), var(--glas3)), var(--koerper); box-shadow: inset 0 1px 1px var(--kante), inset 0 0 0 .5px var(--kante2); } .an-teil button.an-hell { background: var(--voll); color: var(--aufvoll); } .an-teil button.an-link { box-shadow: none; background: none; }
+:is(.an-wahl, .an-hilfe) { background: linear-gradient(135deg, var(--glas1), var(--glas3)), var(--koerper); box-shadow: inset 0 1px 1px var(--kante), inset 0 0 0 .5px var(--kante2); } .an-inhalt h1 span { color: inherit; } .an-teil button, .an-inhalt .an-teil input { background: linear-gradient(135deg, var(--glas1), var(--glas3)), var(--koerper); box-shadow: inset 0 1px 1px var(--kante), inset 0 0 0 .5px var(--kante2); } .an-teil button.an-hell { background: var(--voll); color: var(--aufvoll); } .an-teil button.an-link { box-shadow: none; background: none; }
 .ohne-code nav.leiste { display: none; }
 
 /* ═══ Breite Bildschirme ═══ */

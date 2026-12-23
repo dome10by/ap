@@ -24,8 +24,7 @@
       return ich.ruf(neuesKonto ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { methode: 'POST', daten: { email: mail, password: passwort } }).then(function (a) {
         if (!a.ok && neuesKonto && a.status === 403) throw fehler('AP ist gerade nur auf Einladung. Frag Dominic, ob er deine Adresse freischaltet.', 'falsch');
         if (!a.ok && !neuesKonto && a.d && a.d.error_code === 'email_not_confirmed') return { bestaetigen: true, nochOffen: true };
-        if (neuesKonto && a.ok && a.d && !a.d.access_token && Array.isArray(a.d.identities) && !a.d.identities.length) throw fehler('Zu dieser Adresse gibt es schon ein Konto. Melde dich damit an, oder nimm „Mit Google anmelden“.', 'falsch');   // so antwortet Supabase auf eine vergebene Adresse
-        if (!a.ok) throw fehler(neuesKonto ? 'Das Konto konnte nicht angelegt werden. Prüfe die Adresse und nimm ein längeres Passwort.' : 'E-Mail oder Passwort stimmt nicht.', 'falsch');
+        if (!a.ok) throw fehler(neuesKonto ? 'Das Konto konnte nicht erstellt werden. Prüfe die Adresse und nimm ein längeres Passwort.' : 'E-Mail oder Passwort stimmt nicht.', 'falsch');
         if (!a.d || !a.d.access_token) return { bestaetigen: true };   // erst den Code aus der Mail eintippen
         return ich.mitGeraet(a.d, geraetName);
       });
@@ -93,6 +92,12 @@
       // Leerer Auftrag zuerst: Ein abgemeldetes Gerät bekäme sonst nur leere Listen statt einer klaren Antwort.
       return (ich.sicher ? Promise.resolve() : ich.senden([])).then(function () { return ich.mitZugang('/rest/v1/ap_zeilen?select=id,felder,rev,geloescht&rev=gt.' + (+seit || 0) + '&order=rev.asc&limit=' + n); }).then(function (z) { ich.sicher = z.length === n; return { zeilen: z, bis: z.length ? z[z.length - 1].rev : seit, mehr: z.length === n }; });
     },
+    // Freunde einladen: Ob dieses Konto das darf, entscheidet bei jedem Aufruf die Datenbank (zukunft/supabase-freunde.sql)
+    rpc: function (name, daten) { return this.mitZugang('/rest/v1/rpc/' + name, { methode: 'POST', daten: daten || {} }); },
+    istChef: function () { return this.rpc('ap_ist_chef').then(function (d) { return d === true; }); },
+    einladungen: function () { return this.rpc('ap_einladungen'); },
+    einladen: function (mail) { return this.rpc('ap_einladen', { adresse: mail }); },
+    einladungWeg: function (mail) { return this.rpc('ap_einladung_weg', { adresse: mail }); },
     geraete: function () { return this.mitZugang('/rest/v1/ap_geraete?select=id,name,zuletzt&order=zuletzt.desc'); },
     geraetAbmelden: function (id) { return this.mitZugang('/rest/v1/rpc/ap_geraet_weg', { methode: 'POST', daten: { geraet: id } }); },
     // Abmelden klappt auf diesem Gerät immer, auch ohne Netz

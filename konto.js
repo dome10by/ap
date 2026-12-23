@@ -129,7 +129,7 @@
     if (!confirm('Auf diesem Gerät abmelden?\n\n' + (n || zustand.art === 'abgemeldet' ? 'Achtung: Es gibt Änderungen, die vielleicht noch nicht beim Server sind. Sie wären dann weg.' : 'Deine Termine und Listen bleiben im Konto und kommen beim nächsten Anmelden wieder.'))) return;
     laden().then(function () { return netz.abmelden(); }).then(function () { return apGast.datensatzWeg(satz()); }).then(function () {
       apGast.setze(''); schreib('ap_konto', null);
-      Object.keys(localStorage).forEach(function (k) { if (/^ap_(c_|verlauf|ziele|oft|name|tagesplan|gast_erinnert)/.test(k)) localStorage.removeItem(k); });
+      Object.keys(localStorage).forEach(function (k) { if (/^ap_(c_|chef|verlauf|ziele|oft|name|tagesplan|gast_erinnert)/.test(k)) localStorage.removeItem(k); });
       location.replace(location.pathname);
     }, function () { toast('Das hat nicht geklappt. Versuch es nochmal.'); });
   }
@@ -238,16 +238,22 @@
   }
   function fehlerText(e) { return e && e.oft ? 'Das ging zu schnell hintereinander. Warte eine Minute und versuch es nochmal.' : e && e.netz ? 'Keine Verbindung zum Server. Versuch es gleich nochmal.' : e && e.falsch ? e.message : 'Das hat nicht geklappt. Versuch es bitte nochmal.'; }
   function anmeldeseite(blick) {
-    var knopf = $('anMailKnopf'), form = $('anMail'), note = $('anNote'), mail = $('anMailAdresse'), pw = $('anPasswort'), neu = $('anNeuesKonto'), cform = $('anCode'), cfeld = $('anCodeFeld');
-    var anlegen = false, wartet = '';
+    var knopf = $('anMailKnopf'), form = $('anMail'), note = $('anNote'), mail = $('anMailAdresse'), pw = $('anPasswort'), neu = $('anNeuesKonto'), schon = $('anSchonKonto'), hilfe = $('anHilfe'), hinweis = $('anPwHinweis'), zeigen = $('anPwZeigen'), cform = $('anCode'), cfeld = $('anCodeFeld');
+    var anlegen = true, wartet = '';
     function art(n) {
-      anlegen = n; $('anMailTitel').textContent = n ? 'Neues AP-Konto' : 'Mit E-Mail anmelden'; $('anMailOk').textContent = n ? 'Konto anlegen' : 'Anmelden';
-      neu.textContent = n ? 'Ich habe schon ein Konto' : 'Neues Konto anlegen'; pw.autocomplete = n ? 'new-password' : 'current-password'; $('anPwHinweis').hidden = !n; note.textContent = '';
+      anlegen = n; $('anMailTitel').textContent = n ? 'Konto erstellen' : 'Anmelden'; $('anMailOk').textContent = n ? 'Konto erstellen' : 'Anmelden'; $('anPwLabel').textContent = n ? 'Passwort festlegen' : 'Passwort';
+      neu.setAttribute('aria-pressed', String(n)); schon.setAttribute('aria-pressed', String(!n));
+      pw.autocomplete = n ? 'new-password' : 'current-password'; hilfe.hidden = true; note.textContent = ''; sichtbar(false); laenge();
     }
+    function sichtbar(an) { pw.type = an ? 'text' : 'password'; zeigen.textContent = an ? 'Verbergen' : 'Anzeigen'; zeigen.setAttribute('aria-label', an ? 'Passwort verbergen' : 'Passwort anzeigen'); }
+    function laenge() { var n = pw.value.length; hinweis.textContent = !anlegen ? 'Das Passwort, das du für AP festgelegt hast.' : !n ? 'Mindestens 10 Zeichen, am besten nur für AP.' : n < 10 ? 'Noch ' + (10 - n) + ' Zeichen.' : 'Lang genug.'; }
     function sperren(f, an) { f.querySelectorAll('button, input').forEach(function (x) { x.disabled = an; }); }
-    knopf.onclick = function () { art(false); blick(form); laden().catch(function () {}); };
+    knopf.onclick = function () { art(!wer().mail); blick(form); laden().catch(function () {}); };   // war hier schon jemand angemeldet, geht es gleich zum Anmelden
     $('anGoogle').onclick = function () { note.textContent = 'Einen Moment …'; googleLos(note); };
-    neu.onclick = function () { art(!anlegen); };
+    neu.onclick = function () { art(true); }; schon.onclick = function () { art(false); };
+    $('anHilfeNeu').onclick = function () { art(true); pw.focus(); };
+    zeigen.onclick = function () { sichtbar(pw.type === 'password'); }; pw.oninput = laenge;
+    $('anCodeSchon').onclick = function () { art(false); blick(form); };
     $('anCodeZurueck').onclick = function () { blick(form); };
     $('anCodeNochmal').onclick = function () { note.textContent = 'Einen Moment …'; laden().then(function () { return netz.codeNochmal(wartet); }).then(function () { note.textContent = 'Neuer Code ist unterwegs.'; }, function (e) { note.textContent = fehlerText(e); }); };
     cform.onsubmit = function () {
@@ -263,12 +269,12 @@
       if (!/^\S+@\S+\.\S+$/.test(m)) { note.textContent = 'Schau nochmal auf die E-Mail-Adresse.'; mail.focus(); return false; }
       if (anlegen && p.length < 10) { note.textContent = 'Das Passwort braucht mindestens 10 Zeichen.'; pw.focus(); return false; }
       if (!p) { note.textContent = 'Gib noch dein Passwort ein.'; pw.focus(); return false; }
-      sperren(form, true); note.textContent = 'Einen Moment …';
+      hilfe.hidden = true; sichtbar(false); sperren(form, true); note.textContent = 'Einen Moment …';
       laden().then(function () { return netz.anmelden(m, p, geraetName(), anlegen); }).then(function (r) {
         pw.value = ''; sperren(form, false);
         if (r.bestaetigen) { wartet = m; blick(cform); $('anCodeText').textContent = r.nochOffen ? 'Deine Adresse ' + m + ' ist noch nicht bestätigt. Gib den Code aus der Mail ein oder lass dir einen neuen schicken.' : 'Ich habe einen Code an ' + m + ' geschickt. Schau auch im Spam-Ordner nach.'; cfeld.focus(); return; }
         return eingeloggt(r, m, note);
-      }).catch(function (e) { sperren(form, false); note.textContent = fehlerText(e); });
+      }).catch(function (e) { sperren(form, false); note.textContent = fehlerText(e); hilfe.hidden = anlegen || !e || !e.falsch; });
       return false;
     };
     googleZurueck(note, blick);
@@ -280,6 +286,23 @@
     if (!w.google || !laeuftMitLink() || !lies('ap_konto_sitzung') || w.gu !== API || w.gk === hash(API + '|' + K)) return;
     laden().then(codeInsKonto).then(function () { merkeGoogle(w.id, w.mail); }).catch(function () {});
   }
+  // „Freunde einladen“ gibt es nur für das Konto, das in der Datenbank dafür eingetragen ist. Hier geht es nur ums Zeigen:
+  // Wer den Punkt erzwingt, bekommt vom Server trotzdem keine Liste und kann niemanden einladen.
+  var gefragt = false, bereit = null;
+  function freundeZeigen() {
+    if (!bereit) bereit = laden().then(function () { return new Promise(function (ja, nein) { var s = document.createElement('script'); s.src = 'freunde.js'; s.onload = ja; s.onerror = function () { s.remove(); nein(new Error('laden')); }; document.head.appendChild(s); }); }).then(function () { if (lies('ap_chef') === wer().id) apFreunde(netz); });   // der Server kann inzwischen Nein gesagt haben
+    bereit.catch(function () { bereit = null; });
+    return bereit;
+  }
+  function freunde() {
+    var id = wer().id; if (!id || !lies('ap_konto_sitzung') || !window.apEinstSeite) return;
+    if (lies('ap_chef') === id) freundeZeigen().catch(function () {});
+    if (gefragt) return; gefragt = true;
+    laden().then(function () { return netz.istChef(); }).then(function (ja) { schreib('ap_chef', ja ? id : null); if (ja) return freundeZeigen(); if (bereit) { bereit = null; apEinstSeite('freunde'); } })
+      .catch(function (e) { if (e && (e.netz || e.abgemeldet)) gefragt = false; });
+  }
+  $('themaKnopf').addEventListener('click', freunde);
+  window.addEventListener('ap-einst', function () { if ($('blattThema').classList.contains('an')) freunde(); });   // Einstellungen waren offen, bevor sie fertig geladen waren
   // Umgekehrt: Der Code wurde auf einem anderen Gerät gewechselt. Das Konto kennt den neuen schon.
   function codeHolen() {
     var w = wer(); if (!w.google || w.gu !== API || !lies('ap_konto_sitzung')) return;

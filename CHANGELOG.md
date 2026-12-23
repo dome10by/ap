@@ -1,5 +1,13 @@
 # Was ist neu in AP
 
+## AP 2.0 Glas: Konto mit E-Mail klarer
+
+- Neu in den Einstellungen für Dominic: „Freunde einladen“. Adresse eintippen, Nachricht teilen, fertig. Alle anderen Konten sehen den Punkt nicht und dürfen es auch nicht.
+- Support und Ideen gehen jetzt an das eigene AP-Postfach.
+- „Mit E-Mail weiter“ fragt zuerst: „Neu hier“ oder „Schon dabei“. Neue Leute erstellen ein Konto und legen dort ihr Passwort fest.
+- Das Passwort lässt sich beim Tippen anzeigen, und AP zählt mit, wie viele Zeichen noch fehlen.
+- Klappt das Anmelden nicht, steht direkt unter dem Passwort, warum das so sein kann und wie es weitergeht.
+
 ## AP 2.0 Glas: Einrichtungsseite
 
 - Die Seite „AP einrichten“ ist neu, im Glas-Look und im selben Design wie AP: Einladung holen, AP aufs Gerät legen, anmelden.

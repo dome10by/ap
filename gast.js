@@ -103,8 +103,13 @@
   // Von index.html direkt beim Start aufgerufen, damit die Knöpfe ab dem ersten Bild reagieren
   apGast.oberflaeche = function () {
     var $ = function (id) { return document.getElementById(id); }, wege = $('anWege'), link = $('anLink'), person = $('anPerson'), note = $('anNote'), mail = $('anMail'), code = $('anCode');
-    if (!wege || !$('anAbbruch')) return;   // mitten im Update kann kurz noch die alte Seite im Speicher liegen. AP selbst muss dann trotzdem starten.
-    function blick(x) { [wege, link, person, mail, code].forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0; }
+    if (!wege || !$('anPwZeigen')) return;   // mitten im Update kann kurz noch die alte Seite im Speicher liegen. AP selbst muss dann trotzdem starten.
+    var noteOrt = note.nextElementSibling;
+    function blick(x) {
+      [wege, link, person, mail, code].forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0;
+      // Meldungen stehen im Formular direkt unter den Feldern, sonst unten auf der Seite
+      if (x === mail) mail.insertBefore(note, $('anHilfe')); else if (x === code) code.insertBefore(note, $('anCodeOk')); else noteOrt.parentNode.insertBefore(note, noteOrt);
+    }
     // drin: AP läuft schon (Gast, Konto oder mit AP-Link verbunden) und es geht nur ums Anmelden. Dann gibt es einen Weg zurück und keinen Neuanfang.
     function modus(drin) {
       $('anGast').hidden = $('anProbe').hidden = drin; $('anAbbruch').hidden = !drin;
