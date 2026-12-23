@@ -15,9 +15,12 @@
   var reihe = el('div', 'aktionen');
   var wechsel = aktion('schluessel', 'Geheimcode wechseln'), abmelden = aktion('raus', 'Hier abmelden');
   reihe.appendChild(wechsel); reihe.appendChild(abmelden);
+  // Anmeldung mit E-Mail oder Google statt AP-Link (konto.js)
+  var kReihe = el('div', 'aktionen'), kNeu = aktion('schild', 'Anmeldung einrichten'), kInfo = el('div', 'hinweisleise');
+  kInfo.style.marginBottom = '18px'; kReihe.id = 'kontoVerbinden'; kReihe.appendChild(kNeu); kNeu.onclick = function () { apKonto.verbinden(); };
   var info = el('div', 'hinweisleise', 'Nur wer deinen Link mit Code hat, kommt an deine Termine und Listen. ' +
     'Link weitergegeben oder Handy verloren? Wechsle den Code – der alte geht dann sofort nicht mehr.');
-  [titel, reihe, info].forEach(function (x) { blatt.appendChild(x); });
+  [titel, kReihe, kInfo, reihe, info].forEach(function (x) { blatt.appendChild(x); });
 
   // ── Siri: eigener Code, der nur Neues eintragen darf (google/Siri.gs) ──
   var sTitel = el('h3', 'gruppe', 'Siri'), sReihe = el('div', 'aktionen'), sBox = el('div', 'siricode'), sInfo = el('div', 'hinweisleise');
@@ -82,10 +85,13 @@
 
   function sichtbar() {
     reihe.style.display = K && !GAST ? '' : 'none';   // als Gast gibt es keinen Geheimcode
-    [titel, info, sTitel, sReihe, sInfo].forEach(function (x) { x.style.display = reihe.style.display; });
+    [titel, kReihe, kInfo, info, sTitel, sReihe, sInfo].forEach(function (x) { x.style.display = reihe.style.display; });
+    var mail = apKonto.mail(); if (mail) kReihe.style.display = 'none';
+    kInfo.textContent = mail ? 'Dein AP gehört zu deinem Konto ' + mail + '. Auf neuen Geräten meldest du dich einfach damit an.'
+      : 'Einmal mit E-Mail oder Google anmelden. Auf neuen Geräten brauchst du dann keinen AP-Link mehr.';
     sBox.hidden = true; sBox.textContent = '';   // ein gezeigter Code bleibt nicht stehen
   }
-  sichtbar();
+  sichtbar(); window.addEventListener('ap-konto', sichtbar);
   document.getElementById('themaKnopf') && document.getElementById('themaKnopf').addEventListener('click', function () { sichtbar(); siriFrage('siri_status'); });
 
   wechsel.onclick = function () {
@@ -100,6 +106,7 @@
       var pushAn = window.apPushAn && apPushAn();
       K = r.k; codeSpeichern(r.k);
       cacheSchreiben('konto', kontoKennung());   // gleiches Konto: gespeicherte Termine behalten
+      apKonto.googleAbgleich();   // das AP-Konto kennt sonst nur den alten Code
       if (window.apPushNeuerCode) apPushNeuerCode(pushAn);
       if (typeof haptik === 'function') haptik(true);
       toast(r.mailOk ? 'Neuer Code ist aktiv 🔐 Den Link für deine anderen Geräte hast du per Mail.'
@@ -112,7 +119,7 @@
 
   abmelden.onclick = function () {
     if (!confirm('Auf diesem Gerät abmelden?\n\nCode, Termine, Listen und Chat-Verlauf werden hier gelöscht. ' +
-      'In deinem Google Kalender bleibt alles. Wieder rein kommst du mit deinem Link aus der Mail.')) return;
+      'In deinem Google Kalender bleibt alles. Wieder rein kommst du mit ' + (apKonto.mail() ? 'deiner Anmeldung.' : 'deinem Link aus der Mail.'))) return;
     K = '';   // Laufende Anfragen gehören ab jetzt nicht mehr zum aktiven Konto.
     try {
       Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_') === 0 && BLEIBT.indexOf(n) < 0) localStorage.removeItem(n); });

@@ -1,19 +1,15 @@
 // AP – AP-Konto mit E-Mail: Der Kalender läuft weiter auf dem Gerät (gast.js), Änderungen gehen im Hintergrund zum Server und zu den anderen Geräten.
 //  • Kalenderstand und Vormerkungen liegen im selben Datensatz und werden zusammen gespeichert. Es geht nichts dazwischen verloren.
 //  • Der Schlüssel unten ist öffentlich gedacht. Was jemand sehen darf, entscheidet die Datenbank (zukunft/supabase.sql).
-//  • Noch nicht freigegeben: Der Knopf erscheint nur mit #konto in der Adresse (merkt sich das Gerät).
+//  • Hat das Konto einen Google-Teil (Tabelle ap_google), läuft AP damit wie bisher. Den AP-Link muss niemand mehr einfügen.
 (function () {
   'use strict';
-  var URL_ = 'https://oqrxjdlevyqfhzcpzsoz.supabase.co', KEY = 'sb_publishable_xo3JYXohksuaNgk9UrpOLA__5kln238', FREI = false;
+  var URL_ = 'https://oqrxjdlevyqfhzcpzsoz.supabase.co', KEY = 'sb_publishable_xo3JYXohksuaNgk9UrpOLA__5kln238';
   var NEBENSACHE = { pos: 1, geaendert: 1, zeit: 1, cid: 1, wiederAb: 1 };
   var FELD = { titel: 'Titel', text: 'Text', start: 'Zeit', ende: 'Ende', vorher: 'Erinnerung', erledigt: 'Abgehakt', name: 'Name', beschr: 'Notiz', regel: 'Wiederholung', wieder: 'Wiederholung', tage: 'Tage' };
   function $(id) { return document.getElementById(id); }
   function lies(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function schreib(k, v) { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); }
-  function sichtbar() {
-    if (/(^#|&)konto$/.test(location.hash)) { try { localStorage.setItem('ap_konto_probe', '1'); } catch (e) {} history.replaceState(null, '', location.pathname); }
-    try { return FREI || localStorage.getItem('ap_konto_probe') === '1'; } catch (e) { return FREI; }
-  }
   function wer() { return lies('ap_konto') || {}; }   // { id, mail } – bleibt auch, wenn die Anmeldung abgelaufen ist
   function satz() { return 'konto:' + wer().id; }
   var teile = null, netz = null, ab = null, laeuft = null, nochmal = false, uhr = null, zustand = { art: '', offen: 0, konflikte: [] }, gemeldet = {};
@@ -141,7 +137,7 @@
     box = el('div', 'gastbox'); box.id = 'kontoBox'; info = el('p'); info.setAttribute('role', 'status'); streit = el('div'); geraete = el('div', 'geraete');
     var reihe = el('div', 'modi sicherheit'), b1 = el('button', null, 'Meine Geräte'), b2 = el('button', null, 'Abmelden'); neuAn = el('button', null, 'Neu anmelden');
     [neuAn, b1, b2].forEach(function (b) { b.type = 'button'; reihe.appendChild(b); });
-    b1.onclick = geraeteMalen; b2.onclick = abmelden; neuAn.onclick = function () { if (typeof blattZu === 'function') blattZu(); document.body.classList.add('ohne-code'); apAnmeldeBlick('mail'); $('anMailAdresse').value = wer().mail || ''; };
+    b1.onclick = geraeteMalen; b2.onclick = abmelden; neuAn.onclick = function () { apAnmeldeBlick('', true); $('anMailAdresse').value = wer().mail || ''; };
     box.appendChild(el('b', null, 'AP-Konto')); box.appendChild(el('p', 'kontomail', wer().mail || ''));
     [info, streit, reihe, geraete].forEach(function (x) { box.appendChild(x); });
     box.appendChild(el('p', 'klein', 'Termine, Listen und Gewohnheiten sind auf allen Geräten gleich. Schule, Chatverlauf und Aussehen liegen nur auf diesem Gerät.'));
@@ -165,43 +161,138 @@
       });
     });
   }
+  // Ein AP, das schon mit AP-Link läuft, an ein Konto hängen. Nur auf ausdrücklichen Wunsch (Einstellungen, Sicherheit),
+  // sonst landete auf einem geteilten Gerät ein fremder Code im eigenen Konto.
+  var fuerAP = false;
+  function laeuftMitLink() { return !GAST && !!K; }
+  function verbinden() { fuerAP = true; apAnmeldeBlick('', true); }
+  function merkeGoogle(konto, mail) { schreib('ap_konto', { id: konto, mail: mail, google: true, gu: API, gk: hash(API + '|' + K) }); }
+  // Erst fragen, ob der Code wirklich gilt. Ein falscher würde das Konto auf allen Geräten unbrauchbar machen.
+  function codeInsKonto() {
+    return api({ aktion: 'pruefen' }).then(function (p) {
+      if (!p || !p.ok) { var f = new Error('Dein AP-Code gilt nicht mehr. Öffne zuerst AP mit deinem neuen Link.'); f.falsch = true; throw f; }
+      return netz.googleTeilMerken(API, K);
+    });
+  }
+  function anhaengen(r, mail) {
+    return netz.googleTeil().then(function (t) {
+      if (t && t.adresse !== API && !confirm('Dein Konto gehört schon zu einem anderen AP. Stattdessen mit dem AP auf diesem Gerät verbinden?')) { var f = new Error('Nichts geändert.'); f.falsch = true; throw f; }
+      return t && t.adresse === API && t.code === K ? null : codeInsKonto();
+    }).then(function () {
+      merkeGoogle(r.konto, mail); fuerAP = false; apAnmeldeBlick(''); document.body.classList.remove('ohne-code');
+      toast('Geschafft. Auf neuen Geräten meldest du dich jetzt einfach an.');
+      window.dispatchEvent(new Event('ap-konto'));
+    }, function (e) { return netz.abmelden().then(function () { throw e; }); });   // halb verbunden bleibt nichts zurück
+  }
+  // Nach jeder Anmeldung: Gehört zum Konto ein Google-Teil, läuft AP damit wie bisher. Sonst mit dem Konto selbst.
+  function eingeloggt(r, mail, note) {
+    note.textContent = 'Ich hole deine Daten …';
+    if (fuerAP && laeuftMitLink()) return anhaengen(r, mail);
+    return netz.googleTeil().then(function (t) {
+      var vorher = wer().id;
+      localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', '999');
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+      if (t) {
+        schreib('ap_konto', { id: r.konto, mail: mail, google: true, gu: t.adresse, gk: hash(t.adresse + '|' + t.code) });
+        if (apGast.stand() === 'konto') apGast.setze('');
+        codeNehmen(t);
+        return;
+      }
+      return (apGast.stand() === 'konto' && vorher === r.konto ? Promise.resolve() : gastMitnehmen(r.konto)).then(function () {
+        schreib('ap_konto', { id: r.konto, mail: mail }); apGast.setze('konto');
+        if (vorher !== r.konto) ['ap_verlauf', 'ap_ziele'].forEach(function (k) { localStorage.removeItem(k); });
+        return sync();
+      });
+    }).then(function () { location.replace(location.pathname); });
+  }
+  function codeNehmen(t) {
+    localStorage.setItem('ap_u', t.adresse); localStorage.setItem('ap_k', t.code);
+    document.cookie = 'ap_k=' + t.code + '; max-age=315360000; path=/; secure; samesite=strict';
+  }
+  function zufall(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return b64(a); }
+  function b64(a) { return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function zurueckAdresse() { return location.origin + location.pathname; }
+  function googleLos(note) {
+    if (!window.crypto || !crypto.subtle) { note.textContent = 'Dieser Browser kann die Anmeldung mit Google nicht. Nimm Safari oder Chrome.'; return; }
+    var v = zufall(48);
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (h) {
+      sessionStorage.setItem('ap_pkce', v); localStorage.setItem('ap_pkce', v);   // iPhone-App kann beim Zurückkommen ein neues Fenster sein
+      if (fuerAP) localStorage.setItem('ap_pkce_ap', '1'); else localStorage.removeItem('ap_pkce_ap');
+      return laden().then(function () { location.assign(netz.googleAdresse(zurueckAdresse(), b64(new Uint8Array(h)))); });
+    }).catch(function () { note.textContent = 'Keine Verbindung zum Server. Versuch es gleich nochmal.'; });
+  }
+  function googleZurueck(note, blick) {
+    var q = new URLSearchParams(location.search), c = q.get('code'), f = q.get('error_description') || q.get('error');
+    if (!c && !f) return false;
+    var v = sessionStorage.getItem('ap_pkce') || localStorage.getItem('ap_pkce');
+    fuerAP = localStorage.getItem('ap_pkce_ap') === '1';
+    ['ap_pkce', 'ap_pkce_ap'].forEach(function (n) { sessionStorage.removeItem(n); localStorage.removeItem(n); }); history.replaceState(null, '', location.pathname);
+    // Läuft AP hier schon, ist die Anmeldeseite gleich wieder zu. Dann steht die Meldung unten in AP.
+    function melde(t) { note.textContent = t; if (!document.body.classList.contains('ohne-code')) toast(t); }
+    document.body.classList.add('ohne-code'); blick(null);
+    if (f || !v) { blick($('anWege')); var warum = f && /einladung/i.test(f) ? 'AP ist gerade nur auf Einladung. Frag Dominic, ob er deine Adresse freischaltet.' : f ? 'Google hat die Anmeldung abgebrochen.' : 'Die Anmeldung mit Google ist abgelaufen. Versuch es nochmal.'; note.textContent = warum; fuerAP = false; setTimeout(function () { melde(warum); }, 400); return true; }
+    note.textContent = 'Einen Moment …';
+    laden().then(function () { return netz.googleEnde(c, v, geraetName()); }).then(function (r) { return eingeloggt(r, r.mail || '', note); })
+      .catch(function (e) { fuerAP = false; blick($('anWege')); melde(fehlerText(e)); });
+    return true;
+  }
+  function fehlerText(e) { return e && e.oft ? 'Das ging zu schnell hintereinander. Warte eine Minute und versuch es nochmal.' : e && e.netz ? 'Keine Verbindung zum Server. Versuch es gleich nochmal.' : e && e.falsch ? e.message : 'Das hat nicht geklappt. Versuch es bitte nochmal.'; }
   function anmeldeseite(blick) {
-    var knopf = $('anMailKnopf'), form = $('anMail'), note = $('anNote'), mail = $('anMailAdresse'), pw = $('anPasswort'), neu = $('anNeuesKonto');
-    knopf.hidden = !sichtbar();
-    var anlegen = false;
+    var knopf = $('anMailKnopf'), form = $('anMail'), note = $('anNote'), mail = $('anMailAdresse'), pw = $('anPasswort'), neu = $('anNeuesKonto'), cform = $('anCode'), cfeld = $('anCodeFeld');
+    var anlegen = false, wartet = '';
     function art(n) {
       anlegen = n; $('anMailTitel').textContent = n ? 'Neues AP-Konto' : 'Mit E-Mail anmelden'; $('anMailOk').textContent = n ? 'Konto anlegen' : 'Anmelden';
       neu.textContent = n ? 'Ich habe schon ein Konto' : 'Neues Konto anlegen'; pw.autocomplete = n ? 'new-password' : 'current-password'; $('anPwHinweis').hidden = !n; note.textContent = '';
     }
+    function sperren(f, an) { f.querySelectorAll('button, input').forEach(function (x) { x.disabled = an; }); }
     knopf.onclick = function () { art(false); blick(form); laden().catch(function () {}); };
+    $('anGoogle').onclick = function () { note.textContent = 'Einen Moment …'; googleLos(note); };
     neu.onclick = function () { art(!anlegen); };
+    $('anCodeZurueck').onclick = function () { blick(form); };
+    $('anCodeNochmal').onclick = function () { note.textContent = 'Einen Moment …'; laden().then(function () { return netz.codeNochmal(wartet); }).then(function () { note.textContent = 'Neuer Code ist unterwegs.'; }, function (e) { note.textContent = fehlerText(e); }); };
+    cform.onsubmit = function () {
+      var c = cfeld.value.replace(/\D/g, '');
+      if (c.length < 6) { note.textContent = 'Der Code hat 6 Ziffern.'; cfeld.focus(); return false; }
+      sperren(cform, true); note.textContent = 'Einen Moment …';
+      laden().then(function () { return netz.bestaetigen(wartet, c, geraetName()); }).then(function (r) { cfeld.value = ''; sperren(cform, false); return eingeloggt(r, wartet, note); })
+        .catch(function (e) { sperren(cform, false); note.textContent = fehlerText(e); });
+      return false;
+    };
     form.onsubmit = function () {
       var m = mail.value.trim(), p = pw.value;
       if (!/^\S+@\S+\.\S+$/.test(m)) { note.textContent = 'Schau nochmal auf die E-Mail-Adresse.'; mail.focus(); return false; }
       if (anlegen && p.length < 10) { note.textContent = 'Das Passwort braucht mindestens 10 Zeichen.'; pw.focus(); return false; }
       if (!p) { note.textContent = 'Gib noch dein Passwort ein.'; pw.focus(); return false; }
-      var alle = form.querySelectorAll('button, input'); alle.forEach(function (x) { x.disabled = true; }); note.textContent = 'Einen Moment …';
+      sperren(form, true); note.textContent = 'Einen Moment …';
       laden().then(function () { return netz.anmelden(m, p, geraetName(), anlegen); }).then(function (r) {
-        pw.value = '';
-        if (r.bestaetigen) { alle.forEach(function (x) { x.disabled = false; }); art(false); note.textContent = 'Fast fertig: Tippe auf den Link in der Mail, die gerade an dich rausgeht. Danach meldest du dich hier an.'; return; }
-        return (apGast.stand() === 'konto' && wer().id === r.konto ? Promise.resolve() : gastMitnehmen(r.konto)).then(function () {
-          var vorher = wer().id; schreib('ap_konto', { id: r.konto, mail: m }); apGast.setze('konto');
-          if (vorher !== r.konto) ['ap_verlauf', 'ap_ziele'].forEach(function (k) { localStorage.removeItem(k); });
-          localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', '999');
-          if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-          note.textContent = 'Ich hole deine Daten …';
-          return sync();
-        }).then(function () { location.replace(location.pathname); });
-      }).catch(function (e) {
-        alle.forEach(function (x) { x.disabled = false; });
-        note.textContent = e && e.netz ? 'Keine Verbindung zum Server. Versuch es gleich nochmal.' : e && e.falsch ? e.message : 'Das hat nicht geklappt. Versuch es bitte nochmal.';
-      });
+        pw.value = ''; sperren(form, false);
+        if (r.bestaetigen) { wartet = m; blick(cform); $('anCodeText').textContent = r.nochOffen ? 'Deine Adresse ' + m + ' ist noch nicht bestätigt. Gib den Code aus der Mail ein oder lass dir einen neuen schicken.' : 'Ich habe einen Code an ' + m + ' geschickt. Schau auch im Spam-Ordner nach.'; cfeld.focus(); return; }
+        return eingeloggt(r, m, note);
+      }).catch(function (e) { sperren(form, false); note.textContent = fehlerText(e); });
       return false;
     };
+    googleZurueck(note, blick);
   }
+  // Läuft AP mit Google-Teil und Konto: Hat sich der Geheimcode geändert, merkt sich das Konto den neuen.
+  // Nur für dasselbe AP. Wer hier ein anderes öffnet, behält sein Konto, wie es ist.
+  function googleAbgleich() {
+    var w = wer();
+    if (!w.google || !laeuftMitLink() || !lies('ap_konto_sitzung') || w.gu !== API || w.gk === hash(API + '|' + K)) return;
+    laden().then(codeInsKonto).then(function () { merkeGoogle(w.id, w.mail); }).catch(function () {});
+  }
+  // Umgekehrt: Der Code wurde auf einem anderen Gerät gewechselt. Das Konto kennt den neuen schon.
+  function codeHolen() {
+    var w = wer(); if (!w.google || w.gu !== API || !lies('ap_konto_sitzung')) return;
+    laden().then(function () { return netz.googleTeil(); }).then(function (t) {
+      if (!t || t.adresse !== API || t.code === K) return;
+      codeNehmen(t); w.gk = hash(t.adresse + '|' + t.code); schreib('ap_konto', w); location.replace(location.pathname);
+    }).catch(function () {});
+  }
+  setTimeout(googleAbgleich, 4000);
 
   window.apKonto = {
     id: function () { return wer().id || ''; }, satz: satz, anstossen: anstossen, sync: sync, einstellungen: einstellungen, anmeldeseite: anmeldeseite,
+    verbinden: verbinden, abbruch: function () { fuerAP = false; }, googleAbgleich: googleAbgleich, codeHolen: codeHolen, mail: function () { return wer().google ? wer().mail || 'dein Konto' : ''; },
     starten: function () {   // nach dem Aufbau der App, wenn AP mit einem Konto läuft
       setTimeout(sync, 300);
       setInterval(function () { if (!document.hidden) sync(); }, 60000);

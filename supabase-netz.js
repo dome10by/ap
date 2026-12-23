@@ -10,10 +10,11 @@
       o = o || {};
       var kopf = { apikey: this.key, 'Content-Type': 'application/json' };
       if (o.token) kopf.Authorization = 'Bearer ' + o.token;
+      if (o.prefer) kopf.Prefer = o.prefer;
       return this.fetch(this.url + pfad, { method: o.methode || 'GET', headers: kopf, body: o.daten === undefined ? undefined : JSON.stringify(o.daten) }).then(function (a) {
         return a.text().then(function (t) { var d = null; try { d = t ? JSON.parse(t) : null; } catch (x) {} return { status: a.status, ok: a.status >= 200 && a.status < 300, d: d }; });
       }, function () { throw fehler('Keine Verbindung.', 'netz'); }).then(function (a) {
-        if (a.status >= 500 || a.status === 429) throw fehler('Der Server hakt gerade.', 'netz');
+        if (a.status >= 500 || a.status === 429) { var f = fehler('Der Server hakt gerade.', 'netz'); f.oft = a.status === 429; throw f; }
         return a;
       });
     },
@@ -21,13 +22,48 @@
     anmelden: function (mail, passwort, geraetName, neuesKonto) {
       var ich = this;
       return ich.ruf(neuesKonto ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { methode: 'POST', daten: { email: mail, password: passwort } }).then(function (a) {
+        if (!a.ok && neuesKonto && a.status === 403) throw fehler('AP ist gerade nur auf Einladung. Frag Dominic, ob er deine Adresse freischaltet.', 'falsch');
+        if (!a.ok && !neuesKonto && a.d && a.d.error_code === 'email_not_confirmed') return { bestaetigen: true, nochOffen: true };
+        if (neuesKonto && a.ok && a.d && !a.d.access_token && Array.isArray(a.d.identities) && !a.d.identities.length) throw fehler('Zu dieser Adresse gibt es schon ein Konto. Melde dich damit an, oder nimm „Mit Google anmelden“.', 'falsch');   // so antwortet Supabase auf eine vergebene Adresse
         if (!a.ok) throw fehler(neuesKonto ? 'Das Konto konnte nicht angelegt werden. Prüfe die Adresse und nimm ein längeres Passwort.' : 'E-Mail oder Passwort stimmt nicht.', 'falsch');
-        if (!a.d || !a.d.access_token) return { bestaetigen: true };   // erst den Link in der Mail antippen
-        var s = ich.sitzungAus(a.d);
-        return ich.ruf('/rest/v1/rpc/ap_geraet_neu', { methode: 'POST', token: s.zugang, daten: { name: String(geraetName || '').slice(0, 60) } }).then(function (g) {
-          if (!g.ok || typeof g.d !== 'string') throw fehler('Das Gerät konnte nicht angemeldet werden.');
-          s.geraet = g.d; ich.ablage.schreib(s); return { konto: s.konto, geraet: s.geraet };
-        });
+        if (!a.d || !a.d.access_token) return { bestaetigen: true };   // erst den Code aus der Mail eintippen
+        return ich.mitGeraet(a.d, geraetName);
+      });
+    },
+    // Aus einer frischen Anmeldung ein Gerät machen. Erst danach ist die Sitzung gespeichert.
+    mitGeraet: function (d, geraetName) {
+      var ich = this, s = ich.sitzungAus(d);
+      return ich.ruf('/rest/v1/rpc/ap_geraet_neu', { methode: 'POST', token: s.zugang, daten: { name: String(geraetName || '').slice(0, 60) } }).then(function (g) {
+        if (!g.ok || typeof g.d !== 'string') throw fehler('Das Gerät konnte nicht angemeldet werden.');
+        s.geraet = g.d; ich.ablage.schreib(s); return { konto: s.konto, geraet: s.geraet, mail: d.user && d.user.email };
+      });
+    },
+    // Code aus der Bestätigungsmail
+    bestaetigen: function (mail, code, geraetName) {
+      var ich = this;
+      return ich.ruf('/auth/v1/verify', { methode: 'POST', daten: { type: 'signup', email: mail, token: String(code).replace(/\D/g, '') } }).then(function (a) {
+        if (!a.ok || !a.d || !a.d.access_token) throw fehler('Der Code stimmt nicht oder ist abgelaufen.', 'falsch');
+        return ich.mitGeraet(a.d, geraetName);
+      });
+    },
+    codeNochmal: function (mail) { return this.ruf('/auth/v1/resend', { methode: 'POST', daten: { type: 'signup', email: mail } }).then(function (a) { if (!a.ok) throw fehler('Gerade kann ich keine neue Mail schicken. Warte kurz.', 'falsch'); }); },
+    // Google-Login (PKCE): Adresse für den Sprung zu Google; der Prüfwert bleibt auf dem Gerät
+    googleAdresse: function (zurueck, pruef) {
+      return this.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(zurueck) + '&code_challenge=' + pruef + '&code_challenge_method=s256';
+    },
+    googleEnde: function (code, verifier, geraetName) {
+      var ich = this;
+      return ich.ruf('/auth/v1/token?grant_type=pkce', { methode: 'POST', daten: { auth_code: code, code_verifier: verifier } }).then(function (a) {
+        if (!a.ok || !a.d || !a.d.access_token) throw fehler('Die Anmeldung mit Google hat nicht geklappt.', 'falsch');
+        return ich.mitGeraet(a.d, geraetName);
+      });
+    },
+    // Welcher Google-Teil gehört zu diesem Konto? null = keiner
+    googleTeil: function () { return this.mitZugang('/rest/v1/ap_google?select=adresse,code').then(function (l) { return l && l[0] || null; }); },
+    googleTeilMerken: function (adresse, code) {
+      var ich = this;
+      return ich.zugang().then(function (s) {
+        return ich.mitZugang('/rest/v1/ap_google?on_conflict=konto', { methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', daten: { konto: s.konto, adresse: adresse, code: code, geaendert: new Date(ich.jetzt()).toISOString() } });
       });
     },
     // Gültigen Zugang besorgen. Mehrere Anfragen gleichzeitig erneuern nur einmal, sonst wird der Erneuerungsschlüssel ungültig.

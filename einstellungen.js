@@ -13,7 +13,7 @@
     ['kalender', 'Kalender', 'kal', 'Feiertage und Farben'],
     ['widget', 'Widget und Siri', 'widget', 'Home-Bildschirm und Stimme'],
     ['sicherung', 'Datensicherung', 'sicherung', 'Alles in einer Datei mitnehmen'],
-    ['sicherheit', 'Sicherheit', 'schild', 'Geheimcode und Abmelden'],
+    ['sicherheit', 'Sicherheit', 'schild', 'Anmeldung, Geheimcode, Abmelden'],
     ['hilfe', 'Hilfe und Support', 'hilfe', 'Einführung, Fragen und Ideen'],
     ['ueber', 'Über AP', 'info', 'Made by Dominic.M']
   ];

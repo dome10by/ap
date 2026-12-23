@@ -52,6 +52,7 @@
       if (hell) h.setAttribute('data-hell', ''); else h.removeAttribute('data-hell');
       h.style.colorScheme = hell ? 'light' : 'dark';
       var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', KOPF[t]);
+      var sy = document.querySelector('link[rel="apple-touch-icon"]'); if (sy) sy.setAttribute('href', 'symbol-' + t + '.png');   // das iPhone nimmt das Symbol beim Hinzufügen, danach bleibt es fest
       // eigene Akzentfarbe: aus einer Grundfarbe hellere/dunklere Töne für Verlauf und hellen Modus ableiten
       var a = lies('ap_akzent', '');
       if (/^#[0-9a-f]{6}$/i.test(a)) {
@@ -623,10 +624,13 @@
     <h1>AP<span>.</span></h1>
     <p class="an-satz">Schreib einfach, woran du denken willst. AP merkt es sich.</p>
     <div class="an-teil" id="anWege">
-      <button type="button" class="an-hell" id="anGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.700 17.700 9.500 24 9.500Z"/><path fill="#4285F4" d="M46.100 24.600c0-1.600-.100-3.100-.400-4.600H24v9h12.400c-.500 2.900-2.200 5.300-4.600 6.900l7.400 5.800c4.400-4.100 6.900-10.100 6.900-17.100Z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.700 24c0-1.600.300-3.100.800-4.600l-7.900-6.200A24 24 0 0 0 0 24c0 3.900.900 7.500 2.600 10.800l7.900-6.200Z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.400-5.800c-2.100 1.400-4.800 2.300-8.500 2.300-6.300 0-11.600-4.200-13.500-10l-7.900 6.200C6.500 42.600 14.600 48 24 48Z"/></svg>Mit Google fortfahren</button>
-      <button type="button" id="anMailKnopf" hidden>Mit E-Mail anmelden</button>
-      <button type="button" id="anGast">Als Gast auf diesem Gerät</button>
+      <p id="anVerbinden" hidden>Melde dich einmal an, dann gehört dieses AP zu deinem Konto. Auf neuen Geräten reicht danach die Anmeldung, ohne AP-Link.</p>
+      <button type="button" class="an-hell" id="anGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.700 17.700 9.500 24 9.500Z"/><path fill="#4285F4" d="M46.100 24.600c0-1.600-.100-3.100-.400-4.600H24v9h12.400c-.500 2.900-2.200 5.300-4.600 6.900l7.400 5.800c4.400-4.100 6.900-10.100 6.900-17.100Z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.700 24c0-1.600.300-3.100.800-4.600l-7.900-6.200A24 24 0 0 0 0 24c0 3.900.900 7.500 2.600 10.800l7.900-6.200Z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.400-5.800c-2.100 1.400-4.800 2.300-8.500 2.300-6.300 0-11.600-4.200-13.500-10l-7.900 6.200C6.500 42.600 14.600 48 24 48Z"/></svg>Mit Google anmelden</button>
+      <button type="button" id="anMailKnopf">Mit E-Mail anmelden</button>
+      <button type="button" class="an-link" id="anGast">Ohne Konto, nur auf diesem Gerät</button>
       <button type="button" class="an-link" id="anProbe">Erst ausprobieren</button>
+      <button type="button" class="an-link" id="anAlterLink">Ich habe noch einen AP-Link</button>
+      <button type="button" class="an-link" id="anAbbruch" hidden>Zurück zu AP</button>
     </div>
     <form class="an-teil" id="anPerson" onsubmit="return false" hidden>
       <label for="anName">Wie soll AP dich nennen? (freiwillig)</label>
@@ -647,6 +651,15 @@
       <button type="button" class="an-link" id="anNeuesKonto">Neues Konto anlegen</button>
       <button type="button" class="an-link" id="anMailZurueck">Zurück</button>
     </form>
+    <form class="an-teil" id="anCode" hidden>
+      <h2>Code aus der Mail</h2>
+      <p id="anCodeText">Ich habe dir einen Code geschickt. Schau auch im Spam-Ordner nach.</p>
+      <label for="anCodeFeld">Code</label>
+      <input id="anCodeFeld" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
+      <button type="submit" class="an-hell" id="anCodeOk">Bestätigen</button>
+      <button type="button" class="an-link" id="anCodeNochmal">Code nochmal schicken</button>
+      <button type="button" class="an-link" id="anCodeZurueck">Zurück</button>
+    </form>
     <div class="an-teil einr" id="anLink" hidden>
       <h2>Mit Google verbinden</h2>
       <p>Öffne den Knopf „AP öffnen“ aus deiner Mail <b>„Deine AP-Links“</b> oder füge den Link hier ein.</p>
@@ -658,7 +671,7 @@
       <button type="button" class="an-link" id="anZurueck">Zurück</button>
     </div>
     <p id="anNote" role="status"></p>
-    <details class="an-daten"><summary>Wo liegen meine Daten?</summary><p>Mit Google: in deinem eigenen Google-Konto. Als Gast: nur in diesem Browser auf diesem Gerät. AP verkauft nichts und zeigt keine Werbung.</p></details>
+    <details class="an-daten"><summary>Wo liegen meine Daten?</summary><p>Mit Konto: deine Anmeldung bei Supabase, und wenn du einen eigenen Google-Teil hast, deine Termine in deinem Google-Konto. Ohne Konto: nur in diesem Browser auf diesem Gerät. AP verkauft nichts und zeigt keine Werbung.</p></details>
   </div>
 </div>
 
@@ -2574,7 +2587,7 @@
   var codeFeld = $('codeFeld'), hinweis = $('einrHinweis');
   function ohneCode() {
     document.body.classList.add('ohne-code'); begruessen();
-    if (K) { $('anWege').hidden = true; $('anLink').hidden = false; }   // Code gilt nicht mehr: gleich zum Link-Feld
+    if (K) { $('anWege').hidden = true; $('anLink').hidden = false; apKonto.codeHolen(); }   // Code gilt nicht mehr: das Konto kennt vielleicht den neuen, sonst zum Link-Feld
   }
   var gestartet = false;
   function mitCode() {

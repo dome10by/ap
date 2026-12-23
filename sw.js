@@ -1,8 +1,8 @@
 // AP – startet sofort aus dem Speicher und holt Updates im Hintergrund (stale-while-revalidate).
 // Hier liegt nur die App selbst. Termine und Listen merkt sich die Seite im Gerät (localStorage),
 // der Geheimcode wird nie hier gespeichert. Bei neuer Version: VERSION erhöhen.
-var VERSION = 'ap-33';
-var DATEIEN = ['./', 'index.html', 'design.css', 'bewegung.js', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'regale.js', 'geteilt.js', 'sprache.js', 'schule.js', 'suche.js', 'sicherheit.js', 'sicherung.js', 'gast.js', 'gast-motor.js', 'konto.js', 'konto-daten.js', 'abgleich.js', 'supabase-netz.js', 'tagesplan.js', 'push.js', 'ziele.js', 'system.css', 'glas.js', 'glas.css', 'glas-app.css', 'heute.js', 'einstellungen.js'];
+var VERSION = 'ap-34';
+var DATEIEN = ['./', 'index.html', 'design.css', 'bewegung.js', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'regale.js', 'geteilt.js', 'sprache.js', 'schule.js', 'suche.js', 'sicherheit.js', 'sicherung.js', 'gast.js', 'gast-motor.js', 'konto.js', 'konto-daten.js', 'abgleich.js', 'supabase-netz.js', 'tagesplan.js', 'push.js', 'ziele.js', 'system.css', 'glas.js', 'glas.css', 'glas-app.css', 'heute.js', 'einstellungen.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) {
@@ -40,9 +40,10 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data.json() || {}; } catch (x) {}
-  e.waitUntil(self.registration.showNotification(String(d.titel || 'AP'), {
-    body: String(d.text || 'Du hast eine Erinnerung.'), tag: String(d.tag || 'ap'), icon: 'icon-192.png', badge: 'icon-192.png', lang: 'de'
-  }));
+  var titel = String(d.titel || 'Erinnerung'), text = String(d.text || 'Tippe hier, um AP zu öffnen.');
+  if (d.tag === 'ap-test') { titel = 'Mitteilungen sind an'; text = 'So meldet sich AP bei deinen Terminen.'; }
+  // Karte und Absenderzeile zeichnet das Gerät. Das iPhone nimmt immer das Symbol vom Homebildschirm, icon und badge gelten für die anderen.
+  e.waitUntil(self.registration.showNotification(titel, { body: text, tag: String(d.tag || 'ap'), icon: 'icon-192.png', badge: 'badge-96.png', lang: 'de' }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();

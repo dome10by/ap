@@ -102,16 +102,22 @@
 
   // Von index.html direkt beim Start aufgerufen, damit die Knöpfe ab dem ersten Bild reagieren
   apGast.oberflaeche = function () {
-    var $ = function (id) { return document.getElementById(id); }, wege = $('anWege'), link = $('anLink'), person = $('anPerson'), note = $('anNote'), mail = $('anMail');
-    if (!wege) return;
-    function blick(x) { [wege, link, person, mail].forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0; $('anZurueck').textContent = apGast.an() ? 'Zurück zu AP' : 'Zurück'; }
-    window.apAnmeldeBlick = function (was) { blick(was === 'link' ? link : was === 'mail' ? mail : wege); };
+    var $ = function (id) { return document.getElementById(id); }, wege = $('anWege'), link = $('anLink'), person = $('anPerson'), note = $('anNote'), mail = $('anMail'), code = $('anCode');
+    if (!wege || !$('anAbbruch')) return;   // mitten im Update kann kurz noch die alte Seite im Speicher liegen. AP selbst muss dann trotzdem starten.
+    function blick(x) { [wege, link, person, mail, code].forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0; }
+    // drin: AP läuft schon (Gast, Konto oder mit AP-Link verbunden) und es geht nur ums Anmelden. Dann gibt es einen Weg zurück und keinen Neuanfang.
+    function modus(drin) {
+      $('anGast').hidden = $('anProbe').hidden = drin; $('anAbbruch').hidden = !drin;
+      var verbinden = drin && !apGast.an(); $('anAlterLink').hidden = verbinden; $('anVerbinden').hidden = !verbinden;
+    }
+    window.apAnmeldeBlick = function (was, drin) { modus(!!drin); if (drin) { if (typeof blattZu === 'function') blattZu(); document.body.classList.add('ohne-code'); } blick(was === 'link' ? link : was === 'mail' ? mail : was === 'code' ? code : wege); };
     apKonto.anmeldeseite(blick);
-    $('anMailZurueck').onclick = function () { if (apGast.an()) document.body.classList.remove('ohne-code'); else blick(wege); };
-    $('anGoogle').onclick = function () { blick(link); };
-    $('anZurueck').onclick = function () { $('einrHinweis').textContent = ''; if (apGast.an()) document.body.classList.remove('ohne-code'); else blick(wege); };
+    $('anMailZurueck').onclick = function () { blick(wege); };
+    $('anAbbruch').onclick = function () { apKonto.abbruch(); document.body.classList.remove('ohne-code'); };
+    $('anAlterLink').onclick = function () { blick(link); };
+    $('anZurueck').onclick = function () { $('einrHinweis').textContent = ''; blick(wege); };
     function los(art) {
-      var b = [$('anGast'), $('anProbe'), $('anGoogle')]; b.forEach(function (x) { x.disabled = true; });
+      var b = [$('anGast'), $('anProbe'), $('anGoogle'), $('anMailKnopf')]; b.forEach(function (x) { x.disabled = true; });
       note.textContent = 'Einen Moment …';
       return starten(art).then(function () { location.replace(location.pathname); }, function (e) { b.forEach(function (x) { x.disabled = false; }); note.textContent = e && e.text || 'Das hat nicht geklappt. Versuch es bitte nochmal.'; });
     }
@@ -147,7 +153,7 @@
       : 'Alles liegt nur in diesem Browser auf diesem Gerät. Löschst du die Browser-Daten oder nutzt AP lange nicht, kann es weg sein. Mach dir ab und zu eine Sicherung (weiter unten).'));
     var frage = { probe: 'Beispiele löschen und leer als Gast anfangen?', alt: 'Gast-Daten von diesem Gerät löschen?\n\nWas du nicht übernommen hast, ist danach weg.', '1': 'Alle Gast-Daten löschen?\n\nTermine, Listen und Verlauf sind danach weg und lassen sich ohne Sicherung nicht zurückholen.' }[s];
     if (s === 'alt') knopf('Gast-Daten übernehmen', function () { if (window.apGastUebernehmen) apGastUebernehmen(); else window.addEventListener('load', function () { apGastUebernehmen(); }, { once: true }); });
-    else knopf('Mit Google verbinden', function () { if (typeof blattZu === 'function') blattZu(); document.body.classList.add('ohne-code'); blick(link); });
+    else knopf('Konto anlegen', function () { apAnmeldeBlick('', true); });
     knopf(s === 'probe' ? 'Leer als Gast anfangen' : 'Gast-Daten löschen', function () {
       if (!confirm(frage)) return;
       apGast.weg().then(function () {

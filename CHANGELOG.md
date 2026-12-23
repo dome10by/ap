@@ -1,5 +1,15 @@
 # Was ist neu in AP
 
+## AP 2.0 Glas: Anmeldung und Symbol
+
+- Anmelden mit E-Mail und eigenem Passwort oder mit Google. Den AP-Link braucht man dafür nicht mehr, er geht aber weiter.
+- Neue E-Mail-Konten bestätigt ein Code aus der Mail, eingetippt direkt in AP.
+- Wer AP schon mit dem AP-Link nutzt: Einstellungen, Sicherheit, „Anmeldung einrichten“. Danach reicht auf neuen Geräten die Anmeldung.
+- Wird der Geheimcode gewechselt, bekommen angemeldete Geräte den neuen von selbst.
+- Neues App-Symbol im Glas-Look, passend zum gewählten Design. Das iPhone übernimmt es erst, wenn AP neu zum Homebildschirm hinzugefügt wird.
+- Mitteilungen: neues Symbol, klarere Texte, eigenes Zeichen für die Statusleiste auf Android.
+- Neues Startbild beim Öffnen.
+
 ## AP 2.0 Glas
 
 - Neue Optik für die ganze App: Glasflächen über weichem Licht, das beim Wechseln und Scrollen mitfließt.
