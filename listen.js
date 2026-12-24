@@ -29,9 +29,9 @@
   sektion.innerHTML =
     '<div class="scroll">' +
     '  <div class="listenkopf"><b id="eigenTitel"></b><div class="rechtsknoepfe">' +
-    '    <button type="button" id="eigenTeilen" class="teilen"><svg class="ico" aria-hidden="true"><use href="#i-teilen"/></svg><span class="unsichtbar">Teilen</span></button><button type="button" id="eigenAufr">Aufräumen</button><button type="button" id="eigenMehr" aria-label="Liste umbenennen oder löschen"><svg class="ico" aria-hidden="true"><use href="#i-mehr"/></svg></button></div></div>' +
-    '  <div id="l-eigen"></div>' +
-    '  <div class="listenhinweis">Wischen: → erledigt · ← löschen · Antippen: bearbeiten</div>' +
+    '    <button type="button" id="eigenTeilen" class="teilen"><svg class="ico" aria-hidden="true"><use href="#i-teilen"/></svg><span class="unsichtbar">Teilen</span></button><button type="button" id="eigenMehr" aria-label="Liste umbenennen oder löschen"><svg class="ico" aria-hidden="true"><use href="#i-mehr"/></svg></button></div></div>' +
+    '  <div id="l-eigen" class="liste-glas" role="list"></div>' +
+    '  <div class="listenhinweis">Nach rechts wischen heißt erledigt, nach links löschen, antippen bearbeiten</div>' +
     '</div>' +
     '<form class="eingabe" id="eigenForm"><input placeholder="Neuer Eintrag" autocomplete="off" enterkeyhint="done"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>';
   document.querySelector('main').appendChild(sektion);
@@ -62,7 +62,7 @@
       l.hidden = false;   // Einkauf und To-dos wechseln immer hier, auch wenn der Server eigene Listen noch nicht kennt
       (INFO || GRUND).concat(mit).forEach(function (x) {
         var b = el('button', (x.name === an ? 'an' : '') + (x.geteilt ? ' geteilt' : '')); b.type = 'button';
-        if (x.geteilt) b.setAttribute('aria-label', x.titel + ' (geteilt)');
+        if (x.geteilt) { b.setAttribute('aria-label', x.titel + ' (geteilt)'); b.appendChild(ico('leute')); }
         b.appendChild(document.createTextNode(x.titel));
         var n = LISTEN[x.name] ? LISTEN[x.name].filter(function (y) { return !y.erledigt; }).length : x.offen;
         if (n) b.appendChild(el('span', 'n', String(n)));
@@ -73,7 +73,7 @@
       // nur die Leiste waagerecht scrollen und nur beim Wechsel – sonst springt eine lange Liste nach oben
       var aktivKnopf = l.querySelector('.an');
       if (aktivKnopf && l.dataset.an !== an) {
-        var links = aktivKnopf.offsetLeft - l.offsetLeft - 14, rechts = links + aktivKnopf.offsetWidth + 28;
+        var links = aktivKnopf.offsetLeft - l.offsetLeft - 22, rechts = links + aktivKnopf.offsetWidth + 44;
         if (links < l.scrollLeft || rechts > l.scrollLeft + l.clientWidth) l.scrollLeft = Math.max(0, links);
       }
       l.dataset.an = an || '';
@@ -81,7 +81,7 @@
     ['v-einkauf', 'v-todo'].forEach(function (id) {   // Hinweis: Antippen geht nur mit neuem Google-Teil
       var h = document.querySelector('#' + id + ' .listenhinweis'); if (!h) return;
       if (!h.dataset.basis) h.dataset.basis = h.textContent;
-      h.textContent = h.dataset.basis + (INFO ? ' · Antippen: bearbeiten' : '');
+      h.textContent = h.dataset.basis + (INFO ? ', antippen bearbeiten' : '');
     });
   }
   function infoSetzen(listen) {
@@ -130,16 +130,12 @@
     leisteZeichnen();
   };
 
-  // Nach dem Zeichnen: Einträge markieren (für Antippen) und „↻ täglich“ anzeigen
+  // Nach dem Zeichnen: Einträge markieren (für Antippen) und „täglich“ mit Zeichen anzeigen
   var altZeichne = zeichneListe;
   window.zeichneListe = zeichneListe = function (name) {
     var r = altZeichne.apply(this, arguments);
     try {
       var box = $('l-' + name); if (!box) return r;
-      if (eigen(name) && !(LISTEN[name] || []).length) {
-        box.textContent = '';
-        box.appendChild(el('div', 'leerhinweis', 'Noch nichts auf „' + titelVon(name) + '“.\nSchreib unten, was draufsoll.'));
-      }
       var l = listenFolge(name);
       var els = box.querySelectorAll('.eintrag');
       if (els.length !== l.length) return r;
@@ -147,11 +143,10 @@
         var e = els[i]; if (e.dataset.id === String(x.id)) return;   // Zeile stand schon da und ist beschriftet
         e.dataset.id = x.id;
         if (x.wer || (x.erledigt && x.abVon)) {   // von einem Freund (geteilte Liste)
-          var w = el('span', 'werzeichen', x.erledigt && x.abVon ? '✓ ' + x.abVon : x.wer);
-          var vw = e.querySelector('.vorne'); if (vw) vw.appendChild(w);
+          var vw = e.querySelector('.vorne'); if (vw) vw.appendChild(apVonWem(x));
         }
         if (x.wieder && WIEDER_TEXT[x.wieder]) {
-          var z = el('span', 'wiederzeichen', '↻ ' + (x.erledigt && x.wiederAb ? 'ab ' + kurzTag(new Date(x.wiederAb)) : WIEDER_TEXT[x.wieder]));
+          var z = el('span', 'wiederzeichen'); z.append(ico('wieder'), x.erledigt && x.wiederAb ? 'ab ' + kurzTag(new Date(x.wiederAb)) : WIEDER_TEXT[x.wieder]);
           var v = e.querySelector('.vorne'); if (v) v.appendChild(z);
         }
       });
@@ -168,24 +163,41 @@
     else { LISTEN[name] = eintraege; zahlen(name, eintraege); zeichneListe(name); }
   }
 
+  // Erst wenn der Eintrag auf der neuen Liste steht, verschwindet er von der alten
+  function verlegen(von, nach, x) {
+    api({ aktion: 'liste_neu', name: nach, text: x.text, genau: true, cid: 'neu-' + Date.now() + '-' + Math.random().toString(36).slice(2) }).then(function (r) {
+      if (!r || !r.eintraege) throw { text: r && r.text };
+      var alt = (LISTEN[nach] || []).map(function (y) { return y.id; }), da = r.eintraege.filter(function (y) { return y.text === x.text && alt.indexOf(y.id) < 0; }).pop() || r.eintraege[r.eintraege.length - 1];
+      serverStand(nach, r.eintraege); listeAktion({ aktion: 'liste_weg', name: von, id: x.id });
+      if (window.apRueck) apRueck('„' + x.text + '“ liegt jetzt auf ' + titelVon(nach), function () { verlegen(nach, von, Object.assign({}, x, { id: da.id })); });
+    }).catch(function (e) { toast(e && e.text ? e.text : 'Hat nicht geklappt. Bist du online?'); });
+  }
+
   // ── Eintrag antippen → Blatt ──
   function eintragBlatt(name, x) {
     var b = $('blattEintrag');
     if (!b) { b = el('div', 'blatt'); b.id = 'blattEintrag'; document.body.appendChild(b); }
     b.textContent = '';
     b.appendChild(el('div', 'griff'));
-    b.appendChild(el('h2', null, 'Eintrag bearbeiten'));
+    var kopf = el('h2', null, 'Eintrag bearbeiten'); b.appendChild(kopf);
+    if (mitBildern(name, LISTEN[name] || [])) { var f = el('i', 'fassung gross'); f.appendChild(apSymbole.bild(x.text)); kopf.classList.add('mitbild'); kopf.insertBefore(f, kopf.firstChild); }
     b.appendChild(el('label', null, 'Text'));
     var feldT = el('input'); feldT.value = x.text; feldT.maxLength = 120; b.appendChild(feldT);
     b.appendChild(el('label', null, 'Wiederholen'));
-    var wahl = x.wieder || '', kn = el('div', 'knoepfe');
+    var wahl = x.wieder || '', kn = el('div', 'knoepfe gitter');
     WIEDER.forEach(function (w) {
-      var p = el('button', 'pille' + (w[0] === wahl ? ' an' : ''), w[1]); p.type = 'button';
-      p.onclick = function () { wahl = w[0]; kn.querySelectorAll('.pille').forEach(function (q) { q.classList.toggle('an', q === p); }); };
+      var p = el('button', 'pille' + (w[0] === wahl ? ' an' : ''), w[1]); p.type = 'button'; p.setAttribute('aria-pressed', w[0] === wahl ? 'true' : 'false');
+      p.onclick = function () { haptik(); wahl = w[0]; kn.querySelectorAll('.pille').forEach(function (q) { q.classList.toggle('an', q === p); q.setAttribute('aria-pressed', q === p ? 'true' : 'false'); }); };
       kn.appendChild(p);
     });
     b.appendChild(kn);
     b.appendChild(el('div', 'hinweisleise', 'Wiederkehrende Einträge tauchen nach dem Abhaken automatisch wieder auf – z. B. „Pflanzen gießen“ jede Woche.'));
+    var andere = INFO.filter(function (y) { return y.name !== name; }), ziele = el('div', 'knoepfe');
+    if (andere.length && !x.wieder) {
+      b.appendChild(el('label', null, 'Auf eine andere Liste legen'));
+      andere.forEach(function (y) { var p = el('button', 'pille', y.titel); p.type = 'button'; p.onclick = function () { blattZu(); verlegen(name, y.name, x); }; ziele.appendChild(p); });
+      b.appendChild(ziele);
+    }
     var ok = el('button', 'knopf', 'Speichern'); ok.type = 'button';
     ok.onclick = function () {
       var t = feldT.value.trim(), schritte = [];
@@ -198,7 +210,7 @@
       schritte.forEach(function (d) { p = p.then(function () { return api(d).then(function (r) { if (!r || !r.eintraege) throw { text: (r && r.text) || 'Hat nicht geklappt.' }; letzte = r.eintraege; }); }); });
       p.then(function () {
         if (letzte) serverStand(name, letzte);
-        toast(wahl && wahl !== (x.wieder || '') ? 'Wiederholt sich jetzt ' + WIEDER_TEXT[wahl] + '.' : 'Gespeichert ✨');
+        toast(wahl && wahl !== (x.wieder || '') ? 'Wiederholt sich jetzt ' + WIEDER_TEXT[wahl] + '.' : 'Gespeichert');
       }, function (e) { if (letzte) serverStand(name, letzte); toast(e && e.text ? e.text : 'Hat nicht geklappt. Bist du online?'); });
     };
     b.appendChild(ok);
@@ -231,7 +243,7 @@
     b.appendChild(el('div', 'griff'));
     b.appendChild(el('h2', null, titel));
     b.appendChild(el('label', null, 'Name der Liste'));
-    var f = el('form'), feldN = el('input'); feldN.value = wert; feldN.maxLength = 30; feldN.placeholder = 'z. B. Baumarkt, Urlaub packen, Geschenke';
+    var f = el('form'), feldN = el('input'); feldN.value = wert; feldN.maxLength = 30; feldN.placeholder = 'z. B. Baumarkt oder Urlaub';
     feldN.setAttribute('enterkeyhint', 'done'); f.appendChild(feldN); b.appendChild(f);
     var vorschlaege = el('div', 'knoepfe');
     if (!wert) ['Baumarkt', 'Drogerie', 'Packliste', 'Geschenkideen', 'Filme & Serien'].forEach(function (v) {
@@ -278,7 +290,6 @@
       });
     });
   };
-  $('eigenAufr').onclick = function () { if (aktuell) listeAktion({ aktion: 'liste_aufraeumen', name: aktuell }); };
   function alsText(name) {
     var l = (LISTEN[name] || []).filter(function (x) { return !x.erledigt; });
     if (!l.length) { toast('Die Liste ist leer.'); return; }
@@ -293,14 +304,15 @@
   };
   // Für geteilt.js
   window.apLeisteZeichnen = function () { leisteZeichnen(); };
+  window.apListenTitel = titelVon;
   window.apEigeneAktuell = function () { return aktiv === 'liste' ? aktuell : ''; };
   window.apListenInfo = function () { return INFO; };
   $('eigenForm').onsubmit = function (ev) {
     ev.preventDefault();
     var i = this.querySelector('input'), v = i.value.trim();
     if (!v || !aktuell) return;
-    i.value = '';
-    listeAktion({ aktion: 'liste_neu', name: aktuell, text: v });
+    var d = { aktion: 'liste_neu', name: aktuell, text: v };
+    i.value = ''; listeAktion(d); zeigeNeue(d);
   };
 
   // Chat: „Neue Liste Baumarkt“ → Leiste sofort aktualisieren

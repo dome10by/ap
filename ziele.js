@@ -12,7 +12,6 @@
   'use strict';
   if (!document.getElementById('heute')) return;
   var NS = 'http://www.w3.org/2000/svg';
-  var bewegungAus = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function lies(k, s) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : s; } catch (e) { return s; } }
   function schreib(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function tipp(stark) { try { if (typeof haptik === 'function') haptik(stark); } catch (e) {} }
@@ -21,7 +20,9 @@
   function ausKey(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
   function montag(d) { var t = tagAnfang(d); return plusTage(t, -((t.getDay() + 6) % 7)); }
   function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return zz(Math.floor(s / 60)) + ':' + zz(s % 60); }
-  function dauerText(m) { m = Math.round(m); return m >= 60 ? (Math.round(m / 6) / 10 + '').replace('.', ',') + ' Std' : m + ' Min'; }
+  function dauerText(m, lang) { m = Math.round(m); if (m < 60) return m + ' Min'; return lang ? Math.floor(m / 60) + ' Std' + (m % 60 ? ' ' + m % 60 + ' Min' : '') : (Math.round(m / 6) / 10 + '').replace('.', ',') + ' Std'; }
+  function tat(icon, name) { return window.apSymbole ? apSymbole.tat(icon, name) : el('span', null, icon || ''); }
+  function bildchen(z, klasse) { var f = el('span', 'fassung' + (klasse ? ' ' + klasse : '')); f.appendChild(tat(z.icon, z.name)); return f; }
   function svg(tag, at) { var e = document.createElementNS(NS, tag); Object.keys(at || {}).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; }
   function knopf(cls, text, klick) { var b = el('button', cls, text); b.type = 'button'; if (klick) b.onclick = klick; return b; }
 
@@ -34,6 +35,7 @@
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
     pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/>',
     stopp: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/>',
+    stern: '<path d="m12 3.6 2.5 5.300 5.800.700-4.300 4 1.200 5.700L12 16.400l-5.200 2.900 1.200-5.700-4.300-4 5.800-.700z"/>',
     rueck: '<path d="M4 20.5h16"/><path d="M6.5 17v-4.5M10.5 17V8.5M14.5 17v-6M18.5 17V5"/>'
   };
   (function () {
@@ -125,21 +127,16 @@
   }
 
   // ── Erfolge ──
+  // Kennung, Zeichen auf der Münze (i: = Symbol), Name, was gezählt wird, Ziel
   var ERFOLGE = [
-    ['erster', '✅', 'Erster Haken', function (s) { return s.haken >= 1; }],
-    ['serie3', '🔥', '3 Tage am Stück', function (s) { return s.rekord >= 3; }],
-    ['serie7', '⚡', 'Eine Woche', function (s) { return s.rekord >= 7; }],
-    ['serie14', '💪', '14 Tage', function (s) { return s.rekord >= 14; }],
-    ['serie30', '🏅', 'Ein Monat', function (s) { return s.rekord >= 30; }],
-    ['serie100', '👑', '100 Tage', function (s) { return s.rekord >= 100; }],
-    ['perfekt', '🌟', 'Perfekte Woche', function (s) { return s.perfekt; }],
-    ['fokus1', '🎯', '1 Std Fokus', function (s) { return s.fokus >= 60; }],
-    ['fokus10', '🧠', '10 Std Fokus', function (s) { return s.fokus >= 600; }]
+    ['erster', 'i:haken', 'Erster Haken', 'haken', 1], ['serie3', '3', '3 Tage am Stück', 'rekord', 3], ['serie7', '7', 'Eine Woche', 'rekord', 7],
+    ['serie14', '14', '14 Tage', 'rekord', 14], ['serie30', '30', 'Ein Monat', 'rekord', 30], ['serie100', '100', '100 Tage', 'rekord', 100],
+    ['perfekt', 'i:stern', 'Perfekte Woche', 'perfekt', 1], ['fokus1', '1 h', '1 Std Fokus', 'fokus', 60], ['fokus10', '10 h', '10 Std Fokus', 'fokus', 600]
   ];
   var FREI = lies('ap_erfolge', {});
   function statistik() {
-    var zs = ziele(), s = { haken: 0, rekord: 0, perfekt: false, fokus: 0 };
-    zs.forEach(function (z) { s.haken += z.erledigt.length; s.rekord = Math.max(s.rekord, rekord(z)); });
+    var zs = ziele(), s = { haken: 0, rekord: 0, serie: 0, perfekt: false, fokus: 0 };
+    zs.forEach(function (z) { s.haken += z.erledigt.length; s.rekord = Math.max(s.rekord, rekord(z)); s.serie = Math.max(s.serie, serie(z)); });
     FOKUSLOG.forEach(function (f) { s.fokus += f.m; });
     // perfekte Woche: eine der letzten 8 abgeschlossenen Wochen (Mo–So) ganz geschafft
     if (zs.length) {
@@ -155,15 +152,23 @@
   }
   function pruefeErfolge(still) {
     var s = statistik(), neu = [];
-    ERFOLGE.forEach(function (e) { if (!FREI[e[0]] && e[3](s)) { FREI[e[0]] = Date.now(); neu.push(e); } });
+    ERFOLGE.forEach(function (e) { if (!FREI[e[0]] && +s[e[3]] >= e[4]) { FREI[e[0]] = Date.now(); neu.push(e); } });
     if (!neu.length) return;
     schreib('ap_erfolge', FREI);
     if (still) return;
     var e = neu[neu.length - 1];
     setTimeout(function () {
-      toast(e[1] + ' Erfolg freigeschaltet: ' + e[2] + '!');
+      toast('Erfolg freigeschaltet: ' + e[2] + '!');
       if (typeof window.apKonfetti === 'function') window.apKonfetti(); else tipp(true);
     }, $('toast') && $('toast').classList.contains('an') ? 2700 : 350);   // laufende Meldung erst ausreden lassen
+  }
+
+  // Eine Münze je Erfolg. Der Ring zeigt, wie weit es ist: gezählt wird die laufende Serie, nicht der alte Rekord
+  function muenze(e, s) {
+    var an = !!FREI[e[0]], d = el('div', an ? 'an' : ''), m = el('b', 'muenze'), v = svg('svg', { viewBox: '0 0 72 72', 'aria-hidden': 'true' }), hat = e[3] === 'rekord' ? s.serie : +s[e[3]], rest = e[4] - hat, am = new Date(FREI[e[0]]), teil = an ? 1 : Math.min(.97, hat / e[4]);
+    v.appendChild(svg('circle', { cx: 36, cy: 36, r: 34, class: 'spur' })); if (teil > 0) v.appendChild(svg('circle', { cx: 36, cy: 36, r: 34, class: 'fort', 'stroke-dasharray': (teil * 213.6).toFixed(1) + ' 220' })); m.appendChild(v);
+    m.appendChild(e[1].indexOf('i:') ? el('span', e[1].length > 2 ? 'eng' : null, e[1]) : ico(e[1].slice(2))); d.appendChild(m); d.appendChild(el('strong', null, e[2]));
+    d.appendChild(document.createTextNode(an ? am.getDate() + '.' + (am.getMonth() + 1) + '.' : e[3] === 'rekord' ? 'noch ' + rest + (rest === 1 ? ' Tag' : ' Tage') : e[3] === 'fokus' ? 'noch ' + dauerText(Math.ceil(rest)) : 'noch offen')); return d;
   }
 
   // ── Leiste unter „Heute“ ──
@@ -177,19 +182,18 @@
   box.appendChild(kopf); box.appendChild(leiste);
   var heute = $('heute'); heute.parentNode.insertBefore(box, heute.nextSibling);
 
-  var UMFANG = 2 * Math.PI * 25;
+  var UMFANG = 2 * Math.PI * 29;
+  function ringUm(muenze) {
+    var r = el('div', 'ring'), s = svg('svg', { viewBox: '0 0 62 62', 'aria-hidden': 'true' }), f = svg('circle', { cx: 31, cy: 31, r: 29, class: 'fort', 'stroke-dasharray': UMFANG, 'stroke-dashoffset': UMFANG });
+    s.appendChild(svg('circle', { cx: 31, cy: 31, r: 29, class: 'spur' })); s.appendChild(f); r.appendChild(s); r.appendChild(muenze); r.apTeil = function (t) { f.setAttribute('stroke-dashoffset', (UMFANG * (1 - t)).toFixed(2)); f.classList.toggle('da', t > 0); }; return r;
+  }
   function chip(z) {
     var h = tagAnfang(new Date()), fertig = hat(z, h), frei = !faellig(z, h), n = serie(z);
     var b = el('button', 'zchip' + (fertig ? ' fertig' : '') + (frei && !fertig ? ' frei' : '')); b.type = 'button';
     b.setAttribute('role', 'listitem');
     b.setAttribute('aria-pressed', fertig ? 'true' : 'false');
     b.setAttribute('aria-label', z.name + (fertig ? ', heute geschafft' : frei ? ', heute frei' : ', heute offen') + (n ? ', ' + n + ' am Stück' : '') + '. Halten für Details');
-    var ring = el('div', 'ring');
-    var s = svg('svg', { viewBox: '0 0 56 56', 'aria-hidden': 'true' });
-    s.appendChild(svg('circle', { cx: 28, cy: 28, r: 25, class: 'spur' }));
-    var fort = svg('circle', { cx: 28, cy: 28, r: 25, class: 'fort', 'stroke-dasharray': UMFANG, 'stroke-dashoffset': fertig ? 0 : UMFANG });
-    s.appendChild(fort); ring.appendChild(s);
-    ring.appendChild(el('span', 'em' + (z.icon ? '' : ' buchst'), z.icon || z.name.charAt(0).toUpperCase()));
+    var ring = ringUm(bildchen(z)), lauf = el('span', 'lauf'); lauf.appendChild(el('i')); ring.appendChild(lauf); ring.apTeil(fertig ? 1 : 0);
     var hk = el('span', 'haekchen'); hk.appendChild(ico('haken')); ring.appendChild(hk);
     b.appendChild(ring);
     b.appendChild(el('span', 'name', z.name));
@@ -204,13 +208,13 @@
       var vorher = serie(z), an = umschalten(z, new Date());
       tipp(an);
       b.classList.toggle('fertig', an); b.setAttribute('aria-pressed', an ? 'true' : 'false');
-      fort.setAttribute('stroke-dashoffset', an ? 0 : UMFANG);
-      if (an && !bewegungAus) { b.classList.remove('plopp'); void b.offsetWidth; b.classList.add('plopp'); }
-      setTimeout(zeichnen, 480);
+      ring.apTeil(an ? 1 : 0);
+      if (an && !apBew.ruhig()) lauf.animate([{ rotate: '0deg', opacity: 1 }, { rotate: '324deg', opacity: 1, offset: .9 }, { rotate: '360deg', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.35,0,.2,1)' });   // der Lichtpunkt läuft einmal um die Münze und zieht den Ring zu
+      setTimeout(zeichnen, 760);
       if (an) {
         var jetzt = serie(z);
-        if (jetzt > vorher && [3, 7, 14, 21, 30, 50, 100, 200, 365].indexOf(jetzt) >= 0) toast('🔥 ' + jetzt + ' Tage am Stück: ' + z.name + '!');
-        else if (alleGeschafft()) toast('Alle Gewohnheiten für heute geschafft! ✨');
+        if (jetzt > vorher && [3, 7, 14, 21, 30, 50, 100, 200, 365].indexOf(jetzt) >= 0) toast(jetzt + ' Tage am Stück: ' + z.name + '!');
+        else if (alleGeschafft()) toast('Alle Gewohnheiten für heute geschafft!');
         pruefeErfolge();
       }
     };
@@ -222,25 +226,25 @@
   }
   function karte(icon, t, u, klick, cls) {
     var k = el('button', 'zkarte' + (cls ? ' ' + cls : '')); k.type = 'button';
-    k.appendChild(ico(icon)); var w = el('div'); w.appendChild(el('b', null, t)); if (u) w.appendChild(el('span', null, u)); k.appendChild(w);
+    if (cls === 'laeuft') { var m = el('span', 'fassung'); m.appendChild(ico(icon)); k.appendChild(ringUm(m)); } else k.appendChild(ico(icon)); var w = el('div'); w.appendChild(el('b', null, t)); if (u) w.appendChild(el('span', 'worum', u)); k.appendChild(w);
     k.onclick = klick; return k;
   }
   var zielNeuTipp = $('zielNeuTipp'), fokusTipp = $('fokusTipp');
   if (zielNeuTipp) zielNeuTipp.onclick = function () { bearbeiten(null); };
-  if (fokusTipp) fokusTipp.onclick = fokusZeigen;
+  if (fokusTipp) fokusTipp.onclick = function () { fokusZeigen(); };
 
   function zeichnen() {
     var zs = ziele(), h = tagAnfang(new Date());
     var faelligHeute = zs.filter(function (z) { return faellig(z, h); }), geschafft = faelligHeute.filter(function (z) { return hat(z, h); });
     titel.textContent = zs.length ? 'Gewohnheiten · ' + geschafft.length + '/' + faelligHeute.length : 'Ziele';
     // Bleibt die Ziele-Leiste oberhalb des sichtbaren Verlaufs, dieselbe Nachricht im Blick halten.
-    var verlauf = $('chatScroll'), position = verlauf.scrollTop;
-    var hoehe = box.offsetHeight, ausgleichen = position > 0 && position >= box.offsetTop + hoehe;
-    var scroll = leiste.scrollLeft;
+    var steht = gestartet === 2, verlauf = $('chatScroll'), position = steht ? verlauf.scrollTop : 0;   // beim Start ist noch nichts gerollt, Messen kostet da nur Zeit
+    var hoehe = position > 0 ? box.offsetHeight : 0, ausgleichen = position > 0 && position >= box.offsetTop + hoehe;
+    var scroll = steht ? leiste.scrollLeft : 0;
     leiste.textContent = '';
-    if (rueckblickFaellig()) leiste.appendChild(karte('rueck', 'Dein Wochenrückblick ✨', 'Schau, was du geschafft hast', function () { rueckblickZeigen(); }, 'glanz'));
+    if (rueckblickFaellig()) leiste.appendChild(karte('rueck', 'Dein Wochenrückblick', 'Schau, was du geschafft hast', function () { rueckblickZeigen(); }, 'glanz'));
     if (FOKUS) {
-      var lk = karte('timer', mmss(FOKUS.rest != null ? FOKUS.rest : FOKUS.ende - Date.now()), FOKUS.phase === 'lern' ? (FOKUS.thema || 'Fokus') + ' · Block ' + FOKUS.runde + '/' + FOKUS.runden : 'Pause ☕', fokusZeigen, 'laeuft');
+      var lk = karte('timer', mmss(FOKUS.rest != null ? FOKUS.rest : FOKUS.ende - Date.now()), worum(), function () { fokusZeigen(); }, 'laeuft');
       lk.id = 'zFokusKarte'; leiste.appendChild(lk);
     }
     zs.forEach(function (z) { leiste.appendChild(chip(z)); });
@@ -251,102 +255,73 @@
       leiste.appendChild(plus);
     } else if (!zielNeuTipp || !fokusTipp) {
       leiste.appendChild(karte('ziel', 'Gewohnheit starten', 'Sport, Lernen, Wasser …', function () { bearbeiten(null); }));
-      if (!FOKUS) leiste.appendChild(karte('timer', 'Fokus-Timer', 'Lernblöcke mit Pause', fokusZeigen));
+      if (!FOKUS) leiste.appendChild(karte('timer', 'Fokus-Timer', 'Lernblöcke mit Pause', function () { fokusZeigen(); }));
     }
     fokusLink.hidden = !zs.length || !!FOKUS;
     alleLink.hidden = !zs.length;
     box.hidden = !leiste.childElementCount;
     if (ausgleichen && box.offsetHeight !== hoehe) verlauf.scrollTop = position + box.offsetHeight - hoehe;
-    leiste.scrollLeft = scroll;
+    if (scroll) leiste.scrollLeft = scroll;
   }
 
   // ── Blatt: alle Gewohnheiten, 7 Tage, Erfolge ──
   var blatt = el('div', 'blatt zblatt'); blatt.id = 'blattZiele'; blatt.setAttribute('role', 'dialog'); blatt.setAttribute('aria-modal', 'true'); blatt.hidden = true;
   document.body.appendChild(blatt);
   function blattNeu(t, u) {
-    blatt.textContent = '';
+    blatt.textContent = ''; blatt.style.minHeight = ''; blatt.classList.remove('steht');
     blatt.appendChild(el('div', 'griff'));
     var h = el('h2', null, t); h.id = 'zblattTitel'; blatt.setAttribute('aria-labelledby', 'zblattTitel'); blatt.appendChild(h);
     if (u) blatt.appendChild(el('div', 'unter', u));
     return blatt;
   }
+  function erfolgeMalen(er) { var s = statistik(); er.textContent = ''; ERFOLGE.forEach(function (e) { er.appendChild(muenze(e, s)); }); }
   function zieleZeigen(fokusId) {
-    var zs = ziele();
-    blattNeu('Gewohnheiten', zs.length ? 'Tippe auf einen Tag, um ihn nachzutragen.' : '');
-    var liste = el('div', 'zliste');
-    var h = tagAnfang(new Date());
+    var zs = ziele(), h = tagAnfang(new Date()), liste = el('div', 'zliste'), er = el('div', 'erfolge'), tage = [];
+    blattNeu('Gewohnheiten', zs.length ? 'Tippe auf einen Tag, um ihn nachzutragen.' : ''); blatt.dataset.art = 'liste'; for (var i = 6; i >= 0; i--) tage.push(plusTage(h, -i));
     zs.forEach(function (z) {
-      var k = el('div'); k.dataset.id = z.id;
-      var kp = el('div', 'zkopf');
-      kp.appendChild(el('span', 'em', z.icon || '•'));
-      var n = serie(z), rk = rekord(z), name = el('b', null, z.name);
-      name.appendChild(el('small', null, (n ? '🔥 ' + n + ' am Stück' : 'Noch keine Serie') + (rk > n ? ' · Rekord ' + rk : '') + (z.tage && z.tage.length ? ' · ' + z.tage.map(function (t) { return TAGE[t]; }).join(', ') : '')));
-      kp.appendChild(name);
-      kp.appendChild(knopf('bearb', 'Ändern', function () { bearbeiten(z); }));
-      k.appendChild(kp);
-      var p = el('div', 'punkte');
-      for (var i = 6; i >= 0; i--) (function (d) {
-        var an = hat(z, d), soll = faellig(z, d);
-        var b = el('button', (an ? 'ja' : soll ? '' : 'nein') + (i === 0 ? ' heute' : '')); b.type = 'button';
-        b.setAttribute('aria-label', tagName(d) + ': ' + (an ? 'geschafft' : 'offen'));
-        var kr = el('i'); if (an) kr.appendChild(ico('haken')); b.appendChild(kr);
-        b.appendChild(el('span', null, i === 0 ? 'Heute' : TAGE[d.getDay()]));
-        b.onclick = function () { var j = umschalten(z, d); tipp(j); if (j) pruefeErfolge(); zeichnen(); zieleZeigen(); };
-        p.appendChild(b);
-      })(plusTage(h, -i));
-      k.appendChild(p);
-      liste.appendChild(k);
+      var k = el('div'), kp = el('div', 'zkopf'), name = el('b', null, z.name), info = el('small'), p = el('div', 'punkte'); k.dataset.id = z.id;
+      name.appendChild(info); kp.appendChild(bildchen(z)); kp.appendChild(name); kp.appendChild(knopf('bearb', 'Ändern', function () { bearbeiten(z); })); k.appendChild(kp); k.appendChild(p); liste.appendChild(k);
+      var punkte = tage.map(function (d, i) {
+        var b = knopf('', null, function () { var j = umschalten(z, d); tipp(j); malen(); if (j) pruefeErfolge(); erfolgeMalen(er); zeichnen(); }), kr = el('i'); kr.appendChild(ico('haken')); b.appendChild(kr); b.appendChild(el('span', null, i === 6 ? 'Heute' : TAGE[d.getDay()])); p.appendChild(b); return b;
+      });
+      function malen() {   // nur Zustände ändern, nichts neu bauen: Scrollstand und Bewegung bleiben
+        var n = serie(z), rk = rekord(z), kette = -1; info.textContent = ''; if (n) info.appendChild(ico('flamme'));
+        info.appendChild(document.createTextNode([n ? n + ' am Stück' : 'Noch keine Serie', rk > n ? 'Rekord ' + rk : '', z.tage && z.tage.length ? z.tage.map(function (t) { return TAGE[t]; }).join(', ') : ''].filter(Boolean).join(' · ')));
+        punkte.forEach(function (b, i) { var an = hat(z, tage[i]); b.className = (an ? 'ja' : faellig(z, tage[i]) ? '' : 'nein') + (i === 6 ? ' heute' : ''); b.setAttribute('aria-pressed', String(an)); b.setAttribute('aria-label', tagName(tage[i]) + ': ' + (an ? 'geschafft' : 'offen')); });
+        punkte.forEach(function (b, i) { if (hat(z, tage[i])) { for (var j = kette + 1; kette >= 0 && j <= i; j++) { punkte[j].classList.add('kette'); if (i - kette > 1) punkte[j].classList.add('lose'); } kette = i; } else if (faellig(z, tage[i])) kette = -1; });   // was ohne Lücke aufeinander folgt, hängt zusammen. Freie Tage unterbrechen nicht
+      }
+      malen();
     });
-    blatt.appendChild(liste);
-    blatt.appendChild(knopf('knopf', zs.length ? 'Neue Gewohnheit' : 'Erste Gewohnheit anlegen', function () { bearbeiten(null); }));
-    blatt.appendChild(el('label', null, 'Erfolge'));
-    var er = el('div', 'erfolge');
-    ERFOLGE.forEach(function (e) {
-      var d = el('div', FREI[e[0]] ? 'an' : ''); d.appendChild(el('b', null, e[1])); d.appendChild(el('strong', null, e[2]));
-      if (FREI[e[0]]) { var am = new Date(FREI[e[0]]); d.appendChild(document.createTextNode(am.getDate() + '.' + (am.getMonth() + 1) + '.')); } else d.appendChild(document.createTextNode('noch offen'));
-      er.appendChild(d);
-    });
-    blatt.appendChild(er);
-    blatt.appendChild(knopf('knopf leise', 'Wochenrückblick ansehen', function () { rueckblickZeigen(); }));
-    blatt.appendChild(knopf('knopf leise', 'Fokus-Timer', function () { fokusZeigen(); }));
-    blattAuf(blatt);
-    if (fokusId) { var ziel = blatt.querySelector('[data-id="' + fokusId + '"]'); if (ziel) ziel.scrollIntoView({ block: 'center' }); }
+    blatt.appendChild(liste); blatt.appendChild(knopf('knopf', zs.length ? 'Neue Gewohnheit' : 'Erste Gewohnheit anlegen', function () { bearbeiten(null); }));
+    blatt.appendChild(el('label', null, 'Erfolge')); erfolgeMalen(er); blatt.appendChild(er);
+    blatt.appendChild(knopf('knopf leise', 'Wochenrückblick ansehen', function () { rueckblickZeigen(); })); blatt.appendChild(knopf('knopf leise', 'Fokus-Timer', function () { fokusZeigen(); }));
+    blattAuf(blatt); if (fokusId) { var ziel = blatt.querySelector('[data-id="' + fokusId + '"]'); if (ziel) ziel.scrollIntoView({ block: 'center' }); }
   }
 
-  var SYMBOLE = ['🏃', '💪', '📚', '🧠', '💧', '🧘', '🥗', '😴', '🎸', '✍️', '🧹', '💊', '🚶', '🌱', '📵', '🦷'];
   function bearbeiten(z) {
     var neu = !z;
     var w = { name: z ? z.name : '', icon: z ? z.icon : '🏃', tage: z ? (z.tage || []).slice() : [] };
     blattNeu(neu ? 'Neue Gewohnheit' : 'Gewohnheit ändern');
     blatt.appendChild(el('label', null, 'Was willst du regelmäßig machen?'));
-    var feld = el('input'); feld.value = w.name; feld.placeholder = 'z. B. Sport, Vokabeln, 2 Liter trinken'; feld.maxLength = 40; feld.setAttribute('enterkeyhint', 'done'); feld.setAttribute('aria-label', 'Name der Gewohnheit');
+    var feld = el('input'); feld.value = w.name; feld.placeholder = 'z. B. Sport oder Vokabeln'; feld.maxLength = 40; feld.setAttribute('enterkeyhint', 'done'); feld.setAttribute('aria-label', 'Name der Gewohnheit');
     blatt.appendChild(feld);
-    var vorschlaege = el('div', 'wahl'); vorschlaege.style.marginTop = '8px';
-    if (neu) [['Sport', '🏃'], ['Lernen', '📚'], ['Lesen', '🧠'], ['Wasser trinken', '💧'], ['Meditieren', '🧘'], ['Früh schlafen', '😴']].forEach(function (v) {
-      vorschlaege.appendChild(knopf('pille', v[1] + ' ' + v[0], function () { feld.value = v[0]; w.icon = v[1]; iconsZeichnen(); }));
-    });
-    blatt.appendChild(vorschlaege);
-    blatt.appendChild(el('label', null, 'Symbol'));
-    var icons = el('div', 'wahl icons');
-    function iconsZeichnen() {
-      icons.textContent = '';
-      SYMBOLE.forEach(function (s) { var p = knopf('pille' + (s === w.icon ? ' an' : ''), s, function () { w.icon = s; iconsZeichnen(); }); p.setAttribute('aria-label', 'Symbol ' + s); icons.appendChild(p); });
-    }
-    iconsZeichnen(); blatt.appendChild(icons);
-    blatt.appendChild(el('label', null, 'Wann?'));
-    var tage = el('div', 'wahl');
-    function tageZeichnen() {
-      tage.textContent = '';
-      tage.appendChild(knopf('pille' + (!w.tage.length ? ' an' : ''), 'Jeden Tag', function () { w.tage = []; tageZeichnen(); }));
-      [1, 2, 3, 4, 5, 6, 0].forEach(function (t) {
-        tage.appendChild(knopf('pille' + (w.tage.indexOf(t) >= 0 ? ' an' : ''), TAGE[t], function () {
-          var i = w.tage.indexOf(t); if (i >= 0) w.tage.splice(i, 1); else w.tage.push(t);
-          if (w.tage.length === 7) w.tage = [];
-          tageZeichnen();
-        }));
+    if (neu) {
+      var vorschlaege = el('div', 'wahl vorschlag');
+      [['Sport', '🏃'], ['Lesen', '📚'], ['Lernen', '🧠'], ['Wasser trinken', '💧'], ['Meditieren', '🧘'], ['Früh schlafen', '😴']].forEach(function (v) {
+        var p = knopf('pille mitbild', null, function () { feld.value = v[0]; w.icon = v[1]; iconsMalen(); tipp(); }); p.appendChild(tat(v[1])); p.appendChild(document.createTextNode(v[0])); vorschlaege.appendChild(p);
       });
+      blatt.appendChild(vorschlaege);
     }
-    tageZeichnen(); blatt.appendChild(tage);
+    blatt.appendChild(el('label', null, 'Bild'));
+    var icons = el('div', 'wahl icons'), zeichen = Object.keys(window.apSymbole ? apSymbole.TUN : {}); if (w.icon && zeichen.indexOf(w.icon) < 0) zeichen.unshift(w.icon);   // ein älteres eigenes Zeichen bleibt wählbar
+    icons.setAttribute('role', 'group'); icons.setAttribute('aria-label', 'Bild'); var bilder = zeichen.map(function (s) { var p = knopf('fassung', null, function () { w.icon = s; iconsMalen(); tipp(); }); p.appendChild(tat(s)); p.setAttribute('aria-label', apSymbole.TUN[s] ? apSymbole.TUN[s][1] : s); icons.appendChild(p); return p; });
+    function iconsMalen() { bilder.forEach(function (p, i) { var an = zeichen[i] === w.icon; p.classList.toggle('an', an); p.setAttribute('aria-pressed', String(an)); }); }
+    iconsMalen(); blatt.appendChild(icons);
+    blatt.appendChild(el('label', null, 'Wann?'));
+    var tage = el('div', 'wahl tage'), reihe = [1, 2, 3, 4, 5, 6, 0], alle = knopf('pille', 'Jeden Tag', function () { w.tage = []; tageMalen(); tipp(); }); tage.appendChild(alle);
+    var einzeln = reihe.map(function (t) { var p = knopf('pille', TAGE[t], function () { var i = w.tage.indexOf(t); if (i >= 0) w.tage.splice(i, 1); else w.tage.push(t); if (w.tage.length === 7) w.tage = []; tageMalen(); tipp(); }); p.setAttribute('aria-label', TAGE_LANG[t]); tage.appendChild(p); return p; });
+    function tageMalen() { [alle].concat(einzeln).forEach(function (p, i) { var an = i ? w.tage.indexOf(reihe[i - 1]) >= 0 : !w.tage.length; p.classList.toggle('an', an); p.setAttribute('aria-pressed', String(an)); }); }
+    tageMalen(); blatt.appendChild(tage);
     blatt.appendChild(knopf('knopf', neu ? 'Anlegen' : 'Speichern', function () {
       var name = feld.value.replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!name) { feld.focus(); toast('Wie soll die Gewohnheit heißen?'); return; }
@@ -412,23 +387,38 @@
         if (FOKUS.runde >= FOKUS.runden) { var fertig = FOKUS; FOKUS = null; fokusSichern(); fokusEnde(fertig); return true; }
         FOKUS.phase = 'pause'; FOKUS.start = FOKUS.ende; FOKUS.ende += FOKUS.pause * 60000;
       } else { FOKUS.runde++; FOKUS.phase = 'lern'; FOKUS.start = FOKUS.ende; FOKUS.ende += FOKUS.lern * 60000; }
+      FOKUS.plus = 0; mehr.setze(0);
     }
     if (wechsel) { fokusSichern(); pruefeErfolge(); if (Date.now() - (FOKUS.start || 0) < 5000) gong(FOKUS.phase === 'lern'); }
     return wechsel;
   }
   function fokusEnde(f) {
-    gong(true); zeichnen(); kopfZeichnen();
-    var gesamt = f.runden * f.lern;
-    toast('Geschafft! ' + dauerText(gesamt) + ' Fokus' + (f.kal ? ' – steht im Kalender.' : '.'));
-    if (typeof window.apKonfetti === 'function') window.apKonfetti();
+    gong(true); zeichnen(); kopfZeichnen(); document.title = 'AP';
+    var gesamt = f.runden * f.lern + (f.mehr || 0), u = offenesBlatt === blatt && blatt.dataset.art === 'fokus' && blatt.querySelector('.fuhr');
+    if (u) fertigZeigen(f, gesamt, u); else toast('Geschafft! ' + dauerText(gesamt, true) + ' Fokus' + (f.kal ? ', steht im Kalender.' : '.'));
+    if (typeof window.apKonfetti === 'function') { var o = u && u.getBoundingClientRect(); if (o) window.apKonfetti(o.left + o.width / 2, o.top + o.height * .4); else window.apKonfetti(); }
     pruefeErfolge();
-    if (offenesBlatt === blatt && blatt.dataset.art === 'fokus') fokusZeigen();
   }
-  function fokusStart() {
-    tonBereit();
+  // Der Ring schließt sich, in der Mitte steht, was geschafft ist
+  function fertigZeigen(f, gesamt, u) {
+    var m = u.querySelector('.mitte'), h = el('i', 'ff-haken'), ende = el('div', 'fende'); u.classList.add('fertig'); u.classList.remove('angehalten'); u.removeAttribute('role'); if (sitz) sitz.schliessen();
+    m.textContent = ''; h.appendChild(ico('haken')); m.appendChild(h); m.appendChild(el('strong', null, dauerText(gesamt, true))); m.appendChild(el('span', 'phase', 'Fokus geschafft'));
+    if (!apBew.ruhig()) { var von = 8 - (h.offsetTop + m.offsetTop + h.offsetHeight / 2); h.animate([{ translate: '0 ' + von + 'px', scale: .27 }, { translate: '0 0', scale: 1.08, offset: .72 }, { translate: '0 0', scale: 1 }], { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)' }); h.firstChild.animate([{ opacity: 0, scale: .3 }, { opacity: 0, scale: .3, offset: .6 }, { opacity: 1, scale: 1 }], { duration: 700, easing: 'cubic-bezier(.3,1.3,.5,1)' }); }   // der Lichtpunkt springt vom Ring in die Mitte und wird zum Haken
+    ende.appendChild(knopf('knopf', 'Fertig', function () { blattZu(); })); ende.appendChild(knopf('knopf leise', 'Noch ein Block', function () { fokusStart(1); }));
+    blatt.querySelector('.fknoepfe').replaceWith(ende); blatt.querySelector('.ffuss').textContent = f.kal ? (f.runden > 1 ? 'Jeder Block steht im Kalender.' : 'Steht im Kalender.') : ''; ansage('Geschafft! ' + dauerText(gesamt, true) + ' Fokus.');
+  }
+  function ansage(t) { var a = el('span', 'unsichtbar', t); a.setAttribute('role', 'status'); blatt.appendChild(a); }
+  function fokusStart(runden) {
+    tonBereit(); if (typeof runden !== 'number') runden = EINST.runden;
     var j = Date.now();
-    FOKUS = { thema: EINST.thema || '', lern: EINST.lern, pause: EINST.pause, runden: EINST.runden, kal: EINST.kal, ziel: EINST.ziel || null, runde: 1, phase: 'lern', start: j, ende: j + EINST.lern * 60000, rest: null };
+    FOKUS = { thema: EINST.thema || '', lern: EINST.lern, pause: EINST.pause, runden: runden, kal: EINST.kal, ziel: EINST.ziel || null, runde: 1, phase: 'lern', start: j, ende: j + EINST.lern * 60000, rest: null, plus: 0, mehr: 0 };
+    if (document.activeElement && blatt.contains(document.activeElement)) document.activeElement.blur();
     fokusSichern(); tipp(true); zeichnen(); kopfZeichnen(); fokusZeigen(); laufen();
+  }
+  function fokusMehr() {   // fünf Minuten nur für diesen Block, die nächsten bleiben, wie sie waren
+    if (!FOKUS) return; if (FOKUS.rest != null) FOKUS.rest += 300000; else FOKUS.ende += 300000;
+    FOKUS.plus = (FOKUS.plus || 0) + 5; if (FOKUS.phase === 'lern') FOKUS.mehr = (FOKUS.mehr || 0) + 5; fokusSichern(); tipp(); mehr.ziel(FOKUS.plus); fokusTick();
+    var z = blatt.querySelector('.fuhr .zeit'); if (z && !apBew.ruhig()) z.animate([{ translate: '0 -7px', opacity: .5 }, { translate: '0 0', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)' });
   }
   function fokusPause() {
     if (!FOKUS) return;
@@ -439,11 +429,11 @@
   function fokusStopp() {
     if (!FOKUS) return;
     var bis = FOKUS.rest != null ? FOKUS.angehalten : Date.now(), min = (bis - FOKUS.start) / 60000;
-    var f = FOKUS;
-    if (f.phase === 'lern' && min >= 5) blockFertig(f.start, min);
+    var f = FOKUS, zaehlt = f.phase === 'lern' && min >= 5;
+    if (zaehlt) blockFertig(f.start, min);
     FOKUS = null; fokusSichern(); tipp(); zeichnen(); kopfZeichnen(); fokusZeigen();
-    if (f.phase === 'lern' && min >= 5) toast(dauerText(min) + ' Fokus gespeichert' + (f.kal ? ' – steht im Kalender.' : '.'));
-    else if (f.phase === 'lern' && f.runde === 1) toast('Gestoppt. Unter 5 Minuten wird nichts eingetragen.');
+    if (zaehlt) toast(dauerText(min, true) + ' Fokus gespeichert' + (f.kal ? ', steht im Kalender.' : '.'));
+    else rueckgaengig(f.phase === 'lern' ? 'Gestoppt. Unter 5 Minuten zählt AP nicht.' : 'Gestoppt.', function () { FOKUS = f; fokusSichern(); zeichnen(); kopfZeichnen(); laufen(); fokusTick(); if (FOKUS && offenesBlatt === blatt) fokusZeigen(); });
   }
   var tickZeit = null;
   function laufen() { clearInterval(tickZeit); if (FOKUS) tickZeit = setInterval(fokusTick, 250); }
@@ -451,44 +441,63 @@
     if (!FOKUS) { clearInterval(tickZeit); document.title = 'AP'; return; }
     fokusWeiter();
     if (!FOKUS) return;
-    var rest = FOKUS.rest != null ? FOKUS.rest : FOKUS.ende - Date.now(), text = mmss(rest);
-    document.title = text + ' · ' + (FOKUS.phase === 'lern' ? 'Fokus' : 'Pause');
-    var k = $('zFokusKarte'); if (k) { k.querySelector('b').textContent = text; k.querySelector('span').textContent = FOKUS.phase === 'lern' ? (FOKUS.thema || 'Fokus') + ' · Block ' + FOKUS.runde + '/' + FOKUS.runden : 'Pause ☕'; }
-    if (kopfKnopf) kopfKnopf.lastChild.textContent = text;
-    var u = blatt.querySelector('.fuhr');
-    if (u && offenesBlatt === blatt) {
-      var gesamt = (FOKUS.phase === 'lern' ? FOKUS.lern : FOKUS.pause) * 60000;
-      u.querySelector('.zeit').textContent = text;
-      u.querySelector('.fort').setAttribute('stroke-dashoffset', String(UHR * Math.min(1, Math.max(0, rest / gesamt))));
-      u.querySelector('.phase').textContent = FOKUS.phase === 'lern' ? 'Lernblock ' + FOKUS.runde + ' von ' + FOKUS.runden : 'Pause · gleich Block ' + (FOKUS.runde + 1);
-      u.classList.toggle('pause', FOKUS.phase === 'pause'); u.classList.toggle('angehalten', FOKUS.rest != null);
-      var pk = blatt.querySelector('[data-f="pause"]'); if (pk) { pk.textContent = ''; pk.appendChild(ico(FOKUS.rest != null ? 'play' : 'pause')); pk.setAttribute('aria-label', FOKUS.rest != null ? 'Weiter' : 'Anhalten'); }
-      blatt.querySelectorAll('.frunden i').forEach(function (p, i) { p.className = i + 1 < FOKUS.runde || (i + 1 === FOKUS.runde && FOKUS.phase === 'pause') ? 'an' : i + 1 === FOKUS.runde ? 'jetzt' : ''; });
-    }
+    var lern = FOKUS.phase === 'lern', steht = FOKUS.rest != null, rest = steht ? FOKUS.rest : FOKUS.ende - Date.now(), text = mmss(rest), teil = Math.min(1, Math.max(0, 1 - rest / (((lern ? FOKUS.lern : FOKUS.pause) + (FOKUS.plus || 0)) * 60000)));
+    document.title = text + ' · ' + (lern ? 'Fokus' : 'Pause');
+    var k = $('zFokusKarte'); if (k) { setz(k.querySelector('b'), text); setz(k.querySelector('.worum'), worum()); k.querySelector('.ring').apTeil(teil); k.classList.toggle('angehalten', steht); }
+    if (kopfKnopf) { setz(kopfKnopf.lastChild, text); kopfKnopf.apTeil(teil); kopfKnopf.classList.toggle('angehalten', steht); kopfKnopf.setAttribute('aria-label', (lern ? 'Fokus' : 'Pause') + (steht ? ' angehalten' : '') + ', noch ' + text + '. Timer öffnen'); }
+    var u = blatt.querySelector('.fuhr'); if (!u || offenesBlatt !== blatt || !sitz) return;
+    var pos = (FOKUS.runde - 1) * 2 + (lern ? 0 : 1), t = teileVon(FOKUS.lern, FOKUS.pause, FOKUS.runden); t[pos].min += mehr.x; sitz.zeige(t, pos, teil);
+    setz(u.querySelector('.zeit span'), text.slice(0, -3)); setz(u.querySelector('.zeit small'), text.slice(-3));
+    setz(u.querySelector('.phase'), lern ? (FOKUS.runden > 1 ? 'Block ' + FOKUS.runde + ' von ' + FOKUS.runden : 'Fokus') : 'Pause'); setz(u.querySelector('.bis'), steht ? 'Angehalten' : (lern ? 'bis ' : 'weiter um ') + hhmm(new Date(FOKUS.ende)) + ' Uhr');
+    u.classList.toggle('angehalten', steht); var pk = blatt.querySelector('[data-f="pause"]'), wort = steht ? 'Weiter' : 'Anhalten';
+    if (pk && pk.lastChild.textContent !== wort) { var i = pk.firstChild; i.textContent = ''; i.appendChild(ico(steht ? 'play' : 'pause')); pk.lastChild.textContent = wort; pk.setAttribute('aria-label', wort); if (!apBew.ruhig()) i.firstChild.animate([{ scale: .6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); }
   }
-  var UHR = 2 * Math.PI * 104;
+  function setz(e, t) { if (e && e.textContent !== t) e.textContent = t; }
+  function worum() { return FOKUS.phase === 'lern' ? (FOKUS.thema || 'Fokus') + (FOKUS.runden > 1 ? ' · Block ' + FOKUS.runde + '/' + FOKUS.runden : '') : 'Pause'; }
+
+  // ── Die Sitzung als Linie ── Blöcke breit, Pausen schmal, der Lichtpunkt steht bei jetzt.
+  // Gerade und Ring sind dieselbe Kurve, nur verschieden stark gekrümmt (p: 0 gerade, 1 rund). So biegt sie sich beim Start zum Ring und beim Stoppen wieder auf
+  var sitz = null, mehr = new apBew.Zahl(0, function () { if (FOKUS && sitz && sitz.rund) fokusTick(); }, 'gross');
+  function teileVon(lern, pause, runden) { var l = [], i, da; for (i = 0; i < Math.ceil(runden - .001); i++) { da = Math.min(1, runden - i); if (i) l.push({ min: pause * da, art: 1, da: da }); l.push({ min: lern * da, art: 0, da: i ? da : 0 }); } return l; }
+  function sitzung(rund, alt) {   // alt: { rund, k } die Linie, aus der diese entsteht
+    var e = el('div', 'sitz'), s = svg('svg', { 'aria-hidden': 'true' }), punkt = el('i', 'l-punkt'), m = null, p = rund ? 1 : 0, spalt = 1, teile = [], hier = 0, teil = 0, bieg, zu;
+    var wege = ['s-lern', 's-pause', 's-lern voll', 's-pause voll'].map(function (k) { var x = svg('path', { class: k }); s.appendChild(x); return x; }); e.appendChild(s); e.appendChild(punkt);
+    function form(k, r) { return r ? { x: k.left + k.width / 2, y: k.top + 8, l: Math.PI * (k.width - 16) } : { x: k.left + 7, y: k.top + k.height / 2, l: k.width - 14 }; }
+    function messen() {
+      if (!e.clientWidth) return; var a = form({ left: 0, top: 0, width: e.clientWidth, height: e.clientHeight }, rund), v = a;
+      if (alt) { var z = apBew.lupe(blatt), n = e.getBoundingClientRect(); v = form({ left: (alt.k.left - n.left) / z, top: (alt.k.top - n.top) / z, width: alt.k.width / z, height: alt.k.height / z }, alt.rund); }
+      m = rund ? [v, a] : [a, v]; malen();
+    }
+    function malen() {
+      if (!m || !teile.length) return; function misch(n) { return m[0][n] + (m[1][n] - m[0][n]) * p; }
+      var L = misch('l'), k = 2 * Math.PI * Math.min(1, Math.max(0, p)) / L, x0 = misch('x'), y0 = misch('y'), g = (13 + 5 * p) * spalt, alle = 0, luecken = p, d = ['', '', '', ''], s = 0;
+      teile.forEach(function (t, i) { alle += t.min; if (i) luecken += t.da; }); var je = (L - g * luecken) / alle;
+      function ort(s) { var w = k * s; return w < 1e-4 ? [x0 + s, y0] : [x0 + Math.sin(w) / k, y0 + (1 - Math.cos(w)) / k]; }
+      function strich(a, b) { var w = k * (b - a), u, v, r = (1 / k).toFixed(1); if (w > 6.27) { b = a + 6.27 / k; w = 6.27; } u = ort(a); v = ort(b); return 'M' + u[0].toFixed(2) + ' ' + u[1].toFixed(2) + (w < 1e-3 ? 'L' : 'A' + r + ' ' + r + ' 0 ' + (w > Math.PI ? 1 : 0) + ' 1 ') + v[0].toFixed(2) + ' ' + v[1].toFixed(2); }
+      teile.forEach(function (t, i) {
+        if (i) s += g * t.da; var l = t.min * je, f = i < hier ? 1 : i === hier ? teil : 0; d[t.art] += strich(s, s + l); if (f > 0) d[t.art + 2] += strich(s, s + l * f);
+        if (i === hier || i === teile.length - 1 && hier > i) { var o = ort(s + l * f); punkt.style.transform = 'translate(' + o[0].toFixed(2) + 'px,' + o[1].toFixed(2) + 'px)'; } s += l;
+      });
+      wege.forEach(function (w, i) { w.setAttribute('d', d[i]); });
+    }
+    if (window.ResizeObserver) new ResizeObserver(messen).observe(e);
+    return { e: e, rund: rund, messen: messen, zeige: function (t, h, f) { teile = t; hier = h; teil = f; malen(); },
+      los: function () { messen(); if (alt) { bieg = new apBew.Zahl(rund ? 0 : 1, function (x) { p = x; malen(); }, 'gross'); bieg.ziel(rund ? 1 : 0); } },
+      schliessen: function () { e.classList.add('ganz'); hier = teile.length; teil = 1; zu = new apBew.Zahl(1, function (x) { spalt = Math.max(0, x); malen(); }, 'gross'); zu.ziel(0); } };
+  }
+  function vorher() { return sitz && sitz.e.isConnected && sitz.e.offsetWidth && offenesBlatt === blatt ? { rund: sitz.rund, k: sitz.e.getBoundingClientRect() } : null; }
   function heuteFokus() { var h = tagAnfang(new Date()).getTime(); return FOKUSLOG.filter(function (f) { return f.s >= h; }).reduce(function (a, f) { return a + f.m; }, 0); }
   function fokusZeigen() {
-    blattNeu('Fokus-Timer', FOKUS ? (FOKUS.thema ? FOKUS.thema : 'Konzentriert bleiben – Handy weglegen 📵') : 'Lernblöcke mit Pause. Jeder geschaffte Block landet im Kalender.');
-    blatt.dataset.art = 'fokus';
+    var alt = vorher(), hoch = alt ? blatt.offsetHeight : 0, zs = ziele();
+    blattNeu(FOKUS ? FOKUS.thema || 'Fokus' : 'Fokus-Timer'); blatt.dataset.art = 'fokus'; blatt.classList.toggle('steht', !!FOKUS); blatt.classList.toggle('frisch', !!alt); if (hoch) blatt.style.minHeight = 'min(' + hoch + 'px, 88dvh)';   // beim Starten und Stoppen bleibt das Blatt gleich hoch
     if (FOKUS) {
-      var u = el('div', 'fuhr');
-      var s = svg('svg', { viewBox: '0 0 230 230', width: 230, height: 230, 'aria-hidden': 'true' });
-      s.appendChild(svg('circle', { cx: 115, cy: 115, r: 104, class: 'spur' }));
-      s.appendChild(svg('circle', { cx: 115, cy: 115, r: 104, class: 'fort', 'stroke-dasharray': UHR, 'stroke-dashoffset': UHR }));
-      u.appendChild(s);
-      var m = el('div', 'mitte'); m.appendChild(el('div', 'zeit', '--:--')); m.appendChild(el('div', 'phase', '')); u.appendChild(m);
-      u.setAttribute('role', 'timer'); u.setAttribute('aria-live', 'off');
-      blatt.appendChild(u);
-      var r = el('div', 'frunden'); for (var i = 0; i < FOKUS.runden; i++) r.appendChild(el('i')); blatt.appendChild(r);
-      var kn = el('div', 'fknoepfe');
-      var stopp = knopf(null, null, fokusStopp); stopp.appendChild(ico('stopp')); stopp.setAttribute('aria-label', 'Stoppen');
-      var pause = knopf('haupt', null, fokusPause); pause.dataset.f = 'pause';
-      var plus = knopf(null, '+5', function () { if (!FOKUS) return; if (FOKUS.rest != null) FOKUS.rest += 300000; else FOKUS.ende += 300000; if (FOKUS.phase === 'lern') FOKUS.lern += 5; else FOKUS.pause += 5; fokusSichern(); fokusTick(); tipp(); });
-      plus.setAttribute('aria-label', '5 Minuten mehr'); plus.style.fontWeight = '800';
-      kn.appendChild(stopp); kn.appendChild(pause); kn.appendChild(plus);
-      blatt.appendChild(kn);
-      blattAuf(blatt); fokusTick();
+      var u = el('div', 'fuhr'), m = el('div', 'mitte'), z = el('div', 'zeit'), kn = el('div', 'fknoepfe'), dafuer = FOKUS.ziel && zs.filter(function (x) { return x.id === FOKUS.ziel; })[0];
+      sitz = sitzung(true, alt); u.appendChild(sitz.e); m.appendChild(el('div', 'phase')); z.appendChild(el('span')); z.appendChild(el('small')); m.appendChild(z); m.appendChild(el('div', 'bis')); u.appendChild(m); u.setAttribute('role', 'timer'); u.setAttribute('aria-live', 'off'); blatt.appendChild(u);
+      [['Stoppen', 'stopp', fokusStopp], ['Anhalten', 'pause', fokusPause], ['5 Min mehr', '', fokusMehr]].forEach(function (x, i) {
+        var b = knopf(i === 1 ? 'haupt' : '', null, x[2]), k = el('i'); if (i === 1) b.dataset.f = 'pause'; k.appendChild(x[1] ? ico(x[1]) : el('b', null, '+5')); b.appendChild(k); b.appendChild(el('span', null, x[0])); b.setAttribute('aria-label', x[0]); kn.appendChild(b);
+      });
+      blatt.appendChild(kn); blatt.appendChild(el('div', 'ffuss', dafuer && FOKUS.kal ? 'Zählt für „' + dafuer.name + '“ und steht danach im Kalender.' : dafuer ? 'Zählt für „' + dafuer.name + '“.' : FOKUS.kal ? 'Jeder geschaffte Block landet im Kalender.' : ''));
+      mehr.setze(FOKUS.plus || 0); blattAuf(blatt); fokusTick(); sitz.los();
       return;
     }
     blatt.appendChild(el('label', null, 'Wofür?'));
@@ -496,48 +505,33 @@
     thema.oninput = function () { EINST.thema = thema.value.trim(); schreib('ap_fokus_einst', EINST); };
     thema.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); fokusStart(); } };
     blatt.appendChild(thema);
-    function wahl(titelText, werte, schl, nach) {
-      blatt.appendChild(el('label', null, titelText));
-      var w = el('div', 'wahl');
-      werte.forEach(function (v) {
-        w.appendChild(knopf('pille' + (EINST[schl] === v ? ' an' : ''), v + (nach || ''), function () {
-          EINST[schl] = v; schreib('ap_fokus_einst', EINST); tipp();
-          w.querySelectorAll('.pille').forEach(function (p, i) { p.classList.toggle('an', werte[i] === v); });
-          info.textContent = zusammenfassung();
-        }));
+    // Drei Zahlen, eine Linie: Jede Wahl ist sofort an der Linie zu sehen
+    var federn = {}, bereit = false, zeilen = el('div', 'fwahl');
+    function linieMalen() { if (bereit) sitz.zeige(teileVon(federn.lern.x, federn.pause.x, federn.runden.x), 0, 0); }
+    [['Lernen', 'lern', [15, 25, 45, 60]], ['Pause', 'pause', [5, 10, 15]], ['Blöcke', 'runden', [1, 2, 3, 4]]].forEach(function (x) {
+      var r = el('div', 'fzeile'), w = el('div'), schl = x[1], min = schl !== 'runden'; r.dataset.f = schl; r.appendChild(el('span', null, x[0])); w.setAttribute('role', 'group'); w.setAttribute('aria-label', x[0]); federn[schl] = new apBew.Zahl(EINST[schl], linieMalen, 'gross');
+      x[2].forEach(function (v) {
+        var b = knopf(EINST[schl] === v ? 'an' : '', String(v), function () { EINST[schl] = v; schreib('ap_fokus_einst', EINST); tipp(); [].forEach.call(w.children, function (k) { if (k.tagName === 'BUTTON') { k.classList.toggle('an', k === b); k.setAttribute('aria-pressed', String(k === b)); } }); federn[schl].ziel(v); rechnen(); });
+        if (min) b.appendChild(el('small', null, ' Min')); b.setAttribute('aria-label', v + (min ? ' Min' : v === 1 ? ' Block' : ' Blöcke')); b.setAttribute('aria-pressed', String(EINST[schl] === v)); w.appendChild(b);
       });
-      blatt.appendChild(w);
-    }
-    wahl('Lernblock', [15, 25, 45, 60], 'lern', ' Min');
-    wahl('Pause', [5, 10, 15], 'pause', ' Min');
-    wahl('Blöcke', [1, 2, 3, 4], 'runden');
-    var zs = ziele();
+      r.appendChild(w); zeilen.appendChild(r); if (window.apUmschalter) apUmschalter(w);
+    });
+    blatt.appendChild(zeilen);
+    var vor = el('div', 'fvor'), unten = el('div', 'fvor-text'), dauer = el('b'), bis = el('span'); sitz = sitzung(false, alt); vor.appendChild(sitz.e); unten.appendChild(dauer); unten.appendChild(bis); vor.appendChild(unten); blatt.appendChild(vor); bereit = true;
+    function rechnen() { var n = EINST.runden; setz(dauer, dauerText(EINST.lern * n, true) + ' Fokus'); setz(bis, 'fertig um ' + hhmm(new Date(Date.now() + (EINST.lern * n + EINST.pause * (n - 1)) * 60000)) + ' Uhr'); zeilen.querySelector('[data-f="pause"]').classList.toggle('egal', n === 1); }
     if (zs.length) {
-      blatt.appendChild(el('label', null, 'Zählt für Gewohnheit'));
-      var gw = el('div', 'wahl');
-      [{ id: null, name: 'Keine', icon: '' }].concat(zs).forEach(function (z) {
-        gw.appendChild(knopf('pille' + ((EINST.ziel || null) === z.id ? ' an' : ''), (z.icon ? z.icon + ' ' : '') + z.name, function () {
-          EINST.ziel = z.id; schreib('ap_fokus_einst', EINST); tipp();
-          gw.querySelectorAll('.pille').forEach(function (p) { p.classList.remove('an'); }); this.classList.add('an');
-        }));
+      blatt.appendChild(el('label', null, 'Zählt für'));
+      var gw = el('div', 'wahl'); gw.setAttribute('role', 'group'); gw.setAttribute('aria-label', 'Zählt für');
+      [{ id: null, name: 'Keine Gewohnheit' }].concat(zs).forEach(function (z) {
+        var p = knopf('pille' + (z.id ? ' mitbild' : '') + ((EINST.ziel || null) === z.id ? ' an' : ''), null, function () { EINST.ziel = z.id; schreib('ap_fokus_einst', EINST); tipp(); [].forEach.call(gw.children, function (x) { x.classList.toggle('an', x === p); x.setAttribute('aria-pressed', String(x === p)); }); });
+        if (z.id) p.appendChild(tat(z.icon, z.name)); p.appendChild(document.createTextNode(z.name)); p.setAttribute('aria-pressed', String((EINST.ziel || null) === z.id)); gw.appendChild(p);
       });
       blatt.appendChild(gw);
     }
-    var sch = el('label', 'zschalter'); sch.style.textTransform = 'none'; sch.style.letterSpacing = '0'; sch.style.fontWeight = '600'; sch.style.color = 'var(--text)';
-    sch.appendChild(el('span', null, 'Im Kalender eintragen'));
-    var cb = el('input'); cb.type = 'checkbox'; cb.checked = EINST.kal !== false; cb.onchange = function () { EINST.kal = cb.checked; schreib('ap_fokus_einst', EINST); };
-    sch.appendChild(cb); blatt.appendChild(sch);
-    var info = el('div', 'hinweisleise'); info.style.marginTop = '12px';
-    function zusammenfassung() {
-      var ges = EINST.lern * EINST.runden + EINST.pause * (EINST.runden - 1), ende = new Date(Date.now() + ges * 60000);
-      var h = heuteFokus();
-      return 'Fertig um ' + hhmm(ende) + ' Uhr · ' + dauerText(EINST.lern * EINST.runden) + ' Fokus' + (h ? ' · heute schon ' + dauerText(h) : '');
-    }
-    info.textContent = zusammenfassung(); blatt.appendChild(info);
-    var los = knopf('knopf', null, fokusStart); los.appendChild(ico('play')); los.appendChild(document.createTextNode(' Los geht’s'));
-    los.style.display = 'flex'; los.style.alignItems = 'center'; los.style.justifyContent = 'center'; los.style.gap = '8px';
-    blatt.appendChild(los);
-    blattAuf(blatt);
+    var sch = el('label', 'zschalter'), cb = el('input'); sch.appendChild(el('span', null, 'Im Kalender eintragen')); cb.type = 'checkbox'; cb.checked = EINST.kal !== false; cb.onchange = function () { EINST.kal = cb.checked; schreib('ap_fokus_einst', EINST); }; sch.appendChild(cb); blatt.appendChild(sch);
+    var los = knopf('knopf mitico', null, function () { fokusStart(); }); los.appendChild(ico('play')); los.appendChild(document.createTextNode('Los geht’s')); blatt.appendChild(los);
+    var h = heuteFokus(); if (h) blatt.appendChild(el('div', 'ffuss', 'Heute schon ' + dauerText(h, true) + ' geschafft.'));
+    rechnen(); blattAuf(blatt); linieMalen(); sitz.los();
   }
   // Knopf oben im Kopf, solange der Timer läuft (in jeder Ansicht sichtbar)
   var kopfKnopf = null;
@@ -545,8 +539,9 @@
     var ref = $('themaKnopf');
     if (!FOKUS) { if (kopfKnopf) { kopfKnopf.remove(); kopfKnopf = null; } document.title = 'AP'; return; }
     if (!kopfKnopf && ref) {
-      kopfKnopf = knopf('kopfknopf fokus', null, fokusZeigen); kopfKnopf.setAttribute('aria-label', 'Fokus-Timer');
-      kopfKnopf.appendChild(ico('timer')); kopfKnopf.appendChild(document.createElement('span'));
+      kopfKnopf = knopf('kopfknopf fokus', null, function () { fokusZeigen(); });
+      var s = svg('svg', { viewBox: '0 0 20 20', class: 'mini', 'aria-hidden': 'true' }), f = svg('circle', { cx: 10, cy: 10, r: 8, class: 'fort' }); s.appendChild(svg('circle', { cx: 10, cy: 10, r: 8, class: 'spur' })); s.appendChild(f); kopfKnopf.apTeil = function (t) { f.setAttribute('stroke-dasharray', (50.27 * t).toFixed(1) + ' 60'); };
+      kopfKnopf.appendChild(s); kopfKnopf.appendChild(ico('pause')); kopfKnopf.appendChild(document.createElement('span')); kopfKnopf.apTeil(0);
       ref.parentNode.insertBefore(kopfKnopf, ref);
     }
   }
@@ -566,9 +561,11 @@
     var laeuftNoch = j < plusTage(so, 1) && !(j.getDay() === 0 && j.getHours() >= 16);
     blattNeu(laeuftNoch ? 'Deine Woche bisher' : 'Dein Wochenrückblick', spanne);
     blatt.dataset.art = 'rueck';
-    var inhalt = el('div'); blatt.appendChild(inhalt);
-    blattAuf(blatt);
-    function malen(termine) {
+    var held = el('div', 'held'), zahl = el('b'), satz = el('span'), zahlen = el('div', 'zahlen'), werte = [], inhalt = el('div'); zahl.setAttribute('aria-hidden', 'true'); held.appendChild(zahl); held.appendChild(satz); blatt.appendChild(held);
+    ['', 'abgehakt', 'Fokus', 'Gewohnheiten'].forEach(function (n) { var k = el('div'), b = el('b'), t = el('span', null, n); k.appendChild(b); k.appendChild(t); zahlen.appendChild(k); werte.push([b, t]); });
+    blatt.appendChild(zahlen); blatt.appendChild(inhalt); blattAuf(blatt);
+    function gross(b, text) { b.textContent = ''; text.split(/(\d+)/).forEach(function (x) { if (x) b.appendChild(/\d/.test(x) ? document.createTextNode(x) : el('small', null, x)); }); }   // Ziffern groß, Einheiten klein
+    function malen(termine, ohneNetz) {
       inhalt.textContent = '';
       var bisJetzt = Math.min(Date.now(), naechsterMo.getTime());
       var inWoche = function (t) { var s = new Date(t.start); return s >= mo && s < naechsterMo; };
@@ -582,34 +579,21 @@
       var abgehakt = 0;
       Object.keys(window.LISTEN || {}).forEach(function (n) { (LISTEN[n] || []).forEach(function (x) { if (x.erledigtAm && x.erledigtAm >= mo.getTime() && x.erledigtAm < naechsterMo.getTime()) abgehakt++; }); });
       var zs = ziele(), soll = 0, ist = 0, proZiel = zs.map(function (z) {
-        var s = 0, i = 0;
-        for (var k = 0; k < 7; k++) { var d = plusTage(mo, k); if (d > j) break; if (z.am && d < tagAnfang(new Date(z.am))) continue; if (faellig(z, d)) { s++; if (hat(z, d)) i++; } }
-        soll += s; ist += i; return { z: z, soll: s, ist: i };
+        var s = 0, i = 0, tage = [];
+        for (var k = 0; k < 7; k++) { var d = plusTage(mo, k), da = hat(z, d); if (d > j) { tage.push('kommt'); continue; } if (z.am && d < tagAnfang(new Date(z.am)) && !da || !faellig(z, d)) { tage.push(da ? 'ja' : 'frei'); continue; } s++; if (da) i++; tage.push(da ? 'ja' : 'offen'); }
+        soll += s; ist += i; return { z: z, soll: s, ist: i, tage: tage };
       });
       var quote = soll ? Math.round(ist / soll * 100) : 0;
-      var held = el('div', 'held');
       var gesamt = normale.length + abgehakt + fokusTermine.length + ist;
-      held.appendChild(el('b', null, String(gesamt)));
-      held.appendChild(el('span', null, gesamt ? (laeuftNoch ? 'Sachen bisher geschafft 💪' : 'Sachen geschafft diese Woche 🎉') : 'Ruhige Woche – auch mal gut 🌿'));
-      inhalt.appendChild(held);
-      var zahlen = el('div', 'zahlen');
-      [[normale.length, normale.length === 1 ? 'Termin wahrgenommen' : 'Termine wahrgenommen'], [abgehakt + ' ✓', 'abgehakt'], [fokusMin ? dauerText(fokusMin) : '–', 'Fokus-Zeit'], [soll ? quote + ' %' : '–', 'Gewohnheiten']].forEach(function (x) {
-        var k = el('div'); k.appendChild(el('b', null, String(x[0]))); k.appendChild(el('span', null, x[1])); zahlen.appendChild(k);
-      });
-      inhalt.appendChild(zahlen);
+      zahl.hidden = !gesamt; if (gesamt) apGlas.rolle(zahl, gesamt); satz.textContent = ''; if (gesamt) satz.appendChild(el('span', 'unsichtbar', gesamt + ' ')); held.classList.toggle('leer', !gesamt);
+      satz.appendChild(document.createTextNode(!gesamt ? (termine || ohneNetz ? 'Ruhige Woche. Auch mal gut.' : 'Einen Moment …') : (gesamt === 1 ? 'Sache' : 'Sachen') + (laeuftNoch ? ' bisher geschafft' : ' geschafft')));
+      gross(werte[0][0], termine ? String(normale.length) : '–'); werte[0][1].textContent = termine && normale.length === 1 ? 'Termin' : 'Termine'; gross(werte[1][0], String(abgehakt)); gross(werte[2][0], fokusMin ? dauerText(fokusMin, true) : '–'); gross(werte[3][0], soll ? quote + ' %' : '–');
       if (proZiel.length) {
         inhalt.appendChild(el('label', null, 'Gewohnheiten'));
-        var zl = el('div', 'zeilen');
+        var zl = el('div', 'rzeilen');
         proZiel.forEach(function (p) {
-          var d = el('div'); d.style.flexDirection = 'column'; d.style.gap = '0';
-          var oben = el('div'); oben.style.display = 'flex'; oben.style.justifyContent = 'space-between';
-          var n = serie(p.z);
-          oben.appendChild(el('span', null, (p.z.icon ? p.z.icon + ' ' : '') + p.z.name));
-          oben.appendChild(el('span', null, p.ist + '/' + p.soll + (n >= 2 ? ' · 🔥 ' + n : '') + (p.soll && p.ist >= p.soll ? ' · 🏆' : '')));
-          d.appendChild(oben);
-          var bal = el('div', 'balken' + (p.soll && p.ist >= p.soll ? ' voll' : '')), fu = el('i'); bal.appendChild(fu); d.appendChild(bal);
-          requestAnimationFrame(function () { requestAnimationFrame(function () { fu.style.width = (p.soll ? Math.round(p.ist / p.soll * 100) : 0) + '%'; }); });
-          zl.appendChild(d);
+          var d = el('div', 'rgewohn'), n = serie(p.z), mitte = el('b', null, p.z.name), woche = el('span', 'rwoche'); if (n >= 2) { var kl = el('small'); kl.appendChild(ico('flamme')); kl.appendChild(document.createTextNode(n + ' am Stück')); mitte.appendChild(kl); }
+          p.tage.forEach(function (t) { woche.appendChild(el('i', t)); }); woche.setAttribute('aria-hidden', 'true'); d.appendChild(bildchen(p.z)); d.appendChild(mitte); d.appendChild(el('span', 'rzahl', p.ist + ' von ' + p.soll)); d.appendChild(woche); zl.appendChild(d);
         });
         inhalt.appendChild(zl);
       }
@@ -617,10 +601,8 @@
         inhalt.appendChild(el('label', null, 'Fokus pro Tag'));
         var fs = el('div', 'fsaeulen'), max = Math.max.apply(null, proTag.concat([1]));
         proTag.forEach(function (m, i) {
-          var d = el('div'), s = el('i', m ? '' : 'leer');
-          d.appendChild(el('span', null, m ? String(Math.round(m)) : '')); d.appendChild(s); d.appendChild(el('span', null, TAGE[(i + 1) % 7]));
-          fs.appendChild(d);
-          requestAnimationFrame(function () { requestAnimationFrame(function () { s.style.height = (m ? Math.max(8, m / max * 100) : 3) + (m ? '%' : 'px'); }); });
+          var d = el('div'), s = el('i', m ? '' : 'leer'), r = Math.round(m); s.style.height = m ? Math.max(9, m / max * 100) + '%' : ''; d.setAttribute('aria-label', TAGE_LANG[(i + 1) % 7] + ': ' + (m ? dauerText(m, true) : 'nichts')); d.setAttribute('role', 'img');
+          d.appendChild(el('span', null, m ? (r < 60 ? String(r) : Math.floor(r / 60) + ':' + zz(r % 60)) : '')); d.appendChild(s); d.appendChild(el('span', null, TAGE[(i + 1) % 7])); fs.appendChild(d);
         });
         inhalt.appendChild(fs);
       }
@@ -628,7 +610,7 @@
       if (neuFrei.length) {
         inhalt.appendChild(el('label', null, 'Neue Erfolge'));
         var er = el('div', 'erfolge');
-        neuFrei.forEach(function (e) { var d = el('div', 'an'); d.appendChild(el('b', null, e[1])); d.appendChild(el('strong', null, e[2])); er.appendChild(d); });
+        var st = statistik(); neuFrei.forEach(function (e) { er.appendChild(muenze(e, st)); });
         inhalt.appendChild(er);
       }
       // Nächste Woche
@@ -636,22 +618,15 @@
         var kommend = termine.filter(function (t) { var s = new Date(t.start); return s >= naechsterMo && s < plusTage(naechsterMo, 7) && !/^🎯/.test(t.titel); })
           .sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
         inhalt.appendChild(el('label', null, 'Nächste Woche'));
-        var nw = el('div', 'zeilen');
-        var proT = [0, 0, 0, 0, 0, 0, 0]; kommend.forEach(function (t) { proT[(new Date(t.start).getDay() + 6) % 7]++; });
+        var nw = el('div', 'rzeilen'), proT = [0, 0, 0, 0, 0, 0, 0]; kommend.forEach(function (t) { proT[(new Date(t.start).getDay() + 6) % 7]++; });
         var voll = proT.indexOf(Math.max.apply(null, proT)), frei = proT.filter(function (x) { return !x; }).length;
-        var zeile = function (a, b, klick) { var d = el('div', klick ? 'tippbar' : ''); d.appendChild(el('span', null, a)); d.appendChild(el('span', null, b)); if (klick) d.onclick = klick; nw.appendChild(d); };
-        if (!kommend.length) zeile('Noch nichts eingetragen', 'alles frei 🌿');
-        else {
-          zeile(kommend.length + (kommend.length === 1 ? ' Termin' : ' Termine'), frei + (frei === 1 ? ' freier Tag' : ' freie Tage'));
-          if (proT[voll] > 1) zeile('Am meisten los', TAGE_LANG[(voll + 1) % 7] + ' · ' + proT[voll]);
-          kommend.slice(0, 5).forEach(function (t) {
-            var s = new Date(t.start);
-            zeile(t.titel, TAGE[s.getDay()] + ' ' + (t.ganz ? 'ganztägig' : hhmm(s)), function () { if (typeof oeffneTermin === 'function') oeffneTermin(t); });
-          });
-          if (kommend.length > 5) zeile('… und ' + (kommend.length - 5) + ' weitere', '');
-        }
-        inhalt.appendChild(nw);
-      }
+        inhalt.appendChild(el('p', 'rsatz', !kommend.length ? 'Noch nichts eingetragen, alles frei.' : kommend.length + (kommend.length === 1 ? ' Termin, ' : ' Termine, ') + (frei === 1 ? 'ein Tag ist frei.' : frei ? frei + ' Tage sind frei.' : 'kein Tag ist frei.') + (proT[voll] > 1 ? ' Am meisten ist ' + TAGE_LANG[(voll + 1) % 7] + ' los.' : '')));
+        kommend.slice(0, 5).forEach(function (t) {
+          var s = new Date(t.start), b = knopf('rtermin', null, function () { if (typeof oeffneTermin === 'function') oeffneTermin(t); }); b.appendChild(el('span', null, TAGE[s.getDay()])); b.appendChild(el('b', null, t.titel)); b.appendChild(el('span', null, t.ganz ? 'ganztägig' : hhmm(s))); nw.appendChild(b);
+        });
+        if (kommend.length > 5) nw.appendChild(el('p', 'rsatz', 'Und ' + (kommend.length - 5) + (kommend.length === 6 ? ' weiterer.' : ' weitere.')));
+        if (kommend.length) inhalt.appendChild(nw);
+      } else if (ohneNetz) inhalt.appendChild(el('p', 'rsatz', 'Deine Termine konnte AP gerade nicht laden. Gezählt ist, was auf diesem Gerät steht.'));
       var teilen = knopf('knopf leise', 'Rückblick teilen', function () {
         var text = 'Meine Woche (' + spanne + '): ' + normale.length + ' Termine, ' + abgehakt + ' abgehakt' + (fokusMin ? ', ' + dauerText(fokusMin) + ' Fokus' : '') + (soll ? ', Gewohnheiten ' + quote + ' %' : '') + ' 💪';
         if (navigator.share) navigator.share({ text: text }).catch(function () {});
@@ -662,8 +637,8 @@
     malen(null);
     if (K && typeof api === 'function') {
       api({ aktion: 'termine', von: mo.toISOString(), bis: plusTage(mo, 14).toISOString() }).then(function (r) {
-        if (offenesBlatt === blatt && blatt.dataset.art === 'rueck' && r && r.termine) malen(r.termine);
-      }, function () {});
+        if (offenesBlatt === blatt && blatt.dataset.art === 'rueck' && inhalt.isConnected) malen(r && r.termine || null, !(r && r.termine));
+      }, function () { if (inhalt.isConnected) malen(null, true); });
     }
   }
 

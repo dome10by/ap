@@ -1,8 +1,34 @@
 // AP – schlauere Chat-Eingabe (läuft nach dem Haupt-Skript, braucht parser.js)
 // • Live-Vorschau beim Tippen: zeigt sofort, wann und was AP eintragen würde
-// • Antippbare Vorschläge, wenn AP nachfragt ("Wann denn?", "schon vorbei")
-// • Annahmen und Überschneidungen sichtbar auf der Bestätigungs-Karte
 // • Tipps über der Eingabe passen sich an Tageszeit und deine häufigsten Einträge an
+// ── Tastatur ── iOS macht die Seite nicht kleiner, sondern schiebt sie hoch: Kopf und Antwort wären weg, solange du tippst.
+// AP passt sich deshalb selbst in den freien Platz darüber ein. Nur solange ein Feld am unteren Rand aktiv ist und wirklich viel Höhe fehlt,
+// sonst gilt das normale Verhalten. Auf Werte nach dem Schließen verlässt sich hier nichts, die stimmen auf iOS nicht immer.
+(function () {
+  'use strict';
+  var vv = window.visualViewport, wurzel = document.documentElement, kopf = document.querySelector('header'), buehne = document.getElementById('buehne');
+  if (!vv || !kopf || !buehne || !window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+  var ART = { dauer: .36, daempf: 1 }, oben = new apBew.Wert([], 0, .4), unten = new apBew.Wert([], 0, .4), voll = 0, breite = 0, stand = 0, form = null;
+  function schieb(e) { return [e, apBew.schiebY]; }
+  function aktiv() { var e = document.activeElement; return e && /^(INPUT|TEXTAREA)$/.test(e.tagName) ? e.closest('.ansicht > .eingabe') : null; }
+  function messen() {
+    if (innerWidth !== breite) { breite = innerWidth; voll = 0; } voll = Math.max(voll, innerHeight);
+    var f = vv.scale < 1.05 && aktiv(), frei = f && voll - vv.height > 120 ? Math.round(vv.height) : 0;
+    if (frei) wurzel.style.setProperty('--sicht-y', Math.round(vv.pageTop) + 'px');   // verschiebt iOS nur den Ausschnitt, geht AP einfach mit
+    if (frei !== stand) einpassen(frei, f || form); else if (!frei && oben.a && Math.abs(oben.jetzt().x - vv.pageTop) > 48) oben.zu(0, { von: vv.pageTop, art: ART, gerade: true });   // beim Schließen rückt iOS den Ausschnitt selbst zurück, manchmal schneller als gedacht
+  }
+  function einpassen(frei, f) {   // das Layout sitzt sofort, sichtbar gleitet alles von dort, wo es gerade zu sehen war
+    var k = [].slice.call(f.parentNode.children), i = k.findIndex(function (e) { return e.classList.contains('scroll'); }) + 1, o = oben.jetzt(), u = unten.jetzt(), a = kopf.getBoundingClientRect().top, b = f.getBoundingClientRect().top;
+    oben.setze(0); unten.setze(0); stand = frei; form = f;
+    wurzel.style.setProperty('--sicht-h', frei + 'px'); wurzel.style.setProperty('--voll', voll + 'px'); if (frei) wurzel.setAttribute('data-tastatur', vv.pageTop > 40 ? 'schub' : 'still'); else wurzel.removeAttribute('data-tastatur');
+    if (window.apBuehne) apBuehne.boden(frei ? frei / voll : 1); if (apBew.ruhig()) return;
+    oben.teile = [kopf, buehne].concat(k.slice(0, i)).map(schieb); unten.teile = k.slice(i).map(schieb);
+    oben.zu(0, { von: a - kopf.getBoundingClientRect().top, tempo: o.v, art: ART, gerade: true }); unten.zu(0, { von: b - f.getBoundingClientRect().top, tempo: u.v, art: ART, gerade: true });
+  }
+  vv.addEventListener('resize', messen); vv.addEventListener('scroll', messen); window.addEventListener('pageshow', messen);
+  document.addEventListener('focusin', messen); document.addEventListener('focusout', function () { setTimeout(messen, 30); });   // wechselt der Fokus nur das Feld, bleibt alles stehen
+})();
+
 (function () {
   'use strict';
   var feld = document.getElementById('t');
@@ -99,44 +125,57 @@
 
   // Befehle, die keine neuen Termine sind (grob, wie apBefehle im Google-Teil)
   var BEFEHLE = [
-    [/^((mach|nimm)\s+)?((den|das)\s+)?(letzten?\s*(eintrag|termin)?\s+|wieder\s+)*(rückgängig|zurück)(\s+machen)?$/i, '↩️', 'Letzten Eintrag zurücknehmen'],
-    [/^(erinnere?|sag)\s+(mich|mir)\s+((doch|lieber|stattdessen|bitte|daran|bescheid)\s+)*\S+\s+(minuten?|min|stunden?|std|tage?)\s+vorher(\s+bescheid)?$/i, '🔔', 'Erinnerung beim letzten Eintrag ändern'],
-    [/\svon\s+(der|meiner)\s+\S*liste(\s|$)/i, '🗑️', 'Von der Liste streichen'],
-    [/^.+\s(schon\s+)?(gekauft|abhaken|erledigt)$/i, '✅', 'Auf der Liste abhaken'],
-    [/^(bin|sind|habe?|haben)\s+(ich|wir)\s.*(frei|zeit|vor|termin)\??$/i, '🔎', 'Ich schaue in deinen Kalender'],
-    [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+|den\s+|meinen\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)\S/i, '🛒', 'Kommt auf die Einkaufsliste'],
-    [/^(to-?do|aufgabe|task)[:\s]+\S|\s(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(liste)?)$/i, '✅', 'Kommt auf die To-do-Liste'],
-    [/\s(absagen|löschen|streichen|entfernen|canceln)$|^(sag|sage)\s+.+\s+ab$|^(lösch|lösche|streich|streiche|entferne)\s/i, '🗑️', 'Termin absagen'],
-    [/\sfällt\s+(.*\s)?aus$/i, '🗑️', 'Termin absagen'],
-    [/^(verschieb|verschiebe|verleg|verlege|schieb|schiebe)\s+.+\s+um\s+\S+\s+(min|minuten|minute|stunde|stunden|std|tag|tage|woche|wochen)\b|\s(min|minuten|minute|stunde|stunden|std|tag|tage|woche|wochen)\s+(später|früher|eher|nach hinten|nach vorne)$/i, '📆', 'Termin verschieben'],
-    [/^(verschieb|verschiebe|verleg|verlege|leg|lege|schieb|schiebe)\s+.+\s+(auf|nach)\s|\s+auf\s+.+\s+(verschieben|verlegen|legen)$|^.+\s+ist\s+(jetzt|doch|erst|nun|stattdessen)\s+.*(\d|heute|morgen|tag|halb|viertel)/i, '📆', 'Termin verschieben'],
-    [/^(und\s+)?(was\s+(steht|ist|hab\s+ich|habe\s+ich|kommt|mach\s+ich|liegt|läuft|geht)|hab\s+ich|habe\s+ich|bin\s+ich|termine|meine\s+termine|zeig\s+(mir\s+)?(die\s+|meine\s+)?termine)\s+.*(heute|morgen|woche|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d)/i, '📋', 'Zeigt dir, was ansteht'],
-    [/\s+umbenennen\s+in\s|^(benenn|benenne)\s/i, '✏️', 'Termin umbenennen'],
-    [/^wann\s+(ist|war|sind|waren|habe ich|hab ich|hatte ich)\s|^(such|suche|finde|find)\s/i, '🔎', 'Suche in deinem Kalender'],
-    [/\shat\s+.+\s+geburtstag$|^geburtstag\s+(von\s+)?\S+.*\d/i, '🎂', 'Geburtstag – jedes Jahr mit Erinnerung'],
+    [/^((mach|nimm)\s+)?((den|das)\s+)?(letzten?\s*(eintrag|termin)?\s+|wieder\s+)*(rückgängig|zurück)(\s+machen)?$/i, 'zurueck', 'Letzten Eintrag zurücknehmen'],
+    [/^(erinnere?|sag)\s+(mich|mir)\s+((doch|lieber|stattdessen|bitte|daran|bescheid)\s+)*\S+\s+(minuten?|min|stunden?|std|tage?)\s+vorher(\s+bescheid)?$/i, 'glocke', 'Erinnerung beim letzten Eintrag ändern'],
+    [/\svon\s+(der|meiner)\s+\S*liste(\s|$)/i, 'muell', 'Von der Liste streichen'],
+    [/^.+\s(schon\s+)?(gekauft|abhaken|erledigt)$/i, 'haken', 'Auf der Liste abhaken'],
+    [/^(bin|sind|habe?|haben)\s+(ich|wir)\s.*(frei|zeit|vor|termin)\??$/i, 'suche', 'Ich schaue in deinen Kalender'],
+    [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+|den\s+|meinen\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)\S/i, 'einkauf', 'Kommt auf die Einkaufsliste'],
+    [/^(to-?do|aufgabe|task)[:\s]+\S|\s(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(liste)?)$/i, 'todo', 'Kommt auf die To-do-Liste'],
+    [/\s(absagen|löschen|streichen|entfernen|canceln)$|^(sag|sage)\s+.+\s+ab$|^(lösch|lösche|streich|streiche|entferne)\s/i, 'muell', 'Termin absagen'],
+    [/\sfällt\s+(.*\s)?aus$/i, 'muell', 'Termin absagen'],
+    [/^(verschieb|verschiebe|verleg|verlege|schieb|schiebe)\s+.+\s+um\s+\S+\s+(min|minuten|minute|stunde|stunden|std|tag|tage|woche|wochen)\b|\s(min|minuten|minute|stunde|stunden|std|tag|tage|woche|wochen)\s+(später|früher|eher|nach hinten|nach vorne)$/i, 'kal', 'Termin verschieben'],
+    [/^(verschieb|verschiebe|verleg|verlege|leg|lege|schieb|schiebe)\s+.+\s+(auf|nach)\s|\s+auf\s+.+\s+(verschieben|verlegen|legen)$|^.+\s+ist\s+(jetzt|doch|erst|nun|stattdessen)\s+.*(\d|heute|morgen|tag|halb|viertel)/i, 'kal', 'Termin verschieben'],
+    [/^(und\s+)?(was\s+(steht|ist|hab\s+ich|habe\s+ich|kommt|mach\s+ich|liegt|läuft|geht)|hab\s+ich|habe\s+ich|bin\s+ich|termine|meine\s+termine|zeig\s+(mir\s+)?(die\s+|meine\s+)?termine)\s+.*(heute|morgen|woche|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d)/i, 'kal', 'Zeigt dir, was ansteht'],
+    [/\s+umbenennen\s+in\s|^(benenn|benenne)\s/i, 'stift', 'Termin umbenennen'],
+    [/^wann\s+(ist|war|sind|waren|habe ich|hab ich|hatte ich)\s|^(such|suche|finde|find)\s/i, 'suche', 'Suche in deinem Kalender'],
+    [/\shat\s+.+\s+geburtstag$|^geburtstag\s+(von\s+)?\S+.*\d/i, 'kuchen', 'Geburtstag – jedes Jahr mit Erinnerung'],
     [/^(was steht an|was kommt|termine|übersicht|meine termine|was (muss|soll) ich)/i, null, null]
   ];
   var SERIE = /(^|\s)(jeden|jede|jedes|täglich|wöchentlich|monatlich|jährlich|werktags|wochenends|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags|alle\s+(\d+|zwei|drei|vier)\s+(tage|wochen|monate|jahre))(\s|$)/i;
 
+  // zeichen: Name eines Symbols, 'licht' = verstanden (daraus wird gleich die Antwort) oder eine Liste von Sachen, die ihr Bild zeigen
+  var karte = document.createElement('div'); karte.className = 'vk'; vorschau.appendChild(karte);
   function zeigeVorschau(zeichen, html, hinweis, warn) {
-    vorschau.innerHTML = '';
-    var z = document.createElement('span'); z.className = 'vz'; z.textContent = zeichen;
+    karte.textContent = '';
+    var z = document.createElement('span'); z.className = 'vz'; z.setAttribute('aria-hidden', 'true');
+    if (Array.isArray(zeichen)) zeichen.slice(0, 3).forEach(function (x) { var f = document.createElement('span'); f.className = 'fassung klein'; f.appendChild(apSymbole.bild(x)); z.appendChild(f); });
+    else z.appendChild(zeichen.nodeType ? zeichen : zeichen === 'licht' ? apGespraech.licht() : ico(zeichen));
     var t = document.createElement('span'); t.className = 'vt'; t.innerHTML = html;
     if (hinweis) { var h = document.createElement('span'); h.className = 'vh'; h.textContent = hinweis; t.appendChild(h); }
-    vorschau.appendChild(z); vorschau.appendChild(t);
-    vorschau.classList.toggle('warn', !!warn);
+    karte.appendChild(z); karte.appendChild(t);
+    vorschau.classList.toggle('warn', !!warn); vorschau.classList.remove('weg');
     vorschau.classList.add('an');
   }
-  function versteckeVorschau() { vorschau.classList.remove('an'); }
+  window.apVorschau = zeigeVorschau;
+  window.apBefehl = function (s) { return BEFEHLE.some(function (x) { return x[0].test(s); }); };
+  // Was auf die Liste soll, zeigt sich schon beim Tippen mit seinem Bild
+  function sachen(s) {
+    var t = s.replace(/^(setze?|schreibe?|tue?|füge?|packe?|notiere?|kaufen?|kauf|einkaufen|einkauf)[:\s]+(noch\s+)?/i, '').replace(/\s+hinzu$/i, '').replace(/\s+(auf|in|zur)\s+(die\s+|meine\s+|den\s+|meinen\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$/i, '').replace(/\s+(ein)?kaufen$/i, '');
+    var l = window.apSymbole && typeof listenTeile === 'function' ? listenTeile(t) : []; return l.length ? l : 'einkauf';
+  }
+  function versteckeVorschau(sofort) { vorschau.classList.toggle('weg', !!sofort); vorschau.classList.remove('an'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function aktualisiereVorschau() {
     var text = feld.value.trim();
     if (text.length < 4) { versteckeVorschau(); return; }
-    var s = text.replace(/([^\d])[.!]+$/, '$1');
+    var v = window.apVerstehen ? apVerstehen(text) : null;   // „Doch lieber um 17 Uhr“ zeigt schon beim Tippen, was sich ändert
+    if (v && !v.text) { if (v.vorschau) zeigeVorschau.apply(null, v.vorschau); else versteckeVorschau(); return; }
+    var s = (v && v.text || text).replace(/([^\d])[.!]+$/, '$1');
     for (var i = 0; i < BEFEHLE.length; i++) {
       if (BEFEHLE[i][0].test(s)) {
-        if (BEFEHLE[i][1]) zeigeVorschau(BEFEHLE[i][1], esc(BEFEHLE[i][2])); else versteckeVorschau();
+        if (BEFEHLE[i][1]) zeigeVorschau(BEFEHLE[i][1] === 'einkauf' ? sachen(s) : BEFEHLE[i][1], esc(BEFEHLE[i][2])); else versteckeVorschau();
         return;
       }
     }
@@ -152,26 +191,26 @@
         e = parseEintrag(ohne.trim(), jetzt);
         if (e.fehler && /wann/i.test(e.fehler)) e = parseEintrag(ohne.trim() + ' um 9:00', jetzt);
         if (e.fehler) { versteckeVorschau(); return; }
-        zeigeVorschau('🔁', '<b>' + esc(e.titel) + '</b> · wiederholt sich, ab <i>' + esc(wannText(e, jetzt)) + '</i>');
+        zeigeVorschau('wieder', '<b>' + esc(e.titel) + '</b> · wiederholt sich, ab <i>' + esc(wannText(e, jetzt)) + '</i>');
         return;
       }
-      if (apZweiSachen(s)) { zeigeVorschau('✌️', 'Das sind zwei Sachen, ich frage gleich nach'); return; }
+      if (apZweiSachen(s)) { zeigeVorschau('info', 'Das sind zwei Sachen, ich frage gleich nach'); return; }
       e = parseEintrag(s, jetzt);
-      if (!e.fehler && e.ohneZeit && apUnklareZeit(s)) { zeigeVorschau('🕐', 'Ich frage gleich nach der Uhrzeit'); return; }
+      if (!e.fehler && e.ohneZeit && apUnklareZeit(s)) { zeigeVorschau('uhr', 'Ich frage gleich nach der Uhrzeit'); return; }
     } catch (x) { versteckeVorschau(); return; }
     if (e.fehler) {
-      if (e.frage === 'wann' && apKaufArtikel(s)) { zeigeVorschau('🛒', 'Kommt auf die Einkaufsliste'); return; }
+      if (e.frage === 'wann' && apKaufArtikel(s)) { zeigeVorschau(sachen(s), 'Kommt auf die Einkaufsliste'); return; }
       if (e.frage && e.frage !== 'vergangenheit') { versteckeVorschau(); return; }   // "Wann denn?" – noch am Tippen
-      zeigeVorschau('⚠️', esc(e.fehler.replace(/\s*Schreib.*$/, '')), null, true);
+      zeigeVorschau('info', esc(e.fehler.replace(/\s*Schreib.*$/, '')), null, true);
       return;
     }
     var annahme = (e.annahmen || [])[0] || '';
     if (e.vorher) {
       var v = e.vorher[0];
-      var vt = !e.vorher.length ? '🔕 ohne Erinnerung' : '🔔 ' + (v % 1440 === 0 ? (v / 1440 === 1 ? '1 Tag' : v / 1440 + ' Tage') : v % 60 === 0 ? (v / 60 === 1 ? '1 Stunde' : v / 60 + ' Stunden') : v + ' Min') + ' vorher';
+      var vt = !e.vorher.length ? 'Ohne Erinnerung' : 'Erinnerung ' + (v % 1440 === 0 ? (v / 1440 === 1 ? '1 Tag' : v / 1440 + ' Tage') : v % 60 === 0 ? (v / 60 === 1 ? '1 Stunde' : v / 60 + ' Stunden') : v + ' Min') + ' vorher';
       annahme = annahme ? vt + ' · ' + annahme : vt;
     }
-    zeigeVorschau(e.erinnerung ? '🔔' : '🗓️', '<i>' + esc(wannText(e, jetzt)) + '</i> · <b>' + esc(e.titel) + '</b>', annahme);
+    zeigeVorschau('licht', '<i>' + esc(wannText(e, jetzt)).replace(/\d\d:\d\d/, '<em class="vu">$&</em>') + '</i> · <b>' + esc(e.titel) + '</b>', annahme);
   }
   // Schnell: Ist der Satz eindeutig ein neuer, einzelner Termin? Dann zeigt index.html ihn sofort an
   // (vorläufig), noch bevor Google antwortet. Bei allem anderen (Befehle, Serien, Rückfragen) → null.
@@ -190,52 +229,10 @@
   feld.addEventListener('input', aktualisiereVorschau);
   feld.addEventListener('focus', aktualisiereVorschau);   // Feld von außen gefüllt (Kalender „+ Termin“, Pfeil hoch …) – kein input-Ereignis
   var form = document.getElementById('f');
-  if (form) form.addEventListener('submit', function () { setTimeout(versteckeVorschau, 0); });
+  if (form) form.addEventListener('submit', function () { versteckeVorschau(true); });
   // Jedes Senden (auch Diktat übers Mikro oder Vorschlag antippen): Vorschau passt danach wieder zum Feld
   var altSenden = window.senden;
   if (typeof altSenden === 'function') window.senden = function () { var x = altSenden.apply(this, arguments); setTimeout(aktualisiereVorschau, 0); return x; };
-
-  // ── Antworten anreichern: Annahmen, Überschneidungen, Vorschläge ──
-  function fuegeVorUhr(b, knoten) {
-    var uhr = b.querySelector(':scope > .uhr');
-    if (uhr) b.insertBefore(knoten, uhr); else b.appendChild(knoten);
-  }
-  function pille(text, klick, klasse) {
-    var p = document.createElement('button');
-    p.className = 'pille' + (klasse ? ' ' + klasse : '');
-    p.textContent = text;
-    p.onclick = klick;
-    return p;
-  }
-  var altZeige = window.zeige;
-  if (typeof altZeige === 'function') {
-    window.zeige = function (b, r, alt) {
-      altZeige.apply(this, arguments);
-      try {
-        if (!r) return;
-        if (alt) return;   // aus dem Verlauf: keine Knöpfe (Annahme/Warnung zeichnet zeige() in index.html selbst)
-        var liste = (r.vorschlaege || []).filter(Boolean).slice(0, 4);
-        if (liste.length || r.ergaenzen) {
-          // Das Beispiel im Text ist für Siri/ältere Apps – hier stehen die Knöpfe stattdessen
-          var tx = b.firstChild;
-          if (tx && tx.nodeType === 3) tx.nodeValue = tx.nodeValue.replace(/\s*(Schreib\s+)?zum Beispiel:?\s*„[^“]*“\s*$/i, '');
-          var kn = document.createElement('div');
-          kn.className = 'knoepfe vorschlaege';
-          liste.forEach(function (v) {
-            kn.appendChild(pille(v, function () { if (r.einzeln && kn.children.length > 1) this.remove(); else kn.remove(); if (typeof senden === 'function') senden(v); }));
-          });
-          if (r.ergaenzen) {
-            kn.appendChild(pille('✏️ ' + r.ergaenzen.trim() + ' …', function () {
-              feld.value = r.ergaenzen; feld.focus();
-              try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch (x) {}
-              aktualisiereVorschau();
-            }));
-          }
-          fuegeVorUhr(b, kn);
-        }
-      } catch (x) {}
-    };
-  }
 
   // ── Tipps passend zur Tageszeit + häufige Einträge ──
   // Text mit Linien-Icon (wie die anderen Tipps) statt Emoji

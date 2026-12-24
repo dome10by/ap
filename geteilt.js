@@ -13,6 +13,8 @@
   'use strict';
   if (typeof zeigeAnsicht !== 'function' || typeof api !== 'function' || typeof wischbar !== 'function') return;
 
+  window.apVonWem = function (x) { var ab = x.erledigt && x.abVon, s = el('span', 'werzeichen'); if (ab) s.appendChild(ico('haken')); s.append(ab || x.wer || ''); return s; };   // rechts in der Zeile: von wem, mit Haken = von wem abgehakt
+
   function lies(k, s) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : s; } catch (e) { return s; } }
   function schreib(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var SCHLUESSEL_FORM = /^[a-f0-9]{40}$/;
@@ -56,58 +58,54 @@
   sektion.innerHTML =
     '<div class="scroll">' +
     '  <div class="listenkopf"><b id="gTitel"></b><div class="rechtsknoepfe">' +
-    '    <button type="button" id="gAufr">Aufräumen</button><button type="button" id="gMehr" aria-label="Geteilte Liste verlassen"><svg class="ico" aria-hidden="true"><use href="#i-mehr"/></svg></button></div></div>' +
-    '  <div class="geteiltvon" id="gVon"><i></i><span></span></div>' +
-    '  <div id="g-box" role="list"></div>' +
-    '  <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>' +
+    '    <button type="button" id="gMehr" aria-label="Geteilte Liste verlassen"><svg class="ico" aria-hidden="true"><use href="#i-mehr"/></svg></button></div></div>' +
+    '  <div class="geteiltvon" id="gVon"><svg class="ico" aria-hidden="true"><use href="#i-leute"/></svg><span></span></div>' +
+    '  <div id="g-box" class="liste-glas" role="list"></div>' +
+    '  <div class="listenhinweis">Nach rechts wischen heißt erledigt, nach links löschen</div>' +
     '</div>' +
     '<form class="eingabe" id="gForm"><input placeholder="Neuer Eintrag" autocomplete="off" enterkeyhint="done" aria-label="Neuer Eintrag auf der geteilten Liste"><button class="rund" aria-label="Hinzufügen"></button></form>';
   document.querySelector('main').appendChild(sektion);
   $('gForm').querySelector('.rund').appendChild(ico('plus'));
-  var box = $('g-box'), gezeigt = null;
+  var box = $('g-box'), gezeigt = null, reihen = {}, warMit = null;
 
+  // Was AP selbst eingetragen hat, kommt mit seiner Kennung (cid) zurück: Die Zeile bleibt liegen, statt ein zweites Mal hereinzufliegen
+  function kennung(x, da) { var k = x.cid || x.id, n = 0; while (da[k + (n ? '.' + n : '')]) n++; return k + (n ? '.' + n : ''); }
   function zeichne() {
     var g = finde(aktuellG); if (!g) return;
     $('gTitel').textContent = g.titel;
     var von = $('gVon'); von.classList.toggle('aus', !!g.beendet);
     von.querySelector('span').textContent = g.beendet ? 'Teilen wurde beendet' : 'Gemeinsam mit ' + (g.von || 'Freunden');
-    box.textContent = '';
-    if (g.beendet) {
-      box.appendChild(el('div', 'leerhinweis', (g.von || 'Der Besitzer') + ' hat das Teilen beendet.\nTipp oben auf ••• → „Liste entfernen“.'));
-      return;
+    var l = (g.eintraege || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); }), mit = !!(window.apSymbole && window.apRegale) && apRegale.produkte(g.titel, l);
+    if (g.beendet || !l.length) {
+      reihen = {}; box.textContent = '';
+      box.appendChild(g.beendet ? el('div', 'leerhinweis', (g.von || 'Der Besitzer') + ' hat das Teilen beendet.\nTipp oben auf ••• → „Liste entfernen“.') : g.geladen ? leerFeld('', mit) : el('div', 'leerhinweis', 'Lädt …'));
+      if (g.geladen) gezeigt = {}; return;
     }
-    var l = (g.eintraege || []).slice().sort(function (a, b) { return (a.erledigt ? 1 : 0) - (b.erledigt ? 1 : 0); });
-    if (!l.length) { box.appendChild(el('div', 'leerhinweis', g.geladen ? 'Noch nichts auf „' + g.titel + '“.\nSchreib unten, was draufsoll.' : 'Lädt …')); return; }
-    var jetzt = {}, n = 0;
-    l.forEach(function (x) {
-      jetzt[x.id] = 1;
-      var e = el('div', 'eintrag' + (x.erledigt ? ' erledigt' : '') + (/^neu-/.test(x.id) ? ' unterwegs' : ''));
-      e.setAttribute('role', 'listitem');
-      if (gezeigt ? !gezeigt[x.id] : n < 12) { e.classList.add('neu'); e.style.animationDelay = (gezeigt ? 0 : n++ * 35) + 'ms'; }
-      e.appendChild(el('div', 'hinten'));
-      var vorne = el('div', 'vorne');
-      var h = el('button', 'haken'); h.type = 'button'; h.appendChild(ico('haken'));
-      h.setAttribute('aria-label', x.text + ' erledigt'); h.setAttribute('aria-pressed', x.erledigt ? 'true' : 'false');
-      h.onclick = function () { var an = !e.classList.contains('erledigt'); e.classList.toggle('erledigt', an); haptik(an); aendern(g, { aktion: 'geteilt_ab', id: x.id, erledigt: an }); };
-      vorne.appendChild(h);
-      vorne.appendChild(el('div', 'txt', x.text));
-      var wer = x.erledigt && x.abVon ? '✓ ' + x.abVon : x.wer;
-      if (wer) vorne.appendChild(el('span', 'werzeichen', wer));
-      e.appendChild(vorne);
-      wischbar(e, vorne, function (richtung) {
-        aendern(g, richtung > 0 ? { aktion: 'geteilt_ab', id: x.id, erledigt: !x.erledigt } : { aktion: 'geteilt_weg', id: x.id });
-        if (richtung < 0) toast('„' + x.text + '“ gelöscht');
-      });
-      box.appendChild(e);
+    if (warMit !== mit) { reihen = {}; warMit = mit; } box.classList.toggle('bildliste', mit);
+    var lage = gezeigt && box.offsetParent ? apBew.merke(box) : null, da = {}, folge = [], n = 0, offenDa = !l[0].erledigt, kopf = box.querySelector('.regal'), schluss = box.querySelector('.fertigfeld');
+    function raeumen() { aendern(g, { aktion: 'geteilt_aufraeumen' }); }
+    if (!offenDa) folge.push(schluss || fertigFeld('geteilt', l, mit, raeumen));
+    l.forEach(function (x, i) {
+      var k = kennung(x, da), alt = reihen[k], e, wer = (x.erledigt && x.abVon ? '+' : '') + (x.erledigt && x.abVon || x.wer || '');
+      if (offenDa && x.erledigt && !l[i - 1].erledigt) folge.push(kopf || listenAbschnitt('geteilt', raeumen));
+      if (alt && alt.text === x.text && !alt.e.apWisch) { e = alt.e; e.classList.toggle('erledigt', !!x.erledigt); e.querySelector('.haken').setAttribute('aria-pressed', x.erledigt ? 'true' : 'false'); }
+      else {
+        e = baueZeile('geteilt', x, mit, { ab: function (e, an) { aendern(g, { aktion: 'geteilt_ab', id: e.apNr, erledigt: an }); }, weg: function (e) { aendern(g, { aktion: 'geteilt_weg', id: e.apNr }); } });
+        if (gezeigt ? !gezeigt[k] : n < 12) { e.classList.add('neu'); e.style.animationDelay = (gezeigt ? 0 : n++ * 35) + 'ms'; }
+      }
+      e.apNr = x.id; e.apId = k; e.classList.toggle('unterwegs', /^neu-/.test(x.id));
+      var w = e.querySelector('.werzeichen'); if (w && w.dataset.wer !== wer) { w.remove(); w = null; } if (wer && !w) { w = apVonWem(x); w.dataset.wer = wer; e.apVorne.appendChild(w); }
+      da[k] = { e: e, text: x.text }; folge.push(e);
     });
-    gezeigt = jetzt;
+    if (lage) lage.zeilen.forEach(function (z) { if (z.id != null && !da[z.id] && z.e.classList.contains('eintrag') && !z.e.apWisch) apBew.geist(z.e, z.r); });
+    einsortieren(box, folge); apBew.wandern(box, lage); if (!offenDa && gezeigt && !schluss) geschafft(box); reihen = da; gezeigt = da;
   }
 
   // Sofort anzeigen, dann der Reihe nach senden; die Antwort ist immer der ganze Stand der Liste
   var kette = Promise.resolve(), offen = 0;
   function vorab(g, d) {
     var l = g.eintraege || [];
-    if (d.aktion === 'geteilt_neu') l = l.concat([{ id: d.cid, text: d.text, erledigt: false, wer: d.wer }]);
+    if (d.aktion === 'geteilt_neu') l = l.concat(listenTeile(d.text).map(function (x, i) { return { id: d.cid + (i ? '.' + i : ''), text: x, erledigt: false, wer: d.wer }; }));   // trennt wie der Google-Teil: „Milch, Eier und Brot“ sind drei Zeilen
     else if (d.aktion === 'geteilt_ab') l = l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: d.erledigt }) : x; });
     else if (d.aktion === 'geteilt_weg') l = l.filter(function (x) { return x.id !== d.id; });
     else if (d.aktion === 'geteilt_aufraeumen') l = l.filter(function (x) { return !x.erledigt || x.wieder; });
@@ -147,10 +145,6 @@
     i.value = ''; haptik();
     aendern(g, { aktion: 'geteilt_neu', text: v });
   };
-  $('gAufr').onclick = function () {
-    var g = finde(aktuellG); if (!g || !(g.eintraege || []).some(function (x) { return x.erledigt; })) return;
-    aendern(g, { aktion: 'geteilt_aufraeumen' });
-  };
   $('gMehr').onclick = function () {
     var g = finde(aktuellG); if (!g) return;
     var b = blatt('Geteilte Liste');
@@ -168,13 +162,13 @@
   function beitreten(link) {
     if (link.u === API) return Promise.resolve('Das ist deine eigene Liste „' + link.n + '“ – die findest du schon bei deinen Listen.');
     var g = GL.filter(function (x) { return x.t === link.t; })[0];
-    if (g) { zeigeAnsicht(g.id); return Promise.resolve('„' + g.titel + '“ hast du schon. 👥'); }
+    if (g) { zeigeAnsicht(g.id); return Promise.resolve('„' + g.titel + '“ hast du schon.'); }
     g = { id: 'g_' + link.t.slice(0, 10), u: link.u, t: link.t, titel: link.n, von: '', eintraege: [] };
     return frag(g, { aktion: 'geteilt_liste' }).then(function (r) {
       if (r.typ !== 'geteilt_liste') return r.weg ? 'Diese Liste ist nicht mehr geteilt. Frag nach einem neuen Link.' : (r.text || 'Das hat nicht geklappt.');
       stand(g, r); GL.push(g); speichern();
       zeigeAnsicht(g.id); haptik(true);
-      return '„' + g.titel + '“ von ' + (g.von || 'deinem Freund') + ' ist jetzt bei deinen Listen 👥';
+      return '„' + g.titel + '“ von ' + (g.von || 'deinem Freund') + ' ist jetzt bei deinen Listen.';
     }, function () { return 'Ich komme gerade nicht an die Liste. Bist du online?'; });
   }
   function ausAdresse() {
@@ -203,7 +197,7 @@
     if (/^g_/.test(String(v)) && finde(v)) {
       var anders = aktuellG !== v;
       altZeige.call(this, 'geteilt');
-      aktuellG = v; if (anders) gezeigt = null;
+      aktuellG = v; if (anders) { gezeigt = null; reihen = {}; box.textContent = ''; }
       document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('an', b.dataset.v === 'todo'); });
       zeichne(); laden(finde(v));
       if (window.apLeisteZeichnen) window.apLeisteZeichnen();

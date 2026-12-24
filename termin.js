@@ -13,23 +13,24 @@
   function datumWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()); }
 
   function pillen(liste, start, mehrfach, fertig) {
-    var kn = el('div', 'knoepfe'), wahl = mehrfach ? start.slice() : start;
+    var kn = el('div', 'knoepfe gitter'), wahl = mehrfach ? start.slice() : start;
     liste.forEach(function (x) {
       var an = mehrfach ? wahl.indexOf(x[1]) >= 0 : wahl === x[1];
-      var p = el('button', 'pille' + (an ? ' an' : ''), x[0]); p.type = 'button';
+      var p = el('button', 'pille' + (an ? ' an' : ''), x[0]); p.type = 'button'; p.setAttribute('aria-pressed', an ? 'true' : 'false');
       p.onclick = function () {
-        if (mehrfach) { var i = wahl.indexOf(x[1]); if (i >= 0) wahl.splice(i, 1); else wahl.push(x[1]); p.classList.toggle('an', i < 0); }
-        else { wahl = x[1]; kn.querySelectorAll('.pille').forEach(function (q) { q.classList.toggle('an', q === p); }); }
-        fertig(wahl);
+        if (mehrfach) { var i = wahl.indexOf(x[1]); if (i >= 0) wahl.splice(i, 1); else wahl.push(x[1]); p.classList.toggle('an', i < 0); p.setAttribute('aria-pressed', i < 0 ? 'true' : 'false'); }
+        else { wahl = x[1]; kn.querySelectorAll('.pille').forEach(function (q) { q.classList.toggle('an', q === p); q.setAttribute('aria-pressed', q === p ? 'true' : 'false'); }); }
+        haptik(); fertig(wahl);
       };
       kn.appendChild(p);
     });
     return kn;
   }
 
-  function neuerTermin(tag, vorgabe) {   // vorgabe: { titel, vorher, kopf }
+  function neuerTermin(tag, vorgabe) {   // vorgabe: { titel, vorher, kopf, start, zu: wenn das Formular schließt }
     var jetzt = new Date(), start;
-    if (tag && !gleicherTag(tag, jetzt)) start = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), 9, 0);
+    if (vorgabe && vorgabe.start) start = vorgabe.start;
+    else if (tag && !gleicherTag(tag, jetzt)) start = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), 9, 0);
     else start = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate(), jetzt.getHours() + 1, 0);   // nächste volle Stunde
 
     var b = $('blattNeu');
@@ -42,21 +43,22 @@
     b.appendChild(el('label', null, 'Was'));
     var titel = el('input'); titel.value = vorgabe.titel || ''; titel.placeholder = 'z. B. Zahnarzt'; titel.maxLength = 200; titel.setAttribute('enterkeyhint', 'done'); b.appendChild(titel);
 
-    b.appendChild(el('label', null, 'Wann'));
+    var wannKopf = el('div', 'wannkopf'), ganzL = el('label', 'zschalter klein'), ganzAn = el('input'); ganzAn.type = 'checkbox'; ganzAn.setAttribute('switch', ''); ganzL.appendChild(el('span', null, 'Ganztägig')); ganzL.appendChild(ganzAn);
+    wannKopf.appendChild(el('label', null, 'Wann')); wannKopf.appendChild(ganzL); b.appendChild(wannKopf);
     var zwei = el('div', 'zwei');
     var datum = el('input'); datum.type = 'date'; datum.value = datumWert(start);
     var zeit = el('input'); zeit.type = 'time'; zeit.value = hhmm(start); zeit.step = 300;
     zwei.appendChild(datum); zwei.appendChild(zeit); b.appendChild(zwei);
+    var blick = window.apTagesblick && apTagesblick({ ziehen: function (d) { if (d) zeit.value = hhmm(d); zeigeBlick(); } }); if (blick) b.appendChild(blick.e);
+    function zeigeBlick() { if (!blick) return; var s = new Date(datum.value + 'T' + (zeit.value || '09:00')); if (ganz) blick.e.hidden = true; else blick.zeige(s, new Date(+s + dauer * 60000), null, titel.value); }
+    datum.addEventListener('input', zeigeBlick); zeit.addEventListener('input', zeigeBlick); titel.addEventListener('input', zeigeBlick);   // aus dem Titel kommt die Farbe seines Punkts
 
     var ganz = false, dauer = 30, vorher = (vorgabe.vorher || [30, 0]).slice(), wieder = '', letzter = '', cid = '';
-    var ganzKn = pillen([['Ganztägig', true]], false, false, function () {});
-    var ganzP = ganzKn.firstChild;
-    ganzP.onclick = function () { ganz = !ganz; ganzP.classList.toggle('an', ganz); zeit.disabled = ganz; dauerBox.hidden = ganz; erinnBox.hidden = ganz; };
-    b.appendChild(ganzKn);
+    ganzAn.onchange = function () { haptik(); ganz = ganzAn.checked; zeit.disabled = ganz; dauerBox.hidden = ganz; erinnBox.hidden = ganz; zeigeBlick(); };
 
     var dauerBox = el('div');
     dauerBox.appendChild(el('label', null, 'Dauer'));
-    dauerBox.appendChild(pillen(DAUER, 30, false, function (w) { dauer = w; }));
+    dauerBox.appendChild(pillen(DAUER, 30, false, function (w) { dauer = w; zeigeBlick(); }));
     b.appendChild(dauerBox);
 
     var erinnBox = el('div');
@@ -94,12 +96,12 @@
         });
       }).then(function (r) {
         if (offenesBlatt === b && b.contains(ok)) blattZu();   // nur dieses Formular schließen, nicht ein inzwischen geöffnetes anderes Blatt
-        toast('Eingetragen ✨');
+        if (r.id && r.start && !r.serie) terminLokalNeu({ id: r.id, titel: r.titel || t, start: ganz ? tagAnfang(s).toISOString() : r.start, ende: ganz ? plusTage(tagAnfang(s), 1).toISOString() : r.ende || new Date(+new Date(r.start) + dauer * 6e4).toISOString(), ganz: ganz, vonAP: true, vorher: d.vorher || [] });   // steht schon da, wenn das Formular dorthin zurückfällt
+        toast('Eingetragen');
         try { if (typeof haptik === 'function') haptik(); } catch (e) {}
         // Wie im Chat anzeigen, damit „Doch nicht“ und Verschieben gleich da sind
         try { var bl = zeile('ap'); zeige(bl, r); merke({ wer: 'ap', r: r, zeit: Date.now() }); } catch (e) {}
-        if (typeof aktualisieren === 'function') aktualisieren(); else if (typeof ladeHeute === 'function') ladeHeute();
-        if (aktiv === 'kal' && typeof ladeKalender === 'function') ladeKalender();
+        aktualisieren();
       }).catch(function (x) {
         ok.disabled = false; ok.removeAttribute('aria-busy'); ok.textContent = 'Eintragen'; apBew.schuettel(ok);
         fehler.textContent = x && x.alt ? 'Ganztägig und Wiederholen gehen erst mit dem neuen Google-Teil. Im Chat klappt z. B. „jeden Montag 19 Uhr Training“.'
@@ -107,7 +109,7 @@
         if (offenesBlatt !== b || !b.contains(ok)) toast('„' + t + '“ ist nicht eingetragen. ' + fehler.textContent);   // Blatt schon zu: sonst merkt es niemand
       });
     };
-    blattAuf(b);
+    zeigeBlick(); blattAuf(b); b.beimZu = vorgabe.zu || null;
     if (!vorgabe.titel) titel.focus({ preventScroll: true });
   }
   window.apNeuerTermin = neuerTermin;

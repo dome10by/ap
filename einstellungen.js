@@ -8,9 +8,10 @@
 
   // ── Aufteilung ──
   var SEITEN = [
-    ['aussehen', 'Erscheinungsbild', 'farbe', 'Design, Hell und Dunkel, Schrift'],
+    ['aussehen', 'Erscheinungsbild', 'farbe', 'Farben und Schrift'],
     ['mitteilungen', 'Mitteilungen', 'glocke', 'Erinnerungen und Tagesplan'],
     ['kalender', 'Kalender', 'kal', 'Feiertage und Farben'],
+    ['schule', 'Schule', 'schule', 'Stundenplan und Hausaufgaben'],
     ['widget', 'Widget und Siri', 'widget', 'Home-Bildschirm und Stimme'],
     ['sicherung', 'Datensicherung', 'sicherung', 'Alles in einer Datei mitnehmen'],
     ['sicherheit', 'Sicherheit', 'schild', 'Anmeldung, Geheimcode, Abmelden'],
@@ -28,7 +29,7 @@
     var d = seite[s[0]] = neu('section', 'einst-seite'), z = zeile[s[0]] = neu('button', 'einst-zeile'), t = neu('span', 'ez-text'); d.hidden = true; d.dataset.seite = s[0]; d.setAttribute('aria-label', s[1]); z.hidden = s[0] === 'freunde';   // kommt erst mit dem Ja vom Server (konto.js)
     z.type = 'button'; z.dataset.seiteAuf = s[0]; t.append(neu('b', null, s[1]), neu('small', null, s[3])); z.append(ico(s[2]), t, neu('span', 'ez-wert'), ico('rechts')); z.onclick = function () { haptik(); auf(s[0]); }; menue.appendChild(z);
   });
-  var push = [$('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')], plan = $('tagesplanWahl') ? [$('tagesplanWahl').previousElementSibling, $('tagesplanWahl'), $('tagesplanWahl').nextElementSibling] : [];
+  var push = [$('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')], plan = $('tagesplanWahl') ? [$('tagesplanWahl'), $('tagesplanWahl').nextElementSibling] : [];
   hin('mitteilungen', push.concat(plan));
   hin('aussehen', ab('Hell oder Dunkel').concat(ab('Farbdesign'), ab('Akzentfarbe'), ab('Schriftgröße'), [$('autoHinweis')]));
   hin('widget', ab('Home-Widget').concat(ab('Siri')));
@@ -36,7 +37,7 @@
   var hilfe = ab('AP kennenlernen')[1], sup = $('supportKnopf'), anl = neu('a', 'einst-link'); anl.href = 'anleitung.html'; anl.target = '_blank'; anl.rel = 'noopener'; anl.append(ico('ablage'), neu('span', null, 'Anleitung öffnen'));
   ab('AP kennenlernen').forEach(function (e) { e.remove(); });
   if (hilfe) { hilfe.insertBefore(sup, hilfe.firstChild); hilfe.appendChild(anl); hin('hilfe', [hilfe]); }
-  var tasten = document.querySelector('.tastenhilfe'); if (tasten && hilfe) { tasten.insertBefore(neu('h3', null, 'Tastenkürzel'), tasten.firstChild); hilfe.appendChild(tasten); }
+  var tasten = document.querySelector('.tastenhilfe'); if (tasten && hilfe) { tasten.insertBefore(neu('h3', null, 'Tastenkürzel'), tasten.firstChild); hilfe.appendChild(tasten); tasten.hidden = false; }
   hin('kalender', [neu('label', null, 'Feiertage'), document.querySelector('.landwahl'), neu('label', null, 'Farben der Termine'), $('legende'), neu('div', 'hinweisleise', 'AP erkennt die Art eines Termins am Namen. „Zahnarzt“ wird zu Gesundheit, „Training“ zu Sport.')]);
   var u = seite.ueber, marke = neu('div', 'ueber-marke'); marke.append(neu('b', null, 'AP'), neu('i', null, '.')); marke.setAttribute('aria-label', 'AP');
   u.append(marke, neu('p', 'ueber-text', 'Dein persönlicher Assistent für Termine, Listen und alles, woran du denken willst.'), neu('p', 'creator', 'Made by Dominic.M'), neu('p', 'hinweisleise', 'Kein Tracking, keine Werbung. Ohne Konto liegt alles nur auf diesem Gerät.'));
@@ -52,7 +53,7 @@
   function werte() {
     var f = apFarben(), t = THEMEN_LISTE.filter(function (x) { return x.id === f.thema; })[0]; wert('aussehen', t && t.name);
     wert('mitteilungen', $('pushBox') && !$('pushBox').hidden ? window.apPushAn && apPushAn() ? 'An' : 'Aus' : '');
-    var l = $('landWahl'); wert('kalender', l && l.value ? l.options[l.selectedIndex].text : ''); wert('ueber', '2.0');
+    var l = $('landWahl'); wert('kalender', l && l.value ? l.options[l.selectedIndex].text : ''); wert('ueber', '2.0'); wert('schule', window.apSchuleAn && apSchuleAn() ? 'An' : 'Aus');
     var versteckt = SEITEN.filter(function (s) { return seite[s[0]].hidden; }); versteckt.forEach(function (s) { seite[s[0]].hidden = false; }); SEITEN.forEach(function (s) { zeile[s[0]].hidden = !hatInhalt(s[0]); }); versteckt.forEach(function (s) { seite[s[0]].hidden = true; });
   }
 
@@ -101,7 +102,7 @@
 
   // ── Designwechsel: die neue Farbwelt breitet sich vom Finger aus. Ohne View Transitions blendet design.css weich über. ──
   var punkt = null, vormerk = null, zuletzt = 0, altSetzen = window.farbenSetzen, h = document.documentElement;
-  blatt.addEventListener('click', function (e) { var k = e.target.closest('#themen button, #modi button, #akzente button'); if (!k) return; var r = k.getBoundingClientRect(); punkt = e.clientX || e.clientY ? [e.clientX, e.clientY] : [r.left + r.width / 2, r.top + r.height / 2]; }, true);
+  document.addEventListener('click', function (e) { var k = e.target.closest && e.target.closest('#themen button, #modi button, #akzente button, .w-licht button, .w-modus button'); if (!k) return; var r = k.getBoundingClientRect(); punkt = e.clientX || e.clientY ? [e.clientX, e.clientY] : [r.left + r.width / 2, r.top + r.height / 2]; }, true);
   window.farbenSetzen = farbenSetzen = function (schluessel, wert) {
     var p = punkt; punkt = null; if (!p || !document.startViewTransition || apBew.ruhig() || document.hidden || schluessel === 'ap_groesse') return altSetzen(schluessel, wert);
     // Schnelle Wechsel hintereinander: die vorige Wahl sofort setzen, dann diese. So gilt immer die letzte, und niemand wartet auf einen Kreis.

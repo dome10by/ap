@@ -38,14 +38,29 @@
       });
     },
     // Code aus der Bestätigungsmail
-    bestaetigen: function (mail, code, geraetName) {
-      var ich = this;
-      return ich.ruf('/auth/v1/verify', { methode: 'POST', daten: { type: 'signup', email: mail, token: String(code).replace(/\D/g, '') } }).then(function (a) {
+    codePruefen: function (art, mail, code) {
+      return this.ruf('/auth/v1/verify', { methode: 'POST', daten: { type: art, email: mail, token: String(code).replace(/\D/g, '') } }).then(function (a) {
         if (!a.ok || !a.d || !a.d.access_token) throw fehler('Der Code stimmt nicht oder ist abgelaufen.', 'falsch');
-        return ich.mitGeraet(a.d, geraetName);
+        return a.d;
       });
     },
+    bestaetigen: function (mail, code, geraetName) { var ich = this; return ich.codePruefen('signup', mail, code).then(function (d) { return ich.mitGeraet(d, geraetName); }); },
     codeNochmal: function (mail) { return this.ruf('/auth/v1/resend', { methode: 'POST', daten: { type: 'signup', email: mail } }).then(function (a) { if (!a.ok) throw fehler('Gerade kann ich keine neue Mail schicken. Warte kurz.', 'falsch'); }); },
+    // Passwort vergessen: Code anfordern, Code prüfen, neues Passwort speichern. Der Server antwortet auch bei unbekannter Adresse mit „ok“.
+    passwortMail: function (mail) { return this.ruf('/auth/v1/recover', { methode: 'POST', daten: { email: mail } }).then(function (a) { if (!a.ok) throw fehler('Gerade kann ich keine Mail schicken. Warte kurz.', 'falsch'); }); },
+    passwortCode: function (mail, code) { return this.codePruefen('recovery', mail, code); },
+    // d: Antwort von passwortCode. Darf nach einem Abbruch wiederholt werden: Steht das Passwort schon, sagt der Server same_password, und es geht einfach weiter.
+    passwortNeu: function (d, passwort, geraetName) {
+      var ich = this;
+      return ich.ruf('/auth/v1/user', { methode: 'PUT', token: d.access_token, daten: { password: passwort } }).then(function (a) {
+        var warum = a.d && a.d.error_code;
+        if (a.status === 401 || a.status === 403) { var f = fehler('Der Code ist abgelaufen. Lass dir einen neuen schicken.', 'falsch'); f.vorbei = true; throw f; }
+        if (!a.ok && warum !== 'same_password') throw fehler(warum === 'weak_password' ? 'Dieses Passwort ist zu leicht zu erraten. Nimm ein anderes.' : 'Das Passwort konnte nicht gespeichert werden. Versuch ein anderes.', 'falsch');
+        return ich.mitGeraet(d, geraetName);
+      }).then(function (r) {   // Wer das alte Passwort kannte, soll nicht weiter mitlesen: alle anderen Geräte abmelden
+        return ich.geraete().then(function (l) { return Promise.all(l.filter(function (g) { return g.id !== r.geraet; }).map(function (g) { return ich.geraetAbmelden(g.id); })); }).then(function () { return r; }, function () { return r; });
+      });
+    },
     // Google-Login (PKCE): Adresse für den Sprung zu Google; der Prüfwert bleibt auf dem Gerät
     googleAdresse: function (zurueck, pruef) {
       return this.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(zurueck) + '&code_challenge=' + pruef + '&code_challenge_method=s256';

@@ -320,7 +320,7 @@
         }
         if (aussehen) EINSTELLUNGEN.forEach(function (n) { if (typeof aussehen[n] === 'string' && aussehen[n].length < 60) localStorage.setItem(n, aussehen[n]); });
         fortschritt('Fertig', gesamt, gesamt); if (!fehlt) fertigMelden('Fertig'); anzeige = null;
-        var ende = fehlt ? 'Fast alles ist wieder da. ' + zahl(fehlt, 'Eintrag ging', 'Einträge gingen') + ' nicht. Lade die Sicherung nochmal, dann versuche ich nur die fehlenden.' : 'Fertig, alles Fehlende ist wieder da. ✨';
+        var ende = fehlt ? 'Fast alles ist wieder da. ' + zahl(fehlt, 'Eintrag ging', 'Einträge gingen') + ' nicht. Lade die Sicherung nochmal, dann versuche ich nur die fehlenden.' : 'Fertig, alles Fehlende ist wieder da.';
         box.appendChild(el('p', null, ende)); sage(ende);
         knopf('AP neu laden', 'knopf', function () { location.reload(); });
       })

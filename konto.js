@@ -14,9 +14,10 @@
   function satz() { return 'konto:' + wer().id; }
   var teile = null, netz = null, ab = null, laeuft = null, nochmal = false, uhr = null, zustand = { art: '', offen: 0, konflikte: [] }, gemeldet = {};
 
+  function skript(q) { return new Promise(function (ja, nein) { var s = document.createElement('script'); s.src = q; s.onload = ja; s.onerror = function () { s.remove(); nein(new Error('laden')); }; document.head.appendChild(s); }); }
   function laden() {
     if (teile) return teile;
-    teile = Promise.all(['konto-daten.js', 'abgleich.js', 'supabase-netz.js'].map(function (q) { return new Promise(function (ja, nein) { var s = document.createElement('script'); s.src = q; s.onload = ja; s.onerror = function () { s.remove(); nein(new Error('laden')); }; document.head.appendChild(s); }); }))
+    teile = Promise.all(['konto-daten.js', 'abgleich.js', 'supabase-netz.js'].map(skript))
       .then(function () {
         netz = new ApSupabaseNetz({ url: URL_, key: KEY, ablage: { lies: function () { return lies('ap_konto_sitzung'); }, schreib: function (s) { schreib('ap_konto_sitzung', s); } } });
         ab = new ApAbgleich(speicher, netz);
@@ -140,7 +141,7 @@
     b1.onclick = geraeteMalen; b2.onclick = abmelden; neuAn.onclick = function () { apAnmeldeBlick('', true); $('anMailAdresse').value = wer().mail || ''; };
     box.appendChild(el('b', null, 'AP-Konto')); box.appendChild(el('p', 'kontomail', wer().mail || ''));
     [info, streit, reihe, geraete].forEach(function (x) { box.appendChild(x); });
-    box.appendChild(el('p', 'klein', 'Termine, Listen und Gewohnheiten sind auf allen Geräten gleich. Schule, Chatverlauf und Aussehen liegen nur auf diesem Gerät.'));
+    box.appendChild(el('p', 'klein', 'Termine, Listen und Gewohnheiten sind auf allen Geräten gleich. Chatverlauf und Aussehen liegen nur auf diesem Gerät.'));
     kopf.parentNode.insertBefore(box, kopf.nextSibling); malen();
   }
 
@@ -230,7 +231,7 @@
     // Läuft AP hier schon, ist die Anmeldeseite gleich wieder zu. Dann steht die Meldung unten in AP.
     function melde(t) { note.textContent = t; if (!document.body.classList.contains('ohne-code')) toast(t); }
     document.body.classList.add('ohne-code'); blick(null);
-    if (f || !v) { blick($('anWege')); var warum = f && /einladung/i.test(f) ? 'AP ist gerade nur auf Einladung. Frag Dominic, ob er deine Adresse freischaltet.' : f ? 'Google hat die Anmeldung abgebrochen.' : 'Die Anmeldung mit Google ist abgelaufen. Versuch es nochmal.'; note.textContent = warum; fuerAP = false; setTimeout(function () { melde(warum); }, 400); return true; }
+    if (f || !v) { blick($('anWege')); var warum = f && /einladung/i.test(f) ? 'AP ist gerade nur auf Einladung. Frag Dominic, ob er deine Adresse freischaltet.' : f ? 'Google hat die Anmeldung abgebrochen.' : 'Die Anmeldung mit Google ist abgelaufen. Versuch es nochmal.'; note.textContent = warum; fuerAP = false; var sagen = function () { setTimeout(function () { melde(warum); }, 400); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sagen); else sagen(); return true; }   // erst wenn AP steht, sonst geht die Meldung auf langsamen Geräten verloren
     note.textContent = 'Einen Moment …';
     laden().then(function () { return netz.googleEnde(c, v, geraetName()); }).then(function (r) { return eingeloggt(r, r.mail || '', note); })
       .catch(function (e) { fuerAP = false; blick($('anWege')); melde(fehlerText(e)); });
@@ -239,11 +240,12 @@
   function fehlerText(e) { return e && e.oft ? 'Das ging zu schnell hintereinander. Warte eine Minute und versuch es nochmal.' : e && e.netz ? 'Keine Verbindung zum Server. Versuch es gleich nochmal.' : e && e.falsch ? e.message : 'Das hat nicht geklappt. Versuch es bitte nochmal.'; }
   function anmeldeseite(blick) {
     var knopf = $('anMailKnopf'), form = $('anMail'), note = $('anNote'), mail = $('anMailAdresse'), pw = $('anPasswort'), neu = $('anNeuesKonto'), schon = $('anSchonKonto'), hilfe = $('anHilfe'), hinweis = $('anPwHinweis'), zeigen = $('anPwZeigen'), cform = $('anCode'), cfeld = $('anCodeFeld');
-    var anlegen = true, wartet = '';
+    var anlegen = true, wartet = '', vergessen = el('button', 'an-vergessen', 'Passwort vergessen?'), neuesPw = null;
+    vergessen.type = 'button'; pw.parentNode.appendChild(vergessen);
     function art(n) {
       anlegen = n; $('anMailTitel').textContent = n ? 'Konto erstellen' : 'Anmelden'; $('anMailOk').textContent = n ? 'Konto erstellen' : 'Anmelden'; $('anPwLabel').textContent = n ? 'Passwort festlegen' : 'Passwort';
       neu.setAttribute('aria-pressed', String(n)); schon.setAttribute('aria-pressed', String(!n));
-      pw.autocomplete = n ? 'new-password' : 'current-password'; hilfe.hidden = true; note.textContent = ''; sichtbar(false); laenge();
+      pw.autocomplete = n ? 'new-password' : 'current-password'; vergessen.hidden = n; hilfe.hidden = true; note.textContent = ''; sichtbar(false); laenge();
     }
     function sichtbar(an) { pw.type = an ? 'text' : 'password'; zeigen.textContent = an ? 'Verbergen' : 'Anzeigen'; zeigen.setAttribute('aria-label', an ? 'Passwort verbergen' : 'Passwort anzeigen'); }
     function laenge() { var n = pw.value.length; hinweis.textContent = !anlegen ? 'Das Passwort, das du für AP festgelegt hast.' : !n ? 'Mindestens 10 Zeichen, am besten nur für AP.' : n < 10 ? 'Noch ' + (10 - n) + ' Zeichen.' : 'Lang genug.'; }
@@ -253,6 +255,19 @@
     neu.onclick = function () { art(true); }; schon.onclick = function () { art(false); };
     $('anHilfeNeu').onclick = function () { art(true); pw.focus(); };
     zeigen.onclick = function () { sichtbar(pw.type === 'password'); }; pw.oninput = laenge;
+    function passwortSeite() {
+      if (!neuesPw) neuesPw = laden().then(function () { return skript('passwort.js'); }).then(function () { return apPasswort({ netz: netz, note: note, blick: blick, geraet: geraetName(), fehlerText: fehlerText, zurueck: function () { art(false); blick(form); }, fertig: function (r, m) { return eingeloggt(r, m, note); } }); });
+      neuesPw.catch(function () { neuesPw = null; });
+      return neuesPw;
+    }
+    vergessen.onclick = function () {
+      var m = mail.value.trim();
+      hilfe.hidden = true;
+      if (!/^\S+@\S+\.\S+$/.test(m)) { note.textContent = 'Gib oben zuerst deine E-Mail ein. Dann schicke ich dir einen Code.'; mail.focus(); return; }
+      sperren(form, true); note.textContent = 'Einen Moment …';
+      passwortSeite().then(function (s) { return s.schicken(m).then(function () { pw.value = ''; sperren(form, false); s.zeigen(m); }); })
+        .catch(function (e) { sperren(form, false); note.textContent = fehlerText(e); });
+    };
     $('anCodeSchon').onclick = function () { art(false); blick(form); };
     $('anCodeZurueck').onclick = function () { blick(form); };
     $('anCodeNochmal').onclick = function () { note.textContent = 'Einen Moment …'; laden().then(function () { return netz.codeNochmal(wartet); }).then(function () { note.textContent = 'Neuer Code ist unterwegs.'; }, function (e) { note.textContent = fehlerText(e); }); };
@@ -277,7 +292,11 @@
       }).catch(function (e) { sperren(form, false); note.textContent = fehlerText(e); hilfe.hidden = anlegen || !e || !e.falsch; });
       return false;
     };
-    googleZurueck(note, blick);
+    if (googleZurueck(note, blick)) return;
+    // AP wurde neu gestartet, während der Code in der Mail-App geholt wurde (er gilt eine Stunde)
+    var w = lies('ap_pw_neu');
+    if (w && Date.now() - w.zeit < 3000000) setTimeout(function () { if (document.body.classList.contains('ohne-code') && !$('anWege').hidden) passwortSeite().then(function (s) { if (!$('anWege').hidden) s.zeigen(w.mail); }).catch(function () {}); }, 0);
+    else if (w) schreib('ap_pw_neu', null);
   }
   // Läuft AP mit Google-Teil und Konto: Hat sich der Geheimcode geändert, merkt sich das Konto den neuen.
   // Nur für dasselbe AP. Wer hier ein anderes öffnet, behält sein Konto, wie es ist.
@@ -290,7 +309,7 @@
   // Wer den Punkt erzwingt, bekommt vom Server trotzdem keine Liste und kann niemanden einladen.
   var gefragt = false, bereit = null;
   function freundeZeigen() {
-    if (!bereit) bereit = laden().then(function () { return new Promise(function (ja, nein) { var s = document.createElement('script'); s.src = 'freunde.js'; s.onload = ja; s.onerror = function () { s.remove(); nein(new Error('laden')); }; document.head.appendChild(s); }); }).then(function () { if (lies('ap_chef') === wer().id) apFreunde(netz); });   // der Server kann inzwischen Nein gesagt haben
+    if (!bereit) bereit = laden().then(function () { return skript('freunde.js'); }).then(function () { if (lies('ap_chef') === wer().id) apFreunde(netz); });   // der Server kann inzwischen Nein gesagt haben
     bereit.catch(function () { bereit = null; });
     return bereit;
   }

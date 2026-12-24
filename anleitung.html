@@ -12,68 +12,81 @@
 <script>
   // Dasselbe Design wie in AP: Farben und Hell/Dunkel kommen aus der gespeicherten Wahl. Hier wird nur gelesen, nie gespeichert.
   (function () {
-    var KOPF = { aurora: '#061a1c', ozean: '#061c24', sonne: '#2a0f24', rose: '#2a1020', graphit: '#16181c', oled: '#000000' };
+    var DA = ['aurora', 'ozean', 'sonne', 'rose', 'graphit', 'oled'];
     var WIE = { rubin: 'sonne', gold: 'sonne', sommer: 'sonne', kaffee: 'sonne', neon: 'rose', lila: 'rose', polar: 'ozean', mitternacht: 'ozean' };
     var h = document.documentElement, mq = window.matchMedia && matchMedia('(prefers-color-scheme: light)');
     function lies(k, s) { try { return localStorage.getItem(k) || s; } catch (e) { return s; } }
     window.farben = function () {
-      var t = lies('ap_thema', 'aurora'), m = lies('ap_modus', 'auto'), a = lies('ap_akzent', ''); t = WIE[t] || t; if (!KOPF[t]) t = 'aurora';
+      var t = lies('ap_thema', 'aurora'), m = lies('ap_modus', 'auto'), a = lies('ap_akzent', ''); t = WIE[t] || t; if (DA.indexOf(t) < 0) t = 'aurora';
       var hell = m === 'hell' || (m === 'auto' && mq && mq.matches);
       h.setAttribute('data-thema', t); h.toggleAttribute('data-hell', !!hell); h.style.colorScheme = hell ? 'light' : 'dark';
       if (/^#[0-9a-f]{6}$/i.test(a)) { h.style.setProperty('--ak', a); h.setAttribute('data-akzent', ''); }
-      document.querySelector('meta[name="theme-color"]').content = hell ? '#eef4fb' : KOPF[t];
       document.querySelectorAll('img.symbol').forEach(function (b) { b.src = 'symbol-' + t + '.png'; });
     };
     farben(); if (mq && mq.addEventListener) mq.addEventListener('change', farben);
   })();
 </script>
 <style>
-  /* Glas-Look wie in AP. Töne je Design wie in glas-app.css, Helligkeit kommt aus dem Modus. */
-  :root { --s: 1; --l1: .579; --l2: .609; --l3: .54; --l4: .57; --lg: .17;
-    --tinte: #fff; --leise: rgba(255,255,255,.88); --glas1: rgba(255,255,255,.17); --glas2: rgba(255,255,255,.03); --glas3: rgba(255,255,255,.08); --koerper: oklch(.18 calc(var(--c3) * .45) var(--h3) / .56);
-    --kante: rgba(255,255,255,.5); --kante2: rgba(255,255,255,.16); --schatten: rgba(4,8,36,.3); --toenung: rgba(8,14,48,.2); --matt: rgba(255,255,255,.16); --voll: #fff; --aufvoll: #0a1230; --haar: rgba(255,255,255,.16);
-    --k1: oklch(var(--l1) calc(var(--c1) * var(--s)) var(--h1)); --k2: oklch(var(--l2) calc(var(--c2) * var(--s)) var(--h2)); --k3: oklch(var(--l3) calc(var(--c3) * var(--s)) var(--h3)); --k4: oklch(var(--l4) calc(var(--c4) * var(--s)) var(--h4)); --grund: oklch(var(--lg) calc(var(--cg) * var(--s)) var(--hg)); }
-  :root, :root[data-thema="aurora"] { --h1: 165; --c1: .15; --h2: 142; --c2: .16; --h3: 295; --c3: .2; --h4: 215; --c4: .13; --hg: 200; --cg: .045 }
-  :root[data-thema="ozean"] { --h1: 215; --c1: .13; --h2: 190; --c2: .12; --h3: 248; --c3: .17; --h4: 168; --c4: .11; --hg: 230; --cg: .06 }
-  :root[data-thema="sonne"] { --h1: 35; --c1: .23; --h2: 57; --c2: .17; --h3: 261; --c3: .23; --h4: 222; --c4: .13; --hg: 268; --cg: .06 }
-  :root[data-thema="rose"] { --h1: 5; --c1: .16; --h2: 32; --c2: .12; --h3: 345; --c3: .16; --h4: 318; --c4: .13; --hg: 355; --cg: .045 }
-  :root[data-thema="graphit"] { --h1: 255; --c1: .025; --h2: 255; --c2: .015; --h3: 260; --c3: .035; --h4: 250; --c4: .02; --hg: 255; --cg: .012 }
-  :root[data-thema="oled"] { --h1: 262; --c1: .1; --h2: 285; --c2: .07; --h3: 250; --c3: .09; --h4: 275; --c4: .06; --hg: 262; --cg: 0 }
-  :root[data-thema="oled"]:not([data-hell]) { --l1: .25; --l2: .19; --l3: .23; --l4: .17; --grund: #000 }
-  :root[data-hell] { --s: .5; --l1: .84; --l2: .9; --l3: .8; --l4: .87; --lg: .955;
-    --tinte: #0b1535; --leise: rgba(11,21,53,.84); --glas1: rgba(255,255,255,.72); --glas2: rgba(255,255,255,.42); --glas3: rgba(255,255,255,.56); --koerper: rgba(255,255,255,.16);
-    --kante: #fff; --kante2: rgba(255,255,255,.6); --schatten: rgba(40,66,130,.16); --toenung: rgba(255,255,255,.12); --matt: rgba(11,21,53,.09); --voll: #0b1535; --aufvoll: #fff; --haar: rgba(11,21,53,.12); }
-  :root[data-thema="oled"][data-hell] { --l1: .93; --l2: .96; --l3: .91; --l4: .95; --lg: .985 }
-  :root[data-akzent] { --k1: color-mix(in oklab, var(--ak) 82%, #000) } :root[data-akzent][data-hell] { --k1: color-mix(in oklab, var(--ak) 48%, #fff) }
+  /* Licht der sechs Designs, dieselben Werte wie in glas-app.css. e2e/anleitung.spec.js vergleicht beide, damit hier nichts veraltet. */
+  :root, :root[data-thema="ozean"] { --g1: oklch(.32 .085 228); --g2: oklch(.235 .08 245); --g3: oklch(.17 .06 260); --licht1: oklch(.65 .125 208); --licht2: oklch(.56 .128 220); --licht3: oklch(.46 .12 232); --licht4: oklch(.34 .1 244); --b1: oklch(.45 .1 192); --b2: oklch(.31 .08 210); --ht: 240; --lb: 960px; --lh: 800px; --ld: 0deg; --vx: -70px; --vy: -44px; --punkt: oklch(.87 .115 205); }
+  :root[data-thema="aurora"] { --g1: oklch(.27 .06 195); --g2: oklch(.225 .065 235); --g3: oklch(.17 .06 275); --licht1: oklch(.65 .145 163); --licht2: oklch(.575 .132 173); --licht3: oklch(.48 .113 187); --licht4: oklch(.36 .09 205); --b1: oklch(.47 .16 291); --b2: oklch(.29 .1 276); --ht: 215; --lb: 720px; --lh: 900px; --ld: 18deg; --vx: 0px; --vy: 0px; --punkt: oklch(.86 .15 165); }
+  :root[data-thema="sonne"] { --g1: oklch(.24 .09 330); --g2: oklch(.215 .095 318); --g3: oklch(.165 .07 290); --licht1: oklch(.675 .158 59); --licht2: oklch(.59 .188 38); --licht3: oklch(.46 .18 12); --licht4: oklch(.3 .125 342); --b1: oklch(.44 .17 322); --b2: oklch(.29 .12 305); --ht: 325; --lb: 880px; --lh: 740px; --ld: 0deg; --vx: -14px; --vy: 10px; --punkt: oklch(.85 .13 68); }
+  :root[data-thema="rose"] { --g1: oklch(.29 .07 358); --g2: oklch(.235 .068 345); --g3: oklch(.18 .055 330); --licht1: oklch(.65 .14 12); --licht2: oklch(.565 .137 4); --licht3: oklch(.47 .123 355); --licht4: oklch(.36 .1 345); --b1: oklch(.44 .1 25); --b2: oklch(.29 .08 5); --ht: 350; --lb: 880px; --lh: 860px; --ld: 0deg; --vx: 0px; --vy: 0px; --punkt: oklch(.86 .095 12); }
+  :root[data-thema="graphit"] { --g1: oklch(.26 .008 258); --g2: oklch(.205 .009 260); --g3: oklch(.15 .008 262); --licht1: oklch(.61 .013 250); --licht2: oklch(.485 .012 253); --licht3: oklch(.375 .011 257); --licht4: oklch(.28 .01 260); --b1: oklch(.34 .016 262); --b2: oklch(.235 .012 262); --ht: 260; --lb: 660px; --lh: 860px; --ld: 12deg; --vy: -40px; --vx: 0px; --punkt: oklch(.93 .012 250); }
+  :root[data-thema="oled"] { --g1: #000; --g2: #000; --g3: #000; --licht1: oklch(.4 .125 262); --licht2: oklch(.3 .105 265); --licht3: oklch(.205 .08 267); --licht4: oklch(.12 .05 270); --b1: #000; --b2: #000; --ht: 262; --lb: 580px; --lh: 620px; --ld: 0deg; --vx: 12px; --vy: 0px; --punkt: oklch(.8 .12 258); }
+  :root[data-hell], :root[data-hell][data-thema="ozean"] { --g1: oklch(.905 .055 222); --g2: oklch(.95 .033 228); --g3: oklch(.935 .043 240); --licht1: oklch(.86 .095 208); --licht2: oklch(.882 .08 218); --licht3: oklch(.908 .06 227); --licht4: oklch(.94 .036 236); --b1: oklch(.89 .068 188); --b2: oklch(.94 .03 200); --punkt: oklch(.58 .115 222); }
+  :root[data-hell][data-thema="aurora"] { --g1: oklch(.955 .028 180); --g2: oklch(.965 .018 215); --g3: oklch(.945 .032 285); --licht1: oklch(.865 .105 166); --licht2: oklch(.885 .083 174); --licht3: oklch(.912 .058 188); --licht4: oklch(.945 .032 205); --b1: oklch(.87 .07 292); --b2: oklch(.925 .038 285); --punkt: oklch(.6 .14 163); }
+  :root[data-hell][data-thema="sonne"] { --g1: oklch(.957 .028 62); --g2: oklch(.952 .033 30); --g3: oklch(.933 .038 325); --licht1: oklch(.89 .11 72); --licht2: oklch(.875 .105 50); --licht3: oklch(.9 .066 24); --licht4: oklch(.94 .03 350); --b1: oklch(.875 .066 325); --b2: oklch(.932 .034 318); --punkt: oklch(.63 .18 42); }
+  :root[data-hell][data-thema="rose"] { --g1: oklch(.96 .021 12); --g2: oklch(.955 .025 0); --g3: oklch(.942 .033 335); --licht1: oklch(.875 .088 12); --licht2: oklch(.893 .07 4); --licht3: oklch(.915 .05 355); --licht4: oklch(.942 .03 345); --b1: oklch(.9 .062 42); --b2: oklch(.945 .03 35); --punkt: oklch(.6 .17 8); }
+  :root[data-hell][data-thema="graphit"] { --g1: oklch(.95 .003 255); --g2: oklch(.925 .004 255); --g3: oklch(.895 .006 255); --licht1: oklch(.995 .001 255); --licht2: oklch(.985 .002 255); --licht3: oklch(.97 .002 255); --licht4: oklch(.945 .003 255); --b1: oklch(.845 .01 258); --b2: oklch(.895 .006 258); --punkt: oklch(.42 .02 255); }
+  :root[data-hell][data-thema="oled"] { --g1: oklch(1 0 0); --g2: oklch(.995 .002 262); --g3: oklch(.975 .006 262); --licht1: oklch(.91 .065 262); --licht2: oklch(.93 .048 262); --licht3: oklch(.955 .03 262); --licht4: oklch(.98 .014 262); --b1: oklch(.96 .02 262); --b2: oklch(.98 .01 262); --punkt: oklch(.56 .2 260); }
+  :root:root[data-akzent] { --licht1: color-mix(in oklab, var(--ak) 80%, #000); --licht2: color-mix(in oklab, var(--ak) 66%, #000); --licht3: color-mix(in oklab, var(--ak) 52%, var(--g1)); --licht4: color-mix(in oklab, var(--ak) 30%, var(--g1)); --punkt: color-mix(in oklab, var(--ak) 72%, #fff); }
+  :root:root[data-akzent][data-hell] { --licht1: color-mix(in oklab, var(--ak) 44%, #fff); --licht2: color-mix(in oklab, var(--ak) 34%, #fff); --licht3: color-mix(in oklab, var(--ak) 22%, #fff); --licht4: color-mix(in oklab, var(--ak) 12%, #fff); --punkt: var(--ak); }
+
+  /* Material wie in glas.css: Karte, Griff, Mulde */
+  :root { --tinte: #fff; --leise: rgba(255,255,255,.9); --matt: rgba(255,255,255,.2); --haar: rgba(255,255,255,.13); --hauch: rgba(255,255,255,.09); --voll: #fff; --aufvoll: oklch(.23 .05 var(--ht)); --aufpunkt: oklch(.23 .05 var(--ht)); --tief: rgba(3,5,18,.34); --koerper: color-mix(in oklab, var(--g3) 48%, transparent); --kern: var(--g2);
+    --m-karte: linear-gradient(215deg, rgba(255,255,255,.17), rgba(255,255,255,.035) 54%, rgba(255,255,255,.085)), var(--koerper); --s-karte: inset -1px 1px 1px rgba(255,255,255,.3), inset 0 0 0 .5px rgba(255,255,255,.12), 0 10px 24px -8px var(--tief);
+    --m-griff: linear-gradient(215deg, rgba(255,255,255,.25), rgba(255,255,255,.07) 58%, rgba(255,255,255,.12)), var(--koerper); --s-griff: inset -1px 1px 1px rgba(255,255,255,.6), inset 1px -1px 1px rgba(255,255,255,.15), inset 0 0 0 .5px rgba(255,255,255,.2), 0 10px 26px -4px var(--tief);
+    --mulde: rgba(3,5,18,.24); --s-mulde: inset 0 1px 3px rgba(3,5,18,.3), inset 0 -.5px 0 rgba(255,255,255,.16); }
+  :root[data-hell] { --tinte: oklch(.235 .05 var(--ht)); --leise: oklch(.36 .045 var(--ht)); --matt: oklch(.235 .05 var(--ht) / .13); --haar: oklch(.3 .05 var(--ht) / .12); --hauch: oklch(.3 .05 var(--ht) / .055); --voll: var(--tinte); --aufvoll: #fff; --aufpunkt: #fff; --tief: oklch(.4 .07 var(--ht) / .2); --koerper: rgba(255,255,255,.1); --kern: color-mix(in oklab, var(--g3) 45%, #fff);
+    --m-karte: linear-gradient(215deg, rgba(255,255,255,.8), rgba(255,255,255,.44) 54%, rgba(255,255,255,.6)), var(--koerper); --s-karte: inset 0 1px 1px #fff, 0 0 0 .5px oklch(.35 .05 var(--ht) / .11), 0 8px 22px -8px var(--tief);
+    --m-griff: linear-gradient(215deg, rgba(255,255,255,.95), rgba(255,255,255,.62)), var(--koerper); --s-griff: inset 0 1px 1px #fff, 0 0 0 .5px oklch(.35 .05 var(--ht) / .15), 0 10px 24px -4px var(--tief);
+    --mulde: oklch(.35 .05 var(--ht) / .085); --s-mulde: inset 0 1px 2px oklch(.35 .05 var(--ht) / .12), inset 0 -.5px 0 rgba(255,255,255,.7); }
+  :root[data-thema="oled"]:not([data-hell]) { --mulde: rgba(255,255,255,.075); --s-mulde: inset 0 0 0 .5px rgba(255,255,255,.1); }
+  @media (prefers-reduced-transparency: reduce) { :root { --koerper: var(--kern); } }
 
   * { box-sizing: border-box; }
-  html { background: var(--grund); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  html { background: var(--g3); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body { margin: 0; color: var(--tinte); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif; margin: 0; text-wrap: balance; }
   p, li { text-wrap: pretty; } p { margin: 0; } a { color: inherit; text-underline-offset: 3px; } b { font-weight: 650; } [hidden] { display: none !important; }
   .ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; }
 
-  /* Licht im Hintergrund */
-  .licht { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--grund); }
-  .licht i { --g: max(720px, 74vw); position: absolute; width: var(--g); height: var(--g); margin: calc(var(--g) / -2); border-radius: 50%; background: radial-gradient(closest-side, var(--f) 0 30%, color-mix(in srgb, var(--f) 46%, transparent) 64%, transparent); animation: schweben 21s ease-in-out infinite alternate; }
-  .licht i:nth-child(1) { --f: var(--k1); left: 12%; top: 4%; } .licht i:nth-child(2) { --f: var(--k2); left: 96%; top: 22%; animation-duration: 26s; }
-  .licht i:nth-child(3) { --f: var(--k3); left: 82%; top: 88%; animation-duration: 24s; } .licht i:nth-child(4) { --f: var(--k4); left: 4%; top: 78%; animation-duration: 29s; }
-  .licht::after { content: ""; position: absolute; inset: 0; background: var(--toenung); }
-  @keyframes schweben { from { transform: translate3d(-24px,-18px,0); } to { transform: translate3d(32px,28px,0) scale(1.1); } }
+  /* Ein Leitlicht, ein leises Gegenlicht. Beim Lesen wandert das Licht mit, ganz ohne Skript. */
+  .licht { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(var(--g1), var(--g2) 48%, var(--g3)); }
+  .kugel { position: absolute; left: 0; top: 0; width: 0; height: 0; } .kugel > i { position: absolute; display: block; border-radius: 50%; }
+  .k1 { transform: translate(min(106vw, 100vw + 60px), 4vh); } @media (max-width: 374px) { .k1 { transform: translate(calc(100vw + 56px), 0); } } .k2 { transform: translate(-2vw, 96vh); } :root[data-thema="oled"]:not([data-hell]) .k2 { display: none; }
+  .k1 > i { width: var(--lb, 760px); height: var(--lh, 880px); left: calc(var(--lb, 760px) / -2); top: calc(var(--lh, 880px) / -2); rotate: var(--ld, 0deg); translate: var(--vx, 0) var(--vy, 0); background: radial-gradient(closest-side, var(--licht1) 0%, color-mix(in oklab, color-mix(in oklab, var(--licht1) 75%, var(--licht2)) 97.6%, transparent) 8.3%, color-mix(in oklab, color-mix(in oklab, var(--licht1) 50%, var(--licht2)) 90.7%, transparent) 16.7%, color-mix(in oklab, color-mix(in oklab, var(--licht1) 25%, var(--licht2)) 80.2%, transparent) 25%, color-mix(in oklab, var(--licht2) 67.5%, transparent) 33.3%, color-mix(in oklab, color-mix(in oklab, var(--licht2) 75%, var(--licht3)) 53.9%, transparent) 41.7%, color-mix(in oklab, color-mix(in oklab, var(--licht2) 50%, var(--licht3)) 40.8%, transparent) 50%, color-mix(in oklab, color-mix(in oklab, var(--licht2) 25%, var(--licht3)) 29.1%, transparent) 58.3%, color-mix(in oklab, var(--licht3) 19.4%, transparent) 66.7%, color-mix(in oklab, color-mix(in oklab, var(--licht3) 75%, var(--licht4)) 11.8%, transparent) 75%, color-mix(in oklab, color-mix(in oklab, var(--licht3) 50%, var(--licht4)) 6.3%, transparent) 83.3%, color-mix(in oklab, color-mix(in oklab, var(--licht3) 25%, var(--licht4)) 2.5%, transparent) 91.7%, transparent); }
+  .k2 > i { width: 820px; height: 680px; left: -410px; top: -340px; background: radial-gradient(closest-side, color-mix(in oklab, var(--b1) 90%, transparent) 0%, color-mix(in oklab, color-mix(in oklab, var(--b1) 89%, var(--b2)) 86.2%, transparent) 11.1%, color-mix(in oklab, color-mix(in oklab, var(--b1) 78%, var(--b2)) 75.6%, transparent) 22.2%, color-mix(in oklab, color-mix(in oklab, var(--b1) 67%, var(--b2)) 60.7%, transparent) 33.3%, color-mix(in oklab, color-mix(in oklab, var(--b1) 56%, var(--b2)) 44.5%, transparent) 44.4%, color-mix(in oklab, color-mix(in oklab, var(--b1) 44%, var(--b2)) 29.5%, transparent) 55.6%, color-mix(in oklab, color-mix(in oklab, var(--b1) 33%, var(--b2)) 17.4%, transparent) 66.7%, color-mix(in oklab, color-mix(in oklab, var(--b1) 22%, var(--b2)) 8.8%, transparent) 77.8%, color-mix(in oklab, color-mix(in oklab, var(--b1) 11%, var(--b2)) 3.2%, transparent) 88.9%, transparent); }
+  @supports (animation-timeline: scroll()) {
+    .k1 { animation: weg-hin linear both; animation-timeline: scroll(root); } .k2 { animation: weg-her linear both; animation-timeline: scroll(root); }
+    @keyframes weg-hin { 18% { opacity: 1; } 32% { opacity: .7; } 45% { transform: translate(106vw, 58vh); } to { opacity: .7; transform: translate(106vw, 92vh); } }
+    @keyframes weg-her { 45% { transform: translate(-8vw, 30vh); } to { transform: translate(0, -2vh); } }
+  }
 
-  .glas { border-radius: 30px; background: linear-gradient(135deg, var(--glas1), var(--glas2) 55%, var(--glas3)), var(--koerper); box-shadow: inset 0 1px 1px var(--kante), inset 0 -1px 1px var(--kante2), inset 0 0 0 .5px var(--kante2), 0 14px 30px var(--schatten); }
+  .glas { border-radius: 28px; background: var(--m-karte); box-shadow: var(--s-karte); }
 
   /* Aufbau */
   .seite { max-width: 620px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom)); }
   .kopf { position: relative; }
   h1 { font-size: clamp(46px, 14.5vw, 64px); font-weight: 800; letter-spacing: -.05em; line-height: .95; }
   .kopf > p { margin-top: 16px; max-width: 19em; font-size: 20px; line-height: 1.36; }
-  .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 10px 26px; border-radius: 27px; background: var(--voll); color: var(--aufvoll); font-weight: 650; text-decoration: none; transition: transform .12s; }
-  .knopf:active { transform: scale(.975); }
+  .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 10px 26px; border-radius: 27px; background: var(--voll); color: var(--aufvoll); font-weight: 650; text-decoration: none; transition: scale .3s cubic-bezier(.3,1.5,.5,1); -webkit-tap-highlight-color: transparent; }
+  .knopf:active { scale: .965; transition-duration: .06s; }
   .kopf .knopf { margin-top: 22px; }
   /* So sieht es am Ende aus: AP zwischen den anderen Apps */
   .schirm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; gap: 16px; margin: 30px 0 0; padding: 22px 22px 0; height: 170px; overflow: hidden; border-radius: 38px 38px 0 0; -webkit-mask: linear-gradient(#000 58%, transparent); mask: linear-gradient(#000 58%, transparent); }
-  .schirm span { aspect-ratio: 1; border-radius: 24%; background: var(--matt); } .schirm img { width: 100%; height: auto; border-radius: 24%; box-shadow: 0 10px 24px var(--schatten); }
+  .schirm span { aspect-ratio: 1; border-radius: 24%; background: var(--matt); } .schirm img { width: 100%; height: auto; border-radius: 24%; box-shadow: 0 10px 24px var(--tief); }
 
   section { margin-top: 44px; scroll-margin-top: 20px; } .kopf + main > section:first-child { margin-top: 0; }
   h2 { font-size: 30px; font-weight: 750; letter-spacing: -.03em; line-height: 1.1; }
@@ -81,26 +94,30 @@
   .vor { margin-top: 8px; }
 
   .schritte { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
-  .schritte > li { padding: 22px 20px; }
-  .schritte .titel { display: flex; align-items: center; gap: 14px; } .nr { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--voll); color: var(--aufvoll); font-weight: 750; font-variant-numeric: tabular-nums; }
+  .schritte > li { position: relative; padding: 22px 20px; } .schritte > li + li::before { content: ""; position: absolute; left: 38px; top: -14px; width: 2px; height: 14px; background: var(--matt); }
+  .schritte .titel { display: flex; align-items: center; gap: 14px; } .nr { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--m-griff); box-shadow: var(--s-griff); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background-color .3s, color .3s, box-shadow .3s; }
+  /* Ein Punkt Licht. Er steht bei dem, was gerade dran ist. */
+  .nr.jetzt { background: var(--punkt); color: var(--aufpunkt); box-shadow: 0 0 0 5px color-mix(in oklab, var(--punkt) 24%, transparent), 0 0 26px 4px color-mix(in oklab, var(--punkt) 50%, transparent); }
   .schritte p { margin-top: 12px; }
   .leise { color: var(--leise); font-size: 15px; line-height: 1.45; }
 
   /* Gerätewahl mit Linse, wie die Leiste in AP */
-  .geraete { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; padding: 5px; border-radius: 28px; background: var(--matt); }
+  .geraete { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; padding: 5px; border-radius: 28px; background: var(--mulde); box-shadow: var(--s-mulde); }
   .geraete button { position: relative; min-height: 46px; padding: 0 4px; border: 0; border-radius: 23px; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: color .2s; } .geraete button[aria-selected="true"] { color: var(--aufvoll); }
   .linse { position: absolute; left: 5px; top: 5px; bottom: 5px; width: calc((100% - 10px) / 3); border-radius: 23px; background: var(--voll); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s cubic-bezier(.3,1.25,.45,1); }
   ol.weg { list-style: none; counter-reset: w; margin: 16px 0 0; padding: 0; } ol.weg > li { counter-increment: w; position: relative; padding: 11px 0 11px 30px; border-top: 1px solid var(--haar); } ol.weg > li:first-child { border-top: 0; }
   ol.weg > li::before { content: counter(w); position: absolute; left: 2px; font-weight: 700; color: var(--leise); font-variant-numeric: tabular-nums; }
-  .taste { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; padding: 0 7px; border-radius: 9px; background: var(--matt); font-weight: 700; line-height: 1; vertical-align: -5px; } .taste .ico { vertical-align: 0; }
-  .merke { color: var(--tinte); margin-top: 14px; padding: 13px 16px; border-radius: 18px; background: var(--matt); font-size: 15px; line-height: 1.45; } .schritte .merke { margin-top: 14px; }
+  .taste { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; padding: 0 7px; border-radius: 9px; background: var(--m-griff); box-shadow: inset 0 0 0 .5px var(--matt); font-weight: 700; line-height: 1; vertical-align: -5px; } .taste .ico { vertical-align: 0; }
+  .merke { color: var(--tinte); margin-top: 14px; padding: 13px 16px; border-radius: 18px; background: var(--hauch); font-size: 15px; line-height: 1.45; } .schritte .merke { margin-top: 14px; }
 
   .wahl { display: grid; gap: 0; margin-top: 8px; } .wahl > div { padding: 14px 0; } .wahl > div + div { border-top: 1px solid var(--haar); } .wahl b { display: block; } .schritte .wahl p { margin-top: 4px; }
 
-  /* Beispielsätze als Chat */
-  .saetze { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; } .saetze li { display: grid; justify-items: end; gap: 5px; }
-  .saetze q { quotes: none; max-width: 88%; padding: 11px 17px; border-radius: 22px 22px 7px 22px; background: var(--voll); color: var(--aufvoll); font-weight: 550; } .saetze q::before, .saetze q::after { content: none; }
-  .saetze small { padding-right: 6px; font-size: 14px; }
+  /* Beispiele wie im Chat: rechts dein Satz, links die Antwort */
+  .saetze { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 24px; } .saetze li { display: grid; gap: 14px; }
+  .saetze q { quotes: none; justify-self: end; max-width: 88%; padding: 10px 17px; border-radius: 22px 22px 7px 22px; background: var(--mulde); box-shadow: var(--s-mulde); } .saetze q::before, .saetze q::after { content: none; }
+  .saetze p { display: flex; align-items: baseline; gap: 12px; font-size: 20px; font-weight: 650; line-height: 1.3; letter-spacing: -.014em; }
+  .ring { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--leise); translate: 0 -2px; transition: background-color .3s, box-shadow .3s; } .ring.jetzt { background: var(--punkt); box-shadow: 0 0 0 3px color-mix(in oklab, var(--punkt) 28%, transparent), 0 0 16px 3px color-mix(in oklab, var(--punkt) 62%, transparent); }
+  .linie { position: relative; height: 14px; margin: 4px 0 0 22px; } .linie::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--matt); } .linie i { position: absolute; top: 4px; height: 6px; border-radius: 3px; background: var(--tinte); opacity: .55; } .linie i:first-child { opacity: 1; }
 
   .kann { display: grid; gap: 14px; margin-top: 18px; } .kann > div { padding: 20px; } .kann ul { list-style: none; margin: 12px 0 0; padding: 0; } .kann li { display: flex; gap: 11px; padding: 6px 0; } .kann li .ico { margin-top: .15em; width: 20px; height: 20px; }
   .kann .leise { margin-top: 10px; }
@@ -121,7 +138,7 @@
     main { padding-top: 88px; } section { margin-top: 64px; scroll-margin-top: 40px; }
   }
   @media (min-width: 980px) and (max-height: 680px) { .schirm { display: none; } }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .kugel { animation: none !important; } *, *::after { animation: none !important; transition: none !important; } }
   @media print { .licht, .schirm { display: none; } }
 </style>
 </head>
@@ -131,7 +148,7 @@
   <symbol id="i-haken" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
-<div class="licht" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="licht" aria-hidden="true"><div class="kugel k2"><i></i></div><div class="kugel k1"><i></i></div></div>
 
 <div class="seite">
 <header class="kopf">
@@ -192,11 +209,11 @@
   <section id="sprechen">
     <h2>Schreib AP einfach, was ansteht</h2>
     <ul class="saetze">
-      <li><q>Morgen 9 Uhr Zahnarzt</q><small>Termin</small></li>
-      <li><q>Jeden Montag 19 Uhr Müll rausbringen</q><small>Wiederholt sich jede Woche</small></li>
-      <li><q>Milch und Eier auf die Einkaufsliste</q><small>Liste</small></li>
-      <li><q>Zahnarzt auf 10 Uhr verschieben</q><small>Ändern</small></li>
-      <li><q>Was steht an?</q><small>Überblick</small></li>
+      <li><q>Morgen 9 Uhr Zahnarzt</q><p><span class="ring" aria-hidden="true"></span>Steht im Kalender.</p></li>
+      <li><q>Jeden Montag 19 Uhr Müll rausbringen</q><p><span class="ring" aria-hidden="true"></span>Steht, ab jetzt regelmäßig.</p></li>
+      <li><q>Milch und Eier auf die Einkaufsliste</q><p><span class="ring" aria-hidden="true"></span>2 Sachen sind auf der Einkaufsliste.</p></li>
+      <li><q>Zahnarzt auf 10 Uhr verschieben</q><p><span class="ring" aria-hidden="true"></span>Verschoben.</p></li>
+      <li><q>Was steht an?</q><p><span class="ring" aria-hidden="true"></span>Das steht an</p><div class="linie" aria-hidden="true"><i style="left:14%;width:7%"></i><i style="left:46%;width:4%"></i><i style="left:72%;width:12%"></i></div></li>
     </ul>
   </section>
 
@@ -204,7 +221,7 @@
     <h2>Was dein AP kann</h2>
     <div class="kann">
       <div class="glas"><h3>Mit deinem AP-Konto</h3>
-        <ul><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Termine, Listen und Gewohnheiten auf allen Geräten</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Stundenplan und Hausaufgaben, je Gerät gespeichert</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Funktioniert auch ohne Netz</li></ul>
+        <ul><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Termine, Listen und Gewohnheiten auf allen Geräten</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Funktioniert auch ohne Netz</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Wer mag: Stundenplan und Hausaufgaben, einschalten unter „Schule“</li></ul>
         <p class="leise">Erinnern kann AP dich hier im Moment nur, solange es offen ist.</p></div>
       <div class="glas"><h3>Dazu mit eigenem Google-Teil</h3>
         <ul><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Mitteilungen, auch wenn AP zu ist</li><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Termine im Google Kalender</li><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Siri, Widget, Morgen-Mail und geteilte Listen</li></ul>
@@ -217,7 +234,7 @@
     <div class="glas fragen">
       <details><summary>„AP ist gerade nur auf Einladung“</summary><p>Deine Adresse ist noch nicht freigeschaltet, oder du hast eine andere genommen als die, die du Dominic geschickt hast. Frag kurz bei ihm nach.</p></details>
       <details><summary>Der Code kommt nicht an</summary><p>Schau im Spam-Ordner nach und warte eine Minute. Dann tippe auf „Code nochmal schicken“. Mit einer Gmail-Adresse kannst du auch „Mit Google anmelden“ nehmen, dafür brauchst du keinen Code.</p></details>
-      <details><summary>Passwort vergessen</summary><p>Ein neues Passwort lässt sich in AP noch nicht setzen. Mit einer Gmail-Adresse nimm „Mit Google anmelden“. Sonst schreib Dominic.</p></details>
+      <details><summary>Passwort vergessen</summary><p>Tippe in AP auf „Mit E-Mail weiter“, dann „Schon dabei“ und neben dem Feld auf „Passwort vergessen?“. Du bekommst einen Code per Mail und legst damit ein neues Passwort fest.</p></details>
       <details id="ap-link"><summary>Ich nutze AP noch mit dem AP-Link</summary><p>Der Link geht weiter. Damit du ihn auf neuen Geräten nicht mehr brauchst, öffne in AP <b>Einstellungen</b>, dann <b>Sicherheit</b> und tippe auf <b>„Anmeldung einrichten“</b>. Melde dich einmal an und warte auf „Geschafft“. Gib den AP-Link nicht weiter: Wer ihn hat, kommt an deine Termine und Listen.</p></details>
       <details id="symbol"><summary>Das neue App-Symbol aufs iPhone holen</summary>
         <p>Das iPhone nimmt ein neues Symbol nur, wenn du AP neu hinzufügst. In dieser Reihenfolge geht nichts verloren:</p>
@@ -286,7 +303,14 @@
 
 <script>
   (function () {
-    farben();   // jetzt gibt es auch das Bild
+    farben(); himmel();   // jetzt gibt es auch das Bild
+    // Leiste des Browsers in der Farbe des Himmels, wie in AP
+    function himmel() { var c = document.createElement('canvas').getContext('2d'); if (!c) return; c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--g1').trim(); c.fillRect(0, 0, 1, 1); var d = c.getImageData(0, 0, 1, 1).data; document.querySelector('meta[name="theme-color"]').content = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; }
+    // Der Lichtpunkt geht mit: Er steht bei dem Schritt oder der Antwort, die man gerade liest
+    var stellen = [].slice.call(document.querySelectorAll('.nr, .ring')), jetzt = null, wartet = false;
+    function lies() { wartet = false; var n = stellen[0], tief = innerHeight * .62, oben = n.getBoundingClientRect().top + 1; if (oben < tief) tief = oben + (tief - oben) * Math.min(1, scrollY / 240);   // ganz oben ist immer Schritt 1 dran
+      stellen.forEach(function (s) { if (s.getBoundingClientRect().top < tief) n = s; }); if (n === jetzt) return; if (jetzt) jetzt.classList.remove('jetzt'); (jetzt = n).classList.add('jetzt'); }
+    window.addEventListener('scroll', function () { if (!wartet) { wartet = true; requestAnimationFrame(lies); } }, { passive: true }); window.addEventListener('resize', lies); lies();
     // Gerätewahl: das eigene Gerät steht schon da
     var wahl = document.querySelector('.geraete'), tabs = [].slice.call(wahl.querySelectorAll('[role=tab]'));
     function zeig(i, fokus) {

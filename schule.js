@@ -2,6 +2,8 @@
 // Läuft komplett in der App, die Daten bleiben auf dem Gerät (localStorage, je AP-Konto getrennt).
 // Kein Update am Google-Teil nötig, nichts geht an einen Server.
 //
+//  • Von Haus aus aus, denn nicht jeder geht zur Schule. Schalter in den Einstellungen unter „Schule“ (S.an).
+//    Ist er aus, ist nirgends etwas davon zu sehen. Wer schon Einträge hat, behält alles, ohne etwas einzustellen.
 //  • Heute-Leiste: Karte „Schule“ mit den Fächern von heute (ab 15 Uhr: vom nächsten Schultag)
 //    und Karten für Hausaufgaben, die heute/morgen fällig oder überfällig sind – mit Haken zum Abhaken
 //  • Blatt „Schule“: Hausaufgaben eintragen (Fach, Aufgabe, bis wann – „Nächste Stunde“ rechnet AP aus dem Stundenplan aus),
@@ -37,6 +39,8 @@
     for (var t = 1; t <= 5; t++) (plan && plan[t] || []).forEach(function (f) { if (!l.some(function (x) { return klein(x) === klein(f); })) l.push(f); });
     return l;
   }
+  // Ist der Bereich an? Ohne eigene Wahl zählt, ob schon etwas drinsteht
+  function an(s) { return !!s && (typeof s.an === 'boolean' ? s.an : alleFaecher(s.plan).length > 0 || (s.aufgaben || []).length > 0); }
   // Nächster Tag (ab morgen), an dem das Fach dran ist – sonst null
   function naechsteStunde(plan, fach, jetzt) {
     if (!fach) return null;
@@ -112,6 +116,12 @@
     return { fach: fach, text: rest ? gross(rest) : (fach ? 'Hausaufgabe' : ''), bis: schluessel(d.tag), stunde: !!d.stunde, datum: !!d.genannt };
   }
   function gross(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  // Im Chat: Mit Uhrzeit ist es ein Termin („Hausaufgaben machen morgen 17 Uhr“). Ist Schule aus, zählt nur Eindeutiges: „HA …“ oder ein Fach.
+  var UHRZEIT = /\b\d{1,2}(?::\d\d)?\s*uhr\b|\b\d{1,2}:\d\d\b|\bum\s+(?:\d|halb|viertel)/i;
+  function ausChat(satz, plan, jetzt, eingeschaltet) {
+    var x = UHRZEIT.test(satz) ? null : verstehe(satz, plan, jetzt);
+    return x && x.text && (eingeschaltet || x.fach || !/^\s*hausaufgabe/i.test(satz)) ? x : null;
+  }
 
   // Was zeigt die Heute-Leiste? Offene Aufgaben bis morgen (und überfällige), früheste zuerst
   function faellig(aufgaben, jetzt) {
@@ -129,7 +139,7 @@
     return g.filter(function (x) { return x[1].length; });
   }
 
-  var LOGIK = { verstehe: verstehe, naechsteStunde: naechsteStunde, schultag: schultag, faellig: faellig, gruppen: gruppen, fachGleich: fachGleich,
+  var LOGIK = { an: an, ausChat: ausChat, verstehe: verstehe, naechsteStunde: naechsteStunde, schultag: schultag, faellig: faellig, gruppen: gruppen, fachGleich: fachGleich,
     alleFaecher: alleFaecher, schluessel: schluessel, tagWort: tagWort, leerPlan: leerPlan, abstand: abstand };
   if (typeof module !== 'undefined' && module.exports) { module.exports = LOGIK; return; }
   wurzel.apSchuleLogik = LOGIK;
@@ -171,7 +181,7 @@
     if (s && x && s.adr !== x) s.adr = x;
     if (s) try { localStorage.setItem('ap_schule', JSON.stringify(a)); } catch (e) {}
     s = s || {};
-    return { adr: x, plan: s.plan || leerPlan(), aufgaben: Array.isArray(s.aufgaben) ? s.aufgaben : [], aus: !!s.aus, gesehen: !!s.gesehen };
+    return { adr: x, plan: s.plan || leerPlan(), aufgaben: Array.isArray(s.aufgaben) ? s.aufgaben : [], aus: !!s.aus, gesehen: !!s.gesehen, an: an(s) };
   }
   var S = laden(), S_KONTO = konto();
   function speichern() {
@@ -199,25 +209,23 @@
     var box = $('heuteKarten'); if (!box) return;
     aktuell();
     box.querySelectorAll('.schulkarte, .hakarte').forEach(function (k) { k.remove(); });
-    if (S.aus && !faellig(S.aufgaben, new Date()).length) return;
-    var jetzt = new Date(), vor = karteDavor(box), amAnfang = box.scrollLeft < 8, neu = [];
-    function rein(k) { box.insertBefore(k, vor); neu.push(k); }
+    einAus();
+    if (!S.an || S.aus && !faellig(S.aufgaben, new Date()).length) return;
+    var jetzt = new Date(), vor = karteDavor(box), amAnfang = null, neu = [];
+    function rein(k) { if (amAnfang === null) amAnfang = box.scrollLeft < 8; box.insertBefore(k, vor); neu.push(k); }   // scrollLeft erzwingt ein Layout, deshalb nur lesen, wenn wirklich eine Karte kommt
     // Stundenplan-Karte
     if (!S.aus) {
       var st = schultag(S.plan, jetzt);
       if (st) {
         var k = knoten('button', 'hkarte schulkarte'); k.type = 'button';
-        var z = knoten('span', 'zeit'); z.appendChild(bild('schule'));
-        z.appendChild(document.createTextNode(st.abstand === 0 ? 'Schule heute' : st.abstand === 1 ? 'Schule morgen' : 'Schule ' + TAGE_LANG[st.tag.getDay()]));
-        k.appendChild(z);
-        k.appendChild(knoten('div', 'was', st.faecher.join(' · ')));
-        k.setAttribute('aria-label', z.textContent + ': ' + st.faecher.join(', '));
+        var wann = st.abstand === 0 ? 'Schule heute' : st.abstand === 1 ? 'Schule morgen' : 'Schule am ' + TAGE_LANG[st.tag.getDay()];
+        k.appendChild(schulbild('schule')); k.appendChild(knoten('div', 'was', st.faecher.join(', '))); k.appendChild(knoten('span', 'fach', wann));
+        k.setAttribute('aria-label', wann + ': ' + st.faecher.join(', '));
         k.onclick = function () { schulBlatt('plan'); };
         rein(k);
       } else if (!benutzt() && !S.gesehen) {
         var e = knoten('button', 'hkarte schulkarte einrichten'); e.type = 'button';
-        var ez = knoten('span', 'zeit'); ez.appendChild(bild('schule')); ez.appendChild(document.createTextNode('Neu: Schule')); e.appendChild(ez);
-        e.appendChild(knoten('div', 'was', 'Stundenplan und Hausaufgaben eintragen'));
+        e.appendChild(schulbild('schule')); e.appendChild(knoten('div', 'was', 'Stundenplan und Hausaufgaben')); e.appendChild(knoten('span', 'fach', 'Einmal eintragen, dann steht hier dein Schultag'));
         e.onclick = function () { S.gesehen = true; speichern(); schulBlatt('plan'); };
         rein(e);
       }
@@ -227,16 +235,14 @@
     if (amAnfang) box.scrollLeft = 0;
     return neu;
   }
+  function schulbild(name) { var z = knoten('span', 'zeit'); z.appendChild(wurzel.apSymbole ? apSymbole.eigen(name) : bild(name)); return z; }
   function haKarte(a, jetzt) {
     var n = abstand(a.bis, jetzt);
     var k = knoten('div', 'hkarte hakarte'); k.dataset.id = a.id;
     k.setAttribute('role', 'button'); k.tabIndex = 0;
-    var z = knoten('span', 'zeit' + (n < 0 ? ' rot' : '')); z.appendChild(bild('heft'));
-    z.appendChild(document.createTextNode(n < 0 ? 'Überfällig' : n === 0 ? 'Heute fällig' : 'Bis morgen'));
-    k.appendChild(z);
-    if (a.fach) k.appendChild(knoten('span', 'fach', a.fach));
-    k.appendChild(knoten('div', 'was', a.text || a.fach));
-    k.setAttribute('aria-label', 'Hausaufgabe ' + (a.fach ? a.fach + ': ' : '') + a.text + ', ' + z.textContent);
+    var wann = n < 0 ? 'überfällig' : n === 0 ? 'heute fällig' : 'bis morgen', u = knoten('span', 'fach', a.fach && a.text ? a.fach + ', ' : 'Hausaufgabe, ');
+    k.appendChild(schulbild('heft')); k.appendChild(knoten('div', 'was', a.text || a.fach)); u.appendChild(knoten('span', n < 0 ? 'rot' : null, wann)); k.appendChild(u);
+    k.setAttribute('aria-label', 'Hausaufgabe ' + (a.fach ? a.fach + ': ' : '') + a.text + ', ' + wann);
     var h = knoten('button', 'haken'); h.type = 'button'; h.appendChild(bild('haken')); h.setAttribute('aria-label', 'Erledigt');
     h.onclick = function (ev) {
       ev.stopPropagation();
@@ -252,6 +258,37 @@
     k.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); schulBlatt('ha'); } };
     return k;
   }
+
+  // ── Der Schalter ── Plus-Menü und Einstellungen folgen S.an, die Suche und der Tagesplan fragen selbst
+  var menueTeile = (function () {
+    var tipps = $('tippMenue') || $('tipps'), k = knoten('button'); if (!tipps) return null;
+    k.type = 'button'; k.dataset.text = 'HA '; k.dataset.schule = '1'; k.appendChild(bild('heft')); k.appendChild(document.createTextNode('Hausaufgabe …'));
+    k.onclick = function () { var f = $('t'); if (!f) return; f.value = 'HA '; f.dispatchEvent(new Event('input')); f.focus(); };
+    return { ort: tipps, teile: tipps.id === 'tippMenue' ? [knoten('h3', null, 'Schule'), k] : [k] };
+  })();
+  var einst = (function () {
+    var box = knoten('div', 'schul-einst'), s = knoten('label', 'schul-schalter'), t = knoten('span', null, 'Stundenplan und Hausaufgaben'), cb = knoten('input'), wege = knoten('div', 'einst-menue');
+    t.appendChild(knoten('small', null, 'Dein Schultag und fällige Hausaufgaben stehen dann auf der Startseite.')); cb.type = 'checkbox'; cb.setAttribute('switch', '');
+    cb.onchange = function () { aktuell(); S.an = cb.checked; if (S.an && !benutzt()) S.gesehen = false; speichern(); tipp(); schulKarten(); };
+    s.appendChild(t); s.appendChild(cb); box.appendChild(s);
+    function weg(symbol, name, unter, teil) {
+      var z = knoten('button', 'einst-zeile'), n = knoten('span', 'ez-text'), w = knoten('span', 'ez-wert'); z.type = 'button';
+      n.appendChild(knoten('b', null, name)); n.appendChild(knoten('small', null, unter)); [bild(symbol), n, w, bild('rechts')].forEach(function (e) { z.appendChild(e); });
+      z.onclick = function () { tipp(); schulBlatt(teil); }; wege.appendChild(z); return w;
+    }
+    weg('plan', 'Stundenplan', 'Deine Fächer von Montag bis Freitag', 'plan'); var offen = weg('heft', 'Hausaufgaben', 'Eintragen, abhaken, nachsehen', 'ha');
+    var info = knoten('div', 'hinweisleise'); box.appendChild(wege); box.appendChild(info);
+    return { box: box, cb: cb, wege: wege, offen: offen, info: info };
+  })();
+  function einAus() {
+    if (menueTeile) menueTeile.teile.forEach(function (e) { if (S.an && !e.isConnected) menueTeile.ort.appendChild(e); else if (!S.an && e.isConnected) e.remove(); });
+    var n = S.aufgaben.filter(function (a) { return !a.erledigt; }).length;
+    einst.cb.checked = S.an; einst.wege.hidden = !S.an; einst.offen.textContent = n ? n + ' offen' : '';
+    einst.info.textContent = !S.an && benutzt() ? 'Deine Fächer und Hausaufgaben sind noch da. Schalte ein, dann siehst du sie wieder.' : 'Alles bleibt nur auf diesem Gerät.';
+  }
+  wurzel.apSchuleAn = function () { return aktuell().an; };
+  if (wurzel.apEinstSeite) apEinstSeite('schule', einst.box);
+
   var altZeichneHeute = zeichneHeute;
   wurzel.zeichneHeute = zeichneHeute = function () { var r = altZeichneHeute.apply(this, arguments); try { schulKarten(); } catch (e) {} return r; };
   // Auch ohne Server-Antwort (z. B. offline beim ersten Start) – und um Mitternacht/15 Uhr neu sortieren
@@ -270,12 +307,12 @@
     if (mitRueck && an && typeof wurzel.apRueck === 'function') {
       wurzel.apRueck('„' + (a.text || a.fach) + '“ erledigt', function () { erledigen(id, false); schulKarten(); if (blattOffen()) zeichneAufgaben(); });
     }
-    if (an && !S.aufgaben.some(function (x) { return !x.erledigt; }) && mitRueck) setTimeout(function () { toast('Alle Hausaufgaben erledigt! 🎉'); }, 5200);
+    if (an && !S.aufgaben.some(function (x) { return !x.erledigt; }) && mitRueck) setTimeout(function () { toast('Alle Hausaufgaben erledigt'); }, 5200);
   }
   function hinzufuegen(fach, text, bis) {
     aktuell();
     var a = { id: neueId(), fach: String(fach || '').trim().slice(0, 30), text: String(text || '').trim().slice(0, 200), bis: bis, erledigt: false, neu: Date.now() };
-    S.aufgaben.push(a); S.gesehen = true; speichern();
+    S.aufgaben.push(a); S.gesehen = S.an = true; speichern();   // wer etwas einträgt, benutzt den Bereich
     schulKarten();
     return a;
   }
@@ -293,7 +330,7 @@
   function blattOffen() { return blatt.classList.contains('an'); }
   var teil = 'ha';
   // Für die Suche (suche.js)
-  wurzel.apHausaufgaben = function () { return aktuell().aufgaben.map(function (a) { return { text: a.text || a.fach || '', fach: a.fach || '', erledigt: !!a.erledigt, auf: function () { setTimeout(function () { schulBlatt('ha'); }, 300); } }; }); };
+  wurzel.apHausaufgaben = function () { return (aktuell().an ? S.aufgaben : []).map(function (a) { return { text: a.text || a.fach || '', fach: a.fach || '', erledigt: !!a.erledigt, auf: function () { setTimeout(function () { schulBlatt('ha'); }, 300); } }; }); };
   function schulBlatt(welcher) {
     aktuell();
     teil = welcher || (alleFaecher(S.plan).length ? 'ha' : 'plan');
@@ -302,14 +339,14 @@
     var h2 = knoten('h2'); h2.id = 'schulTitel'; h2.appendChild(bild('schule')); h2.appendChild(document.createTextNode('Schule')); kopf.appendChild(h2);
     var um = knoten('div', 'umschalter');
     var kHa = knoten('button', null, 'Hausaufgaben'), kPl = knoten('button', null, 'Stundenplan'); kHa.type = kPl.type = 'button';
-    um.appendChild(kHa); um.appendChild(kPl); kopf.appendChild(um);
+    um.setAttribute('role', 'group'); um.setAttribute('aria-label', 'Schule'); um.appendChild(kHa); um.appendChild(kPl); kopf.appendChild(um); if (wurzel.apUmschalter) apUmschalter(um);
     blatt.appendChild(kopf);
     var tHa = knoten('div', 'schulteil'), tPl = knoten('div', 'schulteil');
     tHa.id = 'schulHa'; tPl.id = 'schulPlan';
     blatt.appendChild(tHa); blatt.appendChild(tPl);
     function zeigen(w) {
       teil = w; tipp();
-      kHa.classList.toggle('an', w === 'ha'); kPl.classList.toggle('an', w === 'plan');
+      [[kHa, 'ha'], [kPl, 'plan']].forEach(function (x) { x[0].classList.toggle('an', w === x[1]); x[0].setAttribute('aria-pressed', String(w === x[1])); });
       tHa.hidden = w !== 'ha'; tPl.hidden = w !== 'plan';
       if (w === 'ha') aufgabenTeil(tHa); else planTeil(tPl);
     }
@@ -344,7 +381,7 @@
     function fachMalen() { if (fachZeile) Array.prototype.forEach.call(fachZeile.children, function (p) { p.classList.toggle('an', p.textContent === wahl.fach); }); }
     // Bis wann
     box.appendChild(knoten('label', null, 'Bis wann?'));
-    var bisZeile = knoten('div', 'knoepfe'); box.appendChild(bisZeile);
+    var bisZeile = knoten('div', 'knoepfe gitter'); box.appendChild(bisZeile);
     var datumZeile = knoten('div', 'datumzeile'), datum = knoten('input'); datum.type = 'date'; datum.setAttribute('aria-label', 'Datum');
     datumZeile.appendChild(datum); box.appendChild(datumZeile);
     datum.onchange = function () { if (datum.value) { wahl.bis = datum.value; wahl.stunde = false; bisMalen(); } };
@@ -364,7 +401,7 @@
       }
       optionen.push(['Datum …', '']);
       optionen.forEach(function (o) {
-        var p = knoten('button', 'pille', o[0]); p.type = 'button';
+        var p = knoten('button', 'pille' + (o[2] ? ' breit' : ''), o[0]); p.type = 'button';
         p.onclick = function () {
           tipp();
           if (!o[1]) { datumZeile.classList.add('an'); try { datum.showPicker(); } catch (e) { datum.focus(); } if (datum.value) { wahl.bis = datum.value; wahl.stunde = false; } bisMalen(); return; }
@@ -408,7 +445,7 @@
       feld.value = ''; feld.style.height = '';
       wahl.selbstFach = false; wahl.selbst = false; wahl.auto = false;
       zeichneAufgaben(a.id);
-      toast('Notiert · bis ' + tagWort(ausSchluessel(bis), jetzt, true) + ' 📚');
+      toast('Notiert · bis ' + tagWort(ausSchluessel(bis), jetzt, true));
     }
     ok.onclick = eintragen;
     feld.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); eintragen(); } });
@@ -424,10 +461,10 @@
     var g = gruppen(S.aufgaben, jetzt);
     if (!g.length || (g.length === 1 && g[0][0] === 'Erledigt' && !g[0][1].length)) {
       var l = knoten('div', 'ha-leer'); l.appendChild(bild('heft'));
-      l.appendChild(document.createTextNode('Keine Hausaufgaben offen. Frei! 🙌'));
+      l.appendChild(document.createTextNode('Keine Hausaufgaben offen. Frei!'));
       liste.appendChild(l); return;
     }
-    if (!g.some(function (x) { return x[0] !== 'Erledigt'; })) { var l2 = knoten('div', 'ha-leer'); l2.appendChild(bild('heft')); l2.appendChild(document.createTextNode('Alles erledigt. Stark! 🙌')); liste.appendChild(l2); }
+    if (!g.some(function (x) { return x[0] !== 'Erledigt'; })) { var l2 = knoten('div', 'ha-leer'); l2.appendChild(bild('heft')); l2.appendChild(document.createTextNode('Alles erledigt. Stark!')); liste.appendChild(l2); }
     g.forEach(function (gr) {
       var w = knoten('div', 'ha-gruppe'), h = knoten('h3', gr[0] === 'Überfällig' ? 'rot' : null); h.appendChild(document.createTextNode(gr[0] + ' · ' + gr[1].length));
       if (gr[0] === 'Erledigt') {
@@ -518,7 +555,7 @@
     function dazu(fach) {
       fach = gross(String(fach || '').trim()).slice(0, 30); if (!fach) return;
       var bekannt = alleFaecher(S.plan).filter(function (x) { return klein(x) === klein(fach); })[0];   // gleiche Schreibweise wie an anderen Tagen
-      S.plan[t] = (S.plan[t] || []).concat([bekannt || fach]); S.gesehen = true; speichern(); tipp();
+      S.plan[t] = (S.plan[t] || []).concat([bekannt || fach]); S.gesehen = S.an = true; speichern(); tipp();
       inp.value = ''; malen(S.plan[t].length - 1); vorschlaege(); schulKarten(); inp.focus();
     }
     inp.addEventListener('input', vorschlaege);
@@ -531,30 +568,26 @@
   if (typeof senden === 'function' && typeof zeile === 'function') {
     var altSenden = senden;
     wurzel.senden = senden = function (text) {
-      if (/^\s*(?:meine\s+|zeig\s+(?:mir\s+)?(?:meine\s+)?)?(?:hausaufgaben|ha|stundenplan)(?:\s+(?:anzeigen|zeigen|ansehen))?\s*\??\s*$/i.test(text)) {
-        sag(text, 'ich'); var plan = /stundenplan/i.test(text); sag(plan ? 'Hier ist dein Stundenplan 🗓️' : 'Hier sind deine Hausaufgaben 📚');
+      var ein = aktuell().an, zeig = /^\s*(?:meine\s+|zeig\s+(?:mir\s+)?(?:meine\s+)?)?(hausaufgaben|ha|stundenplan)(?:\s+(?:anzeigen|zeigen|ansehen))?\s*\??\s*$/i.exec(text);
+      if (zeig && (ein || !/^ha$/i.test(zeig[1]))) {   // ein bloßes „ha“ ist ohne Schule nur ein Lachen
+        sag(text, 'ich'); var plan = /stundenplan/i.test(text); sag(plan ? 'Hier ist dein Stundenplan.' : 'Hier sind deine Hausaufgaben.');
         if (typeof sendenZustand === 'function') sendenZustand();
         schulBlatt(plan ? 'plan' : 'ha'); return;
       }
-      var x = verstehe(text, aktuell().plan, new Date());
-      if (!x || !x.text) return altSenden.apply(this, arguments);
+      var x = ausChat(text, S.plan, new Date(), ein);
+      if (!x) return altSenden.apply(this, arguments);
       tipp(true);
       sag(text, 'ich'); merke({ wer: 'ich', text: text, zeit: Date.now() });
       var a = hinzufuegen(x.fach, x.text, x.bis), jetzt = new Date();
       var wann = 'bis ' + tagWort(ausSchluessel(x.bis), jetzt, true) + (x.stunde ? ' (nächste ' + x.fach + '-Stunde)' : '');
-      var b = zeile('ap');
-      b.appendChild(document.createTextNode('Hausaufgabe notiert! 📚'));
-      var k = knoten('div', 'karte tippbar');
-      if (a.fach) k.appendChild(knoten('div', 'ha-fach', a.fach));
-      k.appendChild(knoten('b', null, a.text));
-      var info = knoten('div', 'info'); info.appendChild(bild('heft')); info.appendChild(document.createTextNode(wann)); k.appendChild(info);
+      var b = sag(ein ? 'Hausaufgabe notiert.' : 'Hausaufgabe notiert. „Schule“ ist dafür jetzt an, ausschalten kannst du es in den Einstellungen.'), k = knoten('button', 'karte klein tippbar'), was = knoten('span', 'k-was'), f = knoten('span', 'fassung klein'); k.type = 'button';
+      f.appendChild(bild('heft')); was.appendChild(knoten('b', null, a.text)); was.appendChild(knoten('span', null, (a.fach ? a.fach + ', ' : '') + wann)); k.appendChild(f); k.appendChild(was);
       k.onclick = function () { schulBlatt('ha'); };
       b.appendChild(k);
-      var kn = knoten('div', 'knoepfe'), r = knoten('button', 'pille', 'Doch nicht'); r.type = 'button';
-      r.onclick = function () { aktuell(); S.aufgaben = S.aufgaben.filter(function (y) { return y.id !== a.id; }); speichern(); schulKarten(); kn.remove(); k.style.opacity = '.45'; toast('Wieder raus.'); };
+      var kn = knoten('div', 'knoepfe'), r = knoten('button', 'pille leise', 'Doch nicht'); r.type = 'button';
+      r.onclick = function () { aktuell(); S.aufgaben = S.aufgaben.filter(function (y) { return y.id !== a.id; }); if (!ein && !benutzt()) S.an = false; speichern(); schulKarten(); kn.remove(); k.remove(); apGespraech.satz(b, 'Ist wieder raus.'); };
       kn.appendChild(r); b.appendChild(kn);
-      if (typeof uhr === 'function') uhr(b);
-      merke({ wer: 'ap', r: { typ: 'text', text: '📚 Hausaufgabe notiert: ' + (a.fach ? a.fach + ' – ' : '') + a.text + ' · ' + wann }, zeit: Date.now() });
+      merke({ wer: 'ap', r: { typ: 'text', text: 'Hausaufgabe notiert: ' + (a.fach ? a.fach + ' – ' : '') + a.text + ' · ' + wann }, zeit: Date.now() });
       if (typeof nachUnten === 'function') nachUnten();
       // Vorschau unter dem Feld wieder zu
       var f = $('t'); if (f) setTimeout(function () { f.dispatchEvent(new Event('input')); }, 0);
@@ -564,28 +597,14 @@
   (function () {
     var f = $('t'); if (!f) return;
     function vorschau() {
-      var v = $('vorschau'); if (!v) return;
-      var x = verstehe(f.value.trim(), S.plan, new Date()); if (!x || !x.text) return;
-      v.textContent = '';
-      var z = knoten('span', 'vz', '📚'), t = knoten('span', 'vt');
-      t.appendChild(document.createTextNode('Hausaufgabe '));
+      if (!window.apVorschau) return;
+      var x = ausChat(f.value.trim(), aktuell().plan, new Date(), S.an); if (!x) return;
+      var t = knoten('span'); t.appendChild(document.createTextNode('Hausaufgabe '));
       t.appendChild(knoten('b', null, (x.fach ? x.fach + ': ' : '') + x.text));
       t.appendChild(document.createTextNode(' · '));
       t.appendChild(knoten('i', null, 'bis ' + tagWort(ausSchluessel(x.bis), new Date(), true)));
-      v.appendChild(z); v.appendChild(t); v.classList.remove('warn'); v.classList.add('an');
+      apVorschau(bild('heft'), t.innerHTML);
     }
     f.addEventListener('input', vorschau); f.addEventListener('focus', vorschau);
-  })();
-  // Tipp-Knopf über der Eingabe
-  (function () {
-    var tipps = $('tippMenue') || $('tipps'); if (!tipps || tipps.querySelector('[data-schule]')) return;
-    var k = knoten('button'); k.type = 'button'; k.dataset.text = 'HA '; k.dataset.schule = '1';
-    k.appendChild(bild('heft')); k.appendChild(document.createTextNode('Hausaufgabe …'));
-    k.onclick = function () {
-      var f = $('t'); if (!f) return;
-      f.value = 'HA '; f.dispatchEvent(new Event('input')); f.focus();
-    };
-    if (tipps.id === 'tippMenue') tipps.appendChild(knoten('h3', null, 'Schule'));
-    tipps.appendChild(k);
   })();
 })(typeof window !== 'undefined' ? window : this);

@@ -109,8 +109,8 @@
       apKonto.googleAbgleich();   // das AP-Konto kennt sonst nur den alten Code
       if (window.apPushNeuerCode) apPushNeuerCode(pushAn);
       if (typeof haptik === 'function') haptik(true);
-      toast(r.mailOk ? 'Neuer Code ist aktiv 🔐 Den Link für deine anderen Geräte hast du per Mail.'
-        : 'Neuer Code ist aktiv 🔐 Die Mail ging nicht raus – im Google-Editor „meineLinks“ ausführen.');
+      toast(r.mailOk ? 'Neuer Code ist aktiv. Den Link für deine anderen Geräte hast du per Mail.'
+        : 'Neuer Code ist aktiv. Die Mail ging nicht raus – im Google-Editor „meineLinks“ ausführen.');
     }).catch(function (e) {
       toast(e && e.netz ? 'Keine Verbindung – dein Code bleibt, wie er ist.'
         : 'Das geht erst mit dem neuesten Google-Teil (Anleitung: „AP aktualisieren“).');

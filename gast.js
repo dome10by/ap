@@ -63,7 +63,7 @@
       return r;
     }, function (e) {
       console.warn('AP-Gast: ' + (e && e.name || e));
-      return { typ: 'text', fehler: true, text: 'Ich kann auf diesem Gerät gerade nicht speichern. 😕 ' + (e && e.name === 'QuotaExceededError' ? 'Der Speicher ist voll.' : 'Im privaten Modus oder bei gesperrtem Speicher geht das nicht.') };
+      return { typ: 'text', fehler: true, text: 'Ich kann auf diesem Gerät gerade nicht speichern. ' + (e && e.name === 'QuotaExceededError' ? 'Der Speicher ist voll.' : 'Im privaten Modus oder bei gesperrtem Speicher geht das nicht.') };
     });
   }
   function loeschen(name) {
@@ -106,9 +106,9 @@
     if (!wege || !$('anPwZeigen')) return;   // mitten im Update kann kurz noch die alte Seite im Speicher liegen. AP selbst muss dann trotzdem starten.
     var noteOrt = note.nextElementSibling;
     function blick(x) {
-      [wege, link, person, mail, code].forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0;
+      $('einrichten').querySelectorAll('.an-teil').forEach(function (b) { b.hidden = b !== x; }); note.textContent = ''; $('einrichten').scrollTop = 0;
       // Meldungen stehen im Formular direkt unter den Feldern, sonst unten auf der Seite
-      if (x === mail) mail.insertBefore(note, $('anHilfe')); else if (x === code) code.insertBefore(note, $('anCodeOk')); else noteOrt.parentNode.insertBefore(note, noteOrt);
+      var vor = x === mail ? $('anHilfe') : x && x.querySelector('button[type=submit]') || noteOrt; vor.parentNode.insertBefore(note, vor);
     }
     // drin: AP läuft schon (Gast, Konto oder mit AP-Link verbunden) und es geht nur ums Anmelden. Dann gibt es einen Weg zurück und keinen Neuanfang.
     function modus(drin) {
@@ -179,7 +179,7 @@
         r.termine.forEach(function (t) {
           var st = new Date(t.start).getTime();
           if (!(t.vorher || []).some(function (m) { var z = st - m * 60000; return z > ab && z <= jetzt; })) return;
-          sag((st > jetzt ? '⏰ Gleich: ' : '⏰ ') + t.titel + (t.ganz ? '' : ' um ' + hhmm(new Date(st)) + ' Uhr'), 'ap', jetzt); haptik(true); toast('⏰ ' + t.titel);
+          zeige(zeile('ap', jetzt), { typ: 'geaendert', text: st > jetzt ? 'Gleich ist es so weit.' : 'Jetzt ist es so weit.', termin: t }); haptik(true); toast((st > jetzt ? 'Gleich: ' : 'Jetzt: ') + t.titel);
         });
       });
     }

@@ -194,9 +194,7 @@
   .gruss { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .unter { color: var(--kopfleise); font-size: 14px; margin-top: 2px; }
   .kopfknopf.sync { width: auto; min-width: 40px; padding: 0 12px; font-size: 15px; font-weight: 700; color: var(--kopfleise); }
-  .kopfknopf.sync:not(.offline) { animation: puls 1.2s ease-in-out infinite; }
   .kopfknopf.sync.offline { background: rgba(250,194,84,.18); color: var(--gold); animation: none; }
-  @keyframes puls { 50% { opacity: .45; } }
   .kopfknopf { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 18px; flex: none; }
 
   /* ── Ansichten ── */
@@ -218,25 +216,10 @@
   .hkarte .was { margin-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hkarte.vorbei { opacity: .5; }
   /* Schnell: sofort gezeigt, Google bestätigt gleich (dezentes Pulsieren statt Warten) */
-  .hkarte.vorlaeufig, .karte.vorlaeufig { animation: vorlaeufig 1.1s ease-in-out infinite alternate; }
-  .karte.vorlaeufig .info.speichert { color: var(--leise); }
+  .hkarte.vorlaeufig { animation: vorlaeufig 1.1s ease-in-out infinite alternate; }
   @keyframes vorlaeufig { from { opacity: 1; } to { opacity: .62; } }
-  @media (prefers-reduced-motion: reduce) { .hkarte.vorlaeufig, .karte.vorlaeufig { animation: none; opacity: .75; } }
+  @media (prefers-reduced-motion: reduce) { .hkarte.vorlaeufig { animation: none; opacity: .75; } }
   .hkarte.leer { width: auto; color: var(--leise); font-size: 15px; }
-
-  /* ── Chat ── */
-  #chat { padding: 4px 14px 10px; }
-  .tagtrenner { text-align: center; margin: 14px 0 6px; }
-  .tagtrenner span { font-size: 12px; font-weight: 600; color: var(--leise); background: var(--feld); padding: 4px 10px; border-radius: 10px; }
-  .zeile { display: flex; align-items: flex-end; gap: 8px; margin: 6px 0; animation: rein .28s cubic-bezier(.2,.8,.3,1.2); }
-  .zeile.ich { justify-content: flex-end; }
-  .mini { width: 28px; height: 28px; border-radius: 8px; flex: none; }
-  .zeile.folge .mini { visibility: hidden; }
-  .msg { max-width: 80%; padding: 10px 14px 7px; border-radius: 20px; white-space: pre-wrap; line-height: 1.42; word-wrap: break-word; }
-  .ap .msg { background: var(--karte); border: 1px solid var(--linie); border-bottom-left-radius: 6px; box-shadow: var(--schatten); }
-  .ich .msg { background: var(--ichblase); color: var(--aufblase, #fff); border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.35); }
-  .uhr { display: block; text-align: right; font-size: 11px; opacity: .78; margin-top: 3px; }
-  @keyframes rein { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 
   .karte { margin-top: 9px; background: var(--karte2); border: 1px solid var(--linie); border-radius: 15px; padding: 11px 13px; white-space: normal; }
   .karte.tippbar { cursor: pointer; }
@@ -246,17 +229,6 @@
   .pille { border: 1px solid var(--linie); background: var(--feld); border-radius: 14px; padding: 6px 11px; font-size: 14px; }
   .pille.an { background: var(--akzent-voll); border-color: var(--akzent-voll); color: var(--aufakzent, #fff); }
   .pille.rot { color: var(--rot); }
-  .termin { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--linie); cursor: pointer; }
-  .termin:first-child { border-top: 0; }
-  .termin .wann { color: var(--akzent-text); font-size: 13px; font-weight: 700; min-width: 96px; }
-  .punktliste div { padding: 5px 0; }
-  .punktliste .erl { text-decoration: line-through; opacity: .5; }
-
-  .tippt { display: inline-flex; gap: 4px; padding: 4px 2px; }
-  .tippt i { width: 7px; height: 7px; border-radius: 50%; background: var(--leise); animation: hupf 1s infinite; }
-  .tippt i:nth-child(2) { animation-delay: .15s; } .tippt i:nth-child(3) { animation-delay: .3s; }
-  @keyframes hupf { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
-
   #tipps { flex: none; position: relative; padding: 4px 14px; }
   #funktionen { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--linie); border-radius: 24px; background: var(--karte); color: var(--text); font-weight: 600; }
   #tippMenue { color: var(--text); position: absolute; z-index: 5; bottom: 100%; left: 12px; width: min(340px, calc(100% - 24px)); max-height: min(65vh, var(--platz, 65vh)); overflow: auto; overscroll-behavior: contain; background: var(--karte); border: 1px solid var(--linie); box-shadow: var(--schatten); border-radius: 20px; padding: 6px; }
@@ -268,13 +240,11 @@
   #tipps button:focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; }
 
   .eingabe { flex: none; display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 10px; }
-  .eingabe :is(input, textarea) { flex: 1; min-width: 0; font-size: 17px; padding: 12px 16px; border: 1px solid var(--linie); border-radius: 24px; background: var(--karte); color: var(--text); outline: none; box-shadow: var(--schatten); }
+  .eingabe input, .eingabe textarea { flex: 1; min-width: 0; font-size: 17px; padding: 12px 16px; border: 1px solid var(--linie); border-radius: 24px; background: var(--karte); color: var(--text); outline: none; box-shadow: var(--schatten); }
   .eingabe textarea { display: block; font-family: inherit; line-height: 1.3; resize: none; field-sizing: content; max-height: 136px; overflow-y: auto; overscroll-behavior: contain; }
-  .eingabe :is(input, textarea)::placeholder { color: var(--leise); }
+  .eingabe input::placeholder, .eingabe textarea::placeholder { color: var(--leise); }
   .rund { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; font-size: 19px; color: var(--aufakzent, #fff); background: var(--knopf); box-shadow: 0 6px 18px rgba(var(--akzent-rgb),.4); }
   .rund.leise { background: var(--karte); color: var(--text); border: 1px solid var(--linie); box-shadow: var(--schatten); }
-  .rund.hoert { background: var(--rot); color: #fff; animation: puls 1.2s infinite; }
-  @keyframes puls { 50% { box-shadow: 0 0 0 10px rgba(255,107,125,.2); } }
 
   /* ── Kalender ── */
   .monatkopf { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
@@ -288,7 +258,6 @@
   .tag.gewaehlt { color: var(--aufakzent, #fff); font-weight: 700; }
   .tag .pkte { position: absolute; bottom: 5px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
   .tag .pkt { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
-  .pkt.p-ganz { background: var(--gruen); } .pkt.p-serie { background: var(--akzent); }
   .tag.gewaehlt .pkt { box-shadow: 0 0 0 1.5px #fff; }
   .tag.feiertag { color: var(--rot); }
   .tag.gewaehlt.feiertag { color: #fff; }
@@ -304,16 +273,15 @@
   .jmonat.jetzt { border-color: var(--akzent); }
   .jmonat b { display: block; font-size: 13px; margin: 0 0 4px 2px; }
   .jraster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
-  .jraster i { font-style: normal; font-size: 9.5px; text-align: center; line-height: 15px; border-radius: 4px; color: var(--leise); }
-  .jraster i.h1 { background: rgba(59,108,240,.25); color: var(--text); } .jraster i.h2 { background: rgba(59,108,240,.5); color: var(--text); } .jraster i.h3 { background: var(--akzent-voll); color: var(--aufakzent, #fff); }
-  .jraster i.fei { color: var(--rot); font-weight: 700; } .jraster i.heute { outline: 1.5px solid var(--gold); }
+  .jraster i { font-style: normal; font-size: 11px; text-align: center; color: var(--leise); }
+  .jraster i.fei { color: var(--rot); font-weight: 700; }
   .legende i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--gold); vertical-align: 1px; }
   .tagliste { padding: 0 14px 20px; }
   .tagliste h3 { margin: 8px 4px 8px; font-size: 16px; color: var(--leise); }
   .umschalter { display: flex; margin: 12px 18px 0; padding: 3px; background: var(--feld); border-radius: 12px; }
   .umschalter button { flex: 1; border: 0; background: none; padding: 7px 0; min-height: 38px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--leise); transition: background .15s, color .15s; }
   .umschalter button.an { color: var(--text); }
-  .woche { padding: 6px 14px 20px; }
+  #woche { padding: 6px 14px 20px; }
   .wtag { margin-top: 10px; }
   .wtag h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 6px 4px 8px; font-size: 16px; }
   .wtag h3 small, .wtag h3 .ftag { white-space: nowrap; }
@@ -347,7 +315,7 @@
   .wtag h3 .plus { margin-left: auto; border: 0; padding: 2px 6px; font-size: 18px; line-height: 1; }
   #wTitel { font-size: 17px; }
   @media (min-width: 860px) {
-    .woche { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; align-items: start; }
+    #woche { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }   /* über die Nummer, denn „Deine Woche“ trägt dieselbe Klasse */
   }
   .wtag .eintrag { margin: 0 0 8px; }
   .wtag .eintrag .vorne { padding: 12px 14px; box-shadow: var(--schatten); cursor: pointer; }
@@ -405,7 +373,7 @@
   .modi button.an { color: var(--text); }
   .hinweisleise { font-size: 13px; color: var(--leise); margin-top: 8px; }
   /* Home-Widget: Vorschau in den echten Theme-Farben (CSS-Variablen) */
-  .widgetbox { display: flex; gap: 14px; align-items: center; }
+  .widgetbox { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; } .widgettext { flex: 1 1 150px; }
   .widgetvorschau { flex: 0 0 128px; height: 128px; border-radius: 26px; padding: 12px; box-sizing: border-box; color: #fff;
     background: linear-gradient(135deg, var(--kopfglanz), var(--kopf) 75%); box-shadow: var(--schatten); transition: background .35s ease; }
   :root[data-hell] .widgetvorschau { background: linear-gradient(135deg, var(--karte), var(--bg) 75%); color: var(--text); border: 1px solid var(--linie); }
@@ -453,8 +421,6 @@
   .tkarte .klein .ico { width: 13px; height: 13px; }
   .tkarte .zeit .ico { width: 20px; height: 20px; }
   .tkarte > .ico { color: var(--leise); width: 18px; height: 18px; }
-  .punktliste div { display: flex; align-items: center; gap: 8px; }
-  .punktliste .ico { width: 16px; height: 16px; color: var(--leise); }
   .listenkopf b { display: inline-flex; align-items: center; gap: 9px; }
   .listenkopf b .ico { width: 24px; height: 24px; color: var(--akzent-text); }
   .eintrag .hinten { gap: 8px; opacity: 0; }
@@ -465,7 +431,6 @@
   nav button span .ico { width: 23px; height: 23px; }
 
   /* ── Drück-Gefühl: alles Tippbare gibt kurz nach ── */
-  .rund:active, .pille:active, .hkarte:active, .tkarte:active, .knopf:active, #tipps button:active, .kopfknopf:active, .monatkopf button:active, .karte.tippbar:active { transform: scale(.96); }
 
   /* ── Lade-Platzhalter (schimmern, statt leer) ── */
   .skel { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--feld) 0%, var(--karte2) 40%, var(--feld) 80%); background-size: 300% 100%; animation: schimmer 1.4s ease-in-out infinite; }
@@ -485,9 +450,10 @@
   @keyframes plopp { from { transform: scale(0); } to { transform: scale(1); } }
   .eintrag.neu, .tkarte.neu, .hkarte.neu { animation: rein .3s cubic-bezier(.2,.8,.3,1.2) backwards; }
   /* Lange Listen: was nicht zu sehen ist, wird nicht gezeichnet */
-  .eintrag:not(.neu, .wischt, .wandert, .geht) { content-visibility: auto; contain-intrinsic-size: auto 54px; }
+  .eintrag { contain-intrinsic-size: auto 54px; } .bildliste .eintrag { contain-intrinsic-size: auto 58px; }   /* immer an: So merkt sich der Browser die echte Höhe schon beim Einfliegen und nichts zuckt */
+  .eintrag:not(.neu, .wischt, .wandert, .geht) { content-visibility: auto; }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }   /* transition: none und nicht .01ms, sonst hängt jede Änderung ein Bild hinterher */
     .skel { animation: none; background: var(--feld); }
   }
 
@@ -516,8 +482,8 @@
   /* ── Tastatur-Fokus sichtbar (nur bei Tastatur, nicht beim Tippen) ── */
   :focus { outline: none; }
   :focus-visible { outline: 2.5px solid var(--akzent); outline-offset: 2px; }
-  .eingabe :is(input, textarea):focus-visible, .blatt input:focus-visible, .einr input:focus-visible { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(59,108,240,.25); }
-  .eingabe :is(input, textarea):focus, .blatt input:focus, .einr input:focus { border-color: var(--akzent); }
+  .eingabe input:focus-visible, .eingabe textarea:focus-visible, .blatt input:focus-visible, .einr input:focus-visible { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(59,108,240,.25); }
+  .eingabe input:focus, .eingabe textarea:focus, .blatt input:focus, .einr input:focus { border-color: var(--akzent); }
   .unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* ── Senden-Knopf: leise, solange nichts drinsteht ── */
@@ -559,7 +525,6 @@
     .ansicht .scroll > *, .ansicht > .eingabe, #tipps { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
     #einrichten { grid-column: 1 / -1; grid-row: 1 / -1; }
     .blatt { width: min(560px, 100%); margin: 0 auto; }
-    .zeile .msg { max-width: 70%; }
   }
 </style>
 <link rel="stylesheet" href="design.css">
@@ -589,8 +554,9 @@
   <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-sanduhr" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/></symbol>
   <symbol id="i-wieder" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></symbol>
-  <symbol id="i-kuchen" viewBox="0 0 24 24"><path d="M4 20.5h16M5.5 20.5V14a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6.5M5.5 16c2 1.3 3.3 1.3 4.3 0 1 1.3 3.3 1.3 4.4 0 1 1.3 2.3 1.3 4.3 0M12 12V9"/><path d="M12 6.5c-.9 0-1.4-.9 0-3 1.4 2.1.9 3 0 3z"/></symbol>
+  <symbol id="i-fest" viewBox="0 0 24 24"><path d="M11 4.5l1.9 5.1 5.1 1.9-5.1 1.9L11 18.5l-1.9-5.1L4 11.5l5.1-1.9z"/><path d="M18.5 4v3M17 5.5h3M18.5 17v2.6M17.2 18.3h2.6"/></symbol><symbol id="i-kuchen" viewBox="0 0 24 24"><path d="M4 20.5h16M5.5 20.5V14a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6.5M5.5 16c2 1.3 3.3 1.3 4.3 0 1 1.3 3.3 1.3 4.4 0 1 1.3 2.3 1.3 4.3 0M12 12V9"/><path d="M12 6.5c-.9 0-1.4-.9 0-3 1.4 2.1.9 3 0 3z"/></symbol>
   <symbol id="i-kreis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.6 6.3a6 6 0 0 1 8.2 4.2 4 4 0 0 1 2.2 6.2"/><path d="M16.5 18H7.5a4.4 4.4 0 0 1-1.3-8.6"/></symbol>
   <symbol id="i-neu" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-ablage" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="13" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/></symbol>
   <symbol id="i-zahnrad" viewBox="0 0 24 24"><path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="8.7" cy="16.5" r="2.3"/></symbol>
@@ -609,16 +575,30 @@
   <symbol id="i-widget" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></symbol>
   <symbol id="i-farbe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></symbol>
 </svg>
-<div id="buehne" class="licht" aria-hidden="true"></div>
-<header>
+<div id="buehne" class="licht" aria-hidden="true"><i class="kugel k2"><i></i></i><i class="kugel k1"><i></i></i></div>
+<header style="visibility: hidden">
   <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="AP"><path d="M117 340 L178 186 H214 L275 340 H238 L224 302 H168 L154 340 Z M178 272 H214 L196 222 Z M290 186 H342 C377 186 398 208 398 244 C398 280 377 302 342 302 H325 V340 H290 Z M325 216 V272 H339 C355 272 363 262 363 244 C363 226 355 216 339 216 Z" fill="#f4f7ff"/><circle cx="420" cy="180" r="21" fill="#fac254"/></svg>
   <div class="kopftext">
     <div class="gruss" id="gruss">Hallo</div>
+    <div class="unter" id="datumZeile"></div>
   </div>
   <button class="kopfknopf sync" id="sync" hidden aria-label="Wird gesendet"></button>
   <button class="kopfknopf" id="themaKnopf" aria-label="Einstellungen" title="Einstellungen"><svg class="ico" aria-hidden="true"><use href="#i-zahnrad"/></svg></button>
   <button class="kopfknopf" id="sucheKnopf" aria-label="Suchen"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg></button>
 </header>
+<script>
+  // Der erste Blick: Gruß, Datum und Licht stehen schon da, während der Rest von AP noch lädt
+  function apGruss(n) { var h = new Date().getHours(), g = h >= 5 && h < 11 ? 'Guten Morgen' : h >= 17 && h < 22 ? 'Guten Abend' : 'Hallo'; return n ? g + ', ' + n : g; }
+  function apDatum(d) { return d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  function apSonne(d, breit) { var p = Math.max(0, Math.min(1, (d.getHours() + d.getMinutes() / 60 - 6) / 16)); return [(breit ? .3 : .64) + (breit ? .16 : .28) * p, .29 - .2 * Math.sin(Math.PI * p)]; }   // morgens tief, mittags hoch, abends wieder tief
+  (function () {
+    var b = document.getElementById('buehne'), gross = matchMedia('(min-width: 860px)').matches, s = apSonne(new Date(), matchMedia('(min-width: 1100px)').matches), n = '';   // in Prozent, damit hier nichts gemessen werden muss
+    [[b.firstChild, .02, .66], [b.lastChild, s[0], s[1]]].forEach(function (k) { k[0].style.cssText = 'left:' + k[1] * 100 + '%;top:' + k[2] * 100 + '%' + (gross ? ';transform:scale(' + Math.max(1, Math.sqrt(innerWidth * innerHeight) / 590).toFixed(3) + ')' : ''); });
+    try { n = (localStorage.getItem('ap_name') || '').trim(); } catch (e) {} if (n) document.getElementById('gruss').textContent = apGruss(n);
+    try { if (!localStorage.getItem('ap_k') && !/^(1|probe|konto)$/.test(localStorage.getItem('ap_gast') || '') && !/(^|; )ap_k=/.test(document.cookie) && !/[#&]k=/.test(location.hash)) document.body.classList.add('ohne-code'); } catch (e) {}   // noch nicht angemeldet: Die Anmeldung steht als Erstes da, ohne Kopf und Leiste davor
+    document.getElementById('datumZeile').textContent = apDatum(new Date()); document.querySelector('header').removeAttribute('style');   // erst mit Name und Datum zeigen, sonst blitzt „Hallo“ auf
+  })();
+</script>
 
 <div id="einrichten">
   <div class="an-inhalt">
@@ -638,7 +618,7 @@
       <input id="anName" maxlength="30" autocomplete="given-name" placeholder="Dein Name">
       <div class="an-designs" role="group" aria-label="Design"><button type="button" data-design="aurora">Aurora</button><button type="button" data-design="ozean">Ozean</button><button type="button" data-design="sonne">Sonne</button></div>
       <p id="anIos" hidden>Am iPhone zuerst: Teilen, dann „Zum Home-Bildschirm“, und AP dort öffnen. Gast-Daten aus Safari ziehen nicht mit um.</p>
-      <button type="button" class="an-hell" id="anFertig">Los geht's</button>
+      <button type="button" class="an-hell" id="anFertig">Los geht’s</button>
       <button type="button" class="an-link" id="anPersonZurueck">Zurück</button>
     </form>
     <form class="an-teil" id="anMail" hidden>
@@ -681,7 +661,7 @@
 
 <main>
   <!-- Chat mit Heute-Leiste -->
-  <section class="ansicht an" id="v-chat">
+  <section class="ansicht an wartet" id="v-chat" data-teil="heute">
     <div class="scroll" id="chatScroll">
       <div id="heute">
         <div class="abschnitt"><span id="heuteTitel">Heute</span><button id="zumKalender">Kalender ›</button></div>
@@ -707,7 +687,7 @@
         <button data-text=" auf die Einkaufsliste" data-vorne="1"><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Auf die Liste …</button>
       </div>
     </div>
-    <form class="eingabe leer" id="f">
+    <form class="eingabe leer" id="f" novalidate>
       <button type="button" class="rund leise" id="mikro" aria-label="Sprechen"><svg class="ico" aria-hidden="true"><use href="#i-mikro"/></svg></button>
       <textarea id="t" rows="1" placeholder="Schreib, was ansteht" autocomplete="off" enterkeyhint="send" aria-label="Nachricht an AP"></textarea>
       <button class="rund" aria-label="Senden"><svg class="ico" aria-hidden="true"><use href="#i-senden"/></svg></button>
@@ -732,21 +712,23 @@
       </div>
       <div id="kalWoche" hidden>
         <div class="monatkopf"><button id="wVor" aria-label="Vorherige 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="wTitel"></b><button id="wNach" aria-label="Nächste 7 Tage"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
-        <div class="listenhinweis" style="padding:0 18px">Wischen: → 1 Tag später · ← 1 Tag früher</div>
+        <div class="listenhinweis" style="padding:0 18px">Termin zur Seite wischen verschiebt ihn um einen Tag</div>
         <div class="woche" id="woche"></div>
       </div>
       <div id="kalJahr" hidden>
-        <div class="monatkopf"><button id="jVor" aria-label="Vorheriges Jahr">‹</button><b id="jTitel"></b><button id="jNach" aria-label="Nächstes Jahr">›</button></div>
-        <div class="listenhinweis" style="padding:0 18px 8px" id="jHinweis">Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn</div>
+        <div class="monatkopf"><button id="jVor" aria-label="Vorheriges Jahr"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="jTitel"></b><button id="jNach" aria-label="Nächstes Jahr"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
+        <div class="listenhinweis" style="padding:0 18px 8px" id="jHinweis">Eingekreiste Tage haben Termine. Tippen öffnet den Monat.</div>
         <div class="jahr" id="jahr"></div>
       </div>
       <div id="kalTag" hidden>
         <div class="tagkopf">
-          <div class="monatkopf"><button id="tVor" aria-label="Vorheriger Tag">‹</button><b id="tTitel" style="font-size:17px"></b><button id="tNach" aria-label="Nächster Tag">›</button></div>
+          <div class="monatkopf"><button id="tVor" aria-label="Vorheriger Tag"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button><b id="tTitel"></b><button id="tNach" aria-label="Nächster Tag"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
           <div class="tagganz" id="tagGanz"></div>
         </div>
-        <div class="zeithinweis">Halten und ziehen verschiebt die Uhrzeit · Tipp auf eine freie Stelle für neu</div>
-        <div class="zeitraster" id="zeitraster"></div>
+        <div class="tagfenster" id="tagFenster">
+          <div class="zeithinweis">Halten und ziehen verschiebt. Freie Stelle antippen legt neu an.</div>
+          <div class="zeitraster" id="zeitraster"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -754,23 +736,23 @@
   <!-- Listen -->
   <section class="ansicht" id="v-einkauf">
     <div class="scroll">
-      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Einkauf</b><button data-aufraeumen="einkauf">Erledigte weg</button></div>
+      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-einkauf"/></svg>Einkauf</b><div class="rechtsknoepfe"></div></div>
       <div id="l-einkauf" role="list" aria-label="Einkaufsliste"></div>
-      <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
+      <div class="listenhinweis">Nach rechts wischen heißt erledigt, nach links löschen</div>
     </div>
     <form class="eingabe" data-liste="einkauf"><input placeholder="Milch, Eier und Brot" autocomplete="off" enterkeyhint="done" aria-label="Neu auf die Einkaufsliste"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
   <section class="ansicht" id="v-todo">
     <div class="scroll">
-      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg>To-dos</b><button data-aufraeumen="todo">Erledigte weg</button></div>
+      <div class="listenkopf"><b><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg>To-dos</b><div class="rechtsknoepfe"></div></div>
       <div id="l-todo" role="list" aria-label="To-dos"></div>
-      <div class="listenhinweis">Wischen: → erledigt · ← löschen</div>
+      <div class="listenhinweis">Nach rechts wischen heißt erledigt, nach links löschen</div>
     </div>
     <form class="eingabe" data-liste="todo"><input placeholder="Neues To-do" autocomplete="off" enterkeyhint="done" aria-label="Neues To-do"><button class="rund" aria-label="Hinzufügen"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
   </section>
 </main>
 
-<nav class="glas leiste" aria-label="Ansichten">
+<nav class="glas leiste" data-still aria-label="Ansichten">
   <div class="reihe">
     <button data-v="heute" class="an" aria-current="page"><span><svg class="ico" aria-hidden="true"><use href="#i-heute"/></svg></span><b class="unsichtbar">Heute</b></button>
     <button data-v="kal"><span><svg class="ico" aria-hidden="true"><use href="#i-kal"/></svg></span><b class="unsichtbar">Kalender</b></button>
@@ -779,6 +761,20 @@
   </div>
   <button data-v="todo" hidden>To-dos<i class="zahl" id="z-todo" hidden></i></button>
 </nav>
+<script>
+  // Die Startseite kommt in einem Zug, sobald alle Teile da sind, statt sich vor den Augen zusammenzusetzen. Hängt doch einmal etwas, zeigt sie sich trotzdem.
+  // Wer schneller tippt, als AP lädt: Der letzte Tipp auf Leiste oder Kopfzeile wartet so lange, statt verloren zu gehen. Aber höchstens anderthalb Sekunden, bei schlechtem Netz zählt er dann mit dem, was schon da ist.
+  // Auf der Anmeldeseite wartet er nur, bis die Knöpfe dort etwas können (apNachholen, ganz unten beim Start).
+  (function () {
+    var b = null, uhr = 0, v = document.getElementById('v-chat');
+    function merken(e) { var k = e.isTrusted && e.target.closest && e.target.closest('nav button, header button, #einrichten button'), an = k && k.closest('#einrichten'); if (!k || an && k.onclick) return; b = k; e.stopImmediatePropagation(); e.preventDefault(); clearTimeout(uhr); if (!an) uhr = setTimeout(los, 1500); }
+    function los() { var k = b; b = null; clearTimeout(uhr); if (k && k.offsetWidth) k.click(); }
+    function auf() { if (!v) return; v.style.animation = 'none'; v.classList.remove('wartet'); v = null; if (window.apAufgehen) apAufgehen(); }
+    window.apNachholen = function () { if (b && b.closest('#einrichten')) los(); };
+    window.apAuf = auf; document.addEventListener('click', merken, true); setTimeout(auf, 3000);
+    document.addEventListener('DOMContentLoaded', function () { auf(); setTimeout(function () { document.removeEventListener('click', merken, true); los(); }, 0); });
+  })();
+</script>
 
 <div id="schleier" aria-hidden="true"></div>
 <div class="blatt" id="blattSupport" role="dialog" aria-modal="true" aria-labelledby="supportTitel" hidden>
@@ -808,9 +804,11 @@
 <div class="blatt" id="blattTermin" role="dialog" aria-modal="true" aria-labelledby="blattTerminTitel" hidden></div>
 <div class="blatt" id="blattSuche" role="dialog" aria-modal="true" aria-labelledby="sucheTitel" hidden>
   <div class="blattkopf"><div class="griff"></div>
-  <h2 id="sucheTitel"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg>Suchen</h2></div>
-  <form id="sucheForm" role="search"><input id="sucheFeld" type="search" placeholder="z. B. Zahnarzt" autocomplete="off" enterkeyhint="search" aria-label="Termine suchen"></form>
-  <div id="sucheErgebnis" style="margin-top:14px" aria-live="polite"></div>
+  <h2 id="sucheTitel" class="unsichtbar">Suchen</h2>
+  <form id="sucheForm" role="search"><svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg><input id="sucheFeld" type="search" placeholder="Suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Termine, Listen und Hausaufgaben suchen"></form></div>
+  <div id="sucheHier"></div>
+  <div id="sucheErgebnis"></div>
+  <p id="sucheLage" class="unsichtbar" role="status"></p>
 </div>
 <div class="blatt" id="blattThema" role="dialog" aria-modal="true" aria-labelledby="themaTitel" hidden>
   <div class="blattkopf"><div class="griff"></div>
@@ -852,6 +850,7 @@
 <script src="bewegung.js"></script>
 <script src="gast.js"></script>
 <script src="konto.js"></script>
+<script src="gespraech.js"></script>
 <script>
   // Google-Teil von AP. Jeder hat seinen eigenen (kommt aus dem Link #u=…&k=…).
   // Ohne eigenen Eintrag gilt die ursprüngliche Adresse (Dominics AP).
@@ -933,7 +932,16 @@
     var diff = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 86400000);
     return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : diff === -1 ? 'Gestern' : TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()];
   }
-  function toast(t) { var x = $('toast'); x.textContent = t; x.classList.add('an'); clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, 2600); }
+  // Ob es geklappt hat, steht nicht nur im Text: Davor zeichnet sich ein Haken, bei einem Fehler wackelt kurz ein Ausrufezeichen. Alles andere bleibt ohne Zeichen
+  function meldungsArt(t) {
+    t = String(t).replace(/„[^“]*“/g, '');   // was jemand selbst geschrieben hat, zählt nicht mit
+    return /^(Eingetragen|Erledigt|Neue Liste |Gespeichert|Kopiert|Geschafft|Notiert|Wieder online|Alle |Erfolg |Neuer Link)/.test(t) ? 'gut' : /nicht (geklappt|gespeichert|eingetragen|laden)|geht (hier|nicht)|gehen nicht|keine Verbindung|kaputt|hakt gerade/i.test(t) ? 'schlecht' : /kopiert$|ist dabei|sind an$|Fokus gespeichert/.test(t) ? 'gut' : '';
+  }
+  function toast(t) {
+    t = String(t).replace(/([.!?])\s+\p{Extended_Pictographic}\uFE0F?$/u, '$1');   // der Google-Teil hängt gern eins an, die Meldung hat schon ihr Zeichen
+    var x = $('toast'), art = meldungsArt(t), war = x.classList.contains('an'), z = art && window.apBew ? apBew.zeichen(art) : null; x.textContent = t; if (z) x.insertBefore(z, x.firstChild); x.classList.toggle('mitzeichen', !!z); x.classList.add('an');
+    if (war && window.apBew) apBew.spiel(x, [{ scale: .96 }, { scale: 1 }], 220); clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, String(t).length > 44 ? 4200 : 2600);   // zwei Zeilen brauchen länger zum Lesen
+  }
 
   // ── Geheimcode: aus dem Link (#k=...), sonst gespeichert (localStorage + Cookie) ──
   function codeLesen() {
@@ -981,14 +989,14 @@
         if (r.text === 'Kein Zugriff.' && (daten.k !== K || (window.apCodeWechsel && daten.aktion !== 'code_neu'))) { var alt = new Error('alter Code'); alt.netz = true; throw alt; }
         if (r.text === 'Kein Zugriff.') {
           ohneCode();
-          if (r.codeAlt && $('einrHinweis')) $('einrHinweis').textContent = '🔐 Dein Code wurde gewechselt. Öffne den neuen Link aus deiner Mail „Dein neuer AP-Code“.';
+          if (r.codeAlt && $('einrHinweis')) $('einrHinweis').textContent = 'Dein Code wurde gewechselt. Öffne den neuen Link aus deiner Mail „Dein neuer AP-Code“.';
           throw new Error('kein Zugriff');
         }
         return r;
       })
       .then(function (r) { clearTimeout(uhrwerk); return r; }, function (e) { clearTimeout(uhrwerk); throw e; });
   }
-  var FEHLER = 'Oh, da hat etwas nicht geklappt. 😕 Bist du online? Versuch es bitte gleich nochmal.';
+  var FEHLER = 'Das hat nicht geklappt. Bist du online? Versuch es gleich nochmal.';
 
   // ── Zwischenspeicher: letzter bekannter Stand liegt im Gerät, damit AP sofort etwas zeigt ──
   function cacheLesen(s) { try { return JSON.parse(localStorage.getItem('ap_c_' + s) || 'null'); } catch (e) { return null; } }
@@ -1012,10 +1020,7 @@
 
   // ── Begrüßung ──
   function begruessen() {
-    var h = new Date().getHours();
-    var n = apName().trim();
-    var gruss = h >= 5 && h < 11 ? 'Guten Morgen' : h >= 17 && h < 22 ? 'Guten Abend' : 'Hallo';
-    var text = n ? gruss + ', ' + n : gruss;
+    var text = apGruss(apName().trim());
     if ($('gruss').textContent !== text) $('gruss').textContent = text;   // AP-04: nur Gruß und Name, eine Zeile
     $('gruss').title = $('gruss').textContent;               // langer Name: voller Text beim Darüberfahren
   }
@@ -1056,7 +1061,7 @@
     var morgen = HEUTE.termine.filter(function (t) { return amTag(t, plusTage(h0, 1)); });
     var zeigen = heute.length ? heute : morgen;
     $('heuteTitel').textContent = heute.length ? 'Heute' : 'Morgen';
-    if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es! 🌿')); return; }
+    if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es!')); return; }
     zeigen.forEach(function (t) {
       var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : '') + (t.vorlaeufig ? ' vorlaeufig' : ''));
       k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganztägig' : hhmm(s)));
@@ -1087,157 +1092,55 @@
 
   // ── Chat ──
   var chat = $('chat'), scroller = $('chatScroll'), feld = $('t');
-  var LOB = ['Alles klar! 😊', 'Hab ich notiert! ✨', 'Mach ich! 👍', 'Ist eingetragen! 🌟', 'Erledigt! 💛'];
   var VERLAUF = [];
   try { VERLAUF = JSON.parse(localStorage.getItem('ap_verlauf') || '[]'); } catch (e) {}
+  if (!Array.isArray(VERLAUF)) VERLAUF = [];
   function merke(eintrag) { VERLAUF.push(eintrag); VERLAUF = VERLAUF.slice(-60); try { localStorage.setItem('ap_verlauf', JSON.stringify(VERLAUF)); } catch (e) {} }
-  var letzterTag = '', letzterSprecher = '';
-  // AP öffnet oben bei der Startkarte. Erst wenn du schreibst oder selbst scrollst, folgt die Ansicht dem Chat.
-  var obenBleiben = true, unten = false;   // unten = Ansicht hängt am Ende des Chats
-  function nachUnten() { requestAnimationFrame(function () { if (!obenBleiben) { unten = true; scroller.scrollTop = scroller.scrollHeight; } }); }
-  function nachOben() { obenBleiben = true; unten = false; $('neuUnten').hidden = true; scroller.scrollTop = 0; }
-  scroller.addEventListener('scroll', function () { if (scroller.scrollTop > 60) { obenBleiben = false; $('neuUnten').hidden = true; } }, { passive: true });
-  $('neuUnten').onclick = function () { obenBleiben = false; this.hidden = true; nachUnten(); };
-  // Älteres einklappen: unter der Startkarte stehen nur die letzten Nachrichten
+  // AP öffnet am PC oben bei der Startkarte. Neue Nachrichten holen sich die Bühne, außer man liest gerade weiter oben.
+  function nachBild(tun) { if (document.hidden) tun(); else requestAnimationFrame(function () { setTimeout(tun, 0); }); }   // erst zeigen, dann nacharbeiten
+  function nachUnten() { if (gestartet !== 2 || nachUnten.r) return; nachUnten.r = requestAnimationFrame(function () { nachUnten.r = 0; if (apGespraech.unterwegs()) $('neuUnten').hidden = false; else apGespraech.buehne(true); }); }
+  function nachOben() { $('neuUnten').hidden = true; scroller.scrollTop = 0; }
+  $('neuUnten').onclick = function () { this.hidden = true; apGespraech.buehne(true); };
+  // Älteres einklappen: über der Begrüßung stehen nur die letzten beiden Wechsel
   function verlaufKuerzen() {
-    var z = chat.querySelectorAll('.zeile'), ab = z[z.length - 4]; if (z.length < 7) return;
-    var weg = [], tag = null; [].some.call(chat.children, function (k) { if (k === ab) return true; if (k.className === 'tagtrenner') tag = k; weg.push(k); });
-    weg = weg.filter(function (k) { return k !== tag; }); weg.forEach(function (k) { k.hidden = true; });
+    var weg = [].slice.call(chat.querySelectorAll('.wechsel:not(.empfang)'), 0, -2); if (weg.length < 2) return;
+    weg.forEach(function (k) { k.hidden = true; });
     var kn = el('button', 'pille', 'Frühere Nachrichten anzeigen'); kn.type = 'button'; kn.id = 'frueher';
-    kn.onclick = function () { var h = scroller.scrollHeight, t = scroller.scrollTop; obenBleiben = false; kn.remove(); weg.forEach(function (k) { k.hidden = false; }); scroller.scrollTop = t + scroller.scrollHeight - h; };
+    kn.onclick = function () { var r = apGespraech.rollt(), h = r.scrollHeight, t = r.scrollTop; kn.remove(); weg.forEach(function (k) { k.hidden = false; }); r.scrollTop = t + r.scrollHeight - h; };
     chat.insertBefore(kn, chat.firstChild);
   }
-  // Wächst oben etwas (Heute-Leiste, Ziele), bleibt das Ende des Chats stehen. Sonst rutscht ein Knopf unter dem Finger weg.
-  if (window.ResizeObserver) (function () {
-    scroller.addEventListener('scroll', function () { unten = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 30; }, { passive: true });
-    var w = new ResizeObserver(function () { if (unten && !obenBleiben) scroller.scrollTop = scroller.scrollHeight; });
-    [].forEach.call(scroller.children, function (k) { w.observe(k); });
-    new MutationObserver(function (l) { l.forEach(function (m) { m.addedNodes.forEach(function (k) { if (k.nodeType === 1) w.observe(k); }); }); }).observe(scroller, { childList: true });
-  })();
 
+  // Wie Nachrichten aussehen, steht in gespraech.js
   function zeile(wer, zeit) {
     zeit = zeit ? new Date(zeit) : new Date();
-    var tagKey = tagAnfang(zeit).toISOString();
-    if (gestartet !== 2) obenBleiben = true; else if (wer === 'ich') obenBleiben = false; else if (obenBleiben && aktiv === 'chat') requestAnimationFrame(function () { $('neuUnten').hidden = !obenBleiben || z.getBoundingClientRect().top + 40 < scroller.getBoundingClientRect().bottom; });
-    if (tagKey !== letzterTag) { var tr = el('div', 'tagtrenner'); tr.appendChild(el('span', null, tagName(zeit))); chat.appendChild(tr); letzterTag = tagKey; letzterSprecher = ''; }
-    var z = el('div', 'zeile ' + wer + (letzterSprecher === wer ? ' folge' : '') + (gestartet !== 2 ? ' alt' : ''));
-    letzterSprecher = wer;
-    if (wer === 'ap') { var m = el('img', 'mini'); m.src = 'icon-192.png'; m.alt = ''; z.appendChild(m); }
-    var b = el('div', 'msg'); z.appendChild(b);
-    chat.appendChild(z);
+    if (wer === 'ich') apGespraech.bleib();   // wer schreibt, will seine Antwort sehen
+    var z = el('div', 'zeile ' + wer), b = el('div', 'msg'); z.append(el('span', 'unsichtbar', wer === 'ich' ? 'Du: ' : 'AP: '), b);   // wer spricht, sieht man. Vorgelesen muss es dabeistehen
+    apGespraech.wechsel(wer, zeit).appendChild(z);
     nachUnten();
     b.uhrzeit = hhmm(zeit);
     return b;
   }
-  chat.addEventListener('animationend', function (e) { if (e.target.classList.contains('zeile')) e.target.classList.add('alt'); });   // einmal erschienen: beim Zurückkommen ruhig stehen
-  function uhr(b) { b.appendChild(el('span', 'uhr', b.uhrzeit)); }
-  function sag(text, wer, zeit) { var b = zeile(wer || 'ap', zeit); b.textContent = text; uhr(b); return b; }
+  function sag(text, wer, zeit) { var b = zeile(wer || 'ap', zeit); if (wer === 'ich') b.textContent = text; else apGespraech.satz(b, text); return b; }
+  // Antwort von AP anzeigen. alt = aus dem Verlauf (dann ruhig und ohne „Doch nicht“)
+  function zeige(b, r, alt) { apGespraech.zeige(b, r, alt); nachUnten(); }
 
-  function terminZeile(t) {
-    var z = el('div', 'termin');
-    z.appendChild(el('span', 'wann', String(t.wann || '').replace(' Uhr', '')));
-    z.appendChild(el('span', null, t.titel));
-    if (t.id) z.onclick = function () { oeffneTermin(t); };
-    return z;
-  }
-
-  // Antwort von AP anzeigen. alt = aus dem Verlauf (dann ohne "Doch nicht")
-  function zeige(b, r, alt) {
-    b.textContent = '';
-    if (r.typ === 'eingetragen') {
-      b.appendChild(document.createTextNode(r.lob || LOB[Math.floor(Math.random() * LOB.length)]));
-      var k = el('div', 'karte tippbar');
-      k.appendChild(el('b', null, r.titel));
-      k.appendChild(mitIco('div', 'info', 'kal', r.wann));
-      k.appendChild(mitIco('div', 'info', 'glocke', r.hinweis));
-      if (r.warnung) k.appendChild(el('div', 'info warnung', '⚠️ ' + r.warnung));   // hier statt in eingabe.js: das lädt erst nach dem Verlauf
-      if (r.annahme) k.appendChild(el('div', 'info annahme', '💡 ' + r.annahme));
-      var termin = { id: r.id, start: r.start, ende: r.ende, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: [] };
-      k.onclick = function () { oeffneTermin(termin); };
-      b.appendChild(k);
-      if (!alt) {
-        var kn = el('div', 'knoepfe');
-        if (!r.serie) {
-          (r.ganz ? [['+1 Tag', 1440]] : [['+1 Std', 60], ['Morgen gleiche Zeit', 1440]]).forEach(function (x) {   // ganztägig: nur ganze Tage
-            var p = el('button', 'pille', x[0]);
-            p.onclick = function () { schnellVerschieben(termin, x[1], b, kn); };
-            kn.appendChild(p);
-          });
-        }
-        var weg = mitIco('button', 'pille rot', 'zurueck', ' Doch nicht');
-        weg.onclick = function () {
-          weg.disabled = true; kn.hidden = true;
-          var st = r.serie ? null : termin.start;   // termin.start, nicht r.start: evtl. schon verschoben
-          terminLokalWeg(r.id, st);   // sofort weg, Server bestätigt danach
-          einreihen({ aktion: 'loeschen', id: r.id, start: st, serie: !!r.serie }, {
-            ok: function (a) {
-              if (a.fehler) { toast(a.text); kn.hidden = false; weg.disabled = false; aktualisieren(); return; }
-              sag(a.text); merke({ wer: 'ap', text: a.text, zeit: Date.now() }); kn.remove(); aktualisieren();
-            },
-            fehler: function () { toast('Löschen hat nicht geklappt.'); kn.hidden = false; weg.disabled = false; aktualisieren(); }
-          });
-        };
-        kn.appendChild(weg);
-        b.appendChild(kn);
-      }
-    } else if (r.typ === 'geaendert') {
-      b.appendChild(document.createTextNode(r.text));
-      var g = el('div', 'karte tippbar');
-      g.appendChild(el('b', null, r.termin.titel));
-      g.appendChild(mitIco('div', 'info', 'kal', r.termin.wann));
-      g.onclick = function () { oeffneTermin(r.termin); };
-      b.appendChild(g);
-    } else if (r.typ === 'liste') {
-      b.appendChild(document.createTextNode(r.titel || 'Das steht an:'));
-      var l = el('div', 'karte');
-      r.eintraege.forEach(function (t) { l.appendChild(terminZeile(t)); });
-      if (r.mehr) l.appendChild(el('div', 'info', '… und ' + r.mehr + ' weitere'));
-      b.appendChild(l);
-    } else if (r.typ === 'liste2') {
-      b.appendChild(document.createTextNode(r.titel));
-      var offen = r.eintraege.filter(function (x) { return !x.erledigt; });
-      if (offen.length) {
-        var p = el('div', 'karte punktliste tippbar');
-        offen.slice(0, 12).forEach(function (x) { p.appendChild(mitIco('div', null, r.name === 'einkauf' ? 'einkauf' : 'kreis', x.text)); });
-        if (offen.length > 12) p.appendChild(el('div', 'info', '… und ' + (offen.length - 12) + ' weitere'));
-        p.onclick = function () { zeigeAnsicht(r.name); };
-        b.appendChild(p);
-      }
-      if (!alt && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege);
-    } else if (r.typ === 'tagesplan') {   // tagesplan.js
-      b.appendChild(document.createTextNode(r.text));
-      var tp = el('div', 'karte tagesplan');
-      (r.zeilen || []).forEach(function (x) {
-        var zl = el(x.z ? 'button' : 'div', 'planzeile'), tx = el('span');
-        if (x.z) { zl.type = 'button'; zl.onclick = function () { if (x.z === 'schule') { if (window.apSchule) apSchule('ha'); } else zeigeAnsicht(x.z); }; }
-        var ic = el('i', null, x.i); ic.setAttribute('aria-hidden', 'true'); zl.appendChild(ic);
-        tx.appendChild(el('strong', null, x.b)); tx.appendChild(el('small', null, x.t)); zl.appendChild(tx); tp.appendChild(zl);
-      });
-      b.appendChild(tp);
-    } else {
-      b.textContent = r.text;
-    }
-    uhr(b);
-    nachUnten();
-  }
-
-  function schnellVerschieben(termin, minuten, b, kn) {
-    var alt = termin.start, neu = verschoben(alt, minuten), neuIso = neu.toISOString();
-    termin.start = neuIso;
-    terminLokalAendern(termin.id, alt, { neuStart: termin.start });   // sofort anzeigen
-    toast('Verschoben auf ' + tagName(neu) + (termin.ganz ? '' : ', ' + hhmm(neu)));
+  function schnellVerschieben(termin, minuten, zeigen) {   // zeigen(termin): die Karte rollt sofort auf die neue Zeit
+    var alt = termin.start, neu = verschoben(alt, minuten), neuIso = neu.toISOString(), vor = Object.assign({}, termin);
+    function setze(start) { var d = new Date(start) - new Date(termin.start); if (termin.ende) termin.ende = new Date(+new Date(termin.ende) + d).toISOString(); termin.start = start; zeigen(termin); }
+    terminLokalAendern(termin.id, alt, { neuStart: neuIso });   // sofort anzeigen
+    haptik(); setze(neuIso);
     // Antworten nur übernehmen, wenn nicht schon weiter verschoben wurde (sonst rechnet der nächste Tipp vom alten Stand)
     function letzter() { return termin.start === neuIso; }
-    einreihen({ aktion: 'aendern', id: termin.id, start: alt, neuStart: termin.start }, {
+    function zurueck(t) { toast(t); if (letzter()) { termin.ende = vor.ende; setze(alt); termin.ende = vor.ende; } aktualisieren(); }
+    einreihen({ aktion: 'aendern', id: termin.id, start: alt, neuStart: neuIso }, {
       ok: function (r) {
-        if (r.typ !== 'geaendert') { toast(r.text); if (letzter()) termin.start = alt; aktualisieren(); return; }
+        if (r.typ !== 'geaendert') { zurueck(r.text); return; }
         if (!letzter()) return;
-        termin.start = r.termin.start;
-        var info = b.querySelector('.info'); if (info) { info.textContent = ''; info.appendChild(ico('kal')); info.appendChild(document.createTextNode(r.termin.wann)); }
+        if (r.termin.start && +new Date(r.termin.start) !== +new Date(neuIso)) setze(r.termin.start);
         haptik();
         aktualisieren();
       },
-      fehler: function () { toast('Verschieben hat nicht geklappt.'); if (letzter()) termin.start = alt; aktualisieren(); }
+      fehler: function () { zurueck('Verschieben hat nicht geklappt.'); }
     });
   }
 
@@ -1252,15 +1155,15 @@
   };
 
   function senden(text) {
-    haptik();
-    sag(text, 'ich'); merke({ wer: 'ich', text: text, zeit: Date.now() });
-    var b = zeile('ap');
-    b.innerHTML = '<span class="tippt"><i></i><i></i><i></i></span>';
+    var v = window.apVerstehen ? apVerstehen(text) : null, auftrag = v && v.text || text;   // versteht auch, was nur nach dem letzten Satz Sinn ergibt (verstehen.js)
+    haptik(); if (v && v.termin && (!v.nur || apGespraech.steht(v.termin.id))) { apGespraech.aendern(v, text); return; }
+    var ich = sag(text, 'ich'), b = zeile('ap'); merke({ wer: 'ich', text: text, gemeint: v && v.text || undefined, zeit: Date.now() });
     var vorher = ERINN[erinnWahl][1];
     if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
     // Schnell: Ist es klar ein neuer Termin (gleicher Parser wie bei Google), sofort zeigen – Google bestätigt danach.
-    var vorschau = sofortTermin(text);
-    if (vorschau) { zeigeVorlaeufig(b, vorschau); terminLokalNeu(vorschau); }
+    var vorschau = v && !v.text ? sofortTermin(v.neu) : sofortTermin(auftrag);
+    if (vorschau) { apGespraech.vorlaeufig(b, vorschau); nachBild(function () { if (vorschau) terminLokalNeu(vorschau); }); } else apGespraech.denkt(b);   // Kalender und Startseite ziehen nach, sobald dein Satz unterwegs ist
+    apGespraech.auftritt(ich, b);
     function vorschauWeg(r) {
       if (!vorschau) return;
       var echt = r && r.typ === 'eingetragen' && r.id && r.start && !r.serie
@@ -1272,49 +1175,42 @@
       vorschau = null;
     }
     // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
-    einreihen({ aktion: 'nachricht', text: text, vorher: vorher, vorschau: vorschau || undefined }, {
-      wartet: function () {
-        var hinweis = '📴 Gerade offline – ich trage das ein, sobald du wieder Netz hast.';
-        var sp = vorschau && b.querySelector('.info.speichert');
-        if (sp) sp.textContent = hinweis; else { b.textContent = hinweis; uhr(b); }
-      },
-      stoerung: function () {
-        var sp = vorschau && b.querySelector('.info.speichert');
-        if (sp) sp.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; else { b.textContent = '⏳ Google hakt gerade kurz – ich versuche es gleich nochmal.'; uhr(b); }
-      },
+    b.apAuftrag = v && v.daten || { aktion: 'nachricht', text: auftrag };
+    var rueck = {
+      wartet: function () { apGespraech.lage(b, 'netz', text); },
+      stoerung: function () { apGespraech.lage(b, 'google'); },
       ok: function (r) {
-        vorschauWeg(r);
-        if (r.typ === 'eingetragen') r.lob = LOB[Math.floor(Math.random() * LOB.length)];
-        zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
+        vorschauWeg(r); vorherWar(r); if (v && v.notiz) r.notiz = v.notiz;
+        var stand = !!b.apHeld; zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
+        if (!stand || !b.apHeld) apGespraech.entfalten(b);
         if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) aktualisieren();
-        if (r.typ === 'eingetragen' || r.typ === 'geaendert') haptik(true);
+        if (r.typ === 'eingetragen' || r.typ === 'geaendert') { haptik(true); apGespraech.welle(b); }
       },
       fehler: function () {
         vorschauWeg(null);
-        b.textContent = FEHLER; uhr(b);
-        if (!feld.value) feld.value = text;   // Nachricht nicht verlieren: zum nochmal Senden ins Feld
+        apGespraech.schief(b, FEHLER, text);
+        if (!feld.value) { feld.value = text; sendenZustand(); }   // Nachricht nicht verlieren: zum nochmal Senden ins Feld
       }
-    });
+    };
+    if (v && v.holen) v.holen().then(function (r) { rueck.ok(r); if (v.danach) v.danach(); }, rueck.fehler);   // sieht selbst nach
+    else einreihen(Object.assign({ vorher: vorher, vorschau: vorschau || undefined }, b.apAuftrag, v && v.daten ? { vorher: vorher || v.daten.vorher } : null), rueck);
+  }
+  // Was der Termin vorher war, steht noch im Gerät. Damit gibt es nach jedem Verschieben und Absagen einen Weg zurück
+  function vorherWar(r) {
+    var l = [], m = r.typ === 'text' && /^Erledigt – „(.+)“ \((.+)\) ist abgesagt/.exec(r.text || ''); if (r.typ !== 'geaendert' && !m) return;
+    [HEUTE && HEUTE.termine].concat(Object.keys(MONATS_CACHE).map(function (k) { return MONATS_CACHE[k]; })).forEach(function (x) { (x || []).forEach(function (t) { if (!l.some(function (y) { return gleicherTermin(y, t.id, t.start); })) l.push(t); }); });
+    if (m) { l = l.filter(function (t) { var d = new Date(t.start), n = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 864e5); return t.titel === m[1] && t.vonAP !== false && (t.ganz || m[2].indexOf(hhmm(d)) >= 0) && (n === 0 ? /^heute/i : n === 1 ? /^morgen/i : new RegExp((n === 2 ? '^übermorgen|' : '') + '0?' + d.getDate() + '\\.0?' + (d.getMonth() + 1) + '\\.', 'i')).test(m[2]); }); if (l.length === 1) r.abgesagt = l[0]; return; }
+    l = l.filter(function (t) { return t.id === r.termin.id; }); if (l.length === 1) r.war = l[0].start;
   }
   // Schnell: lokale Einschätzung aus eingabe.js (gleicher Parser wie im Google-Teil). Nur eindeutige neue Termine.
   function sofortTermin(text) {
     try {
-      var x = typeof apSofortTermin === 'function' ? apSofortTermin(text) : null;
+      var x = typeof text === 'object' ? text : typeof apSofortTermin === 'function' ? apSofortTermin(text) : null;
       if (!x || !x.titel || !x.start || isNaN(x.start)) return null;
       var ende = x.ende && !isNaN(x.ende) ? x.ende : new Date(x.start.getTime() + 30 * 60000);
       return { id: 'tmp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), titel: x.titel, start: x.start.toISOString(), ende: ende.toISOString(),
         ganz: !!x.ganz, vonAP: true, vorher: [], vorlaeufig: true, wann: x.wann || '' };
     } catch (e) { return null; }
-  }
-  function zeigeVorlaeufig(b, t) {
-    b.textContent = '';
-    b.appendChild(document.createTextNode('Trag ich ein …'));
-    var k = el('div', 'karte vorlaeufig');
-    k.appendChild(el('b', null, t.titel));
-    if (t.wann) k.appendChild(mitIco('div', 'info', 'kal', t.wann));
-    k.appendChild(mitIco('div', 'info speichert', 'glocke', 'Wird gespeichert …'));
-    b.appendChild(k);
-    nachUnten();
   }
   function sendenZustand() { $('f').classList.toggle('leer', !feld.value.trim()); feldHoehe(); }
   // Das Feld wächst bis fünf Zeilen mit. Neue Browser rechnen das selbst aus (field-sizing), ältere hier.
@@ -1328,7 +1224,7 @@
     ev.preventDefault();
     var text = feld.value.trim();
     if (!text) return;
-    apBew.aufloesen(feld, text);
+    apGespraech.heben();
     feld.value = ''; sendenZustand();
     senden(text);
   };
@@ -1360,6 +1256,11 @@
     cacheSchreiben('monate', MONATS_CACHE); cacheSchreiben('monate_zeit', MONATS_ZEIT);
   }
   function rasterStart(m) { return plusTage(m, -((m.getDay() + 6) % 7)); }   // Wochenstart Montag
+  // Termine ab „von“ aus den schon geladenen Monaten. null = nicht alle Tage liegen im Gerät
+  function ausGeraet(von, tage) {
+    var bis = plusTage(von, tage || 1), k = Object.keys(MONATS_CACHE).filter(function (s) { var a = new Date(s + 'T00:00'); return a <= von && plusTage(a, 42) >= bis; }).sort(function (a, b) { return (MONATS_ZEIT[b] || 0) - (MONATS_ZEIT[a] || 0); })[0];
+    return k ? MONATS_CACHE[k].filter(function (t) { return tage > 1 ? new Date(t.start) < bis && new Date(t.ende || t.start) >= von : amTag(t, von); }) : null;
+  }
   var MONAT_NR = {};   // neueste Anfrage je Monat: ältere Antworten dürfen nichts mehr überschreiben
   function holeMonat(m) {
     var start = rasterStart(m), schl = tagSchluessel(start), stand = terminStand, nr = MONAT_NR[schl] = (MONAT_NR[schl] || 0) + 1;
@@ -1372,7 +1273,7 @@
       });
   }
   function ladeMonat(richtung, zug) {   // zug: { x, tempo } = der Finger hat schon geschoben
-    $('mTitel').textContent = MONATE[monat.getMonth()] + ' ' + monat.getFullYear();
+    apBew.text($('mTitel'), MONATE[monat.getMonth()] + ' ' + monat.getFullYear()); heimZeigen();
     var start = rasterStart(monat), schl = tagSchluessel(start);
     monatStart = start; monatBenutzt(schl);
     monatsTermine = MONATS_CACHE[schl] || [];
@@ -1437,20 +1338,21 @@
   function katFarbe(t) { var k = kategorie(t); return k ? k.f : ''; }
   (function () {
     var l = $('legende');
-    KATEGORIEN.forEach(function (k) { var sp = el('span'), i = el('i'); i.style.background = k.f; sp.appendChild(i); sp.appendChild(document.createTextNode(k.n)); l.appendChild(sp); });
+    KATEGORIEN.forEach(function (k) { var sp = el('span'), i = el('i'); i.style.setProperty('--kat', k.f); sp.appendChild(i); sp.appendChild(document.createTextNode(k.n)); l.appendChild(sp); });
     var sonst = el('span'), i0 = el('i'); sonst.appendChild(i0); sonst.appendChild(document.createTextNode('Sonstiges')); l.appendChild(sonst);
-    var f = el('span', null, 'Feiertag'); f.style.color = 'var(--rot)'; f.style.fontWeight = '600'; l.appendChild(f);
+    var f = el('span'); f.appendChild(el('b', 'leg-tag', '25')); f.appendChild(document.createTextNode('Feiertag')); l.appendChild(f);   // Feiertage haben im Kalender keinen Punkt, sondern eine farbige Zahl
   })();
   function feiertag(d) { return feiertageJahr(d.getFullYear())[d.getMonth() + '-' + d.getDate()] || ''; }
   function istFrei(n) { return n && n !== 'Heiligabend' && n !== 'Silvester' && n !== 'Ostersonntag' && n !== 'Pfingstsonntag'; }
   function zeichneRaster(start) {
     var r = $('raster'); r.textContent = '';
     ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach(function (w) { r.appendChild(el('div', 'wt', w)); });
-    var heute = new Date();
+    var heute = new Date(), sechs = plusTage(start, 35).getMonth() === monat.getMonth();   // eine sechste Reihe nur, wenn der Monat sie braucht
     for (var i = 0; i < 42; i++) {
       (function (d) {
         var b = el('button', 'tag', String(d.getDate()));
         if (d.getMonth() !== monat.getMonth()) b.classList.add('fremd');
+        if (i > 34 && !sechs) b.classList.add('zuviel');
         if (gleicherTag(d, heute)) b.classList.add('heute');
         if (gleicherTag(d, gewaehlt)) b.classList.add('gewaehlt');
         var ft = feiertag(d);
@@ -1460,7 +1362,7 @@
         b.setAttribute('aria-label', lbl); if (ft) b.title = ft;
         if (am.length) {
           var pk = el('span', 'pkte');
-          am.slice(0, 3).forEach(function (t) { var pt = el('i', 'pkt'), f = katFarbe(t); if (f) pt.style.background = f; pk.appendChild(pt); });
+          am.slice(0, 3).forEach(function (t) { var pt = el('i', 'pkt'), f = katFarbe(t); if (f) pt.style.setProperty('--kat', f); pk.appendChild(pt); });
           b.appendChild(pk);
         }
         b.setAttribute('aria-pressed', gleicherTag(d, gewaehlt) ? 'true' : 'false');
@@ -1482,9 +1384,9 @@
     var box = $('tagTermine'); box.textContent = ''; fertigGeladen(box);
     if (monatLaedt) { platzhalter(box, 'termin', 2); return; }
     if (monatFehler) { box.appendChild(el('div', 'leerhinweis', 'Konnte nicht laden. Bist du online?')); return; }
-    var ft = feiertag(gewaehlt); if (ft) box.appendChild(el('div', 'feierzeile', '🎉 ' + ft));
+    var ft = feiertag(gewaehlt); if (ft) { var fz = el('div', 'feierzeile'); fz.append(ico('fest'), ft); box.appendChild(fz); }
     var liste = monatsTermine.filter(function (t) { return amTag(t, gewaehlt); });
-    if (!liste.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts eingetragen. 🌿')); return; }
+    if (!liste.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts eingetragen.')); return; }
     liste.forEach(function (t, i) { var k = terminKarte(t); if (animiert) { k.classList.add('neu'); k.style.animationDelay = (i * 40) + 'ms'; } box.appendChild(k); });
   }
   function terminKarte(t) {
@@ -1493,7 +1395,8 @@
     var zt = el('span', 'zeit', t.ganz ? null : hhmm(s)); if (t.ganz) zt.appendChild(ico('kal'));
     k.appendChild(zt);
     var w = el('div', 'was', t.titel);
-    var zusatz = [t.serie ? 'wiederholt sich' : '', t.vonAP ? 'von AP' : ''].filter(Boolean).join(' · ');
+    var ende = new Date(t.ende || t.start), letzter = new Date(ende - 1).toDateString(), hier = letzter === s.toDateString() || letzter === gewaehlt.toDateString();   // endet er an einem anderen Tag, gehört der Wochentag dazu
+    var zusatz = [t.ganz || !(ende > s) ? '' : 'bis ' + (hier ? '' : ende.toLocaleDateString('de-DE', { weekday: 'short' }) + ', ') + hhmm(ende), t.serie ? 'wiederholt sich' : ''].filter(Boolean).join(' · ');
     if (zusatz) { var kl = el('div', 'klein'); if (t.serie) kl.appendChild(ico('wieder')); kl.appendChild(document.createTextNode(zusatz)); w.appendChild(kl); }
     k.appendChild(w);
     k.appendChild(ico('rechts'));
@@ -1504,15 +1407,15 @@
   function zumAktualisieren(scroll, laden) {
     var ansicht = scroll.closest('.ansicht');
     var k = el('div', 'ziehen'); k.appendChild(ico('neu')); k.setAttribute('aria-hidden', 'true'); ansicht.appendChild(k);
-    var y0 = null, zug = 0, laeuft = false, SCHWELLE = 70;
+    var y0 = null, zug = 0, laeuft = false, innen = null, SCHWELLE = 70;
     scroll.addEventListener('touchstart', function (e) {
-      if (laeuft || scroll.scrollTop > 0 || e.touches.length > 1) { y0 = null; return; }
+      innen = e.target.closest && e.target.closest('.tagfenster'); if (laeuft || scroll.scrollTop > 0 || innen && innen.scrollTop > 0 || e.touches.length > 1) { y0 = null; return; }
       y0 = e.touches[0].clientY; zug = 0; k.classList.remove('zurueck');
     }, { passive: true });
     scroll.addEventListener('touchmove', function (e) {
       if (y0 === null) return;
       var dy = e.touches[0].clientY - y0;
-      if (dy <= 0 || scroll.scrollTop > 0) { if (zug) { zug = 0; k.style.transform = ''; k.style.opacity = ''; } return; }
+      if (dy <= 0 || scroll.scrollTop > 0 || innen && innen.scrollTop > 0) { if (zug) { zug = 0; k.style.transform = ''; k.style.opacity = ''; } return; }
       zug = Math.min(110, dy * .5);
       var war = k.classList.contains('bereit'), ist = zug >= SCHWELLE * .8;
       if (ist !== war) { k.classList.toggle('bereit', ist); if (ist) haptik(); }
@@ -1545,7 +1448,7 @@
       var dx = ev.clientX - x0, dy = ev.clientY - y0;
       if (!waagrecht) {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dx) <= Math.abs(dy) * 1.2) { id = null; return; }   // senkrecht: normales Scrollen
+        if (Math.abs(dx) <= Math.abs(dy) * 1.2 || e.querySelector('.zieht')) { id = null; return; }   // senkrecht: normales Scrollen. Wer gerade einen Termin zieht, blättert nicht
         waagrecht = true; x0 = ev.clientX; basis = w.halt().x; try { e.setPointerCapture(id); } catch (k) {}
         dx = 0;
       }
@@ -1585,13 +1488,39 @@
   function kalUmschalten(m) {
     if (m !== kalModus) haptik();
     if (m === 'tag' && kalModus === 'monat') tagDatum = gewaehlt;     // Tag aus dem Monat übernehmen
-    var TIEFE = ['jahr', 'monat', 'woche', 'tag'], hinein = TIEFE.indexOf(m) - TIEFE.indexOf(kalModus), alt = document.querySelector('[data-kal].an');
-    kalModus = m; try { localStorage.setItem('ap_kalmodus', m); } catch (e) {}
-    kalSichtbar(); apBew.gleite(alt, document.querySelector('[data-kal].an')); ladeKalender();
-    // Näher ran (Monat → Tag) wächst hinein, weiter weg (Tag → Jahr) rückt zurück
-    if (hinein) apBew.spiel($({ jahr: 'kalJahr', monat: 'kalMonat', woche: 'kalWoche', tag: 'kalTag' }[m]), [{ opacity: 0, transform: 'scale(' + (hinein > 0 ? .95 : 1.04) + ')' }, { opacity: 1, transform: 'none' }], 230);
+    var TIEFE = ['jahr', 'monat', 'woche', 'tag'], hinein = TIEFE.indexOf(m) - TIEFE.indexOf(kalModus), alt = $(KAL_TEIL[kalModus]), neu = $(KAL_TEIL[m]);
+    function wechsel() {
+      kalModus = m; try { localStorage.setItem('ap_kalmodus', m); } catch (e) {}
+      if (hinein) neu.closest('.scroll').scrollTop = 0; if (m === 'tag' && hinein) tagGescrollt = '';
+      kalSichtbar(); ladeKalender(); document.dispatchEvent(new Event('ap-tag'));
+    }
+    // Näher ran (Monat → Tag) wächst hinein, weiter weg (Tag → Jahr) rückt zurück. Das Alte macht dieselbe Bewegung zu Ende und geht dabei weg
+    if (hinein && aktiv === 'kal' && window.apGlas) apGlas.abgang([alt], wechsel, { scale: hinein > 0 ? '1.05' : '.95' }); else wechsel();
+    if (hinein) apBew.spiel(neu, [{ opacity: 0, transform: 'scale(' + (hinein > 0 ? .95 : 1.04) + ')' }, { opacity: 1, transform: 'none' }], 230);
   }
-  document.querySelectorAll('[data-kal]').forEach(function (b) { b.onclick = function () { kalUmschalten(b.dataset.kal); }; });
+  var KAL_TEIL = { jahr: 'kalJahr', monat: 'kalMonat', woche: 'kalWoche', tag: 'kalTag' };
+  // Wer selbst umschaltet, behält den Zeitraum, den er gerade ansieht
+  function zeitraumMitnehmen(m) {
+    if (m === kalModus || kalModus === 'jahr') return;
+    var w = wochenStart(), d = kalModus === 'tag' ? tagAnfang(tagDatum) : kalModus === 'woche' && (gewaehlt < w || gewaehlt >= plusTage(w, 7)) ? w : gewaehlt;
+    gewaehlt = tagDatum = d; monat = new Date(d.getFullYear(), d.getMonth(), 1); wochenVersatz = Math.max(0, Math.floor(Math.round((d - tagAnfang(new Date())) / 86400000) / 7) * 7);
+  }
+  document.querySelectorAll('[data-kal]').forEach(function (b) { b.onclick = function () { zeitraumMitnehmen(b.dataset.kal); kalUmschalten(b.dataset.kal); }; });
+  // Zurück zu heute: Ist heute nicht im Bild, steht der Lichtpunkt neben den Pfeilen und führt zurück. Antippen des Kalender-Symbols macht dasselbe
+  var HEIM = {
+    monat: function () { var h = new Date(); return [(h.getFullYear() - monat.getFullYear()) * 12 + h.getMonth() - monat.getMonth(), blaettern]; },
+    woche: function () { return [-wochenVersatz / 7, wocheBlaettern]; },
+    tag: function () { return [Math.round((tagAnfang(new Date()) - tagAnfang(tagDatum)) / 86400000), tagBlaettern]; },
+    jahr: function () { return [new Date().getFullYear() - jahrZahl, jahrBlaettern]; }
+  };
+  function heimZeigen() {
+    if (!HEIM) return; Object.keys(KAL_TEIL).forEach(function (m) {
+      var k = $(KAL_TEIL[m]).querySelector('.monatkopf'), b = k.querySelector('.heim'), weg = HEIM[m]()[0];
+      if (!b) { b = el('button', 'heim'); b.type = 'button'; b.hidden = true; b.setAttribute('aria-label', 'Zurück zu heute'); b.appendChild(el('i')); b.appendChild(el('span', null, 'Heute')); b.onclick = zuHeute; k.insertBefore(b, k.firstChild); }
+      if (b.hidden === !weg) return; b.hidden = !weg; if (weg && m === kalModus) apBew.spiel(b, [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], 240, 'cubic-bezier(.3,1.5,.5,1)');
+    });
+  }
+  function zuHeute() { var h = HEIM[kalModus](); if (!h[0]) return false; h[1](h[0]); return true; }
   kalSichtbar();
   // Datum je Termin nur einmal auswerten (der Monat fragt jeden Termin 42-mal ab)
   var ZEITEN = new WeakMap();
@@ -1604,12 +1533,13 @@
   }
   function ladeWoche() {
     var h = wochenStart(), e = plusTage(h, 6), tag = tagSchluessel(h);
-    $('wTitel').textContent = wochenVersatz === 0 ? 'Die nächsten 7 Tage' : h.getDate() + '. ' + MONATE[h.getMonth()].slice(0, 3) + ' – ' + e.getDate() + '. ' + MONATE[e.getMonth()].slice(0, 3);
+    apBew.text($('wTitel'), wochenVersatz === 0 ? 'Die nächsten 7 Tage' : h.getDate() + '. ' + MONATE[h.getMonth()].slice(0, 3) + ' – ' + e.getDate() + '. ' + MONATE[e.getMonth()].slice(0, 3)); heimZeigen();
     $('wVor').disabled = wochenVersatz <= 0; $('wVor').style.opacity = wochenVersatz <= 0 ? .35 : 1;
     var nr = ladeWoche.nr = (ladeWoche.nr || 0) + 1, stand = terminStand;
     // nur die aktuelle Woche liegt im Gerät, beim Weiterblättern wird frisch geholt
     if ((!WOCHE || WOCHE.tag !== tag) && wochenVersatz === 0) { var c = cacheLesen('woche'); WOCHE = c && c.tag === tag ? c : null; }
     if (WOCHE && WOCHE.tag !== tag) WOCHE = null;
+    if (!WOCHE) { var da = ausGeraet(h, 7); if (da) WOCHE = { tag: tag, termine: da }; }   // liegt der Zeitraum schon im Gerät, steht er sofort da
     if (WOCHE) zeichneWoche(); else platzhalter($('woche'), 'termin', 4);
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 7).toISOString() })
       .then(function (r) {
@@ -1619,7 +1549,10 @@
         if (wochenVersatz === 0) cacheSchreiben('woche', WOCHE);
         zeichneWoche();
       })
-      .catch(function () { if (nr !== ladeWoche.nr) return; if (!WOCHE) { WOCHE = { tag: tag, termine: [] }; zeichneWoche(); } toast('Termine konnten nicht laden. Bist du online?'); });
+      .catch(function () {
+        if (nr !== ladeWoche.nr) return; if (WOCHE) { toast('Termine konnten nicht laden. Bist du online?'); return; }
+        var box = $('woche'); box.textContent = ''; fertigGeladen(box); box.appendChild(el('div', 'leerhinweis', 'Konnte nicht laden. Bist du online?'));   // nicht geladen heißt nicht „Frei“
+      });
   }
   function zeichneWoche() {
     if (!WOCHE) return;
@@ -1632,13 +1565,14 @@
       zt.setAttribute('aria-label', tagName(d) + ' als Tagesansicht öffnen');
       (function (dd) { zt.onclick = function () { tagDatum = dd; kalUmschalten('tag'); }; })(d);
       kopf.appendChild(zt);
-      var ft = feiertag(d); if (ft) kopf.appendChild(el('span', 'ftag', '🎉 ' + ft));
+      var ft = feiertag(d); if (ft) { var fz = el('span', 'ftag'); fz.append(ico('fest'), ft); kopf.appendChild(fz); }
       w.appendChild(kopf);
       var liste = WOCHE.termine.filter(function (t) { return amTag(t, d); })
         .sort(function (a, b) { return (b.ganz ? 1 : 0) - (a.ganz ? 1 : 0) || new Date(a.start) - new Date(b.start); });
       if (!liste.length) {
         var f = el('div', 'frei', 'Frei'); f.appendChild(neuKnopf(d, '+ Termin')); w.appendChild(f);
       } else kopf.appendChild(neuKnopf(d));
+      var bild = window.apGlas && apGlas.tagesbild(d, liste, 'w-linie'); if (bild) w.appendChild(bild);
       liste.forEach(function (t) { w.appendChild(wochenKarte(t, d)); });
       box.appendChild(w);
     }
@@ -1651,6 +1585,7 @@
   function neuKnopf(d, text) {
     var b = el('button', 'plus', text || null); if (!text) b.appendChild(ico('plus')); b.setAttribute('aria-label', 'Neuer Termin ' + tagName(d));
     b.onclick = function () {
+      if (window.apNeuerTermin) { haptik(); apBew.keimAus(b.closest('.wtag') || b); apNeuerTermin(d); return; }
       zeigeAnsicht('chat');
       var feld = $('t'); feld.value = tagWort(d) + ' um '; feld.focus();
       try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch (e) {}
@@ -1712,7 +1647,7 @@
   // ── Jahresübersicht ──
   var jahrZahl = new Date().getFullYear(), jahrTermine = {};      // jahrTermine[jahr] = { 'monat-tag': Anzahl }
   function ladeJahr() {
-    var j = jahrZahl; $('jTitel').textContent = j;
+    var j = jahrZahl; apBew.text($('jTitel'), String(j)); heimZeigen();
     jahrZeichnen();
     if (jahrTermine[j]) { $('jHinweis').textContent = jahrTermine[j] === ladeJahr.laeuft[j] ? 'Lädt Termine …' : JAHR_HINWEIS; return; }   // Hinweis passend zu DIESEM Jahr
     // Das Skript liefert höchstens 45 Tage pro Abruf → Jahr in Stücken zu 41 Tagen laden, je 2 gleichzeitig
@@ -1741,7 +1676,7 @@
     });
   }
   ladeJahr.laeuft = {};   // Jahr → Zähl-Objekt, solange es lädt
-  var JAHR_HINWEIS = 'Je dunkler, desto mehr Termine · Tipp auf einen Monat öffnet ihn';
+  var JAHR_HINWEIS = 'Eingekreiste Tage haben Termine. Tippen öffnet den Monat.';
   function jahrZeichnen() {
     var j = jahrZahl, box = $('jahr'), z = jahrTermine[j] || {}, heute = new Date();
     box.textContent = '';
@@ -1765,27 +1700,31 @@
       })(m);
     }
   }
-  $('jVor').onclick = function () { haptik(); jahrZahl--; apBew.blaettern($('jahr'), -1, ladeJahr); };
-  $('jNach').onclick = function () { haptik(); jahrZahl++; apBew.blaettern($('jahr'), 1, ladeJahr); };
+  function jahrBlaettern(n) { haptik(); jahrZahl += n; apBew.blaettern($('jahr'), n, ladeJahr); }
+  $('jVor').onclick = function () { jahrBlaettern(-1); };
+  $('jNach').onclick = function () { jahrBlaettern(1); };
 
   // ── Tagesansicht mit Stundenraster ──
-  var tagDatum = tagAnfang(new Date()), tagTermine = [], STD = 52, PXM = STD / 60, tagGescrollt = '';
+  var tagDatum = tagAnfang(new Date()), tagTermine = [], tagVon = '', tagIds = null, STD = 52, PXM = STD / 60, tagGescrollt = '';
   function ladeTagRaster() {
-    var d = tagAnfang(tagDatum);
-    $('tTitel').textContent = tagName(d) + (tagName(d).indexOf(',') < 0 ? ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] : '');
+    var d = tagAnfang(tagDatum), key = tagSchluessel(d);
+    apBew.text($('tTitel'), TAGE[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()]); heimZeigen();
+    if (tagVon !== key) { tagVon = key; tagIds = null; tagTermine = ausGeraet(d) || []; }   // was schon im Gerät liegt, steht sofort da
     var nr = ladeTagRaster.nr = (ladeTagRaster.nr || 0) + 1, stand = terminStand;
     zeichneTagRaster();
     return api({ aktion: 'termine', von: d.toISOString(), bis: plusTage(d, 1).toISOString() })
       .then(function (r) {
         if (nr !== ladeTagRaster.nr || stand !== terminStand) return;
         if (!r.termine) throw new Error('keine Termine');   // Fehlerantwort ist kein leerer Tag
-        tagTermine = mitOffenen(r.termine);
-        if (kalModus === 'tag') zeichneTagRaster();   // versteckt nicht zeichnen: würde die gemeinsame Scrollfläche verschieben
+        var neu = mitOffenen(r.termine), gleich = JSON.stringify(neu) === JSON.stringify(tagTermine); tagTermine = neu;
+        if (kalModus === 'tag' && !gleich) zeichneTagRaster();   // versteckt nicht zeichnen: würde die gemeinsame Scrollfläche verschieben. Und nichts neu bauen, was schon so dasteht: ein Tipp in diesem Moment ginge sonst verloren
       })
       .catch(function () { if (nr === ladeTagRaster.nr) toast('Termine konnten nicht laden. Bist du online?'); });
   }
-  $('tVor').onclick = function () { tagDatum = plusTage(tagDatum, -1); tagTermine = []; ladeTagRaster(); };
-  $('tNach').onclick = function () { tagDatum = plusTage(tagDatum, 1); tagTermine = []; ladeTagRaster(); };
+  function tagBlaettern(n, zug) { haptik(); tagDatum = plusTage(tagAnfang(tagDatum), n); apBew.blaettern($('tagFenster'), n, ladeTagRaster, zug && zug.x, zug && zug.tempo); document.dispatchEvent(new Event('ap-tag')); }
+  $('tVor').onclick = function () { tagBlaettern(-1); };
+  $('tNach').onclick = function () { tagBlaettern(1); };
+  wischBlaettern($('tagFenster'), tagBlaettern);
   // Uhrzeit wie auf der Uhr (nicht vergangene Minuten): an Tagen der Zeitumstellung hat der Tag 23 bzw. 25 Stunden
   function minutenAm(dt, tag) { return dt < tag ? 0 : dt >= plusTage(tag, 1) ? 1440 : dt.getHours() * 60 + dt.getMinutes(); }
   function zeichneTagRaster() {
@@ -1794,7 +1733,7 @@
     r.style.setProperty('--std', STD + 'px');
     for (var h = 0; h < 24; h++) { var z = el('div', 'stunde'); z.style.top = h * STD + 'px'; if (h) z.appendChild(el('span', null, zz(h) + ':00')); r.appendChild(z); }
     var fl = el('div', 'flaeche'); r.appendChild(fl);
-    var ft = feiertag(d); if (ft) ganz.appendChild(el('span', 'gchip fei', '🎉 ' + ft));
+    var ft = feiertag(d); if (ft) { var fz = el('span', 'gchip fei'); fz.append(ico('fest'), ft); ganz.appendChild(fz); }
     var liste = tagTermine.filter(function (t) { return amTag(t, d) || (!t.ganz && new Date(t.start) < d && new Date(t.ende) > d); });
     liste.filter(function (t) { return t.ganz; }).forEach(function (t) { var c = el('button', 'gchip'), kf = katFarbe(t); if (kf) c.style.borderLeft = '3px solid ' + kf; c.appendChild(ico('kal')); c.appendChild(document.createTextNode(' ' + t.titel)); c.onclick = function () { oeffneTermin(t); }; ganz.appendChild(c); });
     var zeit = liste.filter(function (t) { return !t.ganz; }).map(function (t) {
@@ -1810,24 +1749,36 @@
     }
     zeit.forEach(function (x) { if (gruppe.length && x.a >= gEnde) gruppeFertig(); gruppe.push(x); gEnde = Math.max(gEnde, x.e); });
     if (gruppe.length) gruppeFertig();
-    if (gleicherTag(d, new Date())) { var j = el('div', 'jetzt'); j.style.top = minutenAm(new Date(), d) * PXM + 'px'; r.appendChild(j); }
+    jetztLinie();
     // Neu: Tipp auf eine freie Stelle
     fl.onclick = function (ev) {
       if (ev.target !== fl) return;
-      var min = Math.floor((ev.clientY - fl.getBoundingClientRect().top) / PXM / 30) * 30;
+      var min = Math.max(0, Math.min(1410, Math.floor((ev.clientY - fl.getBoundingClientRect().top) / apBew.lupe(fl) / PXM / 30) * 30));
+      if (window.apNeuerTermin) {   // Platzhalter an der Stelle, das Formular wächst daraus und fällt dorthin zurück
+        var p = el('div', 'zblock geplant', 'Neuer Termin'), st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(min / 60), min % 60);
+        p.style.cssText = 'left:2px;right:2px;top:' + min * PXM + 'px;height:' + (30 * PXM - 2) + 'px'; fl.appendChild(p); haptik(); apBew.keimAus(p); apNeuerTermin(d, { start: st, zu: function () { p.classList.add('weg'); setTimeout(function () { p.remove(); }, 420); } }); return;
+      }
       zeigeAnsicht('chat');
       var feld = $('t'); feld.value = tagWort(d) + ' um ' + zz(Math.floor(min / 60)) + ':' + zz(min % 60) + ' '; feld.focus();
     };
-    // Beim ersten Öffnen eines Tages zur passenden Uhrzeit scrollen
-    var key = d.toDateString() + (tagTermine.length ? '+' : '');
-    if (tagGescrollt !== key) {
-      tagGescrollt = key;
-      var ziel = gleicherTag(d, new Date()) ? minutenAm(new Date(), d) - 90 : zeit.length ? zeit[0].a - 30 : 7 * 60;
-      var sc = r.closest('.scroll'); requestAnimationFrame(function () { sc.scrollTop = Math.max(0, r.offsetTop + ziel * PXM - $('kalTag').querySelector('.tagkopf').offsetHeight - 30); });
-    }
+    // Beim Öffnen steht die passende Uhrzeit da. Beim Blättern bleibt die Stelle, außer dort wäre von diesem Tag nichts zu sehen
+    var ids = {}; [].forEach.call(fl.children, function (b) { ids[b.dataset.id] = 1; if (tagIds && !tagIds[b.dataset.id]) apBew.spiel(b, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], 260); }); tagIds = ids;   // kommt an einem schon gezeigten Tag etwas dazu, wächst es herein
+    var key = tagSchluessel(d) + (zeit.length ? '+' : ''), f = tagRoller(), hoch = f.clientHeight, war = tagGescrollt; if (!hoch || war === key) return; tagGescrollt = key;
+    function ort(min) { return tagOrt(f, min); }
+    if (!war) f.scrollTop = ort(gleicherTag(d, new Date()) ? minutenAm(new Date(), d) - 75 : zeit.length ? zeit[0].a - 45 : 7 * 60);
+    else if (zeit.length && !zeit.some(function (x) { return ort(x.e) > f.scrollTop + 20 && ort(x.a) < f.scrollTop + hoch - 30; })) f.scrollTo({ top: ort(zeit[0].a - 45), behavior: apBew.ruhig() ? 'auto' : 'smooth' });
   }
+  function jetztLinie() {   // geht mit der Uhr. Eine volle Stunde direkt daneben macht ihrer Uhrzeit Platz
+    var r = $('zeitraster'), n = new Date(), d = tagAnfang(tagDatum), da = gleicherTag(d, n), m = minutenAm(n, d), j = r.querySelector('.jetzt');
+    if (!da) { if (j) j.remove(); } else { if (!j) { j = r.appendChild(el('div', 'jetzt')); j.setAttribute('aria-hidden', 'true'); j.appendChild(el('span')); } j.style.top = m * PXM + 'px'; j.firstChild.textContent = hhmm(n); }
+    [].forEach.call(r.querySelectorAll('.stunde span'), function (s, i) { s.style.visibility = da && Math.abs((i + 1) * 60 - m) < 14 ? 'hidden' : ''; });
+  }
+  setInterval(function () { if (kalModus === 'tag' && !document.hidden) jetztLinie(); }, 30000);
+  function tagZuJetzt() { var f = tagRoller(), m = gleicherTag(tagDatum, new Date()) ? minutenAm(new Date(), tagAnfang(tagDatum)) : 540; f.scrollTo({ top: tagOrt(f, m - 75), behavior: apBew.ruhig() ? 'auto' : 'smooth' }); }
+  function tagOrt(f, min) { return Math.max(0, $('zeitraster').offsetTop + (f.id ? 0 : $('tagFenster').offsetTop - document.querySelector('.tagkopf').offsetHeight - 64) + min * PXM); }
+  function tagRoller() { var f = $('tagFenster'); return f.scrollHeight > f.clientHeight + 4 ? f : f.closest('.scroll'); }   // auf sehr flachen Schirmen rollt die ganze Seite
   function zeitBlock(x, tag) {
-    var t = x.t, b = el('div', 'zblock' + (t.serie ? ' serie' : '')), kf = katFarbe(t);
+    var t = x.t, b = el('div', 'zblock' + (t.serie ? ' serie' : '')), kf = katFarbe(t); b.dataset.id = t.id;
     if (kf) b.style.setProperty('--kat', kf);
     var breite = 100 / x.n;
     b.style.left = 'calc(' + (x.sp * breite) + '% + 2px)'; b.style.width = 'calc(' + breite + '% - 4px)';
@@ -1842,38 +1793,47 @@
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); oeffneTermin(t); }
       else if (ev.shiftKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); zeitVerschieben(t, ev.key === 'ArrowDown' ? 15 : -15); }
     };
-    // Halten (0,3 s) und ziehen = Uhrzeit ändern, in 15-Minuten-Schritten. Kurz tippen = öffnen.
-    var y0 = 0, x0 = 0, uhr = null, zieht = false, bewegt = false, unten = false, delta = 0, top0 = x.a * PXM;
-    function ende() { clearTimeout(uhr); unten = false; }
+    // Halten (0,3 s) und ziehen = Uhrzeit ändern. Der Termin hängt am Finger, die Uhrzeit rastet alle 15 Minuten ein. Am Rand rollen die Stunden mit. Kurz tippen = öffnen.
+    var y0 = 0, x0 = 0, y = 0, uhr = null, zieht = false, bewegt = false, unten = false, gezogen = 0, delta = 0, roll0 = 0, f = null, lauf = 0, lu = 1;
+    var hub = new apBew.Wert([[b, apBew.schiebY]], 0);
+    if (tagRest && tagRest.id === t.id) { hub.zu(0, { von: tagRest.y, tempo: 0, art: apBew.ART.lebhaft }); tagRest = null; }
+    function ende() { clearTimeout(uhr); cancelAnimationFrame(lauf); lauf = 0; unten = false; }
+    function malen() {
+      var roh = Math.max(0, Math.min(1440 - 15, x.a + ((y - y0) / lu + f.scrollTop - roll0) / PXM)), neuA = Math.round(roh / 15) * 15; hub.setze((roh - x.a) * PXM);
+      if (neuA - x.a === delta) return; delta = neuA - x.a; haptik();
+      var s1 = new Date(new Date(t.start).getTime() + delta * 60000), e1 = new Date(new Date(t.ende).getTime() + delta * 60000);
+      zeitText.textContent = zeitTextFuer(s1, e1);
+    }
+    function rand() {   // Finger nah am oberen oder unteren Rand: weiterrollen, je näher desto schneller
+      if (!zieht) return; var r = f.getBoundingClientRect(), o = y - r.top - 54, u = r.bottom - 54 - y, v = o < 0 ? o : u < 0 ? -u : 0;
+      if (v) { f.scrollTop += Math.max(-14, Math.min(14, v / 5)); malen(); } lauf = requestAnimationFrame(rand);
+    }
     b.addEventListener('pointerdown', function (ev) {
-      unten = true; zieht = false; bewegt = false; delta = 0; y0 = ev.clientY; x0 = ev.clientX;
+      if (ev.button > 0 || !ev.isPrimary) return; unten = true; zieht = false; bewegt = false; delta = 0; y = y0 = ev.clientY; x0 = ev.clientX;
       var pid = ev.pointerId;
       uhr = setTimeout(function () {
         if (!unten || bewegt) return;
-        zieht = true; b.classList.add('zieht'); try { b.setPointerCapture(pid); } catch (e) {}
-        if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+        zieht = true; b.classList.add('zieht'); f = tagRoller(); roll0 = f.scrollTop; lu = apBew.lupe(b); try { b.setPointerCapture(pid); } catch (e) {}
+        haptik(); lauf = requestAnimationFrame(rand);
       }, ev.pointerType === 'mouse' ? 120 : 300);
     });
     b.addEventListener('pointermove', function (ev) {
       if (!unten) return;
-      var dy = ev.clientY - y0;
-      if (!zieht) { if (Math.abs(dy) > 8 || Math.abs(ev.clientX - x0) > 8) { bewegt = true; clearTimeout(uhr); } return; }
-      var neuA = Math.max(0, Math.min(1440 - 15, x.a + Math.round(dy / PXM / 15) * 15));
-      delta = neuA - x.a;
-      b.style.top = neuA * PXM + 'px';
-      var s1 = new Date(new Date(t.start).getTime() + delta * 60000), e1 = new Date(new Date(t.ende).getTime() + delta * 60000);
-      zeitText.textContent = zeitTextFuer(s1, e1);
+      if (!zieht) { if (Math.abs(ev.clientY - y0) > 8 || Math.abs(ev.clientX - x0) > 8) { bewegt = true; clearTimeout(uhr); } return; }
+      y = ev.clientY; malen();
     });
     b.addEventListener('touchmove', function (ev) { if (zieht) ev.preventDefault(); }, { passive: false });
-    b.addEventListener('pointerup', function () {
-      var warZieh = zieht; ende(); zieht = false; b.classList.remove('zieht');
-      if (warZieh) { if (delta) zeitVerschieben(t, delta); else b.style.top = top0 + 'px'; }
-      else if (!bewegt) oeffneTermin(t);
-    });
-    b.addEventListener('pointercancel', function () { ende(); zieht = false; b.classList.remove('zieht'); b.style.top = top0 + 'px'; });
+    function los(ev) {
+      var war = zieht; ende(); zieht = false; b.classList.remove('zieht'); if (!war) return; gezogen = ev.timeStamp;
+      if (ev.type === 'pointerup' && delta) { tagRest = { id: t.id, y: hub.halt().x - delta * PXM }; zeitVerschieben(t, delta); tagRest = null; }   // rastet aus der losgelassenen Lage ein
+      else { hub.zu(0, { tempo: 0 }); zeitText.textContent = zeitTextFuer(new Date(t.start), new Date(t.ende)); }
+    }
+    b.addEventListener('pointerup', los); b.addEventListener('pointercancel', los);
+    b.onclick = function (ev) { if (ev.timeStamp - gezogen > 350) oeffneTermin(t); };
     b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     return b;
   }
+  var tagRest = null;   // Rest der Bewegung nach dem Loslassen, der neu gezeichnete Termin führt sie zu Ende
   function zeitVerschieben(t, minuten) {
     var neu = verschoben(t.start, minuten).toISOString();
     terminVerlegen(t, neu, '„' + t.titel + '“ → ' + hhmm(new Date(neu)) + ' Uhr');
@@ -1931,17 +1891,20 @@
     if (!t.ganz) {
       var lWann = el('label', null, 'Wann'); lWann.htmlFor = 'feldWann'; b.appendChild(lWann);
       zeitFeld = el('input'); zeitFeld.id = 'feldWann'; zeitFeld.type = 'datetime-local'; zeitFeld.value = vorgabe && vorgabe.zeit ? vorgabe.zeit : lokalWert(s); b.appendChild(zeitFeld);
-      var kn = el('div', 'knoepfe');
+      var kn = el('div', 'knoepfe gitter');
       [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].forEach(function (x) {
         var p = el('button', 'pille', x[0]);
-        p.onclick = function () { haptik(); var d = new Date(zeitFeld.value || lokalWert(s)); if (isNaN(d)) d = s; zeitFeld.value = lokalWert(verschoben(d, x[1])); };
+        p.onclick = function () { haptik(); var d = new Date(zeitFeld.value || lokalWert(s)); if (isNaN(d)) d = s; zeitFeld.value = lokalWert(verschoben(d, x[1])); zeigeBlick(); };
         kn.appendChild(p);
       });
       b.appendChild(kn);
+      var blick = window.apTagesblick && apTagesblick({ ziehen: function (d) { if (d) zeitFeld.value = lokalWert(d); zeigeBlick(); } }), dauer = Math.max(0, new Date(t.ende || t.start) - s); if (blick) b.appendChild(blick.e);
+      var zeigeBlick = function () { if (blick) { var a = new Date(zeitFeld.value); blick.zeige(a, new Date(+a + (dauer || 36e5)), t.id, t.titel); } };
+      zeitFeld.addEventListener('input', zeigeBlick); zeigeBlick();
 
       b.appendChild(el('label', null, 'Erinnerung'));   // Gruppe aus Knöpfen, kein Eingabefeld
       var wahl = (vorgabe && vorgabe.wahl ? vorgabe.wahl : t.vorher || []).slice();
-      var kn2 = el('div', 'knoepfe');
+      var kn2 = el('div', 'knoepfe gitter');
       [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]].forEach(function (x) {
         var p = el('button', 'pille' + (wahl.indexOf(x[1]) >= 0 ? ' an' : ''), x[0]);
         p.setAttribute('aria-pressed', wahl.indexOf(x[1]) >= 0 ? 'true' : 'false');
@@ -1968,7 +1931,7 @@
         toast(text); aktualisieren();
         if (!offenesBlatt) oeffneTermin(t, eingaben);
       };
-      haptik(true); blattZu(); toast('Gespeichert ✨');
+      haptik(true); blattZu(); toast('Gespeichert');
       terminLokalAendern(t.id, t.start, { titel: d.titel, neuStart: d.neuStart });
       einreihen(d, {
         ok: function (r) { if (r.typ !== 'geaendert') { nochmal(r.text || 'Das hat nicht geklappt.'); return; } aktualisieren(); },
@@ -2007,7 +1970,7 @@
     terminStand++;
     if (HEUTE) { HEUTE.termine = fn(HEUTE.termine); cacheSchreiben('heute', HEUTE); zeichneHeute(); }
     if (WOCHE) { WOCHE.termine = fn(WOCHE.termine); cacheSchreiben('woche', WOCHE); if (kalModus === 'woche') zeichneWoche(); }
-    if (tagTermine.length) { tagTermine = fn(tagTermine); if (kalModus === 'tag') zeichneTagRaster(); }
+    if (tagTermine.length || kalModus === 'tag') { tagTermine = fn(tagTermine); if (kalModus === 'tag') zeichneTagRaster(); }   // auch an einem leeren Tag steht der neue Termin sofort da
     jahrTermine = {};
     Object.keys(MONATS_CACHE).forEach(function (n) { MONATS_CACHE[n] = fn(MONATS_CACHE[n]); });
     cacheSchreiben('monate', MONATS_CACHE);
@@ -2115,7 +2078,7 @@
     if (!WIDGET_SKRIPT) { st.textContent = 'Lädt noch … tipp gleich nochmal.'; widgetSkriptLaden(); return; }
     kopieren(widgetSkript()).then(function () {   // sofort im Klick kopieren (Safari erlaubt es nur da)
       try { localStorage.setItem('ap_widget', '1'); } catch (e) {}
-      haptik(); toast('Widget-Skript kopiert ✨');
+      haptik(); toast('Widget-Skript kopiert');
       st.textContent = 'Kopiert! Jetzt in Scriptable einfügen. Darin steckt dein Geheimcode – nicht weitergeben.';
       widgetDesignSenden(true).then(function (r) {
         if (!r || !r.ok) st.textContent += ' Hinweis: Dein Google-Teil braucht noch das Update, damit das Widget deine Farben kennt.';
@@ -2141,45 +2104,20 @@
         ak.appendChild(k);
       });
     }
-    function waehle(sel, wert, gleiten) {
-      var alt = null, neu = null;
+    function waehle(sel, wert) {
       document.querySelectorAll(sel).forEach(function (b) {
         var an = (b.dataset.wert != null ? b.dataset.wert : b.getAttribute('data-modus') || b.getAttribute('data-groesse')) === wert;
-        if (b.classList.contains('an')) alt = b; if (an) neu = b;
         b.classList.toggle('an', an); b.setAttribute('aria-pressed', an ? 'true' : 'false');
       });
-      if (gleiten) apBew.gleite(alt, neu);
     }
-    waehle('#themen button', jetzt.thema); waehle('#akzente button', jetzt.akzent); waehle('#modi button', jetzt.modus, true); waehle('#groessen button', jetzt.groesse, true);
+    waehle('#themen button', jetzt.thema); waehle('#akzente button', jetzt.akzent); waehle('#modi button', jetzt.modus); waehle('#groessen button', jetzt.groesse);
   }
   document.querySelectorAll('#groessen button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_groesse', b.getAttribute('data-groesse')); }; });
   document.querySelectorAll('#modi button').forEach(function (b) { b.onclick = function () { farbenSetzen('ap_modus', b.getAttribute('data-modus')); }; });
   $('themaKnopf').onclick = function () { farbenZeigen(); widgetSkriptLaden(); var d = new Date(); $('wvDatum').textContent = ['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; blattAuf($('blattThema')); };
 
   $('sucheKnopf').onclick = function () { blattAuf($('blattSuche')); $('sucheFeld').focus({ preventScroll: true }); };
-  var sucheNr = 0;
-  $('sucheForm').onsubmit = function (ev) {
-    ev.preventDefault();
-    var q = $('sucheFeld').value.trim(), box = $('sucheErgebnis');
-    if (!q) return;
-    platzhalter(box, 'termin', 3);
-    $('sucheFeld').blur();
-    var nr = sucheNr = sucheNr + 1;
-    api({ aktion: 'suche', q: q }).then(function (r) {
-      if (nr !== sucheNr) return;
-      box.textContent = ''; fertigGeladen(box);
-      if (r.typ !== 'liste') { box.appendChild(el('div', 'leerhinweis', r.text || 'Nichts gefunden.')); return; }
-      if (!r.eintraege || !r.eintraege.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts gefunden.')); return; }
-      r.eintraege.forEach(function (t, i) {
-        var k = terminKarte(t), s = new Date(t.start);
-        k.classList.add('neu'); k.style.animationDelay = (i * 35) + 'ms';
-        k.querySelector('.zeit').textContent = s.getDate() + '.' + (s.getMonth() + 1) + '.';
-        var w = k.querySelector('.was'); w.appendChild(mitIco('div', 'klein', 'uhr', String(t.wann).replace(' · ', ', ')));
-        k.onclick = function () { oeffneTermin(t); };
-        box.appendChild(k);
-      });
-    }).catch(function () { if (nr !== sucheNr) return; box.textContent = ''; fertigGeladen(box); box.appendChild(el('div', 'leerhinweis', FEHLER)); });
-  };
+  $('sucheForm').onsubmit = function (e) { e.preventDefault(); };   // gesucht wird in suche.js
 
   // ── Listen ──
   // BASIS = letzter Stand vom Server (auch im Gerät gespeichert), SCHLANGE = eigene Änderungen, die noch unterwegs sind.
@@ -2190,8 +2128,14 @@
     if (!z) return;   // Liste ohne eigenen Reiter
     z.hidden = !n; apBew.zahl(z, n);
   }
+  // „Milch, Eier und Brot“ sind drei Zeilen. Teilt wie der Server (3,50 bleibt zusammen), damit gleich das Richtige dasteht
+  function listenTeile(text, genau) {
+    if (genau) return [String(text).trim()].filter(Boolean);
+    return String(text).replace(/^\s*noch\s+/i, '').replace(/(\d),(?=\d)/g, '$1\u0001').split(/\s*,\s*|\s+und\s+/i)
+      .map(function (t) { t = t.replace(/\u0001/g, ',').trim().replace(/^[-•]\s*/, ''); return t.charAt(0).toUpperCase() + t.slice(1); }).filter(Boolean);
+  }
   function anwenden(l, d) {
-    if (d.aktion === 'liste_neu') return l.concat([{ id: d.tmp, text: d.text, erledigt: false }]);
+    if (d.aktion === 'liste_neu') return l.concat(listenTeile(d.text, d.genau).map(function (t, i) { return { id: d.tmp + (i ? '.' + i : ''), text: t, erledigt: false }; }));
     if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt }) : x; });
     if (d.aktion === 'liste_weg') return l.filter(function (x) { return x.id !== d.id; });
     if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt || x.wieder; });   // Wiederkehrende bleiben
@@ -2230,7 +2174,7 @@
     }).catch(function () {
       if (LISTEN[name]) return;   // gespeicherter Stand bleibt stehen
       var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
-      box.appendChild(el('div', 'leerhinweis', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
+      box.appendChild(el('div', 'leerhinweis fehlt', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
     });
   }
   function listeAktion(d) {
@@ -2255,6 +2199,14 @@
     if (offline && rueck && rueck.wartet) rueck.wartet();
     abarbeiten();
   }
+  // Die Antwort bringt echte Nummern: Zeilen und wartende Änderungen ziehen um, auf dem Schirm rührt sich nichts
+  var ECHT = {};
+  function nummernTauschen(d, eintraege, vorher, nurGleich) {
+    var neu = eintraege.filter(function (e) { return e.cid && e.cid === d.cid; });   // Google-Teil speichert die Kennung mit: eindeutig
+    if (!neu.length) { var frisch = eintraege.filter(function (e) { return vorher.indexOf(e.id) < 0; }); neu = frisch.filter(function (e) { return e.text === d.text; }).slice(0, 1); if (!neu.length && !nurGleich) neu = frisch; }
+    neu.forEach(function (e, i) { var vor = d.tmp + (i ? '.' + i : ''); ECHT[e.id] = vor; SCHLANGE.forEach(function (q) { if (q.id === vor) q.id = e.id; }); });
+  }
+  function ohneNachfolger(d) { SCHLANGE = SCHLANGE.filter(function (q) { return String(q.id || '').indexOf(d.tmp) !== 0; }); }
   function abarbeiten() {
     if (schlangeLaeuft || !SCHLANGE.length || !K) { syncAnzeigen(); return; }
     var d = SCHLANGE[0];
@@ -2273,10 +2225,7 @@
     }).then(function (r) {
       SCHLANGE.shift(); delete RUECK[d.uid];
       if (d.tmp && r.eintraege) {   // vorläufige Nummer durch die echte ersetzen
-        var neu = r.eintraege.filter(function (x) { return x.cid && x.cid === d.cid; })[0]   // Google-Teil speichert die Kennung mit: eindeutig
-          || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0 && x.text === d.text; })[0]
-          || r.eintraege.filter(function (x) { return vorher.indexOf(x.id) < 0; })[0];
-        if (neu) SCHLANGE.forEach(function (q) { if (q.id === d.tmp) q.id = neu.id; });
+        nummernTauschen(d, r.eintraege, vorher);
       }
       schlangeSpeichern();
       if (/^liste/.test(d.aktion)) {
@@ -2297,7 +2246,7 @@
       }
       abarbeiten.gemeldet = false;
       SCHLANGE.shift(); delete RUECK[d.uid];
-      if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; });
+      if (d.tmp) ohneNachfolger(d);
       schlangeSpeichern();
       if (d.name) neuBerechnen(d.name);
       (rueck.fehler || standardFehler)(d);
@@ -2345,12 +2294,10 @@
         if (a.fehler && (a.nochmal || a.unterwegs)) { schlangeLaeuft = false; spaeterNochmal(2000); syncAnzeigen(); return; }   // Rest gleich nochmal
         SCHLANGE.shift(); delete RUECK[d.uid];
         if (d.tmp && a.eintraege) {   // vorläufige Nummer durch die echte ersetzen
-          var neu = a.eintraege.filter(function (x) { return x.cid && x.cid === d.cid; })[0]
-            || a.eintraege.filter(function (x) { return vorher[d.name].indexOf(x.id) < 0 && x.text === d.text; })[0];
-          if (neu) SCHLANGE.forEach(function (q) { if (q.id === d.tmp) q.id = neu.id; });
+          nummernTauschen(d, a.eintraege, vorher[d.name], true);
         }
         if (Array.isArray(a.eintraege)) zuletzt[d.name] = a.eintraege;
-        else { toast(a.text || 'Hat nicht geklappt.'); if (d.tmp) SCHLANGE = SCHLANGE.filter(function (q) { return q.id !== d.tmp; }); }
+        else { toast(a.text || 'Hat nicht geklappt.'); if (d.tmp) ohneNachfolger(d); }
       }
       schlangeSpeichern();
       // Nur einmal pro Liste neu zeichnen (mit dem letzten Stand), nicht bei jedem Haken
@@ -2389,7 +2336,7 @@
     if (GAST) an = false;   // Gast-Daten brauchen kein Netz
     if (offline === an) return;
     offline = an; syncAnzeigen();
-    if (!an) { toast('Wieder online ✨'); abarbeiten(); }
+    if (!an) { toast('Wieder online'); abarbeiten(); }
   }
   var syncZeit = null;
   function syncAnzeigen() {
@@ -2401,7 +2348,7 @@
     }
     s.hidden = !offline && !n;
     s.classList.toggle('offline', offline);
-    s.textContent = offline ? '📴' + (n ? ' ' + n : '') : '↻' + (n > 1 ? ' ' + n : '');
+    s.textContent = ''; if (offline) s.appendChild(ico('offline')); else s.appendChild(el('i', 'lichtpunkt')); if (offline ? n : n > 1) s.appendChild(el('span', null, n));   // Das Licht pulsiert, solange gesendet wird
     s.setAttribute('aria-label', offline ? 'Offline' + (n ? ', ' + n + ' Änderungen warten' : '') : 'Wird gesendet');
   }
   // Ausstehende Termin-Änderungen auf frisch geladene Termine anwenden (sonst „springen“ sie zurück)
@@ -2424,39 +2371,56 @@
     return (LISTEN[name] || []).map(function (x, i) { return { x: x, i: i, r: regale && !x.erledigt ? apRegale.regal(x.text).nr : 0 }; })
       .sort(function (a, b) { return (a.x.erledigt ? 1 : 0) - (b.x.erledigt ? 1 : 0) || a.r - b.r || a.i - b.i; }).map(function (e) { return e.x; });
   }
+  // Produktbilder: Einkauf immer, eigene und geteilte Listen, wenn sie nach Einkauf klingen oder überwiegend aus Produkten bestehen
+  function mitBildern(name, l) {
+    return !!(window.apSymbole && window.apRegale && name !== 'todo') && (name === 'einkauf' || apRegale.produkte(window.apListenTitel ? apListenTitel(name) : '', l));
+  }
+  var BILDER = {}, OFFENE = {};
+  // Sobald der Browser Luft hat, beim Start erst nach dem Auftritt der Startseite. Safari kennt das Warten auf Ruhe nicht, dort genügt ein kurzer Abstand
+  function wennRuhe(f) {
+    if (document.readyState !== 'complete') { addEventListener('load', function () { setTimeout(function () { wennRuhe(f); }, 800); }, { once: true }); return; }
+    if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 1500 }); else setTimeout(f, 350);
+  }
   function zeichneListe(name) {
     delete GLEICH[name];
     var box = $('l-' + name); if (!box) return;
-    // Lange Liste, die gerade niemand sieht: erst bauen, wenn AP steht (oder sobald man sie öffnet)
-    if (aktiv !== name && !ZEILEN[name] && (LISTEN[name] || []).length > 60 && window.requestIdleCallback) {
-      if (!SPAETER[name]) { SPAETER[name] = 1; requestIdleCallback(function () { if (SPAETER[name]) { SPAETER[name] = 2; zeichneListe(name); } }, { timeout: 1500 }); }
+    // Beim Start und bei langen Listen, die gerade niemand sieht: erst bauen, wenn AP steht (oder sobald man sie öffnet)
+    if (aktiv !== name && !ZEILEN[name] && (gestartet !== 2 || (LISTEN[name] || []).length > 60)) {
+      if (!SPAETER[name]) { SPAETER[name] = 1; wennRuhe(function () { if (SPAETER[name]) { SPAETER[name] = 2; zeichneListe(name); } }); }
       if (SPAETER[name] !== 2) return;
     }
     delete SPAETER[name];
     fertigGeladen(box);
     var vorher = GEZEIGT[name], jetzt = {}, alte = ZEILEN[name] || {}, zeilen = ZEILEN[name] = {}, heute = tagSchluessel(new Date());
-    var l = listenFolge(name), koepfe = name === 'einkauf' && window.apRegale && apRegale.ueberschriften(l), letztes = '', regale = {};
+    var l = listenFolge(name), offen = l.filter(function (x) { return !x.erledigt; }).length, koepfe = name === 'einkauf' && window.apRegale && apRegale.ueberschriften(l), letztes = '', mit = mitBildern(name, l);
+    if (BILDER[name] !== mit) { alte = {}; BILDER[name] = mit; } box.classList.toggle('bildliste', mit);
+    var warOffen = OFFENE[name]; OFFENE[name] = offen;
     var lage = vorher && aktivBox(box) ? apBew.merke(box) : null, fokus = document.activeElement;   // wo steht gerade was?
-    box.querySelectorAll('.regal').forEach(function (k) { regale[k.textContent] = k; });
     function geister() { if (lage) lage.zeilen.forEach(function (z) { if (z.id != null && !jetzt[z.id] && z.e.classList.contains('eintrag') && !z.e.apWisch) apBew.geist(z.e, z.r); }); }
-    if (!l.length) {
-      geister();
-      box.textContent = ''; box.appendChild(el('div', 'leerhinweis', name === 'einkauf' ? 'Die Einkaufsliste ist leer. 🛒✨\nSchreib unten, was du brauchst.' : 'Keine To-dos. Stark! 💪')); return; }
-    var neuNr = 0, folge = [];
+    if (!l.length) { geister(); box.textContent = ''; box.appendChild(leerFeld(name, mit)); GEZEIGT[name] = jetzt; return; }
+    var neuNr = 0, folge = [], schluss = box.querySelector('.fertigfeld'), fertige = box.querySelector('.regal');
+    if (!offen) folge.push(schluss || fertigFeld(name, l, mit));
     l.forEach(function (x) {
       jetzt[x.id] = 1;
-      var bild = JSON.stringify(x) + (x.wieder ? heute : ''), alt = alte[x.id], e;   // „↻ ab morgen“ hängt am Tag
+      var bild = JSON.stringify(x) + (x.wieder ? heute : ''), war = alte[x.id] ? x.id : ECHT[x.id], alt = alte[war], e;   // „↻ ab morgen“ hängt am Tag
+      if (alt && war !== x.id && alt.text === x.text && !x.wieder && !x.wer && !x.abVon && zeileSauber(alt.e, x)) {   // nur bestätigt: dieselbe Zeile, jetzt mit echter Nummer
+        alt.bild = bild; alt.e.apNr = x.id; if (lage) lage.zeilen.forEach(function (z) { if (z.id === war) z.id = x.id; });
+      }
       // Nur ab- oder angehakt: dieselbe Zeile behalten, dann zeichnet sich der Haken zu Ende und sie wandert als Ganzes
       if (alt && alt.bild !== bild && !x.wieder && !x.wer && !x.abVon && alt.bild === JSON.stringify(Object.assign({}, x, { erledigt: !x.erledigt }))) {
         alt.e.classList.toggle('erledigt', !!x.erledigt); alt.e.querySelector('.haken').setAttribute('aria-pressed', x.erledigt ? 'true' : 'false'); alt.bild = bild;
       }
-      if (alt && alt.bild === bild && !zeilen[x.id] && zeileSauber(alt.e, x)) { e = alt.e; e.classList.remove('neu'); }
+      if (alt && alt.bild === bild && !zeilen[x.id] && zeileSauber(alt.e, x)) { e = alt.e; if (Date.now() - alt.seit > 500) e.classList.remove('neu'); }
       else {
-        e = baueZeile(name, x);
-        if (vorher ? !vorher[x.id] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
+        alt = null; e = baueZeile(name, x, mit);
+        if (vorher ? !vorher[x.id] && !vorher[war] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
       }
-      zeilen[x.id] = { bild: bild, e: e };
-      if (koepfe) { var rn = x.erledigt ? 'Erledigt' : apRegale.regal(x.text).name; if (rn !== letztes) { letztes = rn; var rk = regale[rn] || el('div', 'regal', rn); rk.setAttribute('role', 'presentation'); rk.apId = 'regal ' + rn; folge.push(rk); } }
+      zeilen[x.id] = { bild: bild, e: e, text: x.text, seit: alt ? alt.seit : Date.now() };
+      var rn = x.erledigt ? (offen ? 'Erledigt' : '') : koepfe ? apRegale.regal(x.text).name : '';
+      var kopf = rn && rn !== letztes; if (kopf) letztes = rn;
+      if (kopf && x.erledigt) folge.push(fertige || listenAbschnitt(name));
+      // Der Regalname steht rechts in der ersten Zeile seiner Gruppe: So passen zwei Sachen mehr auf den Bildschirm
+      if (kopf && !x.erledigt) e.apVorne.dataset.regal = rn; else if (e.apVorne.dataset.regal) delete e.apVorne.dataset.regal;
       e.apId = x.id; folge.push(e);
     });
     geister();
@@ -2464,6 +2428,47 @@
     if (fokus && fokus !== document.activeElement && box.contains(fokus)) fokus.focus({ preventScroll: true });
     apBew.wandern(box, lage);
     GEZEIGT[name] = jetzt;
+    if (!offen && warOffen) geschafft(box);
+  }
+  // Der letzte Haken sitzt: hinauf zum Abschluss, dort zerspringt der Lichtpunkt in Funken
+  function geschafft(box) {
+    var h = box.querySelector('.ff-haken'), s = box.closest('.scroll'); if (!h || !box.offsetParent) return;
+    var warten = s.scrollTop > 8 ? 420 : 200; s.scrollTo({ top: 0, behavior: apBew.ruhig() ? 'auto' : 'smooth' });
+    apBew.spiel(h, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.14)', offset: .6 }, { opacity: 1, transform: 'none' }], 520);
+    setTimeout(function () { var r = h.getBoundingClientRect(); if (r.width) lichtfunken(r.left + r.width / 2, r.top + r.height / 2); }, warten);
+  }
+  function lichtfunken(x, y) { haptik(true); apBew.funken(x, y); if (window.apBuehne) apBuehne.welle(x, y, 1.4); }
+  // Zwischenzeile „Erledigt“. Aufgeräumt wird dort, wo das Erledigte liegt. los: geteilte Listen räumen anders weg (geteilt.js)
+  function listenAbschnitt(name, los) {
+    var k = el('div', 'regal', 'Erledigt'); k.setAttribute('role', 'presentation'); k.apId = 'regal';
+    k.appendChild(aufraeumKnopf(name, 'Wegräumen', los)); return k;
+  }
+  function aufraeumKnopf(name, text, los) {
+    var b = el('button', null, text); b.type = 'button'; b.dataset.aufraeumen = name;
+    b.onclick = function () { haptik(); if (los) los(); else listeAktion({ aktion: 'liste_aufraeumen', name: name }); };
+    return b;
+  }
+  // Letzter Haken gesetzt: ein ruhiger Abschluss und der Weg zur nächsten Liste
+  function fertigFeld(name, l, mit, los) {
+    var e = el('div', 'fertigfeld'); e.setAttribute('role', 'status'); e.apId = 'fertig';
+    var h = el('span', 'ff-haken'); h.setAttribute('aria-hidden', 'true'); h.appendChild(ico('haken')); e.appendChild(h);
+    e.appendChild(el('b', null, mit ? 'Alles im Wagen' : 'Alles erledigt'));
+    if (l.some(function (x) { return !x.wieder; })) { var k = aufraeumKnopf(name, mit ? 'Neue Liste beginnen' : 'Erledigte wegräumen', los); k.className = 'knopf'; e.appendChild(k); }
+    return e;
+  }
+  function leerFeld(name, mit) {
+    var e = el('div', 'leerhinweis leerfeld');
+    if (mit) { var b = el('span', 'lf-bild'); b.setAttribute('aria-hidden', 'true'); ['Brot', 'Milch', 'Apfel'].forEach(function (t) { var f = el('i', 'fassung'); f.appendChild(apSymbole.bild(t)); b.appendChild(f); }); e.appendChild(b); }
+    e.appendChild(el('b', null, mit ? 'Noch nichts auf der Liste' : name === 'todo' ? 'Nichts zu tun' : 'Noch nichts drauf'));
+    e.appendChild(el('span', null, mit ? 'Schreib unten, was du brauchst. Mehrere Sachen gehen auf einmal.' : name === 'todo' ? 'Schreib unten, was du nicht vergessen willst.' : 'Schreib unten, was draufsoll.'));
+    return e;
+  }
+  // Neues sichtbar machen: hinrollen, falls die Zeile woanders liegt, und das Bild vom Eingabefeld an seinen Platz bringen
+  function zeigeNeue(d, von) {
+    var z = ZEILEN[d.name] || {}, erste = z[d.tmp]; if (!erste || !erste.e.offsetParent) return;
+    var s = erste.e.closest('.scroll'), f = s.parentNode.querySelector('form.eingabe'), r = erste.e.getBoundingClientRect(), oben = s.getBoundingClientRect().top + 96, unten = f.getBoundingClientRect().top - 60, weg = 0;
+    if (r.top < oben || r.bottom > unten) { weg = Math.max(0, Math.min(s.scrollHeight - s.clientHeight, s.scrollTop + r.top - oben - (unten - oben) * .35)) - s.scrollTop; s.scrollTo({ top: s.scrollTop + weg, behavior: apBew.ruhig() ? 'auto' : 'smooth' }); }
+    (von || []).forEach(function (v, i) { var e = z[d.tmp + (v.nr ? '.' + v.nr : '')], ziel = e && e.e.querySelector('.sy'); if (ziel) apBew.flug(ziel, v.r, weg, i * 45); });
   }
   function aktivBox(box) { return !!box.offsetParent; }
   // Bringt box auf genau diese Reihenfolge und fasst dabei nur an, was sich wirklich bewegt (wichtig bei 3000 Einträgen)
@@ -2481,9 +2486,11 @@
   function zeileSauber(e, x) {
     return !e.apWisch && e.classList.contains('erledigt') === !!x.erledigt;
   }
-  function baueZeile(name, x) {
+  // tu: was Abhaken und Löschen auslösen (geteilt.js), sonst der normale Weg über die Warteschlange
+  function baueZeile(name, x, mit, tu) {
+    tu = tu || { ab: function (e) { listeAktion({ aktion: 'liste_ab', name: name, id: e.apNr }); }, weg: function (e) { listeAktion({ aktion: 'liste_weg', name: name, id: e.apNr }); } };
     var e = el('div', 'eintrag' + (x.erledigt ? ' erledigt' : ''));
-    e.setAttribute('role', 'listitem');
+    e.setAttribute('role', 'listitem'); e.apNr = x.id;   // Nummer an der Zeile, nicht im Knopf: sie kann sich beim Speichern ändern
     e.addEventListener('animationend', function (ev) { if (ev.target === e) e.classList.remove('neu'); });
     e.appendChild(el('div', 'hinten'));   // Inhalt kommt erst beim Wischen (spart bei langen Listen viel)
     var vorne = el('div', 'vorne');
@@ -2494,15 +2501,14 @@
       var an = !e.classList.contains('erledigt');
       e.classList.toggle('erledigt', an); h.setAttribute('aria-pressed', an ? 'true' : 'false');
       haptik(an); e.apHaken = true;
-      listeAktion({ aktion: 'liste_ab', name: name, id: x.id });   // jeder Tipp = ein Umschalten auf dem Server
+      tu.ab(e, an);   // jeder Tipp = ein Umschalten auf dem Server
     };
+    if (mit) { h.classList.add('fassung'); h.insertBefore(apSymbole.bild(x.text), h.firstChild); }   // das Bild ist der Knopf (symbole.js)
     vorne.appendChild(h);
-    if (name === 'einkauf' && window.apRegale) { var rz = el('span', 'regalzeichen', apRegale.regal(x.text).zeichen); rz.setAttribute('aria-hidden', 'true'); vorne.appendChild(rz); }
-    vorne.appendChild(el('div', 'txt', x.text));
-    e.appendChild(vorne);
+    var t = el('div', 'txt'); t.appendChild(el('span', null, x.text)); vorne.appendChild(t);
+    e.appendChild(vorne); e.apVorne = vorne;
     wischbar(e, vorne, function (richtung) {
-      listeAktion({ aktion: richtung > 0 ? 'liste_ab' : 'liste_weg', name: name, id: x.id });
-      if (richtung < 0) toast('„' + x.text + '“ gelöscht');
+      if (richtung > 0) tu.ab(e, !e.classList.contains('erledigt')); else { tu.weg(e); toast('„' + x.text + '“ gelöscht'); }
     });
     return e;
   }
@@ -2576,14 +2582,9 @@
       ev.preventDefault();
       var i = f.querySelector('input'), v = i.value.trim();
       if (!v) return;
-      i.value = ''; haptik();
-      listeAktion({ aktion: 'liste_neu', name: f.dataset.liste, text: v });
-    };
-  });
-  document.querySelectorAll('[data-aufraeumen]').forEach(function (b) {
-    b.onclick = function () {
-      haptik();
-      listeAktion({ aktion: 'liste_aufraeumen', name: b.dataset.aufraeumen });
+      var d = { aktion: 'liste_neu', name: f.dataset.liste, text: v }, von = d.name === 'einkauf' && window.apRegale ? apRegale.proben() : null;
+      i.value = ''; haptik(); i.dispatchEvent(new Event('input', { bubbles: true }));
+      listeAktion(d); zeigeNeue(d, von);
     };
   });
 
@@ -2597,20 +2598,23 @@
   function mitCode() {
     document.body.classList.remove('ohne-code');
     if (gestartet) return; gestartet = true;
-    // Verlauf wiederherstellen
+    zuletztGeholt = Date.now(); if (document.readyState !== 'loading') nachOben();
+    ladeStart();
+    // Das Gespräch kommt zuletzt: Dann sind Tageslinie, Bilder und große Ziffern geladen, und die Startseite steht schon
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', verlaufZeigen); else verlaufZeigen();
+  }
+  function verlaufZeigen() {
+    // Was keine halbe Stunde her ist, steht noch da, wie man es verlassen hat. Der Tagesplan gilt den ganzen Tag. Sonst: leere Bühne.
+    var letzte = VERLAUF[VERLAUF.length - 1], frisch = letzte && Date.now() - letzte.zeit < 18e5 && (letzte.r || SCHLANGE.length), heute = tagSchluessel(new Date());
     VERLAUF.forEach(function (v) {
       try {
-        if (v.r) { var b = zeile('ap', v.zeit); b.uhrzeit = hhmm(new Date(v.zeit)); zeige(b, v.r, true); }
-        else sag(v.text, v.wer, v.zeit);
+        if (v.r) zeige(zeile('ap', v.zeit), v.r, frisch && v === letzte || v.r.typ === 'tagesplan' && tagSchluessel(new Date(v.zeit)) === heute ? 'voll' : true);
+        else if (!/^Schön, dass du da bist!/.test(v.text)) sag(v.text, v.wer, v.zeit);
       } catch (e) {}   // ein kaputter alter Eintrag darf AP nicht blockieren
     });
-    if (!VERLAUF.length) {
-      var t = 'Schön, dass du da bist! ✨ Schreib mir einfach, woran ich denken soll.\n\nZum Beispiel:\n• „Morgen 9 Uhr Zahnarzt“\n• „Jeden Montag 19 Uhr Müll rausbringen“\n• „Milch auf die Einkaufsliste“\n• „Zahnarzt auf 10 Uhr verschieben“';
-      sag(t); merke({ wer: 'ap', text: t, zeit: Date.now() });
-    }
-    verlaufKuerzen(); nachOben(); gestartet = 2;   // 2 = ab jetzt sind Nachrichten neu
-    zuletztGeholt = Date.now();
-    ladeStart();
+    if (!frisch) apGespraech.empfang();
+    verlaufKuerzen(); gestartet = 2;   // 2 = ab jetzt sind Nachrichten neu
+    if (apGespraech.rollt() === chat || aktiv === 'chat' && document.body.dataset.ansicht === 'chat') apGespraech.buehne(false);
     abarbeiten();   // Änderungen von letztem Mal, die noch nicht raus sind
   }
   // Google-Teil zu alt? Freundlich Bescheid sagen (höchstens alle 3 Tage), AP läuft trotzdem weiter.
@@ -2620,11 +2624,8 @@
       if (Date.now() - Number(localStorage.getItem('ap_hinweis_script') || 0) < 3 * 86400000) return;
       localStorage.setItem('ap_hinweis_script', String(Date.now()));
     } catch (e) { return; }
-    var b = zeile('ap', Date.now());
-    b.appendChild(document.createTextNode('Kleiner Hinweis: Dein Google-Teil von AP ist nicht mehr ganz aktuell. AP läuft trotzdem – mit dem Update wird es aber deutlich schneller. 🚀 '));
-    var a = el('a', null, 'So aktualisierst du (5 Min, am PC)');
-    a.href = 'anleitung.html#aktualisieren'; a.target = '_blank'; a.style.color = 'inherit'; a.style.fontWeight = '700';
-    b.appendChild(a); b.uhrzeit = hhmm(new Date()); uhr(b); nachUnten();
+    var b = sag('Kleiner Hinweis: Dein Google-Teil von AP ist nicht mehr ganz aktuell. AP läuft trotzdem, mit dem Update wird es aber deutlich schneller.');
+    var a = el('a', 'pille', 'So aktualisierst du (5 Min, am PC)'), kn = el('div', 'knoepfe'); a.href = 'anleitung.html#aktualisieren'; a.target = '_blank'; kn.appendChild(a); b.appendChild(kn); nachUnten();
   }
   // Erster Bildschirm: gespeicherten Stand sofort zeigen, dann Heute + beide Listen in EINER Anfrage holen.
   // Ein älteres Apps Script kennt 'start' noch nicht → dann wie früher einzeln laden.
@@ -2669,7 +2670,7 @@
     if (!k && adresseOk(u)) {   // nur die Web-App-Adresse → Code kommt als Zweites
       try { localStorage.setItem('ap_u_neu', u); } catch (e) {}
       codeFeld.value = ''; codeFeld.placeholder = 'Jetzt deinen Code (AP_SCHLUESSEL)';
-      hinweis.textContent = '👍 Adresse gemerkt. Füge jetzt noch deinen Code ein (Projekteinstellungen → Skripteigenschaften → AP_SCHLUESSEL).';
+      hinweis.textContent = 'Adresse gemerkt. Füge jetzt noch deinen Code ein (Projekteinstellungen → Skripteigenschaften → AP_SCHLUESSEL).';
       return;
     }
     if (!k) { hinweis.textContent = 'Das sieht nicht wie ein AP-Link aus.'; return; }
@@ -2742,6 +2743,7 @@
 
   apGast.oberflaeche();
   if (K) mitCode(); else ohneCode();
+  if (window.apNachholen) apNachholen();
 
   // ── Service Worker: App startet aus dem Speicher. Kommt eine neue Version, lädt AP sich einmal selbst neu ──
   var swReg = null, updateBereit = false;
@@ -2756,12 +2758,14 @@
   }
 </script>
 <script src="support.js"></script>
-<script src="extras.js"></script>
+<script src="symbole.js"></script>
 <script src="regale.js"></script>
+<script src="extras.js"></script>
 <script src="geteilt.js"></script>
 <script src="listen.js"></script>
 <script src="termin.js"></script>
 <script src="parser.js" defer></script>
+<script src="verstehen.js" defer></script>
 <script src="eingabe.js" defer></script>
 <script src="sprache.js" defer></script>
 <script src="schule.js" defer></script>
@@ -2775,5 +2779,6 @@
 <script src="glas.js"></script>
 <script src="heute.js"></script>
 <script src="einstellungen.js"></script>
+<script src="griff.js"></script>
 </body>
 </html>

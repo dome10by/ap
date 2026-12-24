@@ -97,7 +97,7 @@
     malen('Einen Moment …');
     Promise.resolve(frage).then(function (e) {
       if (e !== 'granted') { fertig(e === 'denied' ? '' : 'Ohne Erlaubnis kann AP keine Mitteilungen schicken.'); return; }
-      return anmelden().then(function () { haptik(true); fertig(); toast('Mitteilungen sind an 🔔'); });
+      return anmelden().then(function () { haptik(true); fertig(); toast('Mitteilungen sind an'); });
     }).catch(function (e) {
       fertig(e && e.netz ? 'Keine Verbindung. Versuch es gleich nochmal.' : e && e.text ? e.text
         : e && e.message === 'alt' ? 'Dafür braucht dein Google-Teil noch das neueste Update (Anleitung: „AP aktualisieren“).' : 'Das hat nicht geklappt. Versuch es gleich nochmal.');

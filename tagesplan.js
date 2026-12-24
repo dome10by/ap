@@ -30,7 +30,7 @@
   function hausaufgaben(jetzt) {
     try {
       var s = (JSON.parse(localStorage.getItem('ap_schule') || '{}') || {})[kontoKennung()];
-      if (!s || s.aus || !window.apSchuleLogik) return [];
+      if (!s || s.aus || !window.apSchuleLogik || !apSchuleLogik.an(s)) return [];
       return apSchuleLogik.faellig(s.aufgaben, jetzt).map(function (a) {
         var n = apSchuleLogik.abstand(a.bis, jetzt);
         return [a.fach, a.text].filter(Boolean).join(': ') + (n < 0 ? ' (überfällig)' : n === 0 ? ' (heute)' : ' (morgen)');
@@ -82,15 +82,10 @@
   // Schalter in den Einstellungen
   var widget = document.querySelector('#blattThema .widgetbox');
   if (widget) {
-    var vor = widget.previousElementSibling, reihe = el('div', 'modi'), an = el('button', null, 'An'), ab = el('button', null, 'Aus');
-    reihe.id = 'tagesplanWahl'; reihe.setAttribute('role', 'group'); reihe.setAttribute('aria-label', 'Tagesplan am Morgen');
-    an.type = ab.type = 'button'; reihe.appendChild(an); reihe.appendChild(ab);
-    var malen = function () { [[an, !aus()], [ab, aus()]].forEach(function (x) { x[0].classList.toggle('an', x[1]); x[0].setAttribute('aria-pressed', String(x[1])); }); };
-    var setzen = function (w) { try { localStorage.setItem('ap_tagesplan', w); } catch (e) {} haptik(); malen(); pruefen(); };
-    an.onclick = function () { setzen('an'); }; ab.onclick = function () { setzen('aus'); };
-    [el('label', null, 'Tagesplan am Morgen'), reihe, el('div', 'hinweisleise', 'Beim ersten Öffnen am Morgen zeigt dir AP Wetter, Termine, Hausaufgaben und To-dos in einer Nachricht.')]
-      .forEach(function (x) { vor.parentNode.insertBefore(x, vor); });
-    malen();
+    var vor = widget.previousElementSibling, reihe = el('label', 'schul-schalter'), an = el('input'); reihe.id = 'tagesplanWahl'; an.type = 'checkbox'; an.setAttribute('switch', ''); an.checked = !aus();
+    an.onchange = function () { try { localStorage.setItem('ap_tagesplan', an.checked ? 'an' : 'aus'); } catch (e) {} haptik(); pruefen(); };
+    reihe.appendChild(el('span', null, 'Tagesplan am Morgen')); reihe.appendChild(an);
+    [reihe, el('div', 'hinweisleise', 'Beim ersten Öffnen am Morgen zeigt dir AP Wetter, Termine und To-dos in einer Nachricht.')].forEach(function (x) { vor.parentNode.insertBefore(x, vor); });
   }
   document.addEventListener('DOMContentLoaded', pruefen);   // schule.js lädt mit defer
   if (document.readyState === 'complete') pruefen();

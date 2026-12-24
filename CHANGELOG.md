@@ -1,5 +1,22 @@
 # Was ist neu in AP
 
+## AP 2.0 Glas: Feinschliff
+
+- Licht: Ein großes Licht steht hinter dem, was gerade zählt, statt vier gleich heller Flecken. Jedes der sechs Designs hat sein eigenes.
+- Tageslinie: Dein Tag ist eine Linie, jeder Termin ein kleiner Punkt in seiner Farbe genau an seiner Uhrzeit, der leuchtende Punkt ist jetzt. Finger drauf und durch den Tag ziehen.
+- Chat ohne Sprechblasen: Ein neuer Termin zeigt die große Uhrzeit. „Mach 18 Uhr draus“, „Doch lieber übermorgen“ und „Doch keine Butter“ versteht AP aus dem Zusammenhang.
+- Listen mit über 100 eigenen Bildern. Das Bild ist gleichzeitig der Haken. Preise, Mengen und eigene Emojis bleiben, wie du sie schreibst.
+- Schule ist umgezogen: Stundenplan und Hausaufgaben stehen nicht mehr bei allen auf der Startseite, sondern in den Einstellungen unter „Schule“ und sind von Haus aus aus. Wer schon Fächer oder Hausaufgaben eingetragen hat, behält alles wie bisher.
+- Kalender: Jeder Tag hat seine Linie, in der Tagesansicht rollen nur die Stunden, und zur Seite wischen blättert.
+- Bewegung: Jeder Knopf gibt nach, Fenster und Bereiche lassen sich mitten in der Bewegung greifen, „Bewegung reduzieren“ blendet ruhig über, „Kontrast erhöhen“ gibt klare Kanten und kräftigeren Text.
+- Behoben: Termine unter 50 Minuten waren in der Tagesansicht unsichtbar, „Weck mich um 6:30“ nahm nicht den nächsten Morgen, „+5“ im Fokus-Timer verlängerte alle späteren Blöcke, „7 Tage“ und „Deine Woche“ waren am Computer zerrissen, beim Laden stand „Noch nichts drauf“.
+
+## AP 2.0 Glas: Passwort vergessen
+
+- Beim Anmelden steht neben dem Passwort jetzt „Passwort vergessen?“. AP schickt einen Code per Mail, damit legst du ein neues Passwort fest und bist direkt drin.
+- Alle anderen Geräte werden dabei abgemeldet, damit niemand mit dem alten Passwort weiterliest.
+- Startet das iPhone AP neu, während du den Code aus der Mail holst, geht es an derselben Stelle weiter.
+
 ## AP 2.0 Glas: Konto mit E-Mail klarer
 
 - Neu in den Einstellungen für Dominic: „Freunde einladen“. Adresse eintippen, Nachricht teilen, fertig. Alle anderen Konten sehen den Punkt nicht und dürfen es auch nicht.

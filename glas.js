@@ -7,22 +7,44 @@
   function klemme(x, a, b) { return Math.max(a, Math.min(b, x)); }
   function mix(a, b, p) { return a + (b - a) * p; }
 
-  // ── Licht ── weiche Farbkugeln, nur verschoben und skaliert (keine Unschärfe zur Laufzeit). Jede Ansicht hat ihre Anordnung, dazwischen fließt es.
-  // plaetze: je Ansicht vier Kugeln [x, y, Größe] in Anteilen des Schirms
-  function Licht(box, plaetze) {
-    var ich = this, n = plaetze[0].length; this.box = box; this.kugeln = []; this.roll = 0; box.textContent = '';
-    for (var i = 0; i < n; i++) { var k = neu('i', 'kugel k' + (i + 1)); k.appendChild(neu('i')); box.appendChild(k); this.kugeln.push(k); }
-    this.finger = neu('i', 'finger'); box.appendChild(this.finger);
-    this.lage = new B.Zahl(0, function (v) {
-      if (!ich.b) return; var a = plaetze[klemme(Math.floor(v), 0, plaetze.length - 1)], z = plaetze[klemme(Math.floor(v) + 1, 0, plaetze.length - 1)], p = klemme(v, 0, plaetze.length - 1) - Math.floor(klemme(v, 0, plaetze.length - 1));
-      ich.kugeln.forEach(function (k, i) { k.style.transform = 'translate3d(' + (mix(a[i][0], z[i][0], p) * ich.b).toFixed(1) + 'px,' + (mix(a[i][1], z[i][1], p) * ich.h - ich.roll * (.1 + i * .05)).toFixed(1) + 'px,0) scale(' + (mix(a[i][2], z[i][2], p) * ich.gross).toFixed(3) + ')'; });
-    }, 'weit');
+  // ── Licht ── Ein Leitlicht steht hinter dem, was gerade zählt, ein leises Gegenlicht hält die Tiefe. Beide werden nur verschoben und skaliert.
+  // orte: je Ansicht [Leitlicht, Gegenlicht] als [x, y, Größe] in Anteilen des Schirms. Zwischen den Ansichten fließt es mit der Lupe,
+  // innerhalb einer Ansicht zieht es mit ort() um, etwa zum nächsten Termin.
+  function Licht(box, orte) {
+    var ich = this, letzte = orte.length - 1; this.box = box; this.roll = 0;
+    this.kugeln = [1, 2].map(function (i) { var k = box.querySelector('.k' + i); if (k) return k; k = neu('i', 'kugel k' + i); k.appendChild(neu('i')); box.insertBefore(k, box.firstChild); return k; });   // das Gegenlicht liegt unter dem Leitlicht. Auf der Startseite stehen beide schon im HTML
+    this.finger = neu('i', 'finger'); this.wellen = [neu('i', 'welle'), neu('i', 'welle')]; this.finger.style.opacity = 0; box.append(this.finger, this.wellen[0], this.wellen[1]);
+    function zeichne() {
+      if (!ich.b || !ich.leit) return; var v = klemme(ich.lage.x, 0, letzte), i = Math.floor(v), n = Math.min(letzte, i + 1), p = v - i;
+      ich.kugeln.forEach(function (k, j) {
+        var a = j ? orte[i][1] : ich.stelle(i), z = j ? orte[n][1] : ich.stelle(n);
+        if (k.style.left) k.style.left = k.style.top = '';   // stand bis eben in Prozent da (index.html)
+        k.style.transform = 'translate3d(' + (mix(a[0], z[0], p) * ich.b).toFixed(1) + 'px,' + (mix(a[1], z[1], p) * ich.h - ich.roll * (j ? .22 : .12)).toFixed(1) + 'px,0) scale(' + (mix(a[2], z[2], p) * ich.gross).toFixed(3) + ')';
+      });
+    }
+    this.zeichne = zeichne; this.lage = new B.Zahl(0, function () { if (ich.lage) zeichne(); }, 'weit');
+    this.leit = orte.map(function (o) { return { x: new B.Zahl(o[0][0], zeichne, 'weit'), y: new B.Zahl(o[0][1], zeichne, 'weit'), g: o[0][2] }; });
     this.fx = new B.Zahl(0, male); this.fy = new B.Zahl(0, male); this.fo = new B.Zahl(0, male, 'weit');
     function male() { if (ich.fo) { ich.finger.style.transform = 'translate3d(' + ich.fx.x.toFixed(1) + 'px,' + ich.fy.x.toFixed(1) + 'px,0) scale(' + (.7 + .3 * ich.fo.x).toFixed(3) + ')'; ich.finger.style.opacity = klemme(ich.fo.x, 0, 1).toFixed(3); } }
+    this.atem = []; if (!B.ruhig()) this.atmen();
     if (window.ResizeObserver) new ResizeObserver(function () { ich.messen(); }).observe(box); else this.messen();   // misst nach dem Layout, statt eines zu erzwingen
   }
-  Licht.prototype.messen = function () { this.b = this.box.clientWidth; this.h = this.box.clientHeight; this.gross = Math.max(1, Math.sqrt(this.b * this.h) / 590);   /* große Schirme: Kugeln wachsen mit */ this.lage.malen(this.lage.x, 0); };
-  Licht.prototype.rolle = function (y) { this.roll = klemme(y, 0, 900); if (!this.lage.laeuft()) this.lage.malen(this.lage.x, 0); };
+  Licht.prototype.stelle = function (i) { var l = this.leit[i]; return [l.x.x, l.y.x, l.g]; };
+  Licht.prototype.messen = function () { this.b = this.box.clientWidth; this.h = this.box.clientHeight; this.gross = Math.max(1, Math.sqrt(this.b * this.h) / 590);   /* große Schirme: das Licht wächst mit */ this.zeichne(); };
+  Licht.prototype.rolle = function (y) { this.roll = klemme(y, 0, 900); if (!this.lage.laeuft()) this.zeichne(); };
+  Licht.prototype.ort = function (i, x, y) { var l = this.leit[i], da = Math.abs(this.lage.x - i) < .6 && this.b; if (da) { l.x.ziel(x); l.y.ziel(y); this.wach(); } else { l.x.setze(x); l.y.setze(y); } };
+  // Das Licht atmet, solange man AP benutzt, und kommt danach zur Ruhe. Im Leerlauf wird nichts neu gerechnet.
+  Licht.prototype.atmen = function () {
+    var ich = this; this.atem = this.kugeln.map(function (k, i) { var a = k.firstChild.animate([{ transform: 'translate3d(-14px,-12px,0) scale(1,.95)' }, { transform: 'translate3d(20px,16px,0) scale(1.07,1.02)' }], { duration: 9000 + i * 3500, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); a.pause(); return a; });
+    this.zug = new B.Zahl(0, function (v) { ich.atem.forEach(function (a) { if (v < .02) a.pause(); else { a.playbackRate = v; if (a.playState !== 'running') a.play(); } }); }, 'weit');
+    document.addEventListener('pointerdown', function () { ich.wach(); }, { passive: true }); document.addEventListener('visibilitychange', function () { if (document.hidden) ich.zug.setze(0); else ich.wach(); }); this.wach();
+  };
+  Licht.prototype.wach = function () { var ich = this; if (!this.zug || document.hidden) return; clearTimeout(this.uhr); this.uhr = setTimeout(function () { ich.zug.ziel(0); }, 7000); if (this.zug.z < 1) this.zug.ziel(1); };
+  // Antwort des Lichts: Unter dem Glas läuft einmal eine Welle los, dort wo etwas bestätigt wurde
+  Licht.prototype.welle = function (x, y, kraft) {
+    if (B.ruhig() || document.hidden) return; var w = this.wellen[0], k = kraft || 1; this.wellen.push(this.wellen.shift()); var ort = 'translate3d(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px,0) ';
+    if (w.apWelle) w.apWelle.cancel(); w.apWelle = w.animate([{ transform: ort + 'scale(.12)', opacity: 0 }, { transform: ort + 'scale(' + (.42 * k) + ')', opacity: .62 * Math.min(1, k), offset: .22 }, { transform: ort + 'scale(' + (1.25 * k) + ')', opacity: 0 }], { duration: 620 + 260 * k, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  };
   Licht.prototype.folge = function (schirm) {   // unter dem Finger wird das Licht heller und zieht mit
     var ich = this; function ort(e, sofort) { var r = schirm.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (sofort) { ich.fx.setze(x); ich.fy.setze(y); } else { ich.fx.ziel(x); ich.fy.ziel(y); } }
     schirm.addEventListener('pointerdown', function (e) { if (!e.isPrimary) return; ort(e, ich.fo.x < .05); ich.fo.ziel(1); });
@@ -30,22 +52,10 @@
     ['pointerup', 'pointercancel'].forEach(function (t) { addEventListener(t, function () { if (ich.fo.z) ich.fo.ziel(0); }); });
   };
 
-  // ── Druck ── Glas gibt unter dem Finger nach und leuchtet an der Stelle
-  function druck(wurzel, wahl) {
-    var jetzt = null;
-    function wert(e) { return e.apDruck || (e.apDruck = new B.Wert([[e, function (p) { return { scale: Math.abs(p - 1) < .0005 ? '' : p.toFixed(4) }; }]], 1, .001)); }
-    wurzel.addEventListener('pointerdown', function (e) {
-      var g = e.target.closest(wahl); if (!g || e.button > 0) return; var r = g.getBoundingClientRect(); jetzt = g;
-      g.style.setProperty('--lx', (e.clientX - r.left).toFixed(0) + 'px'); g.style.setProperty('--ly', (e.clientY - r.top).toFixed(0) + 'px'); g.classList.add('gedrueckt'); wert(g).zu(r.width > 200 ? .975 : .95, { art: B.ART.fest });
-    });
-    function los() { if (!jetzt) return; var g = jetzt; jetzt = null; g.classList.remove('gedrueckt'); wert(g).zu(1, { art: B.ART.lebhaft }); }
-    ['pointerup', 'pointercancel'].forEach(function (t) { addEventListener(t, los); });
-  }
-
   // ── Leiste ── Die Lupe zeigt eine vergrößerte Kopie der Symbole. Tippen oder ziehen, sie dehnt sich mit dem Tempo.
   function leiste(nav, o) {
     var reihe = nav.querySelector('.reihe'), knoepfe = [].slice.call(reihe.querySelectorAll('button')), n = knoepfe.length, linse = neu('i', 'linse'), kopie = reihe.cloneNode(true), b = 0;
-    linse.setAttribute('aria-hidden', 'true'); kopie.classList.add('kopie'); kopie.setAttribute('inert', ''); kopie.querySelectorAll('[id],[data-v]').forEach(function (e) { e.removeAttribute('id'); e.removeAttribute('data-v'); }); linse.appendChild(kopie); nav.appendChild(linse);
+    linse.setAttribute('aria-hidden', 'true'); kopie.classList.add('kopie'); kopie.setAttribute('inert', ''); kopie.querySelectorAll('[id],[data-v]').forEach(function (e) { e.removeAttribute('id'); e.removeAttribute('data-v'); }); linse.appendChild(kopie); nav.appendChild(linse); nav.removeAttribute('data-still');
     var symbole = knoepfe.map(function (k) { return k.firstElementChild; }), heb = new B.Zahl(0, function () { male(platz ? platz.x : 0, platz ? platz.v : 0); }, 'tropfen'), platz = new B.Zahl(0, male, 'saftig');
     function male(x, v) {
       if (!b || !platz) return; var s = Math.min(.26, Math.abs(v) * .028), h = heb.x;
@@ -109,18 +119,105 @@
     f.addEventListener('pointerup', los); f.addEventListener('pointercancel', los);
   }
 
-  // ── Rollende Ziffern ── jede Stelle ist eine Walze mit eigener Feder, die letzte ist die schnellste
+  // ── Rollende Ziffern ── jede Stelle ist eine Walze mit eigener Feder. Die Ziffern stehen in ihrer natürlichen Breite,
+  // darum rückt die Zeile beim Wechsel mit („11:30“ ist schmaler als „08:00“). Bewegt wird nur, nichts wird neu umbrochen.
+  // Solange sich nichts dreht, steht dort schlichter Text, genauso gesetzt: Walzen sind große Flächen im Grafikspeicher und kosten beim Start Zeit.
+  var MASS = {}, ZIFFERN = '0123456789:', ENG = -.045;
+  function lupe(e) { return B.lupe ? B.lupe(e) : 1; }
+  function mass(e) {   // Breite jeder Ziffer in em, einmal je Schrift gemessen. Verglichen mit einer Strecke von 10 em, so stört weder Lupe noch laufende Bewegung
+    var art = e.className.replace(/\b(rolle|ruht)\b/g, ' ').trim().split(/\s+/)[0] || e.tagName; if (MASS[art]) return MASS[art];   // eine Klasse, eine Schrift
+    var kiste = neu('span'), w = {}, l = ZIFFERN.split('').map(function (z) { var p = neu('span', null, z + z + z + z); p.style.cssText = 'position:absolute;top:0'; kiste.appendChild(p); return p; }), strecke = neu('span');
+    function breit(x) { return x.getBoundingClientRect().width; }
+    strecke.style.cssText = 'position:absolute;width:10em;height:1px'; kiste.appendChild(strecke); kiste.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;letter-spacing:0;font-variant-numeric:proportional-nums'; e.appendChild(kiste);
+    var em = breit(strecke) / 10; if (em) l.forEach(function (p, i) { w[ZIFFERN[i]] = breit(p) / 4 / em; }); kiste.remove(); return em ? MASS[art] = w : null;
+  }
+  function muster(t) { return t.replace(/\d/g, '0'); }
+  function stellen(e, text, M) { var x = 0, l = [].slice.call(text).map(function (c) { var hier = x; x += (M[c] || .6) + ENG; return hier; }); e.style.width = (x - ENG).toFixed(3) + 'em'; return l; }
+  function schlicht(e, text) { e.apRolle = null; e.style.width = ''; e.classList.add('rolle', 'ruht'); e.textContent = ''; text.split(/(\D)/).forEach(function (t) { if (t) e.appendChild(/\D/.test(t) ? neu('span', null, t) : document.createTextNode(t)); }); }
+  function walzen(e, text, M) {   // aus dem ruhenden Text werden Walzen, an derselben Stelle
+    var m = { muster: muster(text), w: [], x: [] }, xs = stellen(e, text, M); e.classList.remove('ruht'); e.textContent = '';
+    [].slice.call(text).forEach(function (c, i) {
+      var ziffer = /\d/.test(c), s = neu('span', ziffer ? 'walze' : 'fest'), ort; s.setAttribute('aria-hidden', 'true'); e.appendChild(s); if (!i) m.erste = s;
+      ort = new B.Zahl(xs[i], function (x) { s.style.transform = 'translate3d(' + x.toFixed(4) + 'em,0,0)'; }, 'saftig'); ort.genau = .0012; m.x.push(ort); if (!ziffer) { s.textContent = c; m.w.push(null); return; }
+      var band = neu('span', 'band'); for (var z = 0; z < 10; z++) band.appendChild(neu('span', null, z)); s.appendChild(band);
+      var w = new B.Zahl(+c, function (x) { band.style.transform = 'translate3d(0,' + (-x * 10).toFixed(3) + '%,0)'; }, 'saftig'); w.k = 95 + i * 32; w.d = 13 + i * 2.2; m.w.push(w);
+    }); return e.apRolle = m;
+  }
+  function ruhe(e) {   // steht alles still, werden aus den Walzen wieder schlichte Ziffern
+    clearTimeout(e.apRuhe); e.apRuhe = setTimeout(function () { var m = e.apRolle; if (!m) return; if (m.w.concat(m.x).some(function (f) { return f && f.laeuft(); })) ruhe(e); else schlicht(e, e.apZahl); }, 900);
+  }
   function rolle(e, text) {
-    text = String(text); e.setAttribute('aria-label', text); var m = e.apRolle;
-    if (!m || m.muster !== text.replace(/\d/g, '0')) {
-      e.classList.add('rolle'); e.textContent = ''; m = e.apRolle = { muster: text.replace(/\d/g, '0'), w: [] };
-      [].slice.call(text).forEach(function (c, i) {
-        var s = neu('span', /\d/.test(c) ? 'walze' : 'fest'); s.setAttribute('aria-hidden', 'true'); e.appendChild(s); if (!/\d/.test(c)) { s.textContent = c; m.w.push(null); return; }
-        var band = neu('span', 'band'); for (var z = 0; z < 10; z++) band.appendChild(neu('span', null, z)); s.append(band, neu('span', 'platz', '0'));
-        var w = new B.Zahl(+c, function (x) { band.style.transform = 'translate3d(0,' + (-x * 10).toFixed(3) + '%,0)'; }, 'saftig'); w.k = 95 + i * 32; w.d = 13 + i * 2.2; m.w.push(w);
-      }); return;
+    text = String(text); var war = e.apZahl, m = e.apRolle, M; if (e.getAttribute('aria-label') !== text) e.setAttribute('aria-label', text);
+    if (m ? m.erste.parentNode !== e : !e.classList.contains('ruht')) war = m = e.apRolle = null;   // jemand hat inzwischen etwas anderes hineingeschrieben
+    if (war === text) return; e.apZahl = text; if (!war || muster(war) !== muster(text) || !(M = mass(e))) return schlicht(e, text);
+    m = m || walzen(e, war, M); var xs = stellen(e, text, M); [].slice.call(text).forEach(function (c, i) { if (m.w[i]) m.w[i].ziel(+c); m.x[i].ziel(xs[i]); }); ruhe(e);
+  }
+  function wort(e, text) { clearTimeout(e.apRuhe); e.apRolle = e.apZahl = null; e.classList.remove('rolle', 'ruht'); e.style.width = ''; e.textContent = text; }   // dasselbe Feld, diesmal ohne Ziffernrolle („Ganztägig“)
+
+  // ── Tageslinie ── Die Handschrift von AP: Eine feine Linie ist der Tag, jeder Termin ein Punkt in seiner Farbe, genau an seiner Uhrzeit. Der Lichtpunkt aus „AP.“ steht bei jetzt.
+  // Liegt das Licht auf einem Termin, öffnet sich dessen Punkt zum Ring. zeige({ tag: 0 Uhr des Tages, termine: [{ id, start, ende, farbe }], aktiv: id, neu: id, jetzt: Date oder null })
+  function tageslinie(klasse) {
+    var e = neu('span', 'linie' + (klasse ? ' ' + klasse : '')), punkt = neu('i', 'l-punkt'), teile = {}, orte = {}, tag = null, von = 6, weite = 18, stelle = -1, fest = false, geliehen = false, halt = null, lang = null; e.setAttribute('aria-hidden', 'true'); e.append(neu('i', 'l-spur'), punkt);
+    function stunde(d) { d = new Date(d); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - tag) / 864e5) * 24 + d.getHours() + d.getMinutes() / 60; }   // nach der Uhr, auch wenn der Tag bei der Zeitumstellung 23 oder 25 Stunden hat
+    function farbe(x, f) { if (f) x.style.setProperty('--kat', f); else x.style.removeProperty('--kat'); }
+    function zeige(o) {
+      tag = new Date(+o.tag); var j = o.jetzt ? stunde(o.jetzt) : -1, da = {}, neuer = 0, zugleich = [], l = o.termine.map(function (t) { return { id: String(t.id), a: stunde(t.start), z: stunde(t.ende > t.start ? t.ende : +t.start + 36e5), f: t.farbe }; }).filter(function (t) { return t.z > 0 && t.a < 24; }).sort(function (x, y) { return x.a - y.a; });
+      if (!fest) { von = Math.min.apply(null, [6, j < 0 ? 6 : Math.floor(j)].concat(l.map(function (t) { return t.a < 0 ? 6 : Math.floor(t.a); }))); weite = 24 - von; }   // solange jemand zieht, bleibt der Maßstab stehen
+      l.forEach(function (t) { var g = zugleich[zugleich.length - 1]; if (g && t.a - g[0].a < .2) g.push(t); else zugleich.push([t]); });
+      zugleich.forEach(function (g) { g.forEach(function (t, i) {   // Was zugleich beginnt, steht übereinander und nie daneben, denn die Stelle ist die Uhrzeit
+        var x = teile[t.id] || (teile[t.id] = e.insertBefore(neu('i', 'l-teil'), punkt)), wo = klemme((t.a - von) / weite, 0, 1); da[t.id] = 1; orte[t.id] = { x: wo, allein: g.length === 1 }; farbe(x, t.f); if (t.id === String(o.neu)) { neuer = 1; lang = lang || e.insertBefore(neu('i', 'l-lang'), e.firstChild.nextSibling); farbe(lang, t.f); lang.style.left = (wo * 100).toFixed(2) + '%'; lang.style.width = ((klemme((t.z - von) / weite, 0, 1) - wo) * 100).toFixed(2) + '%'; }
+        x.style.left = (wo * 100).toFixed(2) + '%'; x.style.setProperty('--x', wo.toFixed(3)); x.style.translate = g.length > 1 ? '0 ' + ((i - (g.length - 1) / 2) * Math.min(8, 16 / (g.length - 1))).toFixed(1) + 'px' : '';
+        x.className = 'l-teil' + (t.id === String(o.aktiv) ? ' an' : '') + (t.id === String(o.neu) ? ' neu' : '') + (j >= 0 && t.z <= j ? ' vorbei' : '') + (trifft(t.id, t.a, j) ? ' trifft' : '');
+      }); });
+      if (!neuer && lang) { lang.remove(); lang = null; }
+      Object.keys(teile).forEach(function (id) { if (!da[id]) { teile[id].remove(); delete teile[id]; delete orte[id]; } });
+      stelle = j < 0 || j > 24 ? -1 : klemme((j - von) / weite, 0, 1); punkt.hidden = stelle < 0 && !geliehen; if (stelle >= 0) punkt.style.left = (stelle * 100).toFixed(2) + '%';
     }
-    [].slice.call(text).forEach(function (c, i) { if (m.w[i]) m.w[i].ziel(+c); });
+    function trifft(id, a, j) { return orte[id].allein && (fest ? id === halt : j >= 0 && Math.abs(j - a) < .05); }   // das Licht liegt auf diesem Termin: jetzt ist es so weit, oder der Finger hat es hingezogen
+    function halte(id) { id = id == null ? null : String(id); if (id === halt) return; [halt, halt = id].forEach(function (x, i) { if (x !== null && teile[x] && orte[x].allein) teile[x].classList.toggle('trifft', !!i); }); }
+    // Durch den Tag ziehen: quer auf der Linie ist die Uhrzeit, senkrecht rollt die Seite wie immer. Ein Tipp springt hin.
+    // o = { darf(zeit), anfang(zeit), bei(zeit, minuten, nah, genau), ende(zeit oder null, minuten): true lässt den Lichtpunkt dort stehen,
+    //       bei: gibt die Nummer des Termins zurück, auf dem die Anzeige steht. Das Licht rastet dort ein, dann passt es genau zur Uhrzeit. zeit ist auf Viertelstunden gerundet, genau ist die Stelle des Fingers, nah: so viele Millisekunden daneben gelten noch
+    //       punkt: false: er bleibt bei jetzt, tipp: false: nur ziehen zählt, ein Tipp ändert nichts }
+    function ziehbar(zone, o) {
+      var s = null, bild = 0, marke = neu('i', 'l-marke'), px = new B.Zahl(0, function (x) { punkt.style.translate = x ? x.toFixed(1) + 'px 0' : ''; }, 'fest');   // translate, nicht transform: sonst vergrößert der Griff (scale) auch den Weg, und das Licht läuft dem Finger davon
+      if (o.punkt !== false) e.insertBefore(marke, punkt);
+      function anteil(x) { return klemme((x - s.r.left) / s.r.width, 0, 1); }
+      function zeit(x) { return new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), 0, Math.min(Math.round((von + anteil(x) * weite) * 4) * 15, 1425)); }
+      function genau(x) { return new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), 0, 0, (von + anteil(x) * weite) * 3600); }
+      function minuten(x) { return Math.round((x - s.x) / s.r.width * weite * 60); }
+      function folge(x) { if (o.punkt === false) return; var w = s.r.width / lupe(e), z = ((halt !== null && orte[halt] ? orte[halt].x : anteil(x)) - Math.max(0, stelle)) * w; if (punkt.hidden) { geliehen = true; punkt.hidden = false; punkt.style.left = 0; px.setze(z); } else px.ziel(z); }
+      function fass() { s.an = true; s.r = e.getBoundingClientRect(); fest = true; marke.hidden = stelle < 0; marke.style.left = punkt.style.left; e.classList.add('zieht'); try { zone.setPointerCapture(s.id); } catch (_) {} o.anfang(zeit(s.x)); }
+      function male() { bild = 0; if (!s || !s.an) return; halte(o.bei(zeit(s.nun), minuten(s.nun), (s.tipp ? 15 : 6) / s.r.width * weite * 36e5, genau(s.nun))); folge(s.nun); }   // ein Tipp trifft ungenauer als ein Finger, der liegen bleibt
+      function heim() { if (o.punkt === false) return; geliehen = false; if (stelle < 0) { punkt.hidden = true; px.setze(0); } else px.ziel(0); }
+      zone.addEventListener('pointerdown', function (a) { if (a.button > 0 || !a.isPrimary || !tag) return; s = { r: e.getBoundingClientRect() }; if (!o.darf(zeit(a.clientX))) { s = null; return; } s = { x: a.clientX, y: a.clientY, nun: a.clientX, id: a.pointerId, an: false, seit: a.timeStamp }; });
+      zone.addEventListener('pointermove', function (a) {
+        if (!s || a.pointerId !== s.id) return; var x = a.clientX - s.x, y = a.clientY - s.y;
+        if (!s.an) { if (Math.hypot(x, y) < 5) return; if (Math.abs(y) > Math.abs(x)) { s = null; return; } fass(); }
+        s.nun = a.clientX; if (!bild) bild = requestAnimationFrame(male);
+      });
+      function aus(a) {
+        if (!s || a.pointerId !== s.id) return; var bleibt = false; cancelAnimationFrame(bild); bild = 0;
+        if (a.type === 'pointerup') { if (!s.an) { if (o.tipp === false || a.timeStamp - s.seit > 700) { s = null; return; } fass(); s.tipp = true; } s.nun = a.clientX; male(); bleibt = o.ende(zeit(s.nun), minuten(s.nun)); } else if (s.an) o.ende(null, 0);
+        s = null; fest = false; halte(null); e.classList.remove('zieht'); if (!bleibt) heim();
+      }
+      zone.addEventListener('pointerup', aus); zone.addEventListener('pointercancel', aus);
+      return { heim: heim };
+    }
+    return { e: e, zeige: zeige, ziehbar: ziehbar };
+  }
+  // Fortschritt ── ein Strich je Eintrag, der Lichtpunkt steht vor dem nächsten offenen
+  function zaehllinie() {
+    var e = neu('span', 'linie zaehl'), spur = neu('i', 'l-spur'), voll = neu('i', 'l-voll'), lauf = neu('i', 'l-lauf'), letzte = null; e.setAttribute('aria-hidden', 'true'); lauf.appendChild(neu('i', 'l-punkt')); e.append(spur, voll, lauf);
+    var x = new B.Zahl(0, function (v) { v = klemme(v, 0, 1); voll.style.clipPath = 'inset(-4px ' + ((1 - v) * 100).toFixed(2) + '% -4px 0)'; lauf.style.transform = 'translateX(' + (v * 100).toFixed(2) + '%)'; }, 'gross');
+    return { e: e, zeige: function (fertig, alle) {
+      var v = alle ? fertig / alle : 0; e.hidden = !alle; e.style.setProperty('--n', alle > 30 || !alle ? 1 : alle); e.classList.toggle('voll', alle > 0 && v === 1);
+      if (letzte === null || !e.offsetParent) x.setze(v); else if (v !== letzte) x.ziel(v); letzte = v;
+    } };
+  }
+  function tagesbild(tag, liste, klasse) {   // fertige Linie für eine Karte. Ohne Termin mit Uhrzeit gibt es keine
+    var l = liste.filter(function (t) { return !t.ganz; }).map(function (t) { return { id: t.id, start: new Date(t.start), ende: new Date(t.ende || t.start), farbe: katFarbe(t) }; }), jetzt = new Date(), x; if (!l.length) return null;
+    x = tageslinie(klasse); x.zeige({ tag: tag, termine: l, jetzt: jetzt.toDateString() === new Date(tag).toDateString() ? jetzt : null }); return x.e;
   }
 
   // ── Kartenstapel ── wischen legt die oberste nach hinten, tippen öffnet sie
@@ -151,14 +248,29 @@
   }
 
   // ── Auftritt ── Glas steigt gestaffelt auf, ein Lichtstreif läuft einmal darüber
-  function auftritt(liste, richtung) {
+  function auftritt(liste, richtung, hoch, hell) {
     if (B.ruhig()) return;
-    liste.forEach(function (e) { e.classList.remove('streif'); }); if (liste[0]) void liste[0].offsetWidth;   // einmal für alle, damit der Lichtstreif neu beginnt
+    var nochmal = liste.filter(function (e) { return e.classList.contains('streif'); }); if (nochmal.length) { nochmal.forEach(function (e) { e.classList.remove('streif'); }); void liste[0].offsetWidth; }   // einmal für alle, damit der Lichtstreif neu beginnt
     liste.forEach(function (e, i) {
-      var w = e.apAuf || (e.apAuf = new B.Wert([[e, function (p) { return { translate: p > .999 && p < 1.001 ? '' : ((1 - p) * (e.apVon || 0)).toFixed(1) + 'px ' + ((1 - p) * (e.apVon ? 0 : 46)).toFixed(1) + 'px', opacity: p > .999 ? '' : String(klemme(p * 1.6, 0, 1)) }; }]], 1, .002));
-      e.apVon = (richtung || 0) * 70; w.zu(1, { von: 0, tempo: 0, art: { dauer: .5, daempf: .74 }, warte: i * 45 }); e.classList.add('streif'); e.style.setProperty('--w', 140 + i * 70 + 'ms');
+      var w = e.apAuf || (e.apAuf = new B.Wert([[e, function (p) { return { translate: p > .999 && p < 1.001 ? '' : ((1 - p) * (e.apVon || 0)).toFixed(1) + 'px ' + ((1 - p) * (e.apVon ? 0 : e.apHoch)).toFixed(1) + 'px', opacity: p > .999 ? '' : String(klemme(e.apHell + p * 1.6, 0, 1)) }; }]], 1, .002));
+      e.apVon = (richtung || 0) * 70; e.apHoch = hoch || 46; e.apHell = i ? 0 : hell || 0; w.zu(1, { von: 0, tempo: 0, art: { dauer: .5, daempf: .74 }, warte: i * 28 }); e.classList.add('streif'); e.style.setProperty('--w', 120 + i * 55 + 'ms');
     });
   }
 
-  window.apGlas = { Licht: Licht, druck: druck, leiste: leiste, Fenster: Fenster, rolle: rolle, stapel: stapel, auftritt: auftritt, neu: neu, klemme: klemme };
+  // ── Abgang ── Was geht, gleitet kurz in seiner Richtung weiter und wird dabei leise, statt im selben Bild weg zu sein. Das Neue ist trotzdem sofort da und bedienbar
+  function abgang(alte, wechsel, ziel) {
+    [].forEach.call(document.querySelectorAll('.geht-ab'), function (e) { if (e.apFort) e.apFort(); });   // wer schnell weiterwechselt, wartet auf nichts
+    if (B.ruhig() || document.hidden) { wechsel(); return; }
+    var l = alte.filter(function (e) { return e && e.offsetWidth; }).map(function (e) { return { e: e, x: e.offsetLeft, y: e.offsetTop, b: e.offsetWidth, h: e.offsetHeight, roll: e.parentNode.scrollTop, art: getComputedStyle(e).display }; });
+    wechsel();
+    l.forEach(function (o) {
+      var e = o.e, s = e.style, namen = ['--f-art', '--f-x', '--f-y', '--f-b', '--f-h']; if (e.offsetWidth) return;   // ist noch da
+      [o.art, o.x + 'px', o.y + e.parentNode.scrollTop - o.roll + 'px', o.b + 'px', o.h + 'px'].forEach(function (w, i) { s.setProperty(namen[i], w); }); e.classList.add('geht-ab');
+      var a = e.animate([{ opacity: 1 }, Object.assign({ opacity: 0 }, ziel)], { duration: 140, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
+      var z, fort = e.apFort = function () { if (e.apFort !== fort) return; e.apFort = null; clearTimeout(z); e.classList.remove('geht-ab'); namen.forEach(function (n) { s.removeProperty(n); }); a.cancel(); };
+      a.onfinish = fort; z = setTimeout(fort, 400);   // stockt das Bild (Last, Stromsparen), kommt das Ende der Bewegung spät. Die Uhr räumt trotzdem auf
+    });
+  }
+
+  window.apGlas = { abgang: abgang, Licht: Licht, leiste: leiste, Fenster: Fenster, rolle: rolle, wort: wort, tageslinie: tageslinie, tagesbild: tagesbild, zaehllinie: zaehllinie, stapel: stapel, auftritt: auftritt, neu: neu, klemme: klemme };
 })();
