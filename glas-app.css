@@ -162,7 +162,7 @@ nav .zahl { position: absolute; top: 5px; left: 50%; margin: 0 0 0 9px; min-widt
 #rueck button { min-height: 44px; padding: 0 17px; border-radius: 22px; background: var(--m-griff); box-shadow: var(--s-griff); color: var(--tinte); font-size: var(--t-3); font-weight: 600; } #rueck:not(.an) button { visibility: hidden; }   /* unsichtbar heißt auch: nicht mit der Tastatur erreichbar */
 
 /* ═══ Tastatur ═══ AP passt sich in den freien Platz darüber ein (eingabe.js). Das Licht scheint dahinter weiter */
-:root[data-tastatur] body { height: var(--sicht-h); translate: 0 var(--sicht-y); } :root[data-tastatur] #buehne { bottom: auto; height: var(--voll); }
+:root[data-tastatur] body { height: var(--sicht-h); translate: 0 var(--sicht-y); } :root[data-tastatur] #buehne { bottom: auto; height: var(--sicht-voll); }
 @media (max-width: 859px) { :root:root:root:root:root[data-tastatur] { --unten: 10px; } nav.leiste { transition: translate .32s cubic-bezier(.2,.8,.2,1), opacity .2s, visibility 0s; } :root[data-tastatur] nav.leiste { translate: 0 84px; opacity: 0; visibility: hidden; transition: translate .3s cubic-bezier(.4,0,.6,1), opacity .14s, visibility 0s .3s; } :root[data-tastatur="still"] nav.leiste { transition: none; } }
 
 /* ═══ Zuhören ═══ Das Mikrofon wird zum Lichtpunkt, der Punkt wächst zum Senden-Knopf, sobald er Worte hat */

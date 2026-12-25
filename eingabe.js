@@ -20,7 +20,7 @@
   function einpassen(frei, f) {   // das Layout sitzt sofort, sichtbar gleitet alles von dort, wo es gerade zu sehen war
     var k = [].slice.call(f.parentNode.children), i = k.findIndex(function (e) { return e.classList.contains('scroll'); }) + 1, o = oben.jetzt(), u = unten.jetzt(), a = kopf.getBoundingClientRect().top, b = f.getBoundingClientRect().top;
     oben.setze(0); unten.setze(0); stand = frei; form = f;
-    wurzel.style.setProperty('--sicht-h', frei + 'px'); wurzel.style.setProperty('--voll', voll + 'px'); if (frei) wurzel.setAttribute('data-tastatur', vv.pageTop > 40 ? 'schub' : 'still'); else wurzel.removeAttribute('data-tastatur');
+    wurzel.style.setProperty('--sicht-h', frei + 'px'); wurzel.style.setProperty('--sicht-voll', voll + 'px'); if (frei) wurzel.setAttribute('data-tastatur', vv.pageTop > 40 ? 'schub' : 'still'); else wurzel.removeAttribute('data-tastatur');
     if (window.apBuehne) apBuehne.boden(frei ? frei / voll : 1); if (apBew.ruhig()) return;
     oben.teile = [kopf, buehne].concat(k.slice(0, i)).map(schieb); unten.teile = k.slice(i).map(schieb);
     oben.zu(0, { von: a - kopf.getBoundingClientRect().top, tempo: o.v, art: ART, gerade: true }); unten.zu(0, { von: b - f.getBoundingClientRect().top, tempo: u.v, art: ART, gerade: true });
