@@ -2,7 +2,7 @@
   "name": "AP – dein Assistent",
   "short_name": "AP",
   "id": "./",
-  "description": "Dein persönlicher Assistent: Termine, Erinnerungen, Einkaufsliste und To-dos einfach per Chat.",
+  "description": "Schreib einfach, was ansteht. AP macht daraus Termine, Einkauf und To‑dos.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

@@ -63,7 +63,7 @@
     knopf.classList.toggle('hoert', an);
     form.classList.toggle('hoert', an);
     if (ansicht) ansicht.classList.toggle('hoert', an);
-    if (plus) plus.lastElementChild.textContent = an ? 'Abbrechen' : 'Funktionen';
+    if (plus) plus.lastElementChild.textContent = an ? 'Abbrechen' : 'Was AP kann';
     if (window.apBuehne) apBuehne.hoeren(an); frist(0);
     knopf.setAttribute('aria-label', an ? 'Zuhören beenden' : 'Sprechen');
     knopf.setAttribute('aria-pressed', an ? 'true' : 'false');

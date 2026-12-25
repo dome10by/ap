@@ -12,14 +12,20 @@
     ['mitteilungen', 'Mitteilungen', 'glocke', 'Erinnerungen und Tagesplan'],
     ['kalender', 'Kalender', 'kal', 'Feiertage und Farben'],
     ['schule', 'Schule', 'schule', 'Stundenplan und Hausaufgaben'],
-    ['widget', 'Widget und Siri', 'widget', 'Home-Bildschirm und Stimme'],
-    ['sicherung', 'Datensicherung', 'sicherung', 'Alles in einer Datei mitnehmen'],
-    ['sicherheit', 'Sicherheit', 'schild', 'Anmeldung, Geheimcode, Abmelden'],
+    ['widget', 'Widget und Siri', 'widget', 'Home‑Bildschirm und Stimme'],
+    ['sicherung', 'Datensicherung', 'sicherung', 'Eine Kopie zum Aufheben'],
+    ['sicherheit', 'Sicherheit', 'schild', 'Anmeldung, AP‑Link, Abmelden'],
     ['freunde', 'Freunde einladen', 'leute', 'Wer ein Konto anlegen darf'],
-    ['hilfe', 'Hilfe und Support', 'hilfe', 'Einführung, Fragen und Ideen'],
+    ['hilfe', 'Hilfe und Support', 'hilfe', 'Einführung, Gesten, Fragen und Ideen'],
     ['ueber', 'Über AP', 'info', 'Made by Dominic.M']
   ];
   var menue = neu('div', 'einst-menue'), seite = {}, zeile = {}, offen = '';
+  // Wie soll AP dich nennen? Gespeichert wird beim Verlassen des Felds, wie in den iPhone-Einstellungen
+  var nZeile = neu('label', 'einst-zeile ez-name'), nText = neu('span', 'ez-text'), nFeld = neu('input'); nText.append(neu('b', null, 'Dein Name'), neu('small', null, 'So begrüßt dich AP')); nFeld.maxLength = 40; nFeld.autocomplete = 'given-name'; nFeld.enterKeyHint = 'done'; nFeld.placeholder = 'Eintragen'; nFeld.id = 'nameFeld'; nZeile.append(ico('ich'), nText, nFeld); menue.appendChild(nZeile);
+  nFeld.onchange = function () { (window.nameNehmen || function (n) { try { localStorage.setItem('ap_name', n); } catch (e) {} })(nFeld.value, true); }; nFeld.onkeydown = function (e) { if (e.key === 'Enter') nFeld.blur(); };
+  // AP behalten: Die Zeile steht nur da, solange AP hier noch im Browser steckt (apGast.behalten, die Schritte zeigt mitnehmen.js)
+  var bZeile = neu('button', 'einst-zeile'), bText = neu('span', 'ez-text'), bTitel = neu('b'), bUnter = neu('small'); bZeile.type = 'button'; bZeile.id = 'heimZeile'; bZeile.hidden = true; bText.append(bTitel, bUnter); bZeile.append(ico('handy'), bText, neu('span', 'ez-wert'), ico('rechts')); menue.appendChild(bZeile);
+  bZeile.onclick = function () { haptik(); apGast.behalte(); };
   function ab(titel) {   // eine Überschrift und alles bis zur nächsten
     var h = [].filter.call(blatt.querySelectorAll('h3.gruppe'), function (x) { return x.textContent === titel; })[0], l = []; if (!h) return l;
     for (var e = h; e && (e === h || !e.matches('h3.gruppe')); e = e.nextElementSibling) l.push(e); return l;
@@ -29,18 +35,21 @@
     var d = seite[s[0]] = neu('section', 'einst-seite'), z = zeile[s[0]] = neu('button', 'einst-zeile'), t = neu('span', 'ez-text'); d.hidden = true; d.dataset.seite = s[0]; d.setAttribute('aria-label', s[1]); z.hidden = s[0] === 'freunde';   // kommt erst mit dem Ja vom Server (konto.js)
     z.type = 'button'; z.dataset.seiteAuf = s[0]; t.append(neu('b', null, s[1]), neu('small', null, s[3])); z.append(ico(s[2]), t, neu('span', 'ez-wert'), ico('rechts')); z.onclick = function () { haptik(); auf(s[0]); }; menue.appendChild(z);
   });
-  var push = [$('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')], plan = $('tagesplanWahl') ? [$('tagesplanWahl'), $('tagesplanWahl').nextElementSibling] : [];
+  var push = [$('erinnertBox'), $('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')], plan = $('tagesplanWahl') ? [$('tagesplanWahl'), $('tagesplanWahl').nextElementSibling] : [];
   hin('mitteilungen', push.concat(plan));
-  hin('aussehen', ab('Hell oder Dunkel').concat(ab('Farbdesign'), ab('Akzentfarbe'), ab('Schriftgröße'), [$('autoHinweis')]));
+  hin('aussehen', ab('Hell oder Dunkel').concat(ab('Schriftgröße'), ab('Farbdesign'), ab('Akzentfarbe'), [$('autoHinweis')]));   // wer schlecht sieht, sucht die Schrift und nicht die Farben
   hin('widget', ab('Home-Widget').concat(ab('Siri')));
   hin('sicherung', ab('Datensicherung')); hin('sicherheit', ab('Sicherheit'));
   var hilfe = ab('AP kennenlernen')[1], sup = $('supportKnopf'), anl = neu('a', 'einst-link'); anl.href = 'anleitung.html'; anl.target = '_blank'; anl.rel = 'noopener'; anl.append(ico('ablage'), neu('span', null, 'Anleitung öffnen'));
   ab('AP kennenlernen').forEach(function (e) { e.remove(); });
-  if (hilfe) { hilfe.insertBefore(sup, hilfe.firstChild); hilfe.appendChild(anl); hin('hilfe', [hilfe]); }
+  // Alle Gesten zum Nachschlagen (gesten.js, lädt erst hier)
+  window.apGesten = function () { if (window.apGestenZeigen) return apGestenZeigen(); var s = neu('script'); s.src = 'gesten.js'; s.onload = function () { apGestenZeigen(); }; s.onerror = function () { s.remove(); toast('Keine Verbindung. Versuch es gleich nochmal.'); }; document.body.appendChild(s); };
+  var gesten = neu('button'); gesten.type = 'button'; gesten.id = 'gestenKnopf'; gesten.append(ico('geste'), neu('span', null, matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Was deine Maus kann' : 'Was deine Finger können')); gesten.onclick = function () { haptik(); apGesten(); };
+  if (hilfe) { hilfe.insertBefore(sup, hilfe.firstChild); hilfe.append(gesten, anl); hin('hilfe', [hilfe]); }
   var tasten = document.querySelector('.tastenhilfe'); if (tasten && hilfe) { tasten.insertBefore(neu('h3', null, 'Tastenkürzel'), tasten.firstChild); hilfe.appendChild(tasten); tasten.hidden = false; }
   hin('kalender', [neu('label', null, 'Feiertage'), document.querySelector('.landwahl'), neu('label', null, 'Farben der Termine'), $('legende'), neu('div', 'hinweisleise', 'AP erkennt die Art eines Termins am Namen. „Zahnarzt“ wird zu Gesundheit, „Training“ zu Sport.')]);
   var u = seite.ueber, marke = neu('div', 'ueber-marke'); marke.append(neu('b', null, 'AP'), neu('i', null, '.')); marke.setAttribute('aria-label', 'AP');
-  u.append(marke, neu('p', 'ueber-text', 'Dein persönlicher Assistent für Termine, Listen und alles, woran du denken willst.'), neu('p', 'creator', 'Made by Dominic.M'), neu('p', 'hinweisleise', 'Kein Tracking, keine Werbung. Ohne Konto liegt alles nur auf diesem Gerät.'));
+  u.append(marke, neu('p', 'ueber-text', 'Dein persönlicher Assistent für Termine, Listen und alles, woran du denken willst.'), neu('p', 'creator', 'Made by Dominic.M'), neu('p', 'hinweisleise', 'Keine Werbung, kein Verkauf deiner Daten.'));
   // Eine Seite mit nur einem Thema braucht dessen Überschrift nicht noch einmal
   ['sicherung', 'sicherheit'].forEach(function (id) { var h = seite[id].querySelector('h3.gruppe'); if (h) h.classList.add('unsichtbar'); });
   kopf.after(menue); SEITEN.forEach(function (s) { blatt.appendChild(seite[s[0]]); });
@@ -51,8 +60,10 @@
   function wert(id, t) { setze(zeile[id].querySelector('.ez-wert'), t || ''); }
   function hatInhalt(id) { return [].some.call(seite[id].children, function (e) { return !e.hidden && e.style.display !== 'none' && !e.classList.contains('unsichtbar') && getComputedStyle(e).display !== 'none'; }); }
   function werte() {
+    if (document.activeElement !== nFeld) nFeld.value = apName();
+    var b = window.apGast && apGast.behalten ? apGast.behalten() : ''; bZeile.hidden = !b; setze(bTitel, b === 'app' ? 'AP in ' + (apGast.ios ? 'Safari' : 'deinem Browser') + ' öffnen' : b === 'ios' ? 'Auf den Home‑Bildschirm' : 'AP installieren'); setze(bUnter, b === 'app' ? 'Deine Einträge nimmst du mit' : 'Dann öffnet es sich wie jede andere App');
     var f = apFarben(), t = THEMEN_LISTE.filter(function (x) { return x.id === f.thema; })[0]; wert('aussehen', t && t.name);
-    wert('mitteilungen', $('pushBox') && !$('pushBox').hidden ? window.apPushAn && apPushAn() ? 'An' : 'Aus' : '');
+    var e = window.apErinnert ? apErinnert() : ''; wert('mitteilungen', { zu: 'An', aus: 'Aus' }[e]); setze(zeile.mitteilungen.querySelector('small'), e === 'offen' ? 'Erinnert dich, wenn AP offen ist' : 'Erinnerungen und Tagesplan');
     var l = $('landWahl'); wert('kalender', l && l.value ? l.options[l.selectedIndex].text : ''); wert('ueber', '2.0'); wert('schule', window.apSchuleAn && apSchuleAn() ? 'An' : 'Aus');
     var versteckt = SEITEN.filter(function (s) { return seite[s[0]].hidden; }); versteckt.forEach(function (s) { seite[s[0]].hidden = false; }); SEITEN.forEach(function (s) { zeile[s[0]].hidden = !hatInhalt(s[0]); }); versteckt.forEach(function (s) { seite[s[0]].hidden = true; });
   }

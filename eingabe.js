@@ -21,12 +21,13 @@
     var k = [].slice.call(f.parentNode.children), i = k.findIndex(function (e) { return e.classList.contains('scroll'); }) + 1, o = oben.jetzt(), u = unten.jetzt(), a = kopf.getBoundingClientRect().top, b = f.getBoundingClientRect().top;
     oben.setze(0); unten.setze(0); stand = frei; form = f;
     wurzel.style.setProperty('--sicht-h', frei + 'px'); wurzel.style.setProperty('--sicht-voll', voll + 'px'); if (frei) wurzel.setAttribute('data-tastatur', vv.pageTop > 40 ? 'schub' : 'still'); else wurzel.removeAttribute('data-tastatur');
+    wurzel.toggleAttribute('data-eng', !!frei && frei < 370 * (parseFloat(getComputedStyle(wurzel).getPropertyValue('--zoom')) || 1));   // kleines Handy: Die große Uhrzeit macht sich schmal, damit auch der Titel über der Tastatur steht
     if (window.apBuehne) apBuehne.boden(frei ? frei / voll : 1); if (apBew.ruhig()) return;
     oben.teile = [kopf, buehne].concat(k.slice(0, i)).map(schieb); unten.teile = k.slice(i).map(schieb);
     oben.zu(0, { von: a - kopf.getBoundingClientRect().top, tempo: o.v, art: ART, gerade: true }); unten.zu(0, { von: b - f.getBoundingClientRect().top, tempo: u.v, art: ART, gerade: true });
   }
   vv.addEventListener('resize', messen); vv.addEventListener('scroll', messen); window.addEventListener('pageshow', messen);
-  document.addEventListener('focusin', messen); document.addEventListener('focusout', function () { setTimeout(messen, 30); });   // wechselt der Fokus nur das Feld, bleibt alles stehen
+  document.addEventListener('focusin', function () { if (aktiv()) messen(); }); document.addEventListener('focusout', function () { setTimeout(messen, 30); });   // wechselt der Fokus nur das Feld, bleibt alles stehen. Geht er an einen Knopf, kommt erst dessen Klick, dann rückt das Layout: Sonst träfe der erste Tipp daneben
 })();
 
 (function () {
@@ -109,7 +110,7 @@
     var diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - h) / 86400000);
     if (diff === 0) return 'Heute';
     if (diff === 1) return 'Morgen';
-    if (diff === 2) return 'Übermorgen';
+    if (diff === 2) return ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()];   // wer „Freitag“ schreibt, will „Freitag“ lesen und nicht nachrechnen
     return TAGE[d.getDay()] + ' ' + zz(d.getDate()) + '.' + zz(d.getMonth() + 1) + '.';
   }
   function wannText(e, jetzt) {
@@ -132,14 +133,14 @@
     [/^(bin|sind|habe?|haben)\s+(ich|wir)\s.*(frei|zeit|vor|termin)\??$/i, 'suche', 'Ich schaue in deinen Kalender'],
     [/^(.+?)\s+(auf|in|zur)\s+(die\s+|meine\s+|den\s+|meinen\s+)?(einkaufsliste|liste|einkauf|einkaufszettel)$|^(kaufen|einkaufen|kauf|einkauf)[:\s]+(?!gehen$)\S/i, 'einkauf', 'Kommt auf die Einkaufsliste'],
     [/^(to-?do|aufgabe|task)[:\s]+\S|\s(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(liste)?)$/i, 'todo', 'Kommt auf die To-do-Liste'],
-    [/\s(absagen|löschen|streichen|entfernen|canceln)$|^(sag|sage)\s+.+\s+ab$|^(lösch|lösche|streich|streiche|entferne)\s/i, 'muell', 'Termin absagen'],
-    [/\sfällt\s+(.*\s)?aus$/i, 'muell', 'Termin absagen'],
+    [/\s(absagen|löschen|streichen|entfernen|canceln)$|^(sag|sage)\s+.+\s+ab$|^(lösch|lösche|streich|streiche|entferne)\s/i, 'muell', 'Termin löschen'],
+    [/\sfällt\s+(.*\s)?aus$/i, 'muell', 'Termin löschen'],
     [/^(verschieb|verschiebe|verleg|verlege|schieb|schiebe)\s+.+\s+um\s+\S+\s+(min|minuten|minute|stunde|stunden|std|tag|tage|woche|wochen)\b|\s(min|minuten|minute|stunde|stunden|std|tag|tage|woche|wochen)\s+(später|früher|eher|nach hinten|nach vorne)$/i, 'kal', 'Termin verschieben'],
     [/^(verschieb|verschiebe|verleg|verlege|leg|lege|schieb|schiebe)\s+.+\s+(auf|nach)\s|\s+auf\s+.+\s+(verschieben|verlegen|legen)$|^.+\s+ist\s+(jetzt|doch|erst|nun|stattdessen)\s+.*(\d|heute|morgen|tag|halb|viertel)/i, 'kal', 'Termin verschieben'],
     [/^(und\s+)?(was\s+(steht|ist|hab\s+ich|habe\s+ich|kommt|mach\s+ich|liegt|läuft|geht)|hab\s+ich|habe\s+ich|bin\s+ich|termine|meine\s+termine|zeig\s+(mir\s+)?(die\s+|meine\s+)?termine)\s+.*(heute|morgen|woche|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d)/i, 'kal', 'Zeigt dir, was ansteht'],
     [/\s+umbenennen\s+in\s|^(benenn|benenne)\s/i, 'stift', 'Termin umbenennen'],
     [/^wann\s+(ist|war|sind|waren|habe ich|hab ich|hatte ich)\s|^(such|suche|finde|find)\s/i, 'suche', 'Suche in deinem Kalender'],
-    [/\shat\s+.+\s+geburtstag$|^geburtstag\s+(von\s+)?\S+.*\d/i, 'kuchen', 'Geburtstag – jedes Jahr mit Erinnerung'],
+    [/\shat\s+.+\s+geburtstag$|^geburtstag\s+(von\s+)?\S+.*\d/i, 'kuchen', 'Geburtstag, jedes Jahr'],
     [/^(was steht an|was kommt|termine|übersicht|meine termine|was (muss|soll) ich)/i, null, null]
   ];
   var SERIE = /(^|\s)(jeden|jede|jedes|täglich|wöchentlich|monatlich|jährlich|werktags|wochenends|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags|alle\s+(\d+|zwei|drei|vier)\s+(tage|wochen|monate|jahre))(\s|$)/i;
@@ -167,6 +168,15 @@
   function versteckeVorschau(sofort) { vorschau.classList.toggle('weg', !!sofort); vorschau.classList.remove('an'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  // Wiederholung: nur grob, wann es losgeht (der Motor rechnet es genau aus)
+  function ersterVon(s, jetzt) {
+    var ohne = (' ' + s + ' ').replace(/\s(jeden|jede|jedes|immer)\s+(zweiten|zweite|zweites|dritten|dritte)?\s*/gi, ' ')
+      .replace(/\s(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s(?=\s)/gi, ' $1')
+      .replace(/\s(täglich|tag|wöchentlich|woche|monatlich|jährlich|jahr|werktags|werktag|wochenende|wochenends)(?=\s)/gi, ' ')
+      .replace(/\salle\s+\S+\s+(tage|wochen|monate|jahre)(?=\s)/gi, ' ')
+      .replace(/\sbis\s+(zum\s+)?\d{1,2}\.\d{1,2}\.(\d{2,4})?(?=\s)/gi, ' '), e = parseEintrag(ohne.trim(), jetzt);
+    return e.fehler && /wann/i.test(e.fehler) ? parseEintrag(ohne.trim() + ' um 9:00', jetzt) : e;
+  }
   function aktualisiereVorschau() {
     var text = feld.value.trim();
     if (text.length < 4) { versteckeVorschau(); return; }
@@ -182,14 +192,7 @@
     var jetzt = new Date(), e;
     try {
       if (SERIE.test(' ' + s + ' ')) {
-        // Wiederholung: grob vorschauen (der Google-Teil rechnet es genau aus)
-        var ohne = (' ' + s + ' ').replace(/\s(jeden|jede|jedes|immer)\s+(zweiten|zweite|zweites|dritten|dritte)?\s*/gi, ' ')
-          .replace(/\s(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s(?=\s)/gi, ' $1')
-          .replace(/\s(täglich|tag|wöchentlich|woche|monatlich|jährlich|jahr|werktags|werktag|wochenende|wochenends)(?=\s)/gi, ' ')
-          .replace(/\salle\s+\S+\s+(tage|wochen|monate|jahre)(?=\s)/gi, ' ')
-          .replace(/\sbis\s+(zum\s+)?\d{1,2}\.\d{1,2}\.(\d{2,4})?(?=\s)/gi, ' ');
-        e = parseEintrag(ohne.trim(), jetzt);
-        if (e.fehler && /wann/i.test(e.fehler)) e = parseEintrag(ohne.trim() + ' um 9:00', jetzt);
+        e = ersterVon(s, jetzt);
         if (e.fehler) { versteckeVorschau(); return; }
         zeigeVorschau('wieder', '<b>' + esc(e.titel) + '</b> · wiederholt sich, ab <i>' + esc(wannText(e, jetzt)) + '</i>');
         return;
@@ -224,6 +227,20 @@
     if (e && e.ohneZeit && apUnklareZeit(s)) return null;
     if (!e || e.fehler || !e.titel || !(e.start instanceof Date)) return null;
     return { titel: e.titel, start: e.start, ende: e.ende || null, ganz: !!e.ganz, wann: wannText(e, jetzt) };
+  };
+  // Dasselbe als Daten: Die Bühne auf der Anmeldeseite zeigt groß, was AP in einem Satz erkennt (vorfuehrung.js). null = noch nichts Klares
+  window.apErkennt = function (text) {
+    var v = window.apVerstehen ? apVerstehen(text) : null; if (v && v.teile) { var t0 = apErkennt(v.teile[0]); if (t0) t0.mehr = v.teile.length - 1; return t0; } if (v && v.text) text = v.text; else if (v && v.neu) return { art: 'termin', titel: v.neu.titel, start: v.neu.start, ende: v.neu.ende, ganz: false, tag: tagWort(v.neu.start, new Date()) };   // „Weck mich um 7“, „Milch“, „Müll rausbringen“
+    var s = String(text || '').trim().replace(GRUSS, '').replace(/([^\d])[.!]+$/, '$1'), b, t; if (s.length < 3) return null;
+    b = BEFEHLE.find(function (x) { return x[0].test(s); });
+    if (!b && !(t = apSofortTermin(text)) && apKaufArtikel(s)) b = [0, 'einkauf'];
+    if (b) { t = b[1] === 'einkauf' ? sachen(s) : b[1] === 'todo' ? s.replace(/^(to-?do|aufgabe|task)[:\s]+/i, '').replace(/\s+(auf|in|zur)\s+(die\s+|meine\s+)?(to-?do-?liste|to-?dos?|aufgaben(liste)?)$/i, '') : null; return t && (typeof t === 'string' ? b[1] === 'todo' : t.length) ? { art: b[1], sachen: [].concat(t) } : null; }
+    if (!t && SERIE.test(' ' + s + ' ')) {
+      try { t = ersterVon(s, new Date()); } catch (x) { return null; } if (t.fehler || !t.titel) return null;
+      b = s.match(/(jeden|jede|jedes)\s+((ersten|zweiten|dritten|letzten|zweite|dritte)\s+)?\S+|alle\s+\S+\s+\S+|täglich|wöchentlich|monatlich|jährlich|werktags|wochenends|\S+tags/i)[0];
+      return { art: 'termin', titel: t.titel, start: t.start, ende: t.ende, ganz: t.ganz, tag: b.charAt(0).toUpperCase() + b.slice(1) };
+    }
+    return t && { art: 'termin', titel: t.titel, start: t.start, ende: t.ende, ganz: t.ganz, tag: tagWort(t.start, new Date()) };
   };
   if (feld.value) aktualisiereVorschau();   // schon getippt, bevor dieses Skript da war
   feld.addEventListener('input', aktualisiereVorschau);

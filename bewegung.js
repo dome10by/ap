@@ -24,8 +24,12 @@
       }).catch(function () {});
     })(12);
   }
+  // Was jemand schon kann: Ein Hinweis steht nur so lange da, bis die Geste geklappt hat. apKennt('linie') liest die Zahl, apKennt('linie', 1) setzt sie. Bleibt auf diesem Gerät
+  window.apKennt = function (was, zahl) { try { var k = JSON.parse(localStorage.getItem('ap_kennt') || '{}'); if (zahl !== undefined) { k[was] = zahl; localStorage.setItem('ap_kennt', JSON.stringify(k)); } return k[was] || 0; } catch (e) { return 0; } };
   var mq = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
-  function ruhig() { return !!(mq && mq.matches) || !Element.prototype.animate; }
+  var still = false;
+  function ruhig() { return still || !!(mq && mq.matches) || !Element.prototype.animate; }
+  function ohne(fn) { still = true; try { fn(); } finally { still = false; } }   // sofort am Ziel, zum Beispiel wenn der Browser den Wechsel schon selbst gezeigt hat
 
   // ── Feder ── dauer = gefühlte Dauer in s, daempf 1 = ohne Nachschwingen
   var ART = { fest: { dauer: .32, daempf: 1 }, weich: { dauer: .36, daempf: .86 }, lebhaft: { dauer: .34, daempf: .7 } };
@@ -139,9 +143,10 @@
     var q = e.target.closest && e.target.closest('.g-kachel, .g-haupt, .hkarte, .tkarte, .eintrag, .zblock, .neuknopf, .zchip, .jmonat, #wochenleiste button, .kopfknopf, .abschnitt button'); keim = q && !q.closest('.blatt') ? { e: q, t: e.timeStamp } : null;
   }, true);
   function keimAus(e) { keim = { e: e, t: performance.now() }; }   // das nächste Blatt wächst aus diesem Element
+  // outlineOffset sieht man nicht. Es hält die Bewegung in Chrome auf dem Hauptweg: Sonst trifft dort jeder Tipp auf das wachsende Blatt den Schleier dahinter und schließt es wieder
   function schiebBlatt(b) { return function (y) {
     var k = b.apKeim; if (!k) return schiebY(y); var q = y / k.h, r = Math.max(0, q);
-    return { transform: Math.abs(q) < .0005 ? '' : 'translate3d(' + (k.x * r).toFixed(1) + 'px,' + (k.y * q).toFixed(1) + 'px,0)', clipPath: q < .0005 ? 'inset(-60px -60px -60px -60px round 30px)' : 'inset(0px ' + (k.b * r).toFixed(1) + 'px ' + (k.u * r).toFixed(1) + 'px 0px round 28px)', opacity: String(Math.max(0, Math.min(1, (1 - q) * 5))) };
+    return { transform: Math.abs(q) < .0005 ? '' : 'translate3d(' + (k.x * r).toFixed(1) + 'px,' + (k.y * q).toFixed(1) + 'px,0)', clipPath: q < .0005 ? 'inset(-60px -60px -60px -60px round 30px)' : 'inset(0px ' + (k.b * r).toFixed(1) + 'px ' + (k.u * r).toFixed(1) + 'px 0px round 28px)', opacity: String(Math.max(0, Math.min(1, (1 - q) * 5))), outlineOffset: (r * 9).toFixed(2) + 'px' };
   }; }
   function keimen(b) {   // Maße vom angetippten Element, sonst fährt das Blatt wie gewohnt von unten ein
     var k = keim; keim = null; b.apKeim = null; if (!k || !k.e.isConnected || performance.now() - k.t > 900 || innerWidth >= 860 || ruhig()) return false;
@@ -155,6 +160,10 @@
     var griff = b.querySelector(':scope > .griff'), h = b.querySelector(':scope > h2');
     if (griff && h && !b.querySelector(':scope > .blattkopf')) { var k = document.createElement('div'); k.className = 'blattkopf'; b.insertBefore(k, griff); k.appendChild(griff); k.appendChild(h); }
     h = h || b.querySelector('.blattkopf h2');
+    var kopf = b.querySelector(':scope > .blattkopf');
+    if (kopf && zumachen && !kopf.querySelector('.blatt-schluss')) {   // Herunterziehen und Antippen daneben kennt nicht jeder: Das X steht in jedem Fenster an derselben Stelle
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'blatt-schluss'; x.setAttribute('aria-label', 'Schließen'); x.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-zu"/></svg>'; x.onclick = function () { zumachen(); }; kopf.appendChild(x);
+    }
     if (!b.hasAttribute('role')) b.setAttribute('role', 'dialog');
     b.setAttribute('aria-modal', 'true');
     if (h && !b.hasAttribute('aria-label')) { if (!h.id) h.id = b.id + 'Kopf'; b.setAttribute('aria-labelledby', h.id); }
@@ -173,7 +182,9 @@
     if (!nurBlatt) tiefeZu(0);
   }
   // Am Kopf nach unten ziehen oder schnippen schließt. Gilt für jedes Blatt.
+  var zumachen = null;
   function blattZiehen(schliessen) {
+    zumachen = schliessen;
     document.addEventListener('pointerdown', function (e) {
       var kopf = e.target.closest && e.target.closest('.blatt.an > .blattkopf'); if (!kopf || e.button > 0 || !e.isPrimary || e.target.closest('button, a, input')) return;
       var b = kopf.parentNode, w = blattWert(b), start = b.apKeim ? (w.setze(0), 0) : w.halt().x, y0 = e.clientY, z = lupe(b), h = b.offsetHeight, t = new Tempo(), y = start, id = e.pointerId;
@@ -319,6 +330,6 @@
   }
 
   window.apBew = { ART: ART, Wert: Wert, Zahl: Zahl, Tempo: Tempo, feder: feder, wohin: wohin, gummi: gummi, lupe: lupe, ruhig: ruhig, schiebX: schiebX, schiebY: schiebY,
-    blattAuf: blattAuf, blattZu: blattZu, blattZiehen: blattZiehen, keimAus: keimAus, menue: menue, gleite: gleite, merke: merke, wandern: wandern, flug: flug, funken: funken, geist: geist, blaettern: blaettern,
+    ohne: ohne, blattAuf: blattAuf, blattZu: blattZu, blattZiehen: blattZiehen, keimAus: keimAus, menue: menue, gleite: gleite, merke: merke, wandern: wandern, flug: flug, funken: funken, geist: geist, blaettern: blaettern,
     zahl: zahl, text: text, schuettel: schuettel, pop: pop, spiel: spiel, haken: haken, zeichen: zeichen, aufloesen: aufloesen };
 })();

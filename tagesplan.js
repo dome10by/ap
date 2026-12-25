@@ -63,18 +63,27 @@
     var bereit = HEUTE && HEUTE.tag === tag && LISTEN.todo;   // Stand von heute, nicht der gespeicherte von gestern
     if (bereit && !seit) seit = Date.now();
     var tippt = !!document.querySelector('#chat .tippt');      // nicht zwischen Frage und Antwort
-    if (!bereit || tippt || (!w && Date.now() - seit < WETTER_WARTEN)) { uhrwerk = setTimeout(pruefen, 700); return; }
+    if (!bereit || tippt || (!GAST && !w && Date.now() - seit < WETTER_WARTEN)) { uhrwerk = setTimeout(pruefen, 700); return; }
     seit = 0;
     cacheSchreiben('tagesplan', tag);
-    var h0 = tagAnfang(jetzt);
-    var r = bauen({
-      name: apName().trim(), wetter: w, aufgaben: hausaufgaben(jetzt), gewohnheiten: gewohnheiten(jetzt, tag),
-      termine: HEUTE.termine.filter(function (t) { return amTag(t, h0) && (t.ganz || new Date(t.ende) > jetzt); })
-        .map(function (t) { return { zeit: t.ganz || new Date(t.start) < h0 ? '' : hhmm(new Date(t.start)), titel: t.titel }; }),
-      todos: LISTEN.todo.filter(function (x) { return !x.erledigt; }).map(function (x) { return x.text; })
-    });
+    var r = bauen(stand(jetzt, tag, w)); if (r.zeilen.length === 1 && r.zeilen[0].b === 'Keine Termine') return;   // nichts zu sagen: dann auch kein Punkt am Chat
     zeige(zeile('ap'), r); merke({ wer: 'ap', r: r, zeit: Date.now() });
   }
+  function stand(jetzt, tag, w) {
+    var h0 = tagAnfang(jetzt), da = HEUTE && HEUTE.tag === tag;
+    return {
+      name: apName().trim(), wetter: w, aufgaben: hausaufgaben(jetzt), gewohnheiten: gewohnheiten(jetzt, tag),
+      termine: (da ? HEUTE.termine : []).filter(function (t) { return amTag(t, h0) && (t.ganz || new Date(t.ende) > jetzt); })
+        .map(function (t) { return { zeit: t.ganz || new Date(t.start) < h0 ? '' : hhmm(new Date(t.start)), titel: t.titel }; }),
+      todos: (LISTEN.todo || []).filter(function (x) { return !x.erledigt; }).map(function (x) { return x.text; })
+    };
+  }
+  // „Was muss ich heute noch erledigen?“ (verstehen.js): derselbe Überblick für den Rest des Tages, nur was wirklich noch offen ist
+  window.apRestVomTag = function () {
+    var j = new Date(), d = stand(j, tagSchluessel(j), null), r = bauen(d); if (!d.termine.length) r.zeilen = r.zeilen.filter(function (z) { return z.b !== 'Keine Termine'; });
+    return r.zeilen.length ? Object.assign(r, { text: 'Das ist heute noch dran:' }) : { typ: 'text', text: 'Für heute ist nichts mehr offen.' };
+  };
+  window.apWetterAm = function (d) { return wetter(tagSchluessel(d)); };   // Stand der App, null = unbekannt
   document.addEventListener('visibilitychange', function () { setTimeout(pruefen, 300); });
   window.addEventListener('online', function () { setTimeout(pruefen, 300); });
   setInterval(function () { if (!uhrwerk || !seit) pruefen(); }, 60000);   // AP blieb über Nacht offen
@@ -85,7 +94,7 @@
     var vor = widget.previousElementSibling, reihe = el('label', 'schul-schalter'), an = el('input'); reihe.id = 'tagesplanWahl'; an.type = 'checkbox'; an.setAttribute('switch', ''); an.checked = !aus();
     an.onchange = function () { try { localStorage.setItem('ap_tagesplan', an.checked ? 'an' : 'aus'); } catch (e) {} haptik(); pruefen(); };
     reihe.appendChild(el('span', null, 'Tagesplan am Morgen')); reihe.appendChild(an);
-    [reihe, el('div', 'hinweisleise', 'Beim ersten Öffnen am Morgen zeigt dir AP Wetter, Termine und To-dos in einer Nachricht.')].forEach(function (x) { vor.parentNode.insertBefore(x, vor); });
+    [reihe, el('div', 'hinweisleise', 'Beim ersten Öffnen am Morgen zeigt dir AP ' + (GAST ? 'deine Termine und To‑dos' : 'Wetter, Termine und To-dos') + ' in einer Nachricht.')].forEach(function (x) { vor.parentNode.insertBefore(x, vor); });
   }
   document.addEventListener('DOMContentLoaded', pruefen);   // schule.js lädt mit defer
   if (document.readyState === 'complete') pruefen();

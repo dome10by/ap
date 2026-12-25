@@ -94,15 +94,102 @@
     Object.keys(vorher).forEach(function (id) { if (!(id in jetzt)) aus.push({ id: id, loeschen: true }); });
     return aus;
   }
-  // Gast-Daten dazulegen. Gleiche Kennung = schon da, also auch beim zweiten Mal nichts doppelt.
-  function dazulegen(z, gast) {
-    var ids = {}; z.termine.forEach(function (t) { ids[t.id] = 1; });
-    gast.termine.forEach(function (t) { if (!ids[t.id]) z.termine.push(kopie(t)); });
-    function misch(k, id) { var a = liste(z.props, k); liste(gast.props, k).forEach(function (e) { if (!a.some(function (x) { return x[id] === e[id]; })) a.push(e); }); if (a.length) z.props[k] = JSON.stringify(a); }
-    misch('AP_LISTEN_EIGENE', 'name');
-    Object.keys(gast.props).forEach(function (k) { if (k.indexOf('AP_LISTE_') === 0) misch(k, 'id'); });
-    if (gast.props.AP_ZIELE) { var a = JSON.parse(z.props.AP_ZIELE || '{"stand":0,"ziele":[]}'); JSON.parse(gast.props.AP_ZIELE).ziele.forEach(function (g) { if (!a.ziele.some(function (x) { return x.id === g.id; })) a.ziele.push(g); }); z.props.AP_ZIELE = JSON.stringify(a); }
+  // ── Zwei Stände zusammenlegen (ohne Konto → Konto, Beispiele → eigenes AP, altes Gerät → neues) ──
+  // Schon da ist: dieselbe Kennung, derselbe Termin (Titel, Anfang, Wiederholung), derselbe Punkt auf derselben Liste, dieselbe Gewohnheit.
+  // Ein offener Punkt fehlt auch dann, wenn er hier nur abgehakt steht: Man braucht die Milch ja wieder.
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function ziele(props) { var g = props.AP_ZIELE ? JSON.parse(props.AP_ZIELE) : { stand: 0, ziele: [] }; if (!g || !Array.isArray(g.ziele)) throw new Error('kaputt: AP_ZIELE'); return g; }
+  function gleicherTermin(t) { return norm(t.titel) + '|' + t.start + '|' + fest(t.regel || null); }
+  // Was aus g in z noch fehlt, schon mit den Listennamen von z. Ändert nichts
+  // offenLassen: z ist der Stand im Konto. Dann bleibt auch drin, was dieselbe Kennung hat (Unterschiede klärt der Abgleich) oder hier eine Notiz trägt und dort keine
+  function fehlendes(z, g, offenLassen) {
+    var n = { termine: [], props: {} }, da = {}, name = {}, eigene = liste(z.props, 'AP_LISTEN_EIGENE');
+    z.termine.forEach(function (t) { da[t.id] = 1; da[gleicherTermin(t)] = t.beschr ? 2 : 1; });
+    n.termine = g.termine.filter(function (t) { var x = da[gleicherTermin(t)]; return da[t.id] ? !!offenLassen : !x || !!offenLassen && x === 1 && !!t.beschr; });
+    var listen = liste(g.props, 'AP_LISTEN_EIGENE').filter(function (l) { var x = eigene.filter(function (e) { return e.name === l.name || norm(e.titel) === norm(l.titel); })[0]; if (x) name[l.name] = x.name; return !x || !!offenLassen && x.name === l.name; });
+    if (listen.length) n.props.AP_LISTEN_EIGENE = JSON.stringify(listen);
+    Object.keys(g.props).forEach(function (k) {
+      if (k.indexOf('AP_LISTE_') !== 0) return;
+      var ziel = 'AP_LISTE_' + (name[k.slice(9)] || k.slice(9)), ids = {}, offen = {}, zu = {};
+      liste(z.props, ziel).forEach(function (e) { ids[e.id] = 1; (e.erledigt ? zu : offen)[norm(e.text)] = 1; });
+      var l = liste(g.props, k).filter(function (e) { var t = norm(e.text); return ids[e.id] ? !!offenLassen : !offen[t] && !(e.erledigt && zu[t]); });
+      if (l.length) n.props[ziel] = JSON.stringify(liste(n.props, ziel).concat(l));
+    });
+    var hier = ziele(z.props).ziele, neu = ziele(g.props).ziele.filter(function (x) { return !hier.some(function (y) { return y.id === x.id ? !offenLassen : !y.weg && !x.weg && norm(y.name) === norm(x.name); }); });
+    if (neu.length) n.props.AP_ZIELE = JSON.stringify({ stand: Date.now(), ziele: neu });
+    return n;
   }
-  var D = { zuEintraegen: zuEintraegen, inZustand: inZustand, unterschied: unterschied, dazulegen: dazulegen, fest: fest };
+  function dazulegen(z, g) {
+    var n = fehlendes(z, g);
+    n.termine.forEach(function (t) { z.termine.push(kopie(t)); });
+    g.termine.forEach(function (t) { if (t.beschr) z.termine.forEach(function (x) { if (!x.beschr && (x.id === t.id || gleicherTermin(x) === gleicherTermin(t))) x.beschr = t.beschr; }); });   // eine Notiz geht nicht verloren, nur weil es den Termin hier schon gab
+    Object.keys(n.props).forEach(function (k) {
+      if (k === 'AP_ZIELE') { var a = ziele(z.props); a.ziele = a.ziele.concat(ziele(n.props).ziele); z.props[k] = JSON.stringify(a); }
+      else z.props[k] = JSON.stringify(liste(z.props, k).concat(liste(n.props, k)));
+    });
+    return n;
+  }
+  // Nur die Einträge eines Datensatzes, ohne Zugang, Merkzettel und Abgleich
+  function eintraege(z) { var p = {}; Object.keys(z.props).forEach(function (k) { if (/^AP_(LISTE_|LISTEN_EIGENE$|ZIELE$)/.test(k)) p[k] = z.props[k]; }); return { termine: kopie(z.termine), props: p }; }
+  // Wie viel ist das? termine: einzelne, serien: mit Wiederholung
+  function umfang(x) {
+    var p = x.props, u = { termine: 0, serien: 0, eintraege: 0, listen: liste(p, 'AP_LISTEN_EIGENE').length, gewohnheiten: ziele(p).ziele.filter(function (z) { return !z.weg; }).length };
+    x.termine.forEach(function (t) { u[t.regel ? 'serien' : 'termine']++; });
+    Object.keys(p).forEach(function (k) { if (k.indexOf('AP_LISTE_') === 0) u.eintraege += liste(p, k).length; });
+    return u;
+  }
+
+  // ── Fremdes ── Eine Adresse mit Einträgen kann von irgendwem stammen. Übernommen wird nur, was AP kennt, in erlaubter Länge und Form
+  function sauber(x) {
+    var aus = { termine: [], props: {} }, ids = {}, p, namen = { einkauf: 1, todo: 1 };
+    function obj(o) { return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+    function reihe(l) { return Array.isArray(l) ? l : []; }
+    function lies(t) { try { return JSON.parse(t); } catch (e) { return null; } }
+    function text(t, n) { return typeof t === 'string' ? t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n) : ''; }
+    function kennung(id, form, neu) { id = typeof id === 'string' && form.test(id) && !ids[id] ? id : neu(); ids[id] = 1; return id; }
+    function zeit(t, ganz) {
+      if (typeof t !== 'string') return ''; if (ganz && !/^\d{4}-\d\d-\d\d$/.test(t)) return '';
+      var d = new Date(t), j = d.getFullYear(); return isNaN(d) || j < 1900 || j > 2300 ? '' : ganz ? t : d.toISOString();
+    }
+    function zahl(n, von, bis) { return typeof n === 'number' && n % 1 === 0 && n >= von && n <= bis; }
+    function vorher(l) { return reihe(l).filter(function (m) { return zahl(m, 0, 40320); }).slice(0, 5); }
+    function regel(r) {
+      r = obj(r); if (!/^(tag|woche|monat|jahr)$/.test(r.art)) return null;
+      var n = { art: r.art, alle: zahl(r.alle, 1, 99) ? r.alle : 1 }, t = reihe(r.tage).filter(function (d, i, a) { return zahl(d, 0, 6) && a.indexOf(d) === i; });
+      if (t.length) n.tage = t; if (zahl(r.monatstag, 1, 31)) n.monatstag = r.monatstag; if (zeit(r.bis)) n.bis = zeit(r.bis); return n;
+    }
+    x = obj(x); p = obj(x.props);
+    reihe(x.termine).slice(0, 20000).forEach(function (t) {
+      t = obj(t); var ganz = t.ganz === true, s = zeit(t.start, ganz), e = zeit(t.ende, ganz), titel = text(t.titel, 200).trim(); if (!s || !e || !titel || e < s) return;
+      var n = { id: kennung(t.id, /^[\w.@-]{6,70}$/, function () { return neueId() + '@geraet'; }), titel: titel, start: s, ende: e, beschr: text(t.beschr, 4000), vorher: vorher(t.vorher) }, r = regel(t.regel), a = obj(t.ausnahmen), w = {};
+      if (ganz) n.ganz = true;
+      if (r) {
+        n.regel = r;
+        Object.keys(a).slice(0, 2000).forEach(function (k) {   // einzelne Tage einer Serie: gelöscht, verschoben oder umbenannt
+          if (!zeit(k, ganz)) return; var y = obj(a[k]), m = {}; if (y.weg === true) m.weg = true;
+          if (zeit(y.start, ganz)) m.start = zeit(y.start, ganz); if (zeit(y.ende, ganz)) m.ende = zeit(y.ende, ganz); if (text(y.titel, 200).trim()) m.titel = text(y.titel, 200).trim(); if (Array.isArray(y.vorher)) m.vorher = vorher(y.vorher);
+          if (Object.keys(m).length) w[zeit(k, ganz)] = m;
+        });
+        if (Object.keys(w).length) n.ausnahmen = w;
+      }
+      aus.termine.push(n);
+    });
+    var eigene = reihe(lies(p.AP_LISTEN_EIGENE)).filter(function (l) { l = obj(l); return typeof l.name === 'string' && /^l_[a-z0-9]{1,16}$/i.test(l.name) && !namen[l.name] && text(l.titel, 40).trim() && (namen[l.name] = 1); }).slice(0, 30).map(function (l) { return { name: l.name, titel: text(l.titel, 40).trim() }; });
+    if (eigene.length) aus.props.AP_LISTEN_EIGENE = JSON.stringify(eigene);
+    ['einkauf', 'todo'].concat(eigene.map(function (l) { return l.name; })).forEach(function (n) {
+      ids = {}; var l = reihe(lies(p['AP_LISTE_' + n])).slice(0, 5000).map(function (e) {
+        e = obj(e); var t = text(e.text, 300).trim(); if (!t) return null;
+        var m = { id: kennung(e.id, /^[\w-]{4,40}$/, function () { return neueId().slice(0, 8); }), text: t, erledigt: e.erledigt === true, zeit: Number(e.zeit) || Date.now() };
+        if (/^(tag|woche|monat)$/.test(e.wieder)) { m.wieder = e.wieder; if (Number(e.wiederAb) > 0) m.wiederAb = Number(e.wiederAb); } if (m.erledigt && Number(e.erledigtAm) > 0) m.erledigtAm = Number(e.erledigtAm);
+        return m;
+      }).filter(Boolean); if (l.length) aus.props['AP_LISTE_' + n] = JSON.stringify(l);
+    });
+    ids = {}; var g = reihe(obj(lies(p.AP_ZIELE)).ziele).slice(0, 60).map(function (z) {
+      z = obj(z); var n = text(z.name, 40).trim(); if (z.weg || !n) return null;
+      return { id: kennung(z.id, /^g_[a-z0-9]{4,16}$/i, function () { return 'g_' + neueId().slice(0, 12); }), name: n, icon: text(z.icon, 8), tage: reihe(z.tage).filter(function (d, i, a) { return zahl(d, 0, 6) && a.indexOf(d) === i; }), erledigt: reihe(z.erledigt).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d); }).slice(-400), am: Number(z.am) || 0, geaendert: Math.min(Number(z.geaendert) || 0, Date.now()) };
+    }).filter(Boolean); if (g.length) aus.props.AP_ZIELE = JSON.stringify({ stand: Date.now(), ziele: g });
+    return aus;
+  }
+  var D = { zuEintraegen: zuEintraegen, inZustand: inZustand, unterschied: unterschied, fehlendes: fehlendes, dazulegen: dazulegen, eintraege: eintraege, umfang: umfang, sauber: sauber, fest: fest };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else wurzel.ApKontoDaten = D;
 })(typeof window !== 'undefined' ? window : this);

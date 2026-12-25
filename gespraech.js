@@ -11,14 +11,15 @@
   function tagAb(d) { return Math.round((tagAnfang(d) - tagAnfang(new Date())) / 864e5); }
   function tagWort(d) { var n = tagAb(d); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === -1 ? 'Gestern' : n === 2 ? 'Übermorgen' : TAGE_LANG[d.getDay()]; }
   function tagLang(d) { var n = tagAb(d), jahr = d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''; return n === 0 ? 'Heute' : n === 1 || n === 2 ? tagWort(d) + ', ' + TAGE_LANG[d.getDay()] : n === -1 ? 'Gestern' : TAGE_LANG[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] + jahr; }
-  function tagKurz(d) { var n = tagAb(d); return n >= 0 && n < 3 ? tagWort(d).toLowerCase() : TAGE_LANG[d.getDay()] + (n > 6 || n < 0 ? ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' : ''); }
+  function tagKurz(d) { var n = tagAb(d); return n >= 0 && n < 3 ? tagWort(d).toLowerCase() : TAGE_LANG[d.getDay()] + (n > 6 || n < 0 ? ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] : ''); }
   function spanne(ms) { var min = Math.max(1, Math.round(ms / 6e4)), std = Math.floor(min / 60), rest = min % 60; return min < 60 ? min + ' Min.' : std + ' Std.' + (rest ? ' ' + rest + ' Min.' : ''); }
   function wannTag(t) {   // „Heute, in 20 Min.“ stimmt nur jetzt, deshalb wird es beim Zeichnen gerechnet und jede Minute erneuert
     var s = new Date(t.start), e = new Date(t.ende || t.start), ms = s - Date.now(), tag = tagLang(s);
-    if (t.ganz) { var z = new Date(e.getFullYear(), e.getMonth(), e.getDate() - 1); return z > s ? tag + ' bis ' + TAGE_LANG[z.getDay()] + ', ganztägig' : tag + ', ganztägig'; }
+    if (t.ganz) { var z = new Date(e.getFullYear(), e.getMonth(), e.getDate() - 1); return z > s ? tag + ' bis ' + (z - s < 6 * 864e5 ? TAGE_LANG[z.getDay()] : z.getDate() + '. ' + MONATE[z.getMonth()]) + ', ganztägig' : tag + ', ganztägig'; }
     return ms > 0 && ms < 12 * 36e5 && tagAb(s) === 0 ? tag + ', in ' + spanne(ms) : ms <= 0 && e > Date.now() ? tag + ', läuft gerade' : tag;
   }
-  function gross(t) { return t.ganz ? new Date(t.start).getDate() + '. ' + MONATE[new Date(t.start).getMonth()].slice(0, 3) : hhmm(new Date(t.start)); }
+  function festtag(t) { return !t.ganz && !!t.serie && /geburtstag|jahrestag|hochzeitstag/i.test(t.titel); }   // da zählt der Tag. 9 Uhr ist nur der Moment, in dem AP daran erinnert
+  function gross(t) { return t.ganz || festtag(t) ? new Date(t.start).getDate() + '. ' + MONATE[new Date(t.start).getMonth()].slice(0, 3) : hhmm(new Date(t.start)); }
 
   // ── Bausteine ──
   function licht(art) { var i = el('i', 'lichtpunkt' + (art ? ' ' + art : '')); i.setAttribute('aria-hidden', 'true'); return i; }
@@ -55,26 +56,28 @@
   function held(b, t, r) {
     var k = el('button', 'karte held tippbar'), tag = el('span', 'h-tag'), uhr = el('span', 'h-uhr'), lies = el('span', 'unsichtbar'), titel = el('span', 'h-titel'), kn = el('div', 'knoepfe');
     // Auf der Linie ziehen verschiebt den Termin wirklich, „Zurück“ steht danach daneben. Bei Serien und solange er noch nicht bestätigt ist, geht das nicht
-    var blick = !t.ganz && window.apTagesblick ? apTagesblick({ sofort: true, darf: function () { return !!h.schiebe && !h.t.serie && !!h.t.id && !/^tmp-/.test(h.t.id) && !k.classList.contains('vorlaeufig') && !k.classList.contains('weg') && !kn.inert; },
-      ziehen: function (d, fertig) { var war = new Date(h.t.start), min = d ? Math.round((d - war) / 6e4) : 0; if (fertig) { if (min) h.schiebe(min); else h.setze(h.t); return; } apGlas.rolle(uhr, hhmm(d)); uhr.removeAttribute('aria-label'); blick.zeige(d, new Date(+d + (new Date(h.t.ende || +war + 18e5) - war)), h.t.id, h.t.titel); } }) : null, h = { e: k, kn: kn, t: t, blick: blick };
+    var blick = !t.ganz && !festtag(t) && window.apTagesblick ? apTagesblick({ sofort: true, darf: function () { return !!h.schiebe && !h.t.serie && !!h.t.id && !/^tmp-/.test(h.t.id) && !k.classList.contains('vorlaeufig') && !k.classList.contains('weg') && !kn.inert; },
+      ziehen: function (d, fertig) { var war = new Date(h.t.start), min = d ? Math.round((d - war) / 6e4) : 0; if (fertig) { if (min) h.schiebe(min); else h.setze(h.t); return; } apGlas.rolle(uhr, hhmm(d)); uhr.removeAttribute('aria-label'); blick.zeige(d, new Date(+d + (new Date(h.t.ende || +war + 18e5) - war)), h.t.id, h.t.titel, apNurErinnern(h.t)); } }) : null, h = { e: k, kn: kn, t: t, blick: blick };
     k.type = 'button'; k.append(tag, uhr, lies, titel); k.onclick = function () { if (!k.classList.contains('weg') && h.t.id && !/^tmp-/.test(h.t.id)) oeffneTermin(h.t); };
     b.append(k); if (blick) b.append(blick.e); b.append(kn);
     h.setze = function (n) {
-      h.t = n; var x = regel(r || {}); k.classList.toggle('ganz', !!n.ganz);
+      h.t = n; var x = regel(r || {}); var tagt = !!n.ganz || festtag(n); k.classList.toggle('ganz', tagt); if (blick && tagt) blick.e.remove();
       apBew.text(tag, n.serie && r ? x.was + (x.ab ? ', ' + x.ab : '') : wannTag(n)); tag.apTermin = n.serie ? null : n;
-      if (!window.apGlas) uhr.textContent = gross(n); else if (n.ganz) apGlas.wort(uhr, gross(n)); else apGlas.rolle(uhr, gross(n)); uhr.setAttribute('aria-hidden', 'true'); uhr.removeAttribute('aria-label'); lies.textContent = gross(n) + (n.ganz ? '' : ' Uhr') + ', ';
+      if (!window.apGlas) uhr.textContent = gross(n); else if (tagt) apGlas.wort(uhr, gross(n)); else apGlas.rolle(uhr, gross(n)); uhr.setAttribute('aria-hidden', 'true'); uhr.removeAttribute('aria-label'); lies.textContent = gross(n) + (tagt ? '' : ' Uhr') + ', ';
       apBew.text(titel, n.titel); titel.classList.toggle('lang', String(n.titel).length > 26);
-      if (blick) blick.zeige(new Date(n.start), new Date(n.ende || +new Date(n.start) + 18e5), n.id, n.titel);
+      if (blick) blick.zeige(new Date(n.start), new Date(n.ende || +new Date(n.start) + 18e5), n.id, n.titel, apNurErinnern(n));
       h.stoss = !!blick && !blick.e.hidden && blick.e.classList.contains('stoss');
     };
     h.setze(t); b.apHeld = h; return h;
   }
+  var ERINNERN = /erinner|denk\s+dran|vergiss|\bin\s+\S+\s+(?:min|std|stunde|h\b)/i;   // darum geht es: Bescheid sagen, nicht Zeit belegen
+  function frageZu(b) { if (b.apFrage) return b.apFrage; var w = b.closest('.wechsel'), f = w && w.querySelector('.ich .msg'); return f ? f.textContent : ''; }
   function eingetragen(b, r) {
-    var t = { id: r.id, start: r.start, ende: r.ende, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: [] }, h = b.apHeld, frisch = !h;
+    var t = { id: r.id, start: r.start, ende: r.ende, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: ERINNERN.test(frageZu(b)) && (r.puenktlich || erinnerung(r.hinweis) === 'Pünktlich zum Termin') ? [0] : [] }, h = b.apHeld, frisch = !h;
     if (frisch) { leeren(b); h = held(b, t, r); } else h.setze(t);   // die vorläufige Karte bleibt stehen, sie bekommt nur, was noch fehlt
-    var frage = b.closest('.wechsel'); frage = frage && frage.querySelector('.ich .msg'); frage = frage ? frage.textContent : '';
-    satz(b, t.serie ? 'Steht, ab jetzt regelmäßig.' : /geburtstag/i.test(t.titel) ? 'Den vergesse ich nicht.' : /erinner|denk\s+dran|vergiss/i.test(frage) ? 'Ich erinnere dich.' : 'Steht im Kalender.');
-    h.e.classList.remove('vorlaeufig', 'weg'); var wecker = erinnerung(r.hinweis), erinnert = /^Ich erinnere/.test(b.querySelector('.satz').children[1].textContent); info(b, 'glocke', erinnert && wecker === 'Pünktlich zum Termin' ? '' : wecker, 'wecker'); info(b, 'info', h.stoss ? '' : r.warnung, 'warnung'); info(b, 'info', r.notiz || r.annahme, 'annahme');
+    var frage = frageZu(b);
+    satz(b, /geburtstag/i.test(t.titel) ? 'Steht im Kalender.' : t.serie ? 'Steht, ab jetzt regelmäßig.' : /erinner|denk\s+dran|vergiss/i.test(frage) ? r.nurOffen ? 'Ich erinnere dich, wenn AP dann offen ist.' : 'Ich erinnere dich.' : 'Steht im Kalender.');
+    h.e.classList.remove('vorlaeufig', 'weg'); info(b, 'info', '', 'speichert'); var wecker = erinnerung(r.hinweis), erinnert = /^Ich erinnere/.test(b.querySelector('.satz').children[1].textContent); info(b, 'glocke', erinnert && r.nurOffen ? 'Ist AP zu, kommt noch keine Mitteilung. Stell dir für Wichtiges zusätzlich einen Wecker.' : erinnert && wecker === 'Pünktlich zum Termin' ? '' : wecker, 'wecker'); info(b, 'info', h.stoss || h.blick && !h.blick.e.hidden ? '' : r.warnung, 'warnung'); info(b, 'info', r.notiz || r.annahme, 'annahme');
     beweglich(b, h, r, b.apAuftrag || { aktion: 'nachricht', text: frage });
     h.kn.textContent = ''; if (!t.serie) { if (!t.ganz) h.kn.append(knopf('+1 Std', function () { h.schiebe(60); })); h.kn.append(knopf('+1 Tag', function () { h.schiebe(1440); })); }
     h.kn.append(knopf('Doch nicht', function () { h.absage(); }, 'leise'));
@@ -84,18 +87,18 @@
   function beweglich(b, h, r, auftrag) {
     var schritte = []; h.spuren = h.spuren || []; if (h.spuren.indexOf(r) < 0) h.spuren.push(r);
     function wohin(alt, neu, ganz) { var uhr = !ganz && hhmm(neu); return alt.toDateString() === neu.toDateString() ? ' auf ' + uhr : ganz || hhmm(alt) === uhr ? ' auf ' + tagKurz(neu) : ''; }   // Tag und Uhrzeit zugleich stehen groß darunter
-    function zurueckTaste() { var l = schritte.length, z = l && new Date(+new Date(h.t.start) - schritte[l - 1] * 6e4); rueck(b, l ? 'Zurück' : '', function () { haptik(); h.schiebe(-schritte[schritte.length - 1], true); }, l && 'Zurück auf ' + (z.toDateString() === new Date(h.t.start).toDateString() ? '' : tagKurz(z) + ', ') + (h.t.ganz ? '' : hhmm(z))); }
+    function zurueckTaste() { var l = schritte.length, z = l && new Date(+new Date(h.t.start) - schritte[l - 1] * 6e4); rueck(b, !l ? '' : z.toDateString() === new Date(h.t.start).toDateString() ? 'Doch ' + hhmm(z) : 'Doch am ' + z.getDate() + '.', function () { haptik(); h.schiebe(-schritte[schritte.length - 1], true); }); }
     function notiere(neu) { h.spuren.forEach(function (x) { if (x.typ === 'geaendert') x.termin = Object.assign({}, neu); else { x.start = neu.start; x.ende = neu.ende; x.wann = ''; } merken(x); }); }
     h.schiebe = function (min, zurueck) {
       var alt = new Date(h.t.start), mal = 0; if (zurueck) schritte.pop(); else schritte.push(min);
-      schnellVerschieben(h.t, min, function (neu) {
+      h.selbst = true; schnellVerschieben(h.t, min, function (neu) {
         var d = new Date(neu.start), gescheitert = mal++ && +d === +alt, warte = (b.apBis || 0) - performance.now(); if (gescheitert) { if (zurueck) schritte.push(-min); else schritte.pop(); }
         notiere(neu); function male() {
           h.setze(neu); info(b, 'info', '', 'warnung'); info(b, 'info', '', 'annahme');
           var wo = wohin(gescheitert ? new Date(+alt + min * 6e4) : alt, d, neu.ganz); satz(b, gescheitert ? 'Steht weiter' + (wo || ' wie vorher') + '.' : zurueck ? 'Wieder' + (wo || ' wie vorher') + '.' : 'Verschoben' + wo + '.'); zurueckTaste();
         }
         if (warte > 0) setTimeout(male, warte); else male();   // erst ankommen, dann rollt die Uhr weiter. Der Auftrag ist längst unterwegs
-      });
+      }); h.selbst = false;
     };
     h.uebernimm = function (neu, war) {   // der Server hat schon verschoben, hier wird es sichtbar
       var min = Math.round((new Date(neu.start) - war) / 6e4); schritte.push(min); function male() { h.setze(Object.assign({}, neu)); satz(b, 'Verschoben' + wohin(war, new Date(neu.start), neu.ganz) + '.'); zurueckTaste(); }
@@ -103,14 +106,14 @@
     };
     h.absage = function (ganzeSerie) {
       var t = h.t, serie = !!t.serie && (ganzeSerie || r.typ === 'eingetragen'), st = serie ? null : t.start; h.kn.inert = true; h.e.classList.add('weg'); rueck(b); satz(b, 'Nehme ich wieder raus …', 'denkt'); haptik();
-      terminLokalWeg(t.id, st);   // sofort weg, der Server bestätigt danach
+      h.selbst = true; terminLokalWeg(t.id, st); h.selbst = false;   // sofort weg, der Server bestätigt danach
       function bleibt(m) { toast(rein(m)); h.kn.inert = false; h.e.classList.remove('weg'); satz(b, 'Steht noch im Kalender.'); aktualisieren(); }
       einreihen({ aktion: 'loeschen', id: t.id, start: st, serie: serie }, {
         ok: function (a) {   // „Den lösche ich lieber nicht“ heißt: er steht noch da
-          if (a.fehler || !/\braus\b|nicht mehr/.test(a.text || '')) return bleibt(a.text || 'Löschen hat nicht geklappt.');
+          if (a.fehler || !/\braus\b|nicht mehr/.test(a.text || '')) return bleibt(a.text || 'Löschen hat nicht geklappt. Versuch es nochmal.');
           satz(b, a.text); h.spuren.forEach(function (x) { x.weg = true; merken(x); }); raus(b); b.append(wieder(b, r, t, auftrag)); aktualisieren();
         },
-        fehler: function () { bleibt('Löschen hat nicht geklappt.'); }
+        fehler: function () { bleibt('Löschen hat nicht geklappt. Versuch es nochmal.'); }
       });
     };
   }
@@ -129,7 +132,26 @@
   function klein(b, t, weg) {   // aus dem Verlauf: eine ruhige Zeile. Antippen öffnet den Termin
     var s = new Date(t.start), k = el('button', 'karte klein tippbar' + (weg ? ' weg' : new Date(t.ende || t.start) < Date.now() ? ' vorbei' : '')), was = el('span', 'k-was'); k.type = 'button'; k.disabled = !!weg;
     var tag = el('span', null, t.regel || wannTag(t)); if (!t.regel) tag.apTermin = t; was.append(el('b', null, t.titel), tag); k.append(el('span', 'k-uhr', t.ganz ? s.getDate() + '.' + (s.getMonth() + 1) + '.' : hhmm(s)), was);
-    k.onclick = function () { oeffneTermin(t); }; b.append(k); return k;
+    k.onclick = function () { oeffneTermin(t); }; k.apT = t; b.append(k); return k;
+  }
+  // Woanders verschoben, umbenannt oder gelöscht (Kalender, Tageslinie): Die Antwort im Gespräch zieht nach, sonst stünde dort die alte Zeit. neu(t) liefert den geänderten Termin, ohne neu ist er weg
+  function nach(id, start, neu) {
+    var selbst = false, da = false, ruhig = [].filter.call(blatt.querySelectorAll('.klein'), function (k) { return !k.classList.contains('weg') && meint(k.apT); });
+    function meint(t) { return !!t && t.id === id && (!start || +new Date(t.start) === +new Date(start)); }
+    [].forEach.call(blatt.querySelectorAll('.msg'), function (b) {
+      var h = b.apHeld; if (!h || !h.schiebe || h.e.classList.contains('weg') || !meint(h.t)) return; if (h.selbst) { selbst = true; return; }
+      info(b, 'info', '', 'warnung'); info(b, 'info', '', 'annahme'); rueck(b); if (neu) { h.setze(neu(h.t)); return; } raus(b); h.e.classList.add('weg'); h.e.disabled = true; satz(b, 'Ist gelöscht.');
+    });
+    if (selbst) return;   // kam aus dem Gespräch: das erzählt es schon selbst
+    VERLAUF.forEach(function (v) {
+      var r = v.r, t = r && !r.weg && (r.typ === 'eingetragen' ? r : r.typ === 'geaendert' ? r.termin : null), n; if (!meint(t)) return; da = true; if (!neu) { r.weg = true; return; }
+      n = neu(t); t.start = n.start; t.ende = n.ende; t.titel = n.titel; if (r === t) r.wann = '';
+    });
+    ruhig.forEach(function (k) {
+      var t = k.apT, d, was = k.querySelector('.k-was'); if (!neu) { k.classList.add('weg'); k.disabled = true; return; }
+      if (meint(t)) Object.assign(t, neu(t)); d = new Date(t.start); k.querySelector('.k-uhr').textContent = t.ganz ? d.getDate() + '.' + (d.getMonth() + 1) + '.' : hhmm(d); was.firstChild.textContent = t.titel; if (!t.regel) was.lastChild.textContent = wannTag(t);
+    });
+    if (da) try { localStorage.setItem('ap_verlauf', JSON.stringify(VERLAUF)); } catch (e) {}
   }
 
   // ── Mehrere Termine ── nach Tagen, jeder mit seinem Farbpunkt wie auf der Linie darüber
@@ -166,7 +188,10 @@
     var uebrig = offen.length - Math.min(6, zeigen.length), fuss = el('button', 'l-fuss'); fuss.type = 'button'; fuss.onclick = function () { zeigeAnsicht(r.name); };
     if (uebrig > 0) fuss.append(stapel(offen.filter(function (x) { return zeigen.slice(0, 6).indexOf(x) < 0; }).slice(0, 3), mit, r.name), el('span', null, (hinzu ? 'Dazu ' : 'Noch ') + uebrig + (uebrig === 1 ? ' weitere Sache' : ' weitere'))); else fuss.append(el('span', null, r.listenTitel || 'Liste'));
     fuss.append(el('b', null, 'Öffnen')); box.append(fuss); b.append(box);
-    if (hinzu) { var kn = el('div', 'knoepfe'); kn.append(knopf('Doch nicht', function () { haptik(); neu.forEach(function (x, i) { listeAktion({ aktion: 'liste_weg', name: r.name, id: zeilen[i] ? zeilen[i].apNr : x.id }); }); box.remove(); kn.remove(); satz(b, neu.length === 1 ? 'Ist wieder runter von der Liste.' : 'Sind wieder runter von der Liste.'); r.weg = true; r.titel = 'Wieder von der Liste genommen.'; r.eintraege = []; merken(r); var zu = el('div', 'knoepfe'); zu.append(knopf('Doch wieder drauf', function () { haptik(); neu.forEach(function (x) { listeAktion({ aktion: 'liste_neu', name: r.name, text: x.text }); }); zu.remove(); satz(b, neu.length === 1 ? 'Steht wieder drauf.' : 'Stehen wieder drauf.'); r.titel = 'Steht auf der Liste.'; merken(r); })); b.append(zu); }, 'leise')); b.append(kn); }
+    if (hinzu) { var kn = el('div', 'knoepfe'), frage = frageZu(b).replace(/[.!\s]+$/, ''); if (r.name === 'todo') kn.append(knopf('Erinnere mich daran', function () { senden('Erinnere mich daran'); }));   // die Uhrzeit ist ein Angebot, keine Pflichtfrage
+      function runter() { neu.forEach(function (x, i) { listeAktion({ aktion: 'liste_weg', name: r.name, id: zeilen[i] ? zeilen[i].apNr : x.id, still: true }); }); box.remove(); kn.remove(); satz(b, neu.length === 1 ? 'Ist wieder runter von der Liste.' : 'Sind wieder runter von der Liste.'); r.weg = true; r.titel = 'Wieder von der Liste genommen.'; r.eintraege = []; merken(r); }   // still: Zurück geht es gleich hier, da braucht es nicht noch eine Meldung
+      if (r.name === 'einkauf' && neu.length < 3 && /\s(?:(?:ab|mit)?hol(?:en|e)?|besorgen?|mitbringen|bestellen?|einlösen)$/i.test(frage) && !/liste|zettel/i.test(frage)) kn.append(knopf('Lieber als To\u2011do', function () { runter(); senden(frage.charAt(0).toUpperCase() + frage.slice(1) + ' auf die To-do-Liste'); }));   // „Tabletten holen“ kann beides sein
+      kn.append(knopf('Doch nicht', function () { haptik(); runter(); var zu = el('div', 'knoepfe'); zu.append(knopf('Doch wieder drauf', function () { haptik(); neu.forEach(function (x) { listeAktion({ aktion: 'liste_neu', name: r.name, text: x.text }); }); zu.remove(); satz(b, neu.length === 1 ? 'Steht wieder drauf.' : 'Stehen wieder drauf.'); r.titel = 'Steht auf der Liste.'; merken(r); })); b.append(zu); }, 'leise')); b.append(kn); }
   }
   function stapel(l, mit, name) { var s = el('span', 'k-stapel'); if (!mit) { s.append(ico(name === 'todo' ? 'todo' : 'listen')); return s; } l.forEach(function (x) { var f = el('span', 'fassung klein'); f.append(apSymbole.bild(x.text)); s.append(f); }); return s; }
 
@@ -190,9 +215,12 @@
   }
   function fuelle(t) { feld.value = t; feld.dispatchEvent(new Event('input', { bubbles: true })); feld.focus(); try { feld.setSelectionRange(t.length, t.length); } catch (e) {} }
   function frage(b, r) {
-    var l = (r.vorschlaege || []).filter(Boolean).slice(0, 4), t = rein(r.text), kurz; if (l.length || r.ergaenzen) t = t.replace(/\s*(Schreib\s+)?zum Beispiel:?\s*„[^“]*“\s*$/i, '');   // das Beispiel ist für Siri, hier stehen Knöpfe
+    var l = (r.vorschlaege || []).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).slice(0, 4), t = rein(r.text), kurz; if (l.length || r.ergaenzen) t = t.replace(/\s*(Schreib\s+)?zum Beispiel:?\s*„[^“]*“\s*$/i, '');   // das Beispiel ist für Siri, hier stehen Knöpfe
     satz(b, t); if (!l.length && !r.ergaenzen) return beispiele(b, t);
-    var box = el('div', 'karte auswahl knoepfe vorschlaege'); kurz = r.einzeln ? l : kurzform(l);
+    var box = el('div', 'karte auswahl knoepfe vorschlaege'), was = /^Gern! Wann denn/.test(t) && (l[l.length - 1].match(/^\S+ \S+ Uhr (.+)$/) || [])[1];
+    if (was) {   // vielleicht ist es gar kein Termin: Was AP nicht als einen erkennt, darf auch auf eine Liste
+      l = l.filter(function (v) { return !/ auf die To-do-Liste$/.test(v); }); kurz = kurzform(l); if (!katFarbe({ titel: was })) [' auf die To-do-Liste', / /.test(was) && /[a-zäöüß]en$/.test(was) || was.split(' ').length > 3 ? '' : ' auf die Einkaufsliste'].filter(Boolean).forEach(function (x) { l.push(was + x); kurz.push('A' + x.slice(2)); });
+    } else kurz = r.einzeln ? l : kurzform(l);
     l.forEach(function (v, i) { var k = el('button', 'wahl pille'); k.type = 'button'; k.append(el('span', null, kurz[i]), ico('rechts')); if (kurz[i] !== v) k.setAttribute('aria-label', v); k.onclick = function () { if (r.einzeln && box.children.length > 1) k.remove(); else box.remove(); senden(v); }; box.append(k); });
     if (r.ergaenzen) { var e = el('button', 'wahl pille'); e.type = 'button'; e.append(el('span', null, r.ergaenzen.trim() + ' …'), ico('stift')); e.onclick = function () { fuelle(r.ergaenzen); }; box.append(e); }
     b.append(box);
@@ -212,7 +240,8 @@
     else if (r.typ === 'liste') agenda(b, r, alt);
     else if (r.typ === 'liste2') { liste(b, r, alt); if (!alt && Array.isArray(r.eintraege) && !r.weg && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege); }
     else if (r.typ === 'tagesplan') tagesplan(b, r, alt);
-    else if (r.abgesagt) { satz(b, r.abgesagt.titel.length < 24 ? r.abgesagt.titel + ' ist abgesagt.' : 'Ist abgesagt.'); if (!r.zurueck) { klein(b, r.abgesagt, true); if (!alt) b.append(wieder(b, r, r.abgesagt)); } }
+    else if (r.typ === 'hilfe') { satz(b, r.text); if (!alt) b.append(starts()); }
+    else if (r.abgesagt) { satz(b, /doppelt da/.test(r.text || '') ? 'Stand doppelt da. Einer ist gelöscht, einer ist noch drin.' : r.abgesagt.titel.length < 24 ? r.abgesagt.titel + ' ist gelöscht.' : 'Ist gelöscht.'); if (!r.zurueck) { klein(b, r.abgesagt, true); if (!alt) b.append(wieder(b, r, r.abgesagt)); } }
     else if (alt) satz(b, r.text); else frage(b, r);
   }
   function geaendert(b, r) {   // Die Uhr rollt vom alten auf den neuen Stand. Das zeigt, was sich geändert hat
@@ -228,7 +257,7 @@
     }
     zeige(b, r);
   }
-  function vorlaeufig(b, t) { leeren(b); held(b, t).e.classList.add('vorlaeufig'); satz(b, 'Trag ich ein …', 'denkt'); }
+  function vorlaeufig(b, t) { if (ERINNERN.test(frageZu(b))) t = Object.assign({}, t, { vorher: [0] }); leeren(b); held(b, t).e.classList.add('vorlaeufig'); satz(b, 'Trag ich ein …', 'denkt'); }
   function denkt(b) {   // kein Schauspiel: Der Punkt wartet nur so lange, wie AP wirklich wartet
     leeren(b); var t = el('span', 'tippt'), s = el('span'); t.append(licht('denkt'), s); s.appendChild(el('span', 'unsichtbar', 'AP antwortet')); b.append(t);
     setTimeout(function () { if (b.contains(t) && !offline) apBew.text(s, 'Einen Moment noch …'); }, 3500);
@@ -241,9 +270,9 @@
 
   // ── Wechsel ── Frage und Antwort gehören zusammen. Der letzte füllt den Schirm, jede neue Frage beginnt oben auf leerer Bühne
   var seite = document.getElementById('chatScroll'), blatt = document.getElementById('chat'), haftet = true;
-  function wechsel(wer, zeit) {
+  function wechsel(wer, zeit, mit) {   // mit: weitere Antwort auf denselben Satz
     var w = blatt.lastElementChild, tag = tagSchluessel(zeit), war = wechsel.war, z = zeit.getTime(); if (w && !w.classList.contains('wechsel')) w = null;
-    if (wer === 'ap' && w && !w.classList.contains('empfang') && !w.querySelector('.zeile.ap')) return w;
+    if (wer === 'ap' && w && !w.classList.contains('empfang') && (mit || !w.querySelector('.zeile.ap'))) { if (mit) w.classList.add('mehrere'); return w; }
     w = el('div', 'wechsel'); if (!war || war.tag !== tag || z - war.z > 9e5) { var tr = el('div', 'tagtrenner'); tr.append(el('span', null, tagName(zeit) + ', ' + hhmm(zeit))); w.append(tr); }
     wechsel.war = { tag: tag, z: z }; w.apZeit = z; blatt.appendChild(w); return w;
   }
@@ -251,10 +280,19 @@
   function sicht() {   // beides steht am Gespräch, nicht an der ganzen Seite, sonst rechnet der Browser dort jedes Element neu
     if (!blatt.offsetParent) return; var hoch = BREIT.matches ? seite.clientHeight : 0; if (hoch) blatt.style.setProperty('--hoch', hoch + 'px'); var h = rollt().clientHeight; if (h) blatt.style.setProperty('--sicht', h + 'px');
   }
-  function platz() {   // Rollstand, bei dem der letzte Wechsel oben beginnt. Ohne getBoundingClientRect, damit laufende Bewegungen nicht mitzählen
-    var r = rollt(), w = blatt.lastElementChild, y = 0, e = w; if (!w || !w.offsetParent || !r.clientHeight) return null;
-    for (; e && e !== r && r.contains(e); e = e.offsetParent) y += e.offsetTop; if (e !== r) y -= r.offsetTop;
-    return Math.max(0, Math.min(r.scrollHeight - r.clientHeight, y - parseFloat(getComputedStyle(r).paddingTop)));
+  function ort(e, r) { var y = 0; for (; e && e !== r && r.contains(e); e = e.offsetParent) y += e.offsetTop; return e === r ? y : y - r.offsetTop; }   // ohne getBoundingClientRect, damit laufende Bewegungen nicht mitzählen
+  // Rollstand, bei dem der letzte Wechsel oben beginnt. Ist es dafür zu eng (Tastatur offen, kleines Handy), geht die Antwort vor:
+  // Dein Satz rutscht so weit hinaus, bis Uhrzeit und Titel ganz zu sehen sind, höchstens bis die Antwort oben beginnt
+  function platz() {
+    var r = rollt(), w = blatt.lastElementChild; if (!w || !w.offsetParent || !r.clientHeight) return null;
+    var c = getComputedStyle(r), y = ort(w, r), a = w.querySelector('.zeile.ap'), h = a && !w.classList.contains('mehrere') && a.querySelector('.held'), frei = r.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), eng;
+    if (a) {
+      var ganz = w.lastElementChild.offsetTop + w.lastElementChild.offsetHeight - w.firstElementChild.offsetTop, ab = ort(a, r) - y, weg = 0;
+      if (!w.classList.contains('mehrere') && ganz > frei && ganz - frei <= ab + 14) weg = ganz - frei;   // dann sind auch die Knöpfe unter der Antwort im Bild
+      else if (h || document.documentElement.hasAttribute('data-tastatur')) { eng = h ? ort(h, r) - y + h.offsetHeight : ganz; weg = Math.max(0, Math.min(ab, eng - frei)); }
+      y += weg > 14 ? Math.max(weg, ab) : weg;   // lieber ganz hinaus als halb unter dem Kopf, soweit darunter Platz ist
+    }
+    return Math.max(0, Math.min(r.scrollHeight - r.clientHeight, y - parseFloat(c.paddingTop)));
   }
   // Der Inhalt sitzt sofort richtig, sichtbar rückt er von seiner alten Stelle nach. So bleibt es flüssig, und der Finger kann jederzeit übernehmen
   var ZUG = { dauer: .4, daempf: .92 }, gang = new apBew.Wert([], 0, .4), hub = new apBew.Wert([], 0, .4);
@@ -263,26 +301,35 @@
     var r = rollt(), j = war || gang.jetzt(), weit = r.clientHeight * 1.5, d = r.scrollTop - vor + j.x; if (!war) gang.setze(0); if (apBew.ruhig() || Math.abs(d) < 1) return 0; d = Math.max(-weit, Math.min(weit, d));
     gang.teile = [].slice.call(blatt.children, Math.abs(d) > r.clientHeight ? -3 : -2).filter(function (e) { return !e.hidden; }).map(function (e) { return [e, apBew.schiebY]; }); gang.zu(0, { von: d, tempo: j.v, art: ZUG, gerade: true }); return d;
   }
-  function buehne(sanft) { sicht(); var z = platz(), r = rollt(), vor = r.scrollTop; if (z === null) return; haftet = true; if (!sanft) gang.setze(0); if (Math.abs(z - vor) < 1) return; r.scrollTop = z; if (sanft) ruecken(vor); }
+  var hand = false;   // hat seit dem letzten eigenen Rollen jemand selbst gescrollt? Wird die Antwort beim Laden kurz kürzer, rückt der Browser den Rollstand auch von allein
+  function buehne(sanft) { sicht(); var z = platz(), r = rollt(), vor = r.scrollTop; if (z === null) return; haftet = true; hand = false; if (!sanft) gang.setze(0); if (Math.abs(z - vor) < 1) return; r.scrollTop = z; if (sanft) ruecken(vor); }
   function anhalten() { if (!gang.a) return; var x = gang.jetzt().x; gang.setze(0); rollt().scrollTop -= x; }   // der Finger hat Vorrang: aus dem Rest der Bewegung wird echter Rollstand
   [seite, blatt].forEach(function (r) {
     ['pointerdown', 'wheel', 'touchstart'].forEach(function (a) { r.addEventListener(a, anhalten, { passive: true }); });
-    r.addEventListener('scroll', function () { if (r !== rollt() || !blatt.offsetParent || window.gestartet !== 2) return; var z = platz(); haftet = z !== null && r.scrollTop > z - 40; if (haftet) $('neuUnten').hidden = true; }, { passive: true });
+    ['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(function (a) { r.addEventListener(a, function (e) { if (a !== 'pointerdown' || e.pointerType === 'mouse') hand = true; }, { passive: true }); });
+    r.addEventListener('scroll', function () { if (r !== rollt() || !blatt.offsetParent || window.gestartet !== 2 || haftet && !hand) return; var z = platz(); haftet = z !== null && r.scrollTop > z - 40; if (haftet) $('neuUnten').hidden = true; }, { passive: true });
   });
-  if (window.ResizeObserver) new ResizeObserver(function () { sicht(); if (haftet && window.gestartet === 2) buehne(!!gang.a); }).observe(seite);   // schrumpft das Feld beim Absenden, gleitet es einfach weiter
+  var tastatur = false;
+  if (window.ResizeObserver) new ResizeObserver(function () {   // schrumpft das Feld beim Absenden, gleitet es einfach weiter. Geht die Tastatur auf oder zu, rückt das Gespräch weich nach
+    var t = document.documentElement.hasAttribute('data-tastatur'), neu = t !== tastatur; tastatur = t; sicht(); if (haftet && window.gestartet === 2) buehne(neu || !!gang.a);
+  }).observe(seite);
   function unterwegs() { return !haftet; }
 
   // ── Begrüßung ── die leere Bühne. Jeder Vorschlag ist etwas, das AP wirklich kann
   var STARTS = [['uhr', 'Morgen um 16 Uhr ', '…'], ['einkauf', '', '… auf die Einkaufsliste', ' auf die Einkaufsliste'], ['glocke', 'In 20 Minuten ', '…'], ['kal', 'Was steht heute noch an?', '', null]];
-  function empfang() {
-    var w = blatt.querySelector('.empfang') || el('div', 'wechsel empfang'), h = new Date().getHours(), name = apName().trim(), p = el('p', 'satz'), box = el('div', 'karte auswahl'), alt = blatt.querySelector('.wechsel:not(.empfang)');
-    var wort = !alt ? 'Schön, dass du da bist' : h >= 5 && h < 11 ? 'Guten Morgen' : h >= 18 && h < 23 ? 'Guten Abend' : 'Hallo'; w.textContent = '';
-    p.append(licht(), el('span', null, wort + (name ? ', ' + name : '') + '.')); w.append(p, el('h2', 'g-frage', 'Woran soll ich denken?'));
+  function starts() {   // steht auf der leeren Bühne und als Antwort auf „Was kannst du?“
+    var box = el('div', 'karte auswahl');
     STARTS.forEach(function (x) {
       var k = el('button', 'wahl'), f = el('span', 'fassung klein'), t = el('span'); k.type = 'button'; f.append(ico(x[0])); f.setAttribute('aria-hidden', 'true'); if (x[1]) t.append(document.createTextNode(x[1])); if (x[2]) { var i = x[2].indexOf('…'), r = x[2].slice(i + 1); t.append(el('i', null, '…')); if (r) t.append(document.createTextNode(r)); }
       k.append(f, t, ico(x[3] === null ? 'rechts' : 'stift')); box.append(k);
       k.onclick = function () { haptik(); if (x[3] === null) { senden(x[1]); return; } fuelle(x[3] || x[1]); if (x[3]) try { feld.setSelectionRange(0, 0); } catch (e) {} };
     });
+    return box;
+  }
+  function empfang() {
+    var w = blatt.querySelector('.empfang') || el('div', 'wechsel empfang'), h = new Date().getHours(), name = apName().trim(), p = el('p', 'satz'), box = starts(), alt = blatt.querySelector('.wechsel:not(.empfang)');
+    var wort = !alt ? 'Schön, dass du da bist' : h >= 5 && h < 11 ? 'Guten Morgen' : h >= 18 && h < 23 ? 'Guten Abend' : 'Hallo'; w.textContent = '';
+    p.append(licht(), el('span', null, wort + (name ? ', ' + name : '') + '.')); w.append(p, el('h2', 'g-frage', 'Woran soll ich denken?'));
     w.append(box); if (alt) { var z = el('button', 'zuvor'); z.type = 'button'; z.append(ico('uhr'), el('span', null, 'Früheres Gespräch')); z.onclick = function () { var r = rollt(), v = w.previousElementSibling; if (v) r.scrollTo({ top: Math.max(0, r.scrollTop + v.getBoundingClientRect().top - r.getBoundingClientRect().top - parseFloat(getComputedStyle(r).paddingTop)), behavior: apBew.ruhig() ? 'auto' : 'smooth' }); }; w.append(z); }
     w.apZeit = Date.now(); if (blatt.lastElementChild !== w) blatt.appendChild(w); wechsel.war = null; return w;
   }
@@ -304,7 +351,7 @@
   function steig(e, warte, y) { apBew.spiel(e, [{ opacity: 0, transform: 'translateY(' + (y || 14) + 'px)' }, { opacity: 1, transform: 'none' }], 300 + warte, 'cubic-bezier(.2,.8,.2,1)'); }
   function auftritt(ich, b) {   // Frage und Antwort kommen als ein Stück aus dem Feld: Dein Satz führt, die Antwort hängt an ihm. So kreuzt sich nichts
     var h = hebt, r = rollt(), w = b.closest('.wechsel'), l = b.querySelector('.lichtpunkt'), e = b.apHeld && b.apHeld.e, u = e && e.querySelector('.h-uhr'), t = e && e.querySelector('.h-titel'), war = gang.jetzt(), vor, z, y = 0; hebt = null; if (h && performance.now() - h.z > 250) h = null;
-    gang.setze(0); hub.setze(0); vor = r.scrollTop; sicht(); z = platz(); haftet = true; if (z === null) return; r.scrollTop = z; if (apBew.ruhig()) return;
+    gang.setze(0); hub.setze(0); vor = r.scrollTop; sicht(); z = platz(); haftet = true; hand = false; if (z === null) return; r.scrollTop = z; if (apBew.ruhig()) return;
     var c = getComputedStyle(ich), rand = [parseFloat(c.paddingLeft), parseFloat(c.paddingTop)], orte = [ich, l, u, t].map(function (x) { return x && x.getBoundingClientRect(); });   // erst alles messen, dann alles bewegen: ein Layout statt fünf
     y = ruecken(vor, war); if (h && h.feld) { var hoch = h.feld.top - rand[1] - orte[0].top - y; if (hoch > 1) { hub.teile = [[w, hebeY]]; hub.zu(0, { von: hoch, art: ZUG, gerade: true }); y += hoch; } }
     orte = orte.map(function (o) { return o && { left: o.left, top: o.top + y, width: o.width, height: o.height }; });   // da steht jetzt alles, denn der ganze Wechsel ist um y versetzt
@@ -333,5 +380,5 @@
   }
   setInterval(function () { if (!document.hidden && blatt.offsetParent) [].forEach.call(blatt.querySelectorAll('.h-tag, .k-was > span'), function (e) { if (e.apTermin) { var t = wannTag(e.apTermin); if (e.textContent !== t) e.textContent = t; } }); }, 30000);
 
-  window.apGespraech = { rein: rein, zeige: zeige, satz: satz, vorlaeufig: vorlaeufig, denkt: denkt, lage: lage, schief: schief, wechsel: wechsel, welle: welle, buehne: buehne, bleib: function () { haftet = true; }, unterwegs: unterwegs, rollt: rollt, empfang: empfang, auf: auf, heben: heben, auftritt: auftritt, entfalten: entfalten, aendern: aendern, steht: steht, knopf: knopf, info: info, licht: licht, fuelle: fuelle, kurzform: kurzform, tagWort: tagWort, tagLang: tagLang, spanne: spanne, breit: function () { return BREIT.matches; } };
+  window.apGespraech = { rein: rein, zeige: zeige, satz: satz, vorlaeufig: vorlaeufig, denkt: denkt, lage: lage, schief: schief, wechsel: wechsel, welle: welle, buehne: buehne, bleib: function () { haftet = true; }, unterwegs: unterwegs, rollt: rollt, empfang: empfang, auf: auf, heben: heben, auftritt: auftritt, entfalten: entfalten, aendern: aendern, nach: nach, steht: steht, knopf: knopf, info: info, licht: licht, fuelle: fuelle, kurzform: kurzform, tagWort: tagWort, tagLang: tagLang, spanne: spanne, breit: function () { return BREIT.matches; } };
 })();

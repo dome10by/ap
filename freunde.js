@@ -7,7 +7,7 @@
     function knopf(text, klasse, fn) { var b = neu('button', klasse, text); b.type = 'button'; b.onclick = fn; return b; }
     function fehlerText(e) { return e && e.oft ? 'Das ging zu schnell hintereinander. Warte eine Minute.' : e && e.netz ? 'Dafür brauchst du Internet. Versuch es gleich nochmal.' : e && e.abgemeldet ? 'Dieses Gerät ist abgemeldet. Melde dich neu an.' : 'Das hat nicht geklappt. Versuch es bitte nochmal.'; }
     function nachricht(mail) {
-      return 'Hey, ich hab dich zu AP eingeladen. Das ist ein Assistent für Termine, Listen und alles, woran du denken willst.\n\nSo richtest du es ein:\n' + new URL('anleitung.html', location.href).href.split('#')[0] + '\n\nTippe beim Anmelden auf „Mit E-Mail weiter“ und nimm diese Adresse: ' + mail;
+      return 'Hey, ich hab dich zu AP eingeladen. Du schreibst einfach, was ansteht, und AP macht daraus Termine, Einkauf und To‑dos.\n\nHier geht es los:\n' + new URL('./?einladung', location.href).href + '\n\nNimm für dein Konto diese Adresse: ' + mail;
     }
     var alles = neu('div', 'freunde'), form = neu('form', 'fr-form'), feld = neu('input'), los = neu('button', 'knopf', 'Einladen'), note = neu('p', 'fr-note'), karte = neu('div', 'gastbox fr-karte'), liste = neu('div', 'gastbox geraete fr-liste'), name = neu('label', null, 'E-Mail-Adresse');
     alles.appendChild(neu('p', 'hinweisleise', 'Nur eingeladene Adressen können ein AP-Konto erstellen. Einladen kann nur dein Konto.'));
@@ -40,7 +40,7 @@
     }
     form.onsubmit = function () {
       var m = feld.value.trim().toLowerCase();
-      if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/.test(m)) { note.textContent = 'Schau nochmal auf die E-Mail-Adresse.'; feld.focus(); return false; }
+      if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/.test(m)) { note.textContent = 'Schau nochmal auf die E‑Mail‑Adresse.'; feld.focus(); return false; }
       los.disabled = true; note.textContent = 'Einen Moment …'; karte.hidden = true;
       netz.einladen(m).then(function (wie) { los.disabled = false; feld.value = ''; feld.blur(); note.textContent = ''; karteZeigen(m, wie === 'schon' ? m + ' war schon eingeladen' : m + ' ist eingeladen'); return malen(); }, function (e) { los.disabled = false; note.textContent = fehlerText(e); });
       return false;

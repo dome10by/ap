@@ -1,19 +1,36 @@
-// AP – Mitteilungen aufs Handy (Schalter in den Einstellungen). Der Versand steckt im Google-Teil: google/Push.gs.
+// AP – Mitteilungen aufs Handy (Schalter in den Einstellungen). Mit AP-Link verschickt der Google-Teil (google/Push.gs), mit AP-Konto der eigene Dienst (zukunft/push), sobald er eingeschaltet ist.
 // Nichts passiert ungefragt: Erst der Tipp auf „Einschalten“ fragt nach der Erlaubnis.
 // ap_push = { konto, am }: dieses Gerät ist für dieses AP-Konto angemeldet.
 (function () {
+  var GOOGLE_NEU = window.GOOGLE_ALT || 'Dafür muss dein AP bei Google einmal aktualisiert werden.';   // fehlt nur, solange ein Update erst halb angekommen ist
   var widget = document.querySelector('#blattThema .widgetbox');
   if (!widget || typeof api !== 'function') return;
   var MIN_VERSION = 4;   // AP_VERSION in google/Robust.gs, ab der es Push gibt
-  var titel = el('label', null, 'Erinnerungen als Mitteilung'), box = el('div'), info = el('div', 'hinweisleise');
-  box.id = 'pushBox'; info.id = 'pushInfo'; info.setAttribute('role', 'status');
+  var titel = el('label', null, 'Erinnerungen als Mitteilung'), box = el('div'), info = el('div', 'hinweisleise'), ehrlich = el('div', 'gastbox');
+  box.id = 'pushBox'; info.id = 'pushInfo'; info.setAttribute('role', 'status'); ehrlich.id = 'erinnertBox'; ehrlich.append(el('b'), el('p'));
   var vor = widget.previousElementSibling;
-  [titel, box, info].forEach(function (x) { vor.parentNode.insertBefore(x, vor); });
+  [ehrlich, titel, box, info].forEach(function (x) { vor.parentNode.insertBefore(x, vor); });
+  // Wer schickt? null: niemand, dann erinnert AP nur, solange es offen ist
+  var GOOGLE = {
+    kennung: function () { return kontoKennung(); },
+    schluessel: function () { return api({ aktion: 'push_schluessel' }).then(function (r) { if (!r.schluessel) throw new Error('alt'); return r.schluessel; }); },
+    an: function (abo) { return api({ aktion: 'push_an', abo: abo }); },
+    aus: function (adresse) { return api({ aktion: 'push_aus', endpoint: adresse }); },
+    test: function (adresse) { return api({ aktion: 'push_test', endpoint: adresse }); },
+    stand: function (adresse) { return api({ aktion: 'push_status', endpoint: adresse }); }
+  };
+  function dienst() { return !GAST ? K ? GOOGLE : null : apGast.stand() === 'konto' && window.apKonto && apKonto.push || null; }
+  var steht = false;   // der eigene Dienst antwortet gerade nicht: dann ist auf Mitteilungen kein Verlass
+  // Worauf ist Verlass? 'zu': Mitteilung auch bei geschlossener App. 'aus': ginge, ist hier aber nicht eingeschaltet. 'offen': nur, wenn AP dann offen ist. 'nie': Beispiele
+  window.apErinnert = function () { return !GAST ? an() ? 'zu' : 'aus' : apGast.stand() === 'probe' ? 'nie' : an() && !steht ? 'zu' : 'offen'; };
+  // Steht überall dort, wo man eine Erinnerung einstellt: gleich neben dem Wort „Erinnerung“, also vor der Auswahl. Unter den Knöpfen läse man es erst, wenn man sich schon darauf verlässt
+  window.apNurOffen = function (kopf) { if (apErinnert() === 'offen') kopf.append(' ', el('small', 'nuroffen', 'nur, solange AP offen ist')); };
   var laeuft = false;
 
   function lies() { try { return JSON.parse(localStorage.getItem('ap_push') || 'null'); } catch (e) { return null; } }
   function merken(v) { try { if (v) localStorage.setItem('ap_push', JSON.stringify(v)); else localStorage.removeItem('ap_push'); } catch (e) {} }
-  function an() { var p = lies(); return !!(p && K && p.konto === kontoKennung() && window.Notification && Notification.permission === 'granted'); }
+  function an() { var p = lies(), d = dienst(); return !!(p && d && p.konto === d.kennung() && window.Notification && Notification.permission === 'granted'); }
+  function zone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
   function kann() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function iosImBrowser() {
     var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -27,22 +44,21 @@
     return Promise.race([navigator.serviceWorker.ready, new Promise(function (_, nein) { setTimeout(function () { nein(new Error('sw')); }, 8000); })]);
   }
 
-  function anmelden() {
-    var konto = kontoKennung(), abo;
-    return api({ aktion: 'push_schluessel' }).then(function (r) {
-      if (!r.schluessel) throw new Error('alt');
-      var neu = bytes(r.schluessel);
+  function anmelden(frisch) {   // frisch: Der Dienst kennt dieses Gerät nicht mehr. Dann ist oft auch die alte Adresse tot, also eine neue holen
+    var d = dienst(), konto = d.kennung(), abo;
+    return d.schluessel().then(function (s) {
+      var neu = bytes(s);
       return bereit().then(function (reg) {
         return reg.pushManager.getSubscription().then(function (da) {
           var alt = da && da.options && da.options.applicationServerKey;
-          if (da && alt && String(new Uint8Array(alt)) === String(neu)) return da;
+          if (da && !frisch && alt && String(new Uint8Array(alt)) === String(neu)) return da;
           return (da ? da.unsubscribe() : Promise.resolve()).then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: neu }); });
         });
       });
-    }).then(function (s) { abo = s; return api({ aktion: 'push_an', abo: s.toJSON() }); }).then(function (r) {
-      if (!K || kontoKennung() !== konto) { abo.unsubscribe(); throw new Error('konto'); }   // inzwischen abgemeldet
+    }).then(function (s) { abo = s; return d.an(s.toJSON()); }).then(function (r) {
+      if (!dienst() || dienst().kennung() !== konto) { abo.unsubscribe(); throw new Error('konto'); }   // inzwischen abgemeldet
       if (!r.ok) { var f = new Error('abgelehnt'); f.text = r.text; throw f; }
-      merken({ konto: konto, am: Date.now() });
+      merken({ konto: konto, am: Date.now(), zone: zone() });
     });
   }
   // Auf diesem Gerät abmelden. Der Zustelldienst meldet die Adresse danach selbst als ungültig, auch wenn Google gerade nicht erreichbar ist.
@@ -57,16 +73,17 @@
     var b = el('button', 'knopf' + (leise ? ' leise' : ''), text); b.type = 'button'; b.disabled = laeuft; b.onclick = fn; box.appendChild(b); return b;
   }
   function malen(text) {
-    [titel, box, info].forEach(function (x) { x.hidden = !K || GAST; });
+    var d = dienst(), google = d === GOOGLE; [titel, box, info].forEach(function (x) { x.hidden = !d; }); ehrlich.hidden = !GAST || !!d;
+    if (GAST && !d) { var probe = apErinnert() === 'nie'; ehrlich.firstChild.textContent = probe ? 'Beispiele erinnern nicht' : 'AP erinnert dich, wenn es offen ist'; ehrlich.lastChild.textContent = probe ? 'Fang selbst an, dann meldet sich AP zu deinen Terminen, solange es offen ist.' : 'Ist AP zu oder das Handy gesperrt, kommt noch keine Mitteilung. Was du verpasst hast, siehst du beim nächsten Öffnen. Stell dir für Wichtiges zusätzlich einen Wecker.'; }
     box.textContent = '';
-    var v = typeof SERVER_V === 'number' ? SERVER_V : 0;
-    if (iosImBrowser()) info.textContent = 'Am iPhone geht das nur in der installierten App: AP über das Symbol auf dem Home-Bildschirm öffnen und hier einschalten.';
-    else if (!kann()) info.textContent = 'Dieser Browser kann keine Mitteilungen empfangen.';
-    else if (v && v < MIN_VERSION) info.textContent = 'Dafür braucht dein Google-Teil noch das neueste Update (Anleitung: „AP aktualisieren“).';
+    var v = google && typeof SERVER_V === 'number' ? SERVER_V : 0;
+    if (iosImBrowser()) info.textContent = 'Am iPhone geht das nur, wenn du AP über das Symbol auf dem Home‑Bildschirm öffnest.';
+    else if (!kann()) info.textContent = 'Dieser Browser kann das nicht. Nimm Safari oder Chrome.';
+    else if (v && v < MIN_VERSION) info.textContent = GOOGLE_NEU;
     else if (Notification.permission === 'denied') info.textContent = 'Mitteilungen sind für AP gesperrt. Erlaube sie in den Einstellungen deines Geräts unter „Mitteilungen“ und öffne AP neu.';
     else if (an()) {
       knopf('Testmitteilung schicken', true, testen); knopf('Ausschalten', true, ausschalten);
-      info.textContent = 'An. Deine Termin-Erinnerungen kommen auf dieses Gerät, höchstens 1 Minute früher. Erinnert dich auch Google Kalender, schalte es dort aus, sonst kommt alles doppelt.';
+      info.textContent = 'An. Deine Termin-Erinnerungen kommen auf dieses Gerät, höchstens 1 Minute früher.' + (google ? ' Erinnert dich auch Google Kalender, schalte es dort aus, sonst kommt alles doppelt.' : steht ? ' Gerade antwortet der Dienst aber nicht. Bis er wieder läuft, erinnert AP dich nur, wenn es offen ist.' : ' Kommt einmal etwas nicht an, sagt AP es dir beim nächsten Öffnen.');
     } else {
       knopf('Einschalten', false, einschalten);
       info.textContent = 'AP meldet sich dann zu deinen Termin-Erinnerungen direkt auf dem Sperrbildschirm, auch wenn die App zu ist.';
@@ -78,12 +95,12 @@
   function diagnose() {
     if (laeuft || !an() || !kann()) return;
     bereit().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
-      return api({ aktion: 'push_status', endpoint: s ? s.endpoint : '' });
+      return dienst().stand(s ? s.endpoint : '');
     }).then(function (r) {
       if (!r || !r.ok || !an() || laeuft) return;   // alter Google-Teil kennt das nicht
-      if (!r.geraet) return anmelden().then(function () { malen('Dieses Gerät war nicht mehr angemeldet. Jetzt ist es das wieder.'); });
+      if (!r.geraet) return anmelden(true).then(function () { malen('Dieses Gerät war nicht mehr angemeldet. Jetzt ist es das wieder.'); });
       var t = [];
-      if (r.uebergeben) t.push('Zuletzt an den Zustelldienst übergeben: ' + zeit(r.uebergeben) + '.');
+      if (r.angezeigt) t.push('Zuletzt angezeigt: ' + zeit(r.angezeigt) + '.'); else if (r.uebergeben) t.push('Zuletzt verschickt: ' + zeit(r.uebergeben) + '.');
       if (r.fehler && r.fehler >= (r.uebergeben || 0)) t.push('Letzter Versuch ging schief (' + zeit(r.fehler) + '), AP versucht es wieder.');
       if (t.length) info.textContent += ' ' + t.join(' ');
     }).catch(function () {});
@@ -100,7 +117,7 @@
       return anmelden().then(function () { haptik(true); fertig(); toast('Mitteilungen sind an'); });
     }).catch(function (e) {
       fertig(e && e.netz ? 'Keine Verbindung. Versuch es gleich nochmal.' : e && e.text ? e.text
-        : e && e.message === 'alt' ? 'Dafür braucht dein Google-Teil noch das neueste Update (Anleitung: „AP aktualisieren“).' : 'Das hat nicht geklappt. Versuch es gleich nochmal.');
+        : e && e.message === 'alt' ? GOOGLE_NEU : 'Das hat nicht geklappt. Versuch es gleich nochmal.');
     });
   }
   // Nach Neuinstallation sind Mitteilungen still aus: in der installierten App einmal darauf hinweisen
@@ -108,13 +125,13 @@
   function installiert() { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); }
   function weggeklickt(setzen) { try { if (setzen) localStorage.setItem('ap_push_hinweis', '1'); return !!localStorage.getItem('ap_push_hinweis'); } catch (e) { return true; } }
   function hinweis() {
-    var zeigen = !!K && installiert() && kann() && !an() && !weggeklickt() && Notification.permission !== 'denied' && typeof SERVER_V === 'number' && SERVER_V >= MIN_VERSION;
+    var d = dienst(), zeigen = !!d && installiert() && kann() && !an() && !weggeklickt() && Notification.permission !== 'denied' && (d !== GOOGLE || typeof SERVER_V === 'number' && SERVER_V >= MIN_VERSION);
     if (!zeigen) { if (hinweisBox) { hinweisBox.remove(); hinweisBox = null; } return; }
     var heute = document.getElementById('heute');
     if (hinweisBox || !heute) return;
     hinweisBox = el('div'); hinweisBox.id = 'pushHinweis';
     var ein = el('button', 'ph-ein', 'Einschalten'), zu = el('button', 'ph-zu', 'Nicht jetzt'); ein.type = zu.type = 'button';
-    hinweisBox.appendChild(el('span', null, 'Mitteilungen sind auf diesem Gerät aus.'));
+    hinweisBox.appendChild(el('span', null, d === GOOGLE ? 'Mitteilungen sind auf diesem Gerät aus.' : 'AP kann dich auch erinnern, wenn es zu ist.'));
     hinweisBox.appendChild(ein); hinweisBox.appendChild(zu);
     ein.onclick = function () { apEinst('mitteilungen'); einschalten(); };
     zu.onclick = function () { weggeklickt(true); hinweis(); };
@@ -124,7 +141,7 @@
     if (laeuft) return;
     weggeklickt(true);   // bewusst ausgeschaltet: nicht nachfragen
     laeuft = true; malen('Einen Moment …');
-    loesen().then(function (adresse) { if (adresse) return api({ aktion: 'push_aus', endpoint: adresse }).catch(function () {}); })
+    var d = dienst(); loesen().then(function (adresse) { if (d && (adresse || d !== GOOGLE)) return d.aus(adresse).catch(function () {}); })
       .then(function () { haptik(); fertig(); toast('Mitteilungen sind aus'); });
   }
   function testen() {
@@ -132,22 +149,34 @@
     laeuft = true; malen('Wird geschickt …');
     bereit().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
       if (!s) return { weg: true };
-      return api({ aktion: 'push_test', endpoint: s.endpoint });
+      return dienst().test(s.endpoint);
     }).then(function (r) {
       if (r.ok) { fertig('Ist unterwegs und sollte gleich auftauchen.'); return; }
-      if (r.weg || r.text) return anmelden().then(function () { fertig('Dieses Gerät war nicht mehr angemeldet. Jetzt ist es das wieder, versuch den Test nochmal.'); });
-      fertig('Der Zustelldienst hat die Mitteilung nicht angenommen. Versuch es später nochmal.');
+      if (r.text && !r.weg && dienst() !== GOOGLE) { fertig(r.text); return; }
+      if (r.weg || r.text) return anmelden(true).then(function () { fertig('Dieses Gerät war nicht mehr angemeldet. Jetzt ist es das wieder, versuch den Test nochmal.'); });
+      fertig('Die Mitteilung kam nicht durch. Versuch es später nochmal.');
     }).catch(function (e) { fertig(e && e.netz ? 'Keine Verbindung. Versuch es gleich nochmal.' : 'Das hat nicht geklappt. Versuch es gleich nochmal.'); });
   }
 
   // Beim Start und täglich: Anmeldung auffrischen. Abgemeldet oder anderes Konto: dieses Gerät bekommt nichts mehr.
   function pflegen() {
     if (laeuft || document.hidden || !kann()) return;
-    var p = lies();
-    if (!K || (p && p.konto !== kontoKennung())) { loesen(); return; }
+    var p = lies(), d = dienst();
+    if (p && (!d || p.konto !== d.kennung())) { loesen(); return; }
     if (!p) { if (Notification.permission === 'granted') loesen(); return; }
     if (Notification.permission !== 'granted') { merken(null); return; }
-    if (Date.now() - p.am > 86400000 && navigator.onLine !== false) { laeuft = true; anmelden().catch(function () {}).then(function () { laeuft = false; }); }
+    if (navigator.onLine === false) return;
+    if (Date.now() - p.am > 86400000 || (d !== GOOGLE && p.zone !== zone())) { laeuft = true; anmelden().catch(function () {}).then(function () { laeuft = false; }); }
+    else if (d !== GOOGLE) nachsehen(d);
+  }
+  // Eigener Dienst: Kennt er dieses Gerät noch, läuft er, und ist etwas auf keinem Gerät angekommen? Höchstens alle fünf Minuten
+  var gesehen = 0;
+  function nachsehen(d) {
+    if (Date.now() - gesehen < 300000) return; gesehen = Date.now();
+    d.stand('').then(function (r) {
+      steht = !!r.steht; if (!r.geraet && !laeuft) { laeuft = true; anmelden(true).catch(function () {}).then(function () { laeuft = false; }); }
+      if (r.nicht && r.nicht.length && window.apNichtAngekommen) apNichtAngekommen(r.nicht);
+    }).catch(function () { gesehen = 0; });
   }
   document.getElementById('themaKnopf').addEventListener('click', function () { if (!laeuft) { malen(); diagnose(); } });
   document.addEventListener('visibilitychange', pflegen);

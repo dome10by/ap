@@ -21,6 +21,7 @@
     schloss: '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
     blitz: '<path d="M13 3L5 13.5h6l-1 7.5 8-10.5h-6z"/>',
     leer: '<path d="M4 13.5l2.6-7.2A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.3l2.6 7.2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/>',
+    geste: '<circle cx="6.500" cy="12" r="3.200"/><path d="M13 12h7.500M17 8.500l3.500 3.500-3.500 3.500"/>',
     stern: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'
   };
   (function () {
@@ -60,10 +61,10 @@
     var eltern = n.parentNode, id = eltern && eltern.id, text = n.textContent || '', neu = null;
     if (n.classList.contains('leerfeld')) { n.dataset.design = '1'; return; }   // Listen bringen ihren Leerzustand selbst mit (index.html)
     if (n.classList.contains('leerhinweis')) {
-      if (istFehler(text)) neu = leerZustand({ icon: 'wolke', titel: 'Keine Verbindung', text: 'Bist du online? Versuch es gleich nochmal.', fehler: true, kompakt: true });
+      if (istFehler(text)) neu = leerZustand({ icon: 'wolke', titel: typeof GAST !== 'undefined' && GAST ? 'Hat gerade nicht geklappt' : 'Keine Verbindung', text: 'Versuch es gleich nochmal.', fehler: true, kompakt: true });
       else if (/Versuch es .*nochmal/i.test(text)) neu = leerZustand({ icon: 'wolke', titel: 'Hat gerade nicht geklappt', text: text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]️?/gu, '').trim(), fehler: true, kompakt: true });   // Fehlertext vom Google-Teil, nicht „Nichts gefunden“
       else if (id === 'l-einkauf') neu = leerZustand({ icon: 'einkauf', titel: 'Die Einkaufsliste ist leer', text: 'Schreib unten, was du brauchst – z. B. „Milch, Eier und Brot“.', knopf: 'Etwas hinzufügen', los: function () { eingabeFokus('einkauf'); } });
-      else if (id === 'l-todo') neu = leerZustand({ icon: 'todo', titel: 'Alles erledigt', text: 'Keine offenen To-dos. Stark! Neue Aufgaben tippst du einfach unten ein.', knopf: 'Neues To-do', los: function () { eingabeFokus('todo'); } });
+      else if (id === 'l-todo') neu = leerZustand({ icon: 'todo', titel: 'Alles erledigt', text: 'Keine offenen To‑dos. Stark! Neue Aufgaben tippst du einfach unten ein.', knopf: 'Neues To-do', los: function () { eingabeFokus('todo'); } });
       else if (id === 'tagTermine') neu = leerZustand({ icon: 'kal', titel: 'Nichts eingetragen', text: 'Dieser Tag ist noch frei.', kompakt: true, knopf: vorbei() ? null : 'Termin eintragen', los: terminSchreiben });   // „Am 10.12.“ an einem vergangenen Tag hieße nächstes Jahr
       else if (id === 'sucheErgebnis') neu = leerZustand({ icon: 'suche', titel: 'Nichts gefunden', text: text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]️?/gu, '').trim(), kompakt: true });
       else { n.dataset.design = '1'; return; }
@@ -147,13 +148,12 @@
   setTimeout(zusatzTeile, 400);
 
   // ── „Was ist neu“: einmal nach dem großen Update zeigen (nur wer AP schon kannte) ──
-  var NEU = 5;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  var NEU = 6;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
   var PUNKTE = [
-    ['heute', 'Zieh dich durch den Tag', 'Finger auf die Linie unter der Uhrzeit und ziehen. Jeder Punkt ist ein Termin.'],
-    ['chat', 'AP versteht den Zusammenhang', '„Mach 18 Uhr draus“ reicht. Zurück geht es immer mit einem Tipp.'],
-    ['kal', 'Ein Tag, der sich anfassen lässt', 'Auf eine freie Stelle tippen trägt ein, einen Termin halten und schieben verlegt ihn.'],
-    ['einkauf', 'Einkauf mit eigenen Bildern', 'Über 100 gezeichnete Sachen. Das Bild ist gleichzeitig der Haken.'],
-    ['farbe', 'Ein Licht, das mitgeht', 'Es steht bei dem, was gerade zählt. Jedes Design hat sein eigenes.']
+    ['chat', 'Schreib, wie du redest', '„Friseur doch erst um 5“ reicht. Geht gleich auf der Startseite.'],
+    ['heute', 'Dein Tag sagt mehr', 'Zieh das Licht über die Linie: Du siehst freie Zeit und was sich überschneidet.'],
+    ['einkauf', 'Kacheln mit ganzen Namen', 'Nichts ist mehr abgeschnitten, und beim Einkauf siehst du Bilder.'],
+    ['geste', 'Alle Handgriffe auf einen Blick', 'Zum Nachschlagen in den Einstellungen unter Hilfe und Support.']
   ];
   function wasIstNeu() {
     if (typeof blattAuf !== 'function') return;
@@ -163,7 +163,7 @@
       b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'neuTitel');
       b.appendChild(knoten('div', 'griff'));
       var h = knoten('h2', null, 'Neu in AP'); h.id = 'neuTitel'; b.appendChild(h);
-      b.appendChild(knoten('p', 'neu-unter', 'Alles feiner, nichts verloren: Deine Termine, Listen und Einstellungen sind da.'));
+      b.appendChild(knoten('p', 'neu-unter', 'AP ist einfacher geworden. Deine Termine, Listen und Einstellungen sind alle noch da.'));
       var ul = knoten('ul', 'neu-liste');
       PUNKTE.forEach(function (p) {
         var li = knoten('li'); var i = knoten('span', 'neu-ico'); i.appendChild(bild(p[0])); li.appendChild(i);

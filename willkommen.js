@@ -10,7 +10,7 @@
   function mix(a, b, p) { return a + (b - a) * p; }
   function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   var ORTE = [['heute', 'Heute', 'Dein nächster Termin ganz groß, darunter Einkauf und To‑dos.'], ['kal', 'Kalender', 'Monat, sieben Tage, ein Tag oder das ganze Jahr.'],
-    ['listen', 'Listen', 'Einkauf, To‑dos und eigene Listen. Ein Tipp aufs Bild hakt ab.'], ['chat', 'Chat', 'Schreib oder sprich. AP trägt ein, verschiebt und erinnert.']];
+    ['listen', 'Listen', 'Einkauf, To‑dos und eigene Listen. Ein Tipp aufs Bild hakt ab.'], ['chat', 'Chat', 'Schreib oder sprich. AP trägt ein, verschiebt und sagt dir, was ansteht.']];
   var DESIGNS = [['aurora', 'Aurora'], ['ozean', 'Ozean'], ['sonne', 'Sonnenuntergang'], ['rose', 'Rosé'], ['graphit', 'Graphit'], ['oled', 'OLED-Schwarz']];
 
   // Schritt 3: dieselbe Leiste wie unten in AP, nur zum Ausprobieren
@@ -33,16 +33,16 @@
 
   window.apWillkommenZeigen = function (nachher) {
     if (offen) return; offen = true;
-    var n = typeof window.apName === 'function' ? apName() : '', SEITEN = [[n ? 'Hallo ' + n + '!' : 'Hallo, ich bin AP', 'Du schreibst, woran du denken willst. AP erinnert dich.'], ['Ein Satz reicht', 'AP versteht Uhrzeiten, Wiederholungen und Geburtstage. Tipp oder sprich einfach, wie du redest.'],
+    var n = typeof window.apName === 'function' ? apName() : '', SEITEN = [[n ? 'Hallo ' + n + '!' : 'Hallo, ich bin AP', 'Du schreibst, woran du denken willst. AP hält es für dich fest.'], ['Ein Satz reicht', 'AP versteht Uhrzeiten, Wiederholungen und Geburtstage. Tipp oder sprich einfach, wie du redest.'],
       ['Vier Orte, ein Daumen', 'Tipp auf einen Platz oder zieh über die Leiste. Probier es aus.', leiste], ['Such dir dein Licht aus', 'Sechs Designs, hell und dunkel. Ändern kannst du es jederzeit in den Einstellungen.', farben]];
     var w = neu('div'), licht = neu('div', 'licht'), oben = neu('div', 'w-oben'), ueber = neu('button', null, 'Überspringen'), bahn = neu('div', 'w-bahn'), szene = neu('div', 'w-szene'), unten = neu('div', 'w-unten'), weg = neu('div', 'w-weg'), weiter = neu('button', 'weiter', 'Weiter'), sagt = neu('div', 'unsichtbar');
     w.id = 'willkommen'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Willkommen bei AP'); w.tabIndex = -1; licht.setAttribute('aria-hidden', 'true'); szene.setAttribute('aria-hidden', 'true'); sagt.setAttribute('role', 'status'); ueber.type = weiter.type = 'button';
     var seiten = SEITEN.map(function (s) { var x = neu('section', 'w-seite'); x.append(neu('h1', null, s[0]), neu('p', null, s[1])); if (s[2]) x.appendChild(s[2]()); bahn.appendChild(x); return x; });
     // Schritt 1 und 2 teilen sich eine Szene: der Satz im Feld wird zur Uhrzeit
     var feld = neu('i', 'w-feld'), satz = neu('div', 'w-satz'), blase = neu('i'), worte = neu('span'), strich = neu('i', 'w-strich'), antwort = neu('div', 'w-antwort'), uhr = neu('span', 'w-uhr'), d = new Date(), jetzt = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    satz.append(blase, worte, strich); antwort.append(neu('small', null, 'Morgen'), uhr, neu('b', null, 'Zahnarzt'), neu('small', null, 'Erinnerung 30 Minuten vorher')); szene.append(feld, satz, antwort); worte.textContent = SATZ; G.rolle(uhr, jetzt);
+    satz.append(blase, worte, strich); antwort.append(neu('small', null, 'Morgen'), uhr, neu('b', null, 'Zahnarzt'), neu('small', null, 'Steht im Kalender')); szene.append(feld, satz, antwort); worte.textContent = SATZ; G.rolle(uhr, jetzt);
     var linie = neu('span', 'linie zaehl'), voll = neu('i', 'l-voll'), lauf = neu('i', 'l-lauf'), punkt = neu('i', 'l-punkt'); lauf.appendChild(punkt); linie.append(neu('i', 'l-spur'), voll, lauf); linie.style.setProperty('--n', SEITEN.length); weg.setAttribute('aria-hidden', 'true'); weg.appendChild(linie);
-    oben.appendChild(ueber); unten.append(weg, weiter); w.append(licht, oben, bahn, szene, unten, sagt); document.body.appendChild(w);
+    oben.appendChild(ueber); unten.append(weg, weiter); w.append(licht, oben, bahn, szene, unten, sagt); document.body.appendChild(w); hintergrundSperren(true);
     var himmel = new G.Licht(licht, [[[.3, .55, .92], [.95, .08, .9]], [[.34, .5, 1.05], [.98, .9, .8]], [[.5, .72, .95], [.04, .1, .9]], [[.5, .6, 1.15], [.96, .06, .8]]]);
 
     var nr = 0, p = 0, L = null, tipper = 0, da = 0, letzte = SEITEN.length - 1;
@@ -66,7 +66,7 @@
 
     function fertig() {
       if (da) return; da = 1; try { localStorage.setItem('ap_willkommen', '1'); } catch (e) {} haptik(true); fertigTippen(); removeEventListener('resize', neuMessen); document.removeEventListener('keydown', taste);
-      flieg(punkt); w.classList.add('zu'); setTimeout(function () { w.remove(); offen = false; if (nachher) nachher(); }, 420);
+      hintergrundSperren(false); flieg(punkt); w.classList.add('zu'); setTimeout(function () { w.remove(); offen = false; if (nachher) nachher(); }, 420);
     }
     function taste(e) { if (e.key === 'Escape') fertig(); else if (e.target.closest && e.target.closest('.w-nav, .w-licht, .w-modus')) return; else if (e.key === 'ArrowRight' || (e.key === 'Enter' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); if (nr < letzte) geh(nr + 1); } else if (e.key === 'ArrowLeft' && nr > 0) geh(nr - 1); }
     weiter.onclick = function () { if (nr >= letzte) fertig(); else geh(nr + 1); }; ueber.onclick = fertig; document.addEventListener('keydown', taste);

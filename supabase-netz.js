@@ -3,18 +3,22 @@
 // ablage: { lies(): sitzung|null, schreib(sitzung|null) }. Das Passwort wird nie gespeichert.
 (function (wurzel) {
   'use strict';
+  function heil(x) { return JSON.parse(JSON.stringify(x, function (k, v) { return typeof v === 'string' ? v.replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]|\u0000/g, function (p) { return p.length === 2 ? p : ''; }) : v; })); }
   function fehler(text, art) { var e = new Error(text); if (art) e[art] = true; return e; }
-  function SupabaseNetz(o) { this.url = o.url; this.key = o.key; this.ablage = o.ablage; this.fetch = o.fetch || function (u, x) { return fetch(u, x); }; this.jetzt = o.jetzt || Date.now; this.erneuert = null; }
+  function SupabaseNetz(o) { this.url = o.url; this.key = o.key; this.ablage = o.ablage; this.fetch = o.fetch || function (u, x) { return fetch(u, x); }; this.jetzt = o.jetzt || Date.now; this.geduld = o.geduld || 30000; this.erneuert = null; }
   SupabaseNetz.prototype = {
     ruf: function (pfad, o) {
       o = o || {};
-      var kopf = { apikey: this.key, 'Content-Type': 'application/json' };
+      var kopf = { apikey: this.key, 'Content-Type': 'application/json' }, halt = typeof AbortController === 'function' ? new AbortController() : null, geduld = this.geduld, uhr = 0;
+      // Bei schlechtem Empfang kommt oft weder eine Antwort noch ein Fehler. Nach einer halben Minute gilt das als keine Verbindung, wie beim Google-Teil. Sonst dreht sich der Knopf minutenlang, und der Abgleich hängt fest
+      function frist(ms) { clearTimeout(uhr); if (halt && ms) uhr = setTimeout(function () { halt.abort(); }, ms); }
       if (o.token) kopf.Authorization = 'Bearer ' + o.token;
       if (o.prefer) kopf.Prefer = o.prefer;
-      return this.fetch(this.url + pfad, { method: o.methode || 'GET', headers: kopf, body: o.daten === undefined ? undefined : JSON.stringify(o.daten) }).then(function (a) {
-        return a.text().then(function (t) { var d = null; try { d = t ? JSON.parse(t) : null; } catch (x) {} return { status: a.status, ok: a.status >= 200 && a.status < 300, d: d }; });
-      }, function () { throw fehler('Keine Verbindung.', 'netz'); }).then(function (a) {
-        if (a.status >= 500 || a.status === 429) { var f = fehler('Der Server hakt gerade.', 'netz'); f.oft = a.status === 429; throw f; }
+      frist(geduld);
+      return this.fetch(this.url + pfad, { method: o.methode || 'GET', headers: kopf, body: o.daten === undefined ? undefined : JSON.stringify(o.daten), signal: halt ? halt.signal : undefined }).then(function (a) {
+        frist(geduld * 2); return a.text().then(function (t) { var d = null; try { d = t ? JSON.parse(t) : null; } catch (x) {} return { status: a.status, ok: a.status >= 200 && a.status < 300, d: d }; });
+      }).then(function (a) { frist(); return a; }, function () { frist(); throw fehler('Keine Verbindung.', 'netz'); }).then(function (a) {
+        if (a.status >= 500 || a.status === 429) { var f = fehler('Das klappt gerade nicht. Versuch es in einer Minute nochmal.', 'netz'); f.oft = a.status === 429; throw f; }
         return a;
       });
     },
@@ -22,9 +26,9 @@
     anmelden: function (mail, passwort, geraetName, neuesKonto) {
       var ich = this;
       return ich.ruf(neuesKonto ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { methode: 'POST', daten: { email: mail, password: passwort } }).then(function (a) {
-        if (!a.ok && neuesKonto && a.status === 403) throw fehler('AP ist gerade nur auf Einladung. Frag Dominic, ob er deine Adresse freischaltet.', 'falsch');
+        if (!a.ok && neuesKonto && a.status === 403) { var e = fehler('Zu dieser Adresse gibt es noch keine Einladung.', 'falsch'); e.einladung = true; throw e; }
         if (!a.ok && !neuesKonto && a.d && a.d.error_code === 'email_not_confirmed') return { bestaetigen: true, nochOffen: true };
-        if (!a.ok) throw fehler(neuesKonto ? 'Das Konto konnte nicht erstellt werden. Prüfe die Adresse und nimm ein längeres Passwort.' : 'E-Mail oder Passwort stimmt nicht.', 'falsch');
+        if (!a.ok) throw fehler(neuesKonto ? 'Das Konto konnte nicht erstellt werden. Prüfe die Adresse und nimm ein längeres Passwort.' : 'E‑Mail oder Passwort stimmt nicht.', 'falsch');
         if (!a.d || !a.d.access_token) return { bestaetigen: true };   // erst den Code aus der Mail eintippen
         return ich.mitGeraet(a.d, geraetName);
       });
@@ -86,7 +90,8 @@
       if (!s) return Promise.reject(fehler('Nicht angemeldet.', 'abgemeldet'));
       if (!zwingen && s.bis - ich.jetzt() > 60000) return Promise.resolve(s);
       if (!ich.erneuert) ich.erneuert = ich.ruf('/auth/v1/token?grant_type=refresh_token', { methode: 'POST', daten: { refresh_token: s.neu } }).then(function (a) {
-        var da = ich.ablage.lies(); if (!a.ok && da && da.neu !== s.neu) return da;   // ein anderes Fenster war schneller
+        var da = ich.ablage.lies(); if (!da || da.konto !== s.konto) throw fehler('Bitte melde dich neu an.', 'abgemeldet');   // inzwischen abgemeldet oder mit einem anderen Konto angemeldet: Die alte Sitzung darf nicht zurückkommen
+        if (!a.ok && da.neu !== s.neu) return da;   // ein anderes Fenster war schneller
         if (!a.ok) throw fehler('Bitte melde dich neu an.', 'abgemeldet');
         var n = ich.sitzungAus(a.d, s.geraet); n.konto = n.konto || s.konto; ich.ablage.schreib(n); return n;
       }).then(function (n) { ich.erneuert = null; return n; }, function (e) { ich.erneuert = null; throw e; });
@@ -97,11 +102,12 @@
       function los(s) { return ich.ruf(typeof pfad === 'function' ? pfad(s) : pfad, Object.assign({}, o, { token: s.zugang, daten: o && typeof o.daten === 'function' ? o.daten(s) : o && o.daten })); }
       return ich.zugang().then(los).then(function (a) { return a.status === 401 ? ich.zugang(true).then(los) : a; }).then(function (a) {
         if (a.status === 401 || (a.d && /Gerät abgemeldet|nicht angemeldet/.test(a.d.message || ''))) throw fehler('Bitte melde dich neu an.', 'abgemeldet');
-        if (!a.ok) throw fehler('Der Server hat das abgelehnt.');
+        if (!a.ok) throw fehler('Das hat nicht geklappt.');
         return a.d;
       });
     },
-    senden: function (auftraege) { return this.mitZugang('/rest/v1/rpc/ap_senden', { methode: 'POST', daten: function (s) { return { geraet: s.geraet, auftraege: auftraege }; } }); },
+    // Postgres lehnt halbe Emojis (beim Kürzen zerschnitten) und Nullzeichen ab, und damit das ganze Paket. Sie müssen vorher weg
+    senden: function (auftraege) { return this.mitZugang('/rest/v1/rpc/ap_senden', { methode: 'POST', daten: function (s) { return { geraet: s.geraet, auftraege: heil(auftraege) }; } }); },
     holen: function (seit) {
       var n = 200, ich = this;
       // Leerer Auftrag zuerst: Ein abgemeldetes Gerät bekäme sonst nur leere Listen statt einer klaren Antwort.

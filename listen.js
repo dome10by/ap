@@ -170,7 +170,7 @@
       var alt = (LISTEN[nach] || []).map(function (y) { return y.id; }), da = r.eintraege.filter(function (y) { return y.text === x.text && alt.indexOf(y.id) < 0; }).pop() || r.eintraege[r.eintraege.length - 1];
       serverStand(nach, r.eintraege); listeAktion({ aktion: 'liste_weg', name: von, id: x.id });
       if (window.apRueck) apRueck('„' + x.text + '“ liegt jetzt auf ' + titelVon(nach), function () { verlegen(nach, von, Object.assign({}, x, { id: da.id })); });
-    }).catch(function (e) { toast(e && e.text ? e.text : 'Hat nicht geklappt. Bist du online?'); });
+    }).catch(function (e) { toast(e && e.text ? e.text : 'Hat nicht geklappt. Versuch es nochmal.'); });
   }
 
   // ── Eintrag antippen → Blatt ──
@@ -182,7 +182,7 @@
     var kopf = el('h2', null, 'Eintrag bearbeiten'); b.appendChild(kopf);
     if (mitBildern(name, LISTEN[name] || [])) { var f = el('i', 'fassung gross'); f.appendChild(apSymbole.bild(x.text)); kopf.classList.add('mitbild'); kopf.insertBefore(f, kopf.firstChild); }
     b.appendChild(el('label', null, 'Text'));
-    var feldT = el('input'); feldT.value = x.text; feldT.maxLength = 120; b.appendChild(feldT);
+    var feldT = el('input'); feldT.value = x.text; feldT.maxLength = 300; b.appendChild(feldT);
     b.appendChild(el('label', null, 'Wiederholen'));
     var wahl = x.wieder || '', kn = el('div', 'knoepfe gitter');
     WIEDER.forEach(function (w) {
@@ -191,7 +191,7 @@
       kn.appendChild(p);
     });
     b.appendChild(kn);
-    b.appendChild(el('div', 'hinweisleise', 'Wiederkehrende Einträge tauchen nach dem Abhaken automatisch wieder auf – z. B. „Pflanzen gießen“ jede Woche.'));
+    b.appendChild(el('div', 'hinweisleise', 'Nach dem Abhaken kommt der Eintrag von selbst wieder, zum Beispiel jede Woche.'));
     var andere = INFO.filter(function (y) { return y.name !== name; }), ziele = el('div', 'knoepfe');
     if (andere.length && !x.wieder) {
       b.appendChild(el('label', null, 'Auf eine andere Liste legen'));
@@ -211,7 +211,7 @@
       p.then(function () {
         if (letzte) serverStand(name, letzte);
         toast(wahl && wahl !== (x.wieder || '') ? 'Wiederholt sich jetzt ' + WIEDER_TEXT[wahl] + '.' : 'Gespeichert');
-      }, function (e) { if (letzte) serverStand(name, letzte); toast(e && e.text ? e.text : 'Hat nicht geklappt. Bist du online?'); });
+      }, function (e) { if (letzte) serverStand(name, letzte); toast(e && e.text ? e.text : 'Hat nicht geklappt. Versuch es nochmal.'); });
     };
     b.appendChild(ok);
     if (typeof apNeuerTermin === 'function' && !x.erledigt) {   // termin.js: Erinnerung als Termin im Kalender
@@ -235,6 +235,8 @@
     if (x && !/^neu-/.test(x.id)) eintragBlatt(name, x);   // noch unterwegs → erst nach dem Speichern bearbeitbar
   });
 
+  document.querySelector('main').addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.eintrag .txt > [role="button"]')) { ev.preventDefault(); ev.target.click(); } });
+
   // ── Neue Liste / Liste bearbeiten ──
   function listenBlatt(titel, wert, knopfText, fertig, mitLoeschen) {
     var b = $('blattListe');
@@ -254,7 +256,7 @@
     function los() {
       var v = feldN.value.trim(); if (!v) { feldN.focus(); return; }
       ok.disabled = true; ok.textContent = 'Einen Moment …';
-      fertig(v).then(function () { blattZu(); }, function () { ok.disabled = false; ok.textContent = knopfText; toast('Hat nicht geklappt. Bist du online?'); });
+      fertig(v).then(function () { blattZu(); }, function () { ok.disabled = false; ok.textContent = knopfText; toast('Hat nicht geklappt. Versuch es nochmal.'); });
     }
     ok.onclick = los; f.onsubmit = function (ev) { ev.preventDefault(); los(); };
     b.appendChild(ok);

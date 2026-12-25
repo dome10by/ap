@@ -655,5 +655,13 @@
   window.addEventListener('online', function () { if (SPEICHER.offen) hochladen(); });
   // Mitternacht: neue Ringe
   (function mitternacht() { var j = new Date(), m = plusTage(tagAnfang(j), 1); setTimeout(function () { zeichnen(); mitternacht(); }, m - j + 1000); })();
-  window.apZiele = { zeichnen: zeichnen, fokus: fokusZeigen, rueckblick: rueckblickZeigen, gewohnheiten: zieleZeigen };
+  // Aus einem Satz im Chat: „Ich will jeden Tag lesen“ (verstehen.js). null = es sind schon zwölf
+  var BILDER = [[/les|buch|bücher|seite/, '📚'], [/wasser|trink/, '💧'], [/lauf|jogg/, '🏃'], [/spazier|schritt|gehen|draußen/, '🚶'], [/rad/, '🚲'], [/medit|atmen|entspann|yoga/, '🧘'], [/schlaf|bett/, '😴'], [/lern|vokab|üben|sprach/, '🧠'], [/zähne|zahnseide/, '🦷'], [/schreib|tagebuch/, '✍️'], [/putz|aufräum|staubsaug/, '🧹'], [/koch|gemüse|obst|gesund|salat/, '🥗'], [/gitarre|klavier|musik|sing/, '🎸'], [/mal|zeichn/, '🎨'], [/pflanz|garten|gieß/, '🌱'], [/handy|bildschirm|offline/, '📵']];
+  function anlegen(name) {
+    name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40); var z = ziele().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0]; if (z) return { da: true, name: z.name }; if (ziele().length >= 12) return null;
+    z = { id: neueId(), erledigt: [], am: Date.now(), name: name, icon: (BILDER.filter(function (b) { return b[0].test(name.toLowerCase()); })[0] || [0, '💪'])[1], tage: [], geaendert: Date.now() };
+    SPEICHER.ziele.push(z); speichern(true); zeichnen(); if (window.apRueckgaengig) setTimeout(function () { apRueckgaengig('„' + name + '“ ist dabei', function () { Object.keys(z).forEach(function (k) { if (k !== 'id') delete z[k]; }); z.weg = true; z.geaendert = Date.now(); speichern(true); zeichnen(); }); }, 700);
+    return { name: name };
+  }
+  window.apZiele = { zeichnen: zeichnen, anlegen: anlegen, fokus: fokusZeigen, rueckblick: rueckblickZeigen, gewohnheiten: zieleZeigen };
 })();

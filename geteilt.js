@@ -11,6 +11,7 @@
 //  • Beide sehen Änderungen nach ein paar Sekunden (Abgleich alle 12 s, solange die Liste offen ist).
 (function () {
   'use strict';
+  var GOOGLE_NEU = window.GOOGLE_ALT || 'Dafür muss dein AP bei Google einmal aktualisiert werden.';   // fehlt nur, solange ein Update erst halb angekommen ist
   if (typeof zeigeAnsicht !== 'function' || typeof api !== 'function' || typeof wischbar !== 'function') return;
 
   window.apVonWem = function (x) { var ab = x.erledigt && x.abVon, s = el('span', 'werzeichen'); if (ab) s.appendChild(ico('haken')); s.append(ab || x.wer || ''); return s; };   // rechts in der Zeile: von wem, mit Haken = von wem abgehakt
@@ -88,7 +89,7 @@
     l.forEach(function (x, i) {
       var k = kennung(x, da), alt = reihen[k], e, wer = (x.erledigt && x.abVon ? '+' : '') + (x.erledigt && x.abVon || x.wer || '');
       if (offenDa && x.erledigt && !l[i - 1].erledigt) folge.push(kopf || listenAbschnitt('geteilt', raeumen));
-      if (alt && alt.text === x.text && !alt.e.apWisch) { e = alt.e; e.classList.toggle('erledigt', !!x.erledigt); e.querySelector('.haken').setAttribute('aria-pressed', x.erledigt ? 'true' : 'false'); }
+      if (alt && alt.text === x.text && !alt.e.apWisch) { e = alt.e; e.classList.toggle('erledigt', !!x.erledigt); e.querySelector('.haken').setAttribute('aria-checked', x.erledigt ? 'true' : 'false'); }
       else {
         e = baueZeile('geteilt', x, mit, { ab: function (e, an) { aendern(g, { aktion: 'geteilt_ab', id: e.apNr, erledigt: an }); }, weg: function (e) { aendern(g, { aktion: 'geteilt_weg', id: e.apNr }); } });
         if (gezeigt ? !gezeigt[k] : n < 12) { e.classList.add('neu'); e.style.animationDelay = (gezeigt ? 0 : n++ * 35) + 'ms'; }
@@ -174,8 +175,8 @@
   function ausAdresse() {
     var link = linkLesen(location.hash); if (!location.hash.match(/#geteilt\//)) return;
     history.replaceState(null, '', location.pathname + location.search);
-    if (!link) { toast('Dieser Teilen-Link ist kaputt.'); return; }
-    if (!K) { schreib('ap_geteilt_neu', link); toast('Richte erst AP ein – danach taucht die Liste auf.'); return; }
+    if (!link) { toast('Dieser Teilen-Link ist kaputt. Frag nach einem neuen.'); return; }
+    if (!K) { schreib('ap_geteilt_neu', link); $('anSpruch').textContent = 'Eine geteilte Liste wartet auf dich. Tipp auf „Loslegen“, dann ist sie da.'; return; }
     beitreten(link).then(toast);
   }
 
@@ -231,6 +232,7 @@
     if (navigator.clipboard) return navigator.clipboard.writeText(text + '\n' + link).then(function () { toast('Link kopiert – jetzt einfach schicken.'); });
   }
   window.apTeilenBlatt = function (name, titel, alsText) {
+    if (typeof GAST !== 'undefined' && GAST) return alsText();   // gemeinsam abhaken geht nur über einen Google-Teil. Ohne ihn gleich verschicken, statt erst etwas zu erklären, das hier nicht geht
     var b = blatt('„' + titel + '“ teilen');
     b.appendChild(el('div', 'erklaer', 'Wer den Link hat, sieht nur diese eine Liste und kann mit abhaken und dazuschreiben. ' +
       'An deine Termine, Einkauf, To-dos und anderen Listen kommt niemand. Du kannst das Teilen jederzeit beenden.'));
@@ -267,7 +269,7 @@
     }
     api({ aktion: 'teilen_status', name: name }).then(function (r) {
       if (r && r.typ === 'geteilt') zeigen(r.schluessel);
-      else { inhalt.textContent = ''; inhalt.appendChild(el('div', 'hinweisleise', (r && r.text) || 'Teilen geht mit deinem Google-Teil noch nicht.')); }
+      else { inhalt.textContent = ''; inhalt.appendChild(el('div', 'hinweisleise', (r && r.text) || GOOGLE_NEU)); }
     }, function () { inhalt.textContent = ''; inhalt.appendChild(el('div', 'hinweisleise', 'Gerade keine Verbindung.')); });
   };
   function markieren(name, an) {

@@ -5,21 +5,22 @@
 //  • Hier abmelden: Code, Termine, Listen und Chat-Verlauf von DIESEM Gerät löschen (Design bleibt).
 // Hängt sich nur an vorhandene globale Funktionen (api, K, codeSpeichern, kontoKennung, cacheSchreiben, toast, el).
 (function () {
+  var GOOGLE_NEU = window.GOOGLE_ALT || 'Dafür muss dein AP bei Google einmal aktualisiert werden.';   // fehlt nur, solange ein Update erst halb angekommen ist
   var blatt = document.getElementById('blattThema');
   if (!blatt || typeof api !== 'function') return;
-  var BLEIBT = ['ap_thema', 'ap_modus', 'ap_akzent', 'ap_groesse', 'ap_kalmodus', 'ap_willkommen', 'ap_neu'];   // nur Aussehen und „schon gesehen“, nichts Privates
+  var BLEIBT = ['ap_thema', 'ap_modus', 'ap_akzent', 'ap_groesse', 'ap_kalmodus', 'ap_willkommen', 'ap_neu', 'ap_kennt'];   // nur Aussehen und „schon gesehen“, nichts Privates
 
   function aktion(symbol, text) { var b = el('button'); b.type = 'button'; b.appendChild(ico(symbol)); b.appendChild(el('span', null, text || '')); return b; }
   function nenne(b, text) { b.lastChild.textContent = text; }
   var titel = el('h3', 'gruppe', 'Sicherheit');
   var reihe = el('div', 'aktionen');
-  var wechsel = aktion('schluessel', 'Geheimcode wechseln'), abmelden = aktion('raus', 'Hier abmelden');
+  var wechsel = aktion('schluessel', 'AP‑Link erneuern'), abmelden = aktion('raus', 'Hier abmelden');
   reihe.appendChild(wechsel); reihe.appendChild(abmelden);
   // Anmeldung mit E-Mail oder Google statt AP-Link (konto.js)
   var kReihe = el('div', 'aktionen'), kNeu = aktion('schild', 'Anmeldung einrichten'), kInfo = el('div', 'hinweisleise');
   kInfo.style.marginBottom = '18px'; kReihe.id = 'kontoVerbinden'; kReihe.appendChild(kNeu); kNeu.onclick = function () { apKonto.verbinden(); };
-  var info = el('div', 'hinweisleise', 'Nur wer deinen Link mit Code hat, kommt an deine Termine und Listen. ' +
-    'Link weitergegeben oder Handy verloren? Wechsle den Code – der alte geht dann sofort nicht mehr.');
+  var info = el('div', 'hinweisleise', 'Wer deinen AP‑Link hat, kommt an deine Termine und Listen. ' +
+    'Link weitergegeben oder Handy verloren? Erneuere ihn, der alte geht dann sofort nicht mehr.');
   [titel, kReihe, kInfo, reihe, info].forEach(function (x) { blatt.appendChild(x); });
 
   // ── Siri: eigener Code, der nur Neues eintragen darf (google/Siri.gs) ──
@@ -49,7 +50,7 @@
       if (!r || r.typ !== 'siri') throw new Error('alt');
       siriZeigen(r); return r;
     }).catch(function (e) {
-      if (knopf) toast(e && e.netz ? 'Keine Verbindung. Es hat sich nichts geändert.' : 'Das geht erst mit dem neuesten Google-Teil (Anleitung: „AP aktualisieren“).');
+      if (knopf) toast(e && e.netz ? 'Keine Verbindung. Es hat sich nichts geändert.' : GOOGLE_NEU);
       return null;
     }).then(function (r) { if (knopf) knopf.disabled = false; return r; });
   }
@@ -88,7 +89,7 @@
     [titel, kReihe, kInfo, info, sTitel, sReihe, sInfo].forEach(function (x) { x.style.display = reihe.style.display; });
     var mail = apKonto.mail(); if (mail) kReihe.style.display = 'none';
     kInfo.textContent = mail ? 'Dein AP gehört zu deinem Konto ' + mail + '. Auf neuen Geräten meldest du dich einfach damit an.'
-      : 'Einmal mit E-Mail oder Google anmelden. Auf neuen Geräten brauchst du dann keinen AP-Link mehr.';
+      : 'Einmal mit E‑Mail oder Google anmelden. Auf neuen Geräten brauchst du dann keinen AP‑Link mehr.';
     sBox.hidden = true; sBox.textContent = '';   // ein gezeigter Code bleibt nicht stehen
   }
   sichtbar(); window.addEventListener('ap-konto', sichtbar);
@@ -96,8 +97,8 @@
 
   wechsel.onclick = function () {
     if (!K || wechsel.disabled) return;
-    if (!confirm('Neuen Geheimcode erstellen?\n\nDer alte Link geht dann auf deinen anderen Geräten und bei Siri nicht mehr. ' +
-      'Den neuen Link bekommst du per Mail – öffne ihn dort einmal.')) return;
+    if (!confirm('AP‑Link erneuern?\n\nDer alte geht dann auf deinen anderen Geräten und bei Siri nicht mehr. ' +
+      'Den neuen bekommst du per Mail. Öffne ihn dort einmal.')) return;
     wechsel.disabled = true; wechsel.setAttribute('aria-busy', 'true'); nenne(wechsel, 'Einen Moment …');
     window.apCodeWechsel = true;
     var fertigWechsel = function () { window.apCodeWechsel = false; };
@@ -109,20 +110,22 @@
       apKonto.googleAbgleich();   // das AP-Konto kennt sonst nur den alten Code
       if (window.apPushNeuerCode) apPushNeuerCode(pushAn);
       if (typeof haptik === 'function') haptik(true);
-      toast(r.mailOk ? 'Neuer Code ist aktiv. Den Link für deine anderen Geräte hast du per Mail.'
-        : 'Neuer Code ist aktiv. Die Mail ging nicht raus – im Google-Editor „meineLinks“ ausführen.');
+      toast(r.mailOk ? 'Dein neuer AP‑Link gilt. Für deine anderen Geräte hast du ihn per Mail.'
+        : 'Dein neuer AP‑Link gilt. Die Mail ging nicht raus. Führe im Google‑Editor „meineLinks“ aus.');
     }).catch(function (e) {
-      toast(e && e.netz ? 'Keine Verbindung – dein Code bleibt, wie er ist.'
-        : 'Das geht erst mit dem neuesten Google-Teil (Anleitung: „AP aktualisieren“).');
-    }).then(function () { fertigWechsel(); wechsel.disabled = false; wechsel.removeAttribute('aria-busy'); nenne(wechsel, 'Geheimcode wechseln'); });
+      toast(e && e.netz ? 'Keine Verbindung. Dein AP‑Link bleibt, wie er ist.'
+        : GOOGLE_NEU);
+    }).then(function () { fertigWechsel(); wechsel.disabled = false; wechsel.removeAttribute('aria-busy'); nenne(wechsel, 'AP‑Link erneuern'); });
   };
 
   abmelden.onclick = function () {
-    if (!confirm('Auf diesem Gerät abmelden?\n\nCode, Termine, Listen und Chat-Verlauf werden hier gelöscht. ' +
+    if (!confirm('Auf diesem Gerät abmelden?\n\nTermine, Listen und Chat‑Verlauf werden hier gelöscht. ' +
       'In deinem Google Kalender bleibt alles. Wieder rein kommst du mit ' + (apKonto.mail() ? 'deiner Anmeldung.' : 'deinem Link aus der Mail.'))) return;
     K = '';   // Laufende Anfragen gehören ab jetzt nicht mehr zum aktiven Konto.
     try {
-      Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_') === 0 && BLEIBT.indexOf(n) < 0) localStorage.removeItem(n); });
+      var mitKonto = !!apKonto.mail();
+      Object.keys(localStorage).forEach(function (n) { if (n.indexOf('ap_') === 0 && BLEIBT.indexOf(n) < 0 && !/^ap_kennt_/.test(n)) localStorage.removeItem(n); });
+      sessionStorage.setItem('ap_ab', '1'); localStorage.setItem('ap_zuletzt', mitKonto ? 'konto' : 'link');   // die erste Seite zeigt dann den passenden Weg zuerst
     } catch (e) {}
     document.cookie = 'ap_k=; max-age=0; path=/; secure; samesite=strict';
     location.replace(location.pathname);

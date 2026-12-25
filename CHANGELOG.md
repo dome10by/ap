@@ -1,5 +1,24 @@
 # Was ist neu in AP
 
+## AP 2.0 Glas: The Art of Simplicity
+
+- Loslegen ohne Umweg: Schreib auf der ersten Seite einen Satz, zum Beispiel „Morgen um 16 Uhr zum Friseur“, und AP öffnet sich mit dem fertigen Termin. Ein Konto brauchst du dafür nicht.
+- Anmelden mit Google oder E-Mail steht einen Tipp dahinter. Bricht etwas ab, geht es an derselben Stelle weiter, und deine Einträge bleiben beim richtigen Konto.
+- Startseite: Das Schreibfeld ist immer da. Die Kacheln zeigen ganze Namen und Bilder, volle Tage klappen zusammen.
+- Mehrere Aufträge in einem Satz: AP zerlegt ihn und gibt auf jeden eine eigene Antwort, die du einzeln zurücknehmen kannst.
+- Fenster haben ein X, die Zurück-Geste schließt immer das Oberste und verlässt AP erst auf der Startseite.
+- Die Tageslinie macht einmal selbst vor, was sie kann. Alle Gesten stehen zum Nachschlagen in den Einstellungen unter „Hilfe und Support“.
+- Erinnerungen ehrlich: AP sagt vorher, ob es dich auch erreicht, wenn es zu ist. Auf „Klingelt es auch, wenn das Handy in der Tasche ist?“ kommt ein klares Ja oder Nein.
+- AP versteht viel mehr Alltagssätze, zum Beispiel „Übermorgen halb acht Elternabend“, „Wann habe ich morgen Zeit?“ oder „Ich muss noch Oma anrufen“.
+- Vorlesen: Haken, Termine und die Tageslinie sagen, was sie sind, und lassen sich mit VoiceOver bedienen. Die Schriftgröße steht jetzt direkt unter „Hell oder Dunkel“.
+- Einträge ziehen mit um: von Safari auf den Home‑Bildschirm und aus Apps wie TikTok in den richtigen Browser. Meldest du dich auf einem zweiten Gerät an, steht Gleiches im Konto nicht doppelt.
+- Updates kommen jetzt ganz oder gar nicht, auch bei schlechtem Netz.
+- Behoben: Volle Listen verlieren nichts mehr, ganztägige Termine lassen sich verschieben, die Suche schaut ein ganzes Jahr voraus, dieselbe Erinnerung kommt nur einmal, der Chat zeigt die neue Uhrzeit, wenn du einen Termin im Kalender verschiebst, die Wochenreihe übersieht keine Termine mehr, und bei doppelt eingetragenen Terminen fragt AP nicht mehr im Kreis.
+
+## AP 2.0 Glas: Senden-Knopf
+
+- Behoben: Bei offener Tastatur waren Senden-Knopf und Haken fast unsichtbar.
+
 ## AP 2.0 Glas: Feinschliff
 
 - Licht: Ein großes Licht steht hinter dem, was gerade zählt, statt vier gleich heller Flecken. Jedes der sechs Designs hat sein eigenes.

@@ -42,7 +42,7 @@
   function copy(text, success) {
     clearNotice();
     kopieren(text).then(function () { status.textContent = success; }, function () {
-      status.textContent = 'Bitte markierten Text manuell kopieren.';
+      status.textContent = 'Text gedrückt halten, dann „Kopieren“.';
       manual.value = text;
       manual.hidden = false;
       manual.focus();

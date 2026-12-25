@@ -71,8 +71,8 @@
   var altAktion = listeAktion;
   window.listeAktion = listeAktion = function (d) {
     var l = LISTEN[d.name] || [], weg = d.aktion === 'liste_weg' ? l.filter(function (x) { return x.id === d.id; }) : d.aktion === 'liste_aufraeumen' ? l.filter(function (x) { return x.erledigt && !x.wieder; }) : [];
-    altAktion(d);
-    if (weg.length) rueckZeigen(weg.length > 1 ? weg.length + ' Einträge weggeräumt' : '„' + weg[0].text + '“ ' + (d.aktion === 'liste_weg' ? 'gelöscht' : 'weggeräumt'), function () { zurueckholen(d, weg); });
+    var still = d.still; delete d.still; altAktion(d); if (d.aktion === 'liste_weg' && d.name === 'einkauf') weg.forEach(function (x) { if (!x.erledigt) oftVergessen(x.text); });
+    if (weg.length && !still) rueckZeigen(weg.length > 1 ? weg.length + ' Einträge weggeräumt' : '„' + weg[0].text + '“ ' + (d.aktion === 'liste_weg' ? 'gelöscht' : 'weggeräumt'), function () { zurueckholen(d, weg); });
   };
   function zurueckholen(d, weg) {
     vibrier(); var i = SCHLANGE.indexOf(d);
@@ -130,6 +130,7 @@
     }
     schreib('ap_oft', OFT); schreib('ap_oft_ids', GESEHEN);
   }
+  function oftVergessen(t) { var k = schluessel(t); if (!OFT[k] || OFT[k].aus) return; if (--OFT[k].n < 1) delete OFT[k]; schreib('ap_oft', OFT); oftZeichnen(); }   // ungekauft gelöscht war ein Versehen, kein Lieblingskauf
   var WAR_OFFEN = {};   // stand heute offen auf der Liste: was du eben abgehakt hast, schlägt AP nicht gleich wieder vor
   function oftZeichnen() {
     oftKontoPruefen();

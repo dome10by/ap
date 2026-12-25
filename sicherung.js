@@ -1,10 +1,12 @@
 // AP – Datensicherung: alles in eine lesbare Datei speichern und Fehlendes daraus zurückholen.
-//  • Die Datei ist JSON mit Version. Sie trennt, was im Google-Konto liegt und was nur auf diesem Gerät ist.
+//  • Die Datei ist JSON mit Version. Version 1 trennt, was im Google-Konto liegt und was nur auf diesem Gerät ist.
 //  • Geheimcode, Adresse und Siri-Code kommen nie hinein.
 //  • Zurückholen ergänzt nur, was fehlt. Es überschreibt und löscht nichts und läuft erst nach einer Vorschau.
+//  • Version 2: Liegt AP auf dem Gerät selbst (ohne Konto oder AP-Konto), steht der ganze Datensatz drin (nurAufDiesemGeraet.eintraege).
+//    Dann fehlt auch nichts Vergangenes, weit Entferntes oder einzeln Verschobenes.
 (function (wurzel) {
   'use strict';
-  var FORMAT = 'ap-sicherung', VERSION = 1, MAX_BYTES = 8e6;
+  var FORMAT = 'ap-sicherung', VERSION = 2, MAX_BYTES = 8e6;
   var EINSTELLUNGEN = ['ap_thema', 'ap_modus', 'ap_akzent', 'ap_groesse', 'ap_kalmodus', 'ap_land', 'ap_tagesplan'];   // nur diese, nie alles
 
   // ── Logik ohne Oberfläche (auch für Tests in Node) ──
@@ -15,15 +17,38 @@
   function zeit(x) { var d = new Date(x); return typeof x === 'string' && !isNaN(d) ? d.toISOString() : ''; }
   function tagOk(x) { return /^\d{4}-\d\d-\d\d$/.test(x || ''); }
 
+  // Datensatz vom Gerät in der Form, in der auch der Google-Teil seine Termine und Listen nennt
+  function ausDatensatz(z) {
+    z = obj(z); var p = obj(z.props), g = { termine: [], serien: [], listen: [], gewohnheiten: [] };
+    function lies(k) { try { return JSON.parse(p[k]); } catch (e) { return null; } }
+    function tag(t) { var m = String(t).split('-'); return new Date(+m[0], m[1] - 1, +m[2]).toISOString(); }
+    function am(t, ganz) { return !t ? '' : ganz ? tag(t) : t; }
+    // Einzelne Tage einer Serie, die gelöscht, verschoben oder umbenannt wurden
+    function einzelne(t) { return Object.keys(obj(t.ausnahmen)).sort().map(function (k) { var a = obj(t.ausnahmen[k]); return { am: am(k, t.ganz), weg: a.weg === true, start: am(a.start, t.ganz), titel: a.titel || '' }; }); }
+    feld(z.termine).forEach(function (t) {
+      t = obj(t); try {
+        if (t.regel) g.serien.push({ titel: t.titel, start: t.ganz ? new Date(t.start + 'T12:00:00').toISOString() : t.start, dauer: t.ganz ? 1440 : Math.round((new Date(t.ende) - new Date(t.start)) / 60000), ganz: !!t.ganz, vorher: t.vorher || [], regel: t.regel, einzelne: einzelne(t) });
+        else g.termine.push({ titel: t.titel, start: t.ganz ? tag(t.start) : t.start, ende: t.ganz ? tag(t.ende) : t.ende, ganz: !!t.ganz, serie: false, vorher: t.vorher || [] });
+      } catch (e) {}   // unlesbares Datum
+    });
+    g.termine.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+    [{ name: 'einkauf', titel: 'Einkauf' }, { name: 'todo', titel: 'To-dos' }].concat(feld(lies('AP_LISTEN_EIGENE'))).forEach(function (l, i) {
+      g.listen.push({ name: obj(l).name, titel: obj(l).titel, eigen: i > 1, eintraege: feld(lies('AP_LISTE_' + obj(l).name)).map(function (e) { e = obj(e); return { text: e.text, erledigt: !!e.erledigt, wieder: e.wieder || '' }; }) });
+    });
+    g.gewohnheiten = feld(obj(lies('AP_ZIELE')).ziele).filter(function (x) { return !obj(x).weg; });
+    return g;
+  }
+  function eintraegeAus(d) { return d.imGoogleKonto ? obj(d.imGoogleKonto) : ausDatensatz(obj(d.nurAufDiesemGeraet).eintraege); }
+
   function zaehlen(d) {
-    var g = obj(d.imGoogleKonto), l = obj(d.nurAufDiesemGeraet), s = obj(l.schule);
+    var g = eintraegeAus(d), l = obj(d.nurAufDiesemGeraet), s = obj(l.schule);
     return { termine: feld(g.termine).length, serien: feld(g.serien).length, eintraege: feld(g.listen).reduce(function (n, x) { return n + feld(obj(x).eintraege).length; }, 0),
       listen: feld(g.listen).length, gewohnheiten: feld(g.gewohnheiten).length, aufgaben: feld(s.aufgaben).length,
       stunden: Object.keys(obj(s.plan)).reduce(function (n, k) { return n + feld(s.plan[k]).length; }, 0) };
   }
   function bauen(teile, jetzt) {
-    var d = { format: FORMAT, version: VERSION, erstellt: jetzt.toISOString(),
-      hinweis: 'PRIVAT: Diese Datei enthält deine Termine, Listen und weitere persönliche Daten. Gib sie nicht weiter. Dein Geheimcode ist nicht enthalten.',
+    var d = { format: FORMAT, version: teile.google ? 1 : 2, erstellt: jetzt.toISOString(),
+      hinweis: 'PRIVAT: Diese Datei enthält deine Termine, Listen und weitere persönliche Daten. Gib sie nicht weiter. Dein Zugang ist nicht enthalten.',
       imGoogleKonto: teile.google, nurAufDiesemGeraet: teile.geraet };
     d.umfang = zaehlen(d);
     return d;
@@ -41,12 +66,14 @@
     if (!d || d.format !== FORMAT) return { fehler: 'Das ist keine AP-Sicherung.' };
     if (typeof d.version !== 'number' || d.version < 1 || d.version % 1) return { fehler: 'Die Version der Sicherung ist unlesbar. Es wurde nichts geändert.' };
     if (d.version > VERSION) return { fehler: 'Diese Sicherung stammt aus einer neueren AP-Version. Aktualisiere AP und versuch es dann nochmal.' };
+    if (d.version === 2 && !Object.keys(obj(obj(d.nurAufDiesemGeraet).eintraege)).length) return { fehler: 'In der Datei fehlt etwas oder sie wurde verändert. Es wurde nichts geändert.' };
     if (JSON.stringify(zaehlen(d)) !== JSON.stringify(d.umfang)) return { fehler: 'In der Datei fehlt etwas oder sie wurde verändert. Es wurde nichts geändert.' };
     return { daten: d };
   }
   // Was fehlt? Vergleicht die Sicherung mit dem Stand von jetzt. Ändert nichts.
+  // stand.fehlt: Was auf diesem Gerät fehlt, steht schon fest (ApKontoDaten.fehlendes). Dann zählt plan() nur noch und vergleicht die Schule
   function plan(d, stand, jetzt) {
-    var g = obj(d.imGoogleKonto), l = obj(d.nurAufDiesemGeraet), p = { eintraege: [], listen: [], termine: [], reihen: [], gewohnheiten: [], aufgaben: [], tage: {}, doppelt: 0, vergangen: 0, serien: 0 };
+    var g = stand.fehlt ? {} : eintraegeAus(d), l = obj(d.nurAufDiesemGeraet), p = { eintraege: [], listen: [], termine: [], reihen: [], gewohnheiten: [], aufgaben: [], tage: {}, doppelt: 0, vergangen: 0, serien: 0 };
     feld(g.listen).forEach(function (x) {
       x = obj(x);
       var fest = x.name === 'einkauf' || x.name === 'todo', titel = text(x.titel, 40).trim();
@@ -69,7 +96,8 @@
       reihe[norm(ti)] = 1;
       var u = new Date(s);
       if (feld(stand.termine).some(function (x) { var y = new Date(x.start); return x.serie && norm(x.titel) === norm(ti) && y.getHours() === u.getHours() && y.getMinutes() === u.getMinutes(); })) { p.doppelt++; return; }
-      p.reihen.push({ titel: ti, start: s, dauer: Math.max(5, Number(t.dauer) || 30), ganz: t.ganz === true, regel: r, vorher: feld(t.vorher).filter(function (m) { return typeof m === 'number' && m >= 0 && m <= 40320; }).slice(0, 5) });
+      p.reihen.push({ titel: ti, start: s, dauer: Math.max(5, Number(t.dauer) || 30), ganz: t.ganz === true, regel: r, vorher: feld(t.vorher).filter(function (m) { return typeof m === 'number' && m >= 0 && m <= 40320; }).slice(0, 5),
+        einzelne: feld(t.einzelne).map(function (a) { a = obj(a); return { am: zeit(a.am), weg: a.weg === true, start: zeit(a.start), titel: text(a.titel, 200).trim() }; }).filter(function (a) { return a.am && new Date(a.am) > jetzt && (a.weg || a.start || a.titel); }).slice(0, 60) });
     });
     feld(g.termine).forEach(function (t) {
       t = obj(t); var s = zeit(t.start), e = zeit(t.ende), ti = text(t.titel, 200).trim();
@@ -99,10 +127,14 @@
     Object.keys(obj(schule.plan)).forEach(function (t) {   // Stundenplan: nur Tage, die jetzt leer sind
       if (/^[0-6]$/.test(t) && feld(schule.plan[t]).length && !feld(obj(jetztS.plan)[t]).length) p.tage[t] = schule.plan[t];
     });
+    if (stand.fehlt) {
+      var f = ausDatensatz(stand.fehlt); p.datensatz = stand.fehlt; p.termine = f.termine; p.reihen = f.serien; p.gewohnheiten = f.gewohnheiten;
+      try { p.listen = JSON.parse(stand.fehlt.props.AP_LISTEN_EIGENE || '[]').map(function (x) { return x.titel; }); Object.keys(stand.fehlt.props).forEach(function (k) { if (k.indexOf('AP_LISTE_') === 0) p.eintraege = p.eintraege.concat(JSON.parse(stand.fehlt.props[k])); }); } catch (e) {}
+    }
     p.summe = p.eintraege.length + p.listen.length + p.termine.length + p.reihen.length + p.gewohnheiten.length + p.aufgaben.length + Object.keys(p.tage).length;
     return p;
   }
-  var LOGIK = { bauen: bauen, pruefen: pruefen, plan: plan, zaehlen: zaehlen, ohneGeheimes: ohneGeheimes, VERSION: VERSION };
+  var LOGIK = { bauen: bauen, pruefen: pruefen, plan: plan, zaehlen: zaehlen, ohneGeheimes: ohneGeheimes, ausDatensatz: ausDatensatz, VERSION: VERSION };
   if (typeof module !== 'undefined' && module.exports) { module.exports = LOGIK; return; }
   wurzel.apSicherungLogik = LOGIK;
 
@@ -113,13 +145,12 @@
   function zahl(n, eins, viele) { return n + ' ' + (n === 1 ? eins : viele); }
   function gut(r) { if (!r || r.fehler) { var f = new Error('server'); f.server = true; throw f; } return r; }
   function frage(d) { return api(d).then(gut); }
-  function serienJson(t) { return { titel: t.titel, start: t.ganz ? new Date(t.start + 'T12:00:00').toISOString() : t.start, dauer: t.ganz ? 1440 : Math.round((new Date(t.ende) - new Date(t.start)) / 60000), ganz: !!t.ganz, vorher: t.vorher || [], regel: t.regel }; }
+  // Die Schule liegt auf jedem Gerät für sich. Auf der ersten Seite läuft AP noch nicht, dann gilt der Platz „ohne Konto“
+  function schulPlatz() { return K ? kontoKennung() : hash('gast:|' + apGast.CODE); }
+  function schule(platz) { return (lies('ap_schule') || {})[platz || schulPlatz()] || {}; }
 
   // Aktueller Stand: alles frisch vom Google-Teil, dazu was nur auf dem Gerät liegt. Geht eins nicht, gilt nichts davon.
-  function standHolen(melde, api) {   // api: eigene Anfrage-Funktion, um die Gast-Daten zu lesen
-    api = api || window.api;
-    function frage(d) { return api(d).then(gut); }
-    var gast = api !== window.api || GAST;
+  function standHolen(melde) {
     var heute = tagAnfang(new Date()), von = plusTage(heute, -180), stuecke = [], i;
     for (i = 0; i < 13; i++) stuecke.push([plusTage(von, i * 42), plusTage(von, (i + 1) * 42)]);
     var termine = {}, fertig = 0, gesamt = stuecke.length + 2;
@@ -143,16 +174,24 @@
       }));
     }).then(function (l) { schritt(); return l; });
     var ziele = api({ aktion: 'ziele' }).then(function (r) { schritt(); if (r.fehler) throw new Error('ziele'); return Array.isArray(r.ziele) ? r.ziele : []; });
-    return Promise.all([listen, ziele, gast ? apGast.serien() : [], arbeiter(), arbeiter(), arbeiter()]).then(function (r) {
-      return { listen: r[0], gewohnheiten: r[1], serien: r[2].map(serienJson), termine: Object.keys(termine).map(function (k) { return termine[k]; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }),
-        schule: (lies('ap_schule') || {})[kontoKennung()] || {} };
+    return Promise.all([listen, ziele, GAST ? apGast.serien() : [], arbeiter(), arbeiter(), arbeiter()]).then(function (r) {
+      return { listen: r[0], gewohnheiten: r[1], serien: r[2].map(function (t) { return ausDatensatz({ termine: [t] }).serien[0]; }), termine: Object.keys(termine).map(function (k) { return termine[k]; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }),
+        schule: schule() };
     });
+  }
+  // Liegt AP auf diesem Gerät, reicht ein Griff: der ganze Datensatz, ohne Zeitfenster. sauber() lässt weg, was nur AP selbst braucht
+  function vomGeraet(name, platz) {
+    return apGast.daten().then(function (D) { return apGast.datensatz(name, function (z) { return { r: D.sauber(z) }; }); }).then(function (x) { return { eintraege: x, schule: schule(platz) }; });
   }
 
   var titel = el('h3', 'gruppe', 'Datensicherung'), reihe = el('div', 'aktionen');
   function aktion(symbol, text) { var b = el('button'); b.type = 'button'; b.appendChild(ico(symbol)); b.appendChild(el('span', null, text)); reihe.appendChild(b); return b; }
-  var bSichern = aktion('ablage', 'Sicherung erstellen'), bLaden = aktion('zurueck', 'Sicherung laden');
-  var box = el('div', 'siricode'), ansage = el('div', 'unsichtbar'), info = el('div', 'hinweisleise', 'Speichert Termine (6 Monate zurück, 1 Jahr voraus), Listen, Gewohnheiten, Schule und Aussehen in einer Datei. Dein Geheimcode ist nicht drin.');
+  var bSichern = aktion('ablage', 'Sicherung erstellen'), bLaden = aktion('sicherung', 'Sicherung laden');
+  if (GAST && apGast.ios && apGast.installiert()) aktion('teilen', 'Einträge aus Safari einsetzen').onclick = function () {   // Safari und der Home-Bildschirm haben getrennte Speicher
+    var vonHand = function () { zeige('Halte im Chat das Schreibfeld gedrückt und wähle „Einsetzen“.'); }; haptik();
+    if (!navigator.clipboard || !navigator.clipboard.readText) vonHand(); else navigator.clipboard.readText().then(apGast.einfuegen, vonHand);
+  };
+  var box = el('div', 'siricode'), ansage = el('div', 'unsichtbar'), info = el('div', 'hinweisleise', GAST ? 'Speichert alles in einer Datei: Termine, Listen, Gewohnheiten, Schule und Aussehen.' : 'Speichert Termine (6 Monate zurück, 1 Jahr voraus), Listen, Gewohnheiten, Schule und Aussehen in einer Datei. Dein Zugang ist nicht drin.');
   var datei = document.createElement('input'); datei.type = 'file'; datei.accept = '.json,application/json'; datei.hidden = true; datei.id = 'sicherungDatei';
   box.hidden = true; ansage.setAttribute('role', 'status');
   [titel, reihe, box, ansage, info, datei].forEach(function (x) { blatt.appendChild(x); });
@@ -196,16 +235,18 @@
   function fehlerText(e) { return e && e.netz ? 'Keine Verbindung. Ohne sie kann ich nicht alles lesen, deshalb habe ich nichts gemacht.' : 'Das hat nicht vollständig geklappt, deshalb habe ich abgebrochen. Versuch es bitte nochmal.'; }
 
   function ausStand(s, einst) {
-    return bauen({ google: { termine: s.termine, serien: s.serien, listen: s.listen, gewohnheiten: s.gewohnheiten }, geraet: { schule: { plan: s.schule.plan || {}, aufgaben: s.schule.aufgaben || [] }, aussehen: einst } }, new Date());
+    var g = { eintraege: s.eintraege, schule: { plan: s.schule.plan || {}, aufgaben: s.schule.aufgaben || [] }, aussehen: einst };
+    return bauen({ google: s.eintraege ? undefined : { termine: s.termine, serien: s.serien, listen: s.listen, gewohnheiten: s.gewohnheiten }, geraet: g }, new Date());
   }
+  function aussehenJetzt() { var e = {}; EINSTELLUNGEN.forEach(function (k) { var v = localStorage.getItem(k); if (v) e[k] = v; }); return e; }
+  function aussehenNehmen(a) { EINSTELLUNGEN.forEach(function (n) { if (typeof a[n] === 'string' && a[n].length < 60) localStorage.setItem(n, a[n]); }); }
   // Gast-Daten ins verbundene Konto holen: gleicher Weg wie beim Laden einer Datei, mit Vorschau
   window.apGastUebernehmen = function () {
     if (!K || laeuft || GAST) return;
     if (window.apEinst) apEinst('sicherung');   // der Knopf steht auf der Hauptseite, der Fortschritt hier
-    sperren(true); fertigStand = false; anzeigeWeg(); fortschritt('Ich lese deine Gast-Daten …'); box.scrollIntoView({ block: 'center' });
-    standHolen(function (t, f, g) { fortschritt('Ich lese deine Gast-Daten …', f, g * 2); }, function (d) { return apGast.anfrage(d, 'gast'); }).then(function (g) {
-      g.schule = (lies('ap_schule') || {})[hash('gast:|' + apGast.CODE)] || {};
-      return standHolen(function (t, f, n) { fortschritt('Ich vergleiche mit deinem Konto …', n + f, n * 2); }).then(function (s) { var d = ausStand(g, {}); vorschau(d, plan(d, s, new Date()), true); });
+    sperren(true); fertigStand = false; anzeigeWeg(); fortschritt('Ich lese deine Einträge …'); box.scrollIntoView({ block: 'center' });
+    vomGeraet('gast', hash('gast:|' + apGast.CODE)).then(function (g) {
+      return standHolen(function (t, f, n) { fortschritt('Ich vergleiche mit deinem AP …', f, n); }).then(function (s) { var d = ausStand(g, {}); vorschau(d, plan(d, s, new Date()), true); });
     }).catch(function (e) { gescheitert(fehlerText(e), window.apGastUebernehmen); }).then(function () { sperren(false); });
   };
   function hash(t) { for (var h = 5381, i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }   // wie kontoKennung()
@@ -213,16 +254,15 @@
   function sichern() {
     if (!K || laeuft) return;
     sperren(true); fertigStand = false; anzeigeWeg();
-    var gesamt = 0;
-    standHolen(function (t, f, g) { gesamt = g + 1; fortschritt(t, f, gesamt); }).then(function (s) {   // + 1: die Datei selbst
+    var gesamt = 1;
+    (GAST ? vomGeraet(apGast.satz()) : standHolen(function (t, f, g) { gesamt = g + 1; fortschritt(t, f, gesamt); })).then(function (s) {   // + 1: die Datei selbst
       fortschritt('Ich schreibe die Datei …', gesamt - 1, gesamt);
       return new Promise(function (weiter) { setTimeout(function () { weiter(s); }, 0); });   // erst zeichnen lassen, dann rechnen
     }).then(function (s) {
-      var einst = {}; EINSTELLUNGEN.forEach(function (k) { var v = localStorage.getItem(k); if (v) einst[k] = v; });
-      var d = ausStand(s, einst);
+      var d = ausStand(s, aussehenJetzt());
       var json = ohneGeheimes(JSON.stringify(d, null, 2), [K, API]), u = d.umfang, t = new Date();
       fortschritt('Die Datei ist fertig', gesamt, gesamt); fertigMelden('Die Datei ist fertig'); anzeige = null; fertigStand = true;
-      var bereit = 'Deine Sicherung ist bereit: ' + [zahl(u.termine, 'Termin', 'Termine'), zahl(u.eintraege, 'Listeneintrag', 'Listeneinträge'), zahl(u.gewohnheiten, 'Gewohnheit', 'Gewohnheiten'), zahl(u.aufgaben, 'Hausaufgabe', 'Hausaufgaben')].join(', ') + '. Speichere sie jetzt. Die Datei ist privat, gib sie nicht weiter.';
+      var bereit = 'Deine Sicherung ist bereit: ' + ([[u.termine, 'Termin', 'Termine'], [u.eintraege, 'Listeneintrag', 'Listeneinträge'], [u.gewohnheiten, 'Gewohnheit', 'Gewohnheiten'], [u.aufgaben, 'Hausaufgabe', 'Hausaufgaben']].filter(function (x) { return x[0]; }).map(function (x) { return zahl(x[0], x[1], x[2]); }).join(', ') || 'noch ohne Einträge') + '. Speichere sie jetzt. Die Datei ist privat, gib sie nicht weiter.';
       box.appendChild(el('p', null, bereit)); sage(bereit);
       var name = 'AP-Sicherung-PRIVAT-' + t.getFullYear() + '-' + zz(t.getMonth() + 1) + '-' + zz(t.getDate()) + '.json';
       var k = knopf('Datei speichern', 'knopf', function () {
@@ -243,6 +283,16 @@
     }).catch(function (e) { gescheitert(fehlerText(e), sichern); }).then(function () { sperren(false); });
   }
   bSichern.onclick = sichern;
+  // Für „Einträge mitnehmen“ (mitnehmen.js): dieselbe Sicherung mit derselben Prüfung, nur ohne Datei
+  window.apSicherung = {
+    packen: function () { return vomGeraet(apGast.heimat()).then(function (s) { return ausStand(s, aussehenJetzt()); }); },
+    // Auf der ersten Seite, noch bevor AP hier startet: alles einsetzen, was von einem anderen Gerät mitkam. Verspricht, was dazukam
+    einsetzen: function (d) {
+      var l = obj(d.nurAufDiesemGeraet);
+      return apGast.daten().then(function (D) { return apGast.dazu(D.sauber(l.eintraege), 'gast'); }).then(function (u) { nebenbei(plan(d, { fehlt: { termine: [], props: {} }, schule: schule() }, new Date()), obj(l.aussehen)); return u; });
+    },
+    zeigen: function (roh) { if (laeuft) return; if (window.apEinst) apEinst('sicherung'); sperren(true); fertigStand = false; anzeigeWeg(); aufnehmen(roh, 'mit').then(function () { sperren(false); }); }
+  };
 
   bLaden.onclick = function () { if (K && !laeuft) { datei.value = ''; datei.click(); } };
   datei.onchange = function () { einlesen(datei.files && datei.files[0]); };
@@ -250,18 +300,22 @@
     if (!f || laeuft) return;
     if (f.size > MAX_BYTES) return zeige('Die Datei ist zu groß für eine AP-Sicherung.');
     sperren(true); fertigStand = false; anzeigeWeg(); fortschritt('Ich lese die Datei …');
-    f.text().then(function (roh) {
-      var p = pruefen(roh); if (p.fehler) { gescheitert(p.fehler); return; }
-      return standHolen(function (t, x, g) { fortschritt('Ich vergleiche mit deinem jetzigen Stand …', x, g); }).then(function (s) { vorschau(p.daten, plan(p.daten, s, new Date())); });
-    }).catch(function (e) { gescheitert(fehlerText(e), function () { einlesen(f); }); }).then(function () { sperren(false); });
+    f.text().then(function (roh) { return aufnehmen(roh); }).catch(function (e) { gescheitert(fehlerText(e), function () { einlesen(f); }); }).then(function () { sperren(false); });
+  }
+  function aufnehmen(roh, art) {
+    var p = pruefen(roh), satz = 'Ich vergleiche mit deinem jetzigen Stand …', l = obj(obj(p.daten).nurAufDiesemGeraet); if (p.fehler) { gescheitert(p.fehler); return Promise.resolve(); } fortschritt(satz);
+    // Kommt der ganze Datensatz mit und liegt AP auch hier auf dem Gerät, wird er direkt verglichen. Sonst über den Google-Teil
+    var k = (l.eintraege ? apGast.daten().then(function (D) { l.eintraege = D.sauber(l.eintraege); return GAST && apGast.datensatz(apGast.heimat(), function (z) { return { r: { fehlt: D.fehlendes(z, l.eintraege), schule: schule() } }; }); }) : Promise.resolve())
+      .then(function (s) { return s || standHolen(function (t, x, g) { fortschritt(satz, x, g); }); }).then(function (s) { vorschau(p.daten, plan(p.daten, s, new Date()), art); });
+    return art ? k.catch(function (e) { gescheitert(fehlerText(e)); }) : k;
   }
 
   function vorschau(d, p, gast) {
     var am = new Date(d.erstellt), aussehen = obj(obj(d.nurAufDiesemGeraet).aussehen);
-    var teile = [[p.termine.length, 'Termin', 'Termine'], [p.reihen.length, 'Termin-Serie', 'Termin-Serien'], [p.listen.length, 'eigene Liste', 'eigene Listen'], [p.eintraege.length, 'Listeneintrag', 'Listeneinträge'], [p.gewohnheiten.length, 'Gewohnheit', 'Gewohnheiten'],
+    var teile = [[p.termine.length, 'Termin', 'Termine'], [p.reihen.length, 'wiederholter Termin', 'wiederholte Termine'], [p.listen.length, 'eigene Liste', 'eigene Listen'], [p.eintraege.length, 'Listeneintrag', 'Listeneinträge'], [p.gewohnheiten.length, 'Gewohnheit', 'Gewohnheiten'],
       [p.aufgaben.length, 'Hausaufgabe', 'Hausaufgaben'], [Object.keys(p.tage).length, 'Tag im Stundenplan', 'Tage im Stundenplan']].filter(function (x) { return x[0]; }).map(function (x) { return zahl(x[0], x[1], x[2]); });
-    zeige((gast ? 'Deine Gast-Daten' : 'Sicherung vom ') + (gast ? '' : (isNaN(am) ? 'unbekannten Datum' : am.getDate() + '.' + (am.getMonth() + 1) + '.' + am.getFullYear())) + '. ' + (p.summe ? 'Das fehlt gerade: ' + teile.join(', ') + '.' : 'Es fehlt nichts, alles ist schon da.'));
-    if (p.vergangen || p.serien) box.appendChild(el('p', null, 'Nicht zurückgeholt werden ' + [p.vergangen && zahl(p.vergangen, 'vergangener Termin', 'vergangene Termine'), p.serien && zahl(p.serien, 'Termin aus einer Serie', 'Termine aus Serien')].filter(Boolean).join(' und ') + '. Sie stehen weiter in der Datei.'));
+    zeige((gast ? gast === 'mit' ? 'Deine Einträge sind mitgekommen' : 'Deine Einträge von vorher' : 'Sicherung vom ') + (gast ? '' : (isNaN(am) ? 'unbekannten Datum' : am.getDate() + '.' + (am.getMonth() + 1) + '.' + am.getFullYear())) + '. ' + (p.summe ? (gast === 'mit' ? 'Das fehlt hier noch: ' : 'Das fehlt gerade: ') + teile.join(', ') + '.' : 'Es fehlt nichts, alles ist schon da.'));
+    if (p.vergangen || p.serien) box.appendChild(el('p', null, (gast ? 'Nicht mitgenommen werden ' : 'Nicht zurückgeholt werden ') + [p.vergangen && zahl(p.vergangen, 'vergangener Termin', 'vergangene Termine'), p.serien && zahl(p.serien, 'Termin aus einer Serie', 'Termine aus Serien')].filter(Boolean).join(' und ') + (gast === 'mit' ? '. Sie bleiben, wo sie waren.' : gast ? '. Sie bleiben auf diesem Gerät liegen.' : '. Sie stehen weiter in der Datei.')));
     var wahl = null;
     if (EINSTELLUNGEN.some(function (k) { return typeof aussehen[k] === 'string' && aussehen[k] !== localStorage.getItem(k); })) {
       var z = el('label', 'sicherungwahl'); wahl = document.createElement('input'); wahl.type = 'checkbox'; z.appendChild(wahl); z.appendChild(document.createTextNode(' Auch Design und Ansicht übernehmen')); box.appendChild(z);
@@ -272,7 +326,27 @@
 
   // Nummer je Eintrag. Bricht es ab und startet man neu, vergleicht plan() wieder mit dem Stand: nichts steht doppelt da.
   function nr(s) { var a = 5381, b = 52711; for (var i = 0; i < s.length; i++) { a = (a * 33 ^ s.charCodeAt(i)) >>> 0; b = (b * 31 + s.charCodeAt(i)) >>> 0; } return 'sich_' + a.toString(36) + '_' + b.toString(36); }
+  // Schule und Aussehen liegen nur auf dem Gerät
+  function nebenbei(p, aussehen) {
+    if (p.aufgaben.length || Object.keys(p.tage).length) {
+      var alle = lies('ap_schule') || {}, k = schulPlatz(), s = alle[k] = alle[k] || {};
+      s.plan = s.plan || {}; Object.keys(p.tage).forEach(function (t) { s.plan[t] = p.tage[t]; });
+      s.aufgaben = feld(s.aufgaben).concat(p.aufgaben); s.gesehen = true;
+      localStorage.setItem('ap_schule', JSON.stringify(alle));
+    }
+    if (aussehen) aussehenNehmen(aussehen);
+  }
+  function geschafft(t) { box.appendChild(el('p', null, t)); sage(t); knopf('AP neu laden', 'knopf', function () { location.reload(); }); }
+  // Liegt AP auf diesem Gerät, ist es ein einziger Schreibvorgang: Danach ist alles da oder nichts. Wer sich gerade Beispiele ansieht, fängt damit selbst an
+  function einsetzen(p, aussehen) {
+    sperren(true); anzeigeWeg(); fortschritt('Ich ergänze Fehlendes …', 0, 1); var probe = apGast.stand() === 'probe';
+    return (probe ? apGast.probeEnde() : Promise.resolve()).then(function () { return apGast.dazu(p.datensatz); }).then(function () {
+      nebenbei(p, aussehen); fortschritt('Fertig', 1, 1); fertigMelden('Fertig'); anzeige = null; geschafft('Fertig, alles Fehlende ist wieder da.');
+      if (probe) location.replace(location.pathname); else { aktualisieren(); auffrischen(true); }
+    }).catch(function () { gescheitert('Das konnte ich auf diesem Gerät nicht speichern. Es wurde nichts ergänzt.'); }).then(function () { sperren(false); });
+  }
   function holen(p, aussehen) {
+    if (p.datensatz) return einsetzen(p, aussehen);
     sperren(true); anzeigeWeg();
     var lauf = Date.now().toString(36);   // neue Nummern je Lauf: nach Löschen und erneutem Laden kommt wirklich alles wieder
     var fertig = 0, fehlt = 0, namen = {}, gesamt = p.listen.length + p.eintraege.length + p.termine.length + p.reihen.length + (p.gewohnheiten.length ? 1 : 0) + 1;   // + 1: Schule und Aussehen auf dem Gerät
@@ -281,7 +355,7 @@
     }
     fortschritt('Ich ergänze Fehlendes …', 0, gesamt);
     function reihum(l, fn) { return l.reduce(function (k, x) { return k.then(function () { return tun(function () { return fn(x); }); }); }, Promise.resolve()); }
-    reihum(p.listen, function (t) { return frage({ aktion: 'liste_anlegen', titel: t, auftrag: nr('liste|' + t) + lauf }).then(function (r) { if (!r.neu) throw new Error('liste'); }); })
+    return reihum(p.listen, function (t) { return frage({ aktion: 'liste_anlegen', titel: t, auftrag: nr('liste|' + t) + lauf }).then(function (r) { if (!r.neu) throw new Error('liste'); }); })
       .then(function () { return frage({ aktion: 'listen' }); })
       .then(function (r) { feld(r.listen).forEach(function (x) { namen[norm(x.titel)] = x.name; }); })
       .then(function () {
@@ -300,7 +374,10 @@
       })
       .then(function () {
         return reihum(p.termine.concat(p.reihen), function (t) {
-          return frage({ aktion: 'termin_neu', regel: t.regel, titel: t.titel, start: t.start, dauer: t.dauer, ganz: t.ganz, vorher: t.vorher, auftrag: nr('termin|' + t.titel + '|' + t.start) + lauf }).then(function (r) { if (r.typ !== 'eingetragen') throw new Error('termin'); });
+          return frage({ aktion: 'termin_neu', regel: t.regel, titel: t.titel, start: t.start, dauer: t.dauer, ganz: t.ganz, vorher: t.vorher, auftrag: nr('termin|' + t.titel + '|' + t.start) + lauf }).then(function (r) {
+            if (r.typ !== 'eingetragen') throw new Error('termin');
+            return feld(t.einzelne).reduce(function (k, a) { return k.then(function () { return frage(a.weg ? { aktion: 'loeschen', id: r.id, start: a.am } : { aktion: 'aendern', id: r.id, start: a.am, neuStart: a.start || undefined, titel: a.titel || undefined }); }); }, Promise.resolve());   // einzelne Tage der Serie: gelöscht oder verschoben wie auf dem alten Gerät
+          });
         });
       })
       .then(function () {
@@ -312,17 +389,9 @@
         });
       })
       .then(function () {
-        if (p.aufgaben.length || Object.keys(p.tage).length) {
-          var alle = lies('ap_schule') || {}, k = kontoKennung(), s = alle[k] = alle[k] || {};
-          s.plan = s.plan || {}; Object.keys(p.tage).forEach(function (t) { s.plan[t] = p.tage[t]; });
-          s.aufgaben = feld(s.aufgaben).concat(p.aufgaben); s.gesehen = true;
-          localStorage.setItem('ap_schule', JSON.stringify(alle));
-        }
-        if (aussehen) EINSTELLUNGEN.forEach(function (n) { if (typeof aussehen[n] === 'string' && aussehen[n].length < 60) localStorage.setItem(n, aussehen[n]); });
+        nebenbei(p, aussehen);
         fortschritt('Fertig', gesamt, gesamt); if (!fehlt) fertigMelden('Fertig'); anzeige = null;
-        var ende = fehlt ? 'Fast alles ist wieder da. ' + zahl(fehlt, 'Eintrag ging', 'Einträge gingen') + ' nicht. Lade die Sicherung nochmal, dann versuche ich nur die fehlenden.' : 'Fertig, alles Fehlende ist wieder da.';
-        box.appendChild(el('p', null, ende)); sage(ende);
-        knopf('AP neu laden', 'knopf', function () { location.reload(); });
+        geschafft(fehlt ? 'Fast alles ist wieder da. ' + zahl(fehlt, 'Eintrag ging', 'Einträge gingen') + ' nicht. Lade die Sicherung nochmal, dann versuche ich nur die fehlenden.' : 'Fertig, alles Fehlende ist wieder da.');
       })
       .catch(function (e) { gescheitert(e && e.netz ? 'Die Verbindung ist weg. ' + fertig + ' von ' + (gesamt - 1) + ' sind schon da. Lade die Sicherung später nochmal, es entsteht nichts doppelt.' : 'Das Ergänzen wurde unterbrochen. Lade die Sicherung nochmal, es entsteht nichts doppelt.'); })
       .then(function () { sperren(false); });

@@ -8,7 +8,7 @@
   function klemme(x, a, b) { return Math.max(a, Math.min(b, x)); }
 
   // ── Druck ──
-  var ALLES = 'button, summary, a.einst-link, .g-kachel, .haken, label.schul-schalter, label.zschalter', SELBST = 'nav.leiste button, .gleit > button', ZEILE = '.einst-zeile, .hkarte, .tkarte, .wahl, .suchzeile, summary, label', RAND = 18, jetzt = null, hell = false;
+  var ALLES = 'button, summary, a.einst-link, .g-kachel, .haken, label.schul-schalter, label.zschalter', SELBST = 'nav.leiste button, .gleit > button', ZEILE = '.einst-zeile, .hkarte, .tkarte, .wahl, .suchzeile, .los-zeile, .hm-auf, summary, label', RAND = 18, jetzt = null, hell = false;
   function feder(e) {   // je tiefer, desto mehr Licht fängt die Fläche (hell: Schatten). Echtes Glas bekommt sein Licht aus glas.css, ein Filter würde es matt machen
     if (e.apDruck) return e.apDruck; var c = getComputedStyle(e), glas = [c.backdropFilter, c.webkitBackdropFilter].some(function (x) { return x && x !== 'none'; }), t = 1 - tiefe(e.offsetWidth || 44);
     return e.apDruck = new B.Wert([[e, function (p) { var ruht = Math.abs(p - 1) < .0005, s = { scale: ruht ? '' : p.toFixed(4) }; if (!glas) s.filter = ruht ? '' : 'brightness(' + (1 + (hell ? -.045 : .13) * (1 - p) / t).toFixed(3) + ')'; return s; }]], 1, .001);

@@ -68,6 +68,8 @@
       if (gr === 'klein' || gr === 'gross') h.setAttribute('data-groesse', gr); else { h.removeAttribute('data-groesse'); gr = 'normal'; }
       return { thema: t, modus: m, akzent: a, groesse: gr };
     };
+    // Wer sich auf dem iPhone größere Schrift eingestellt hat, bekommt sie beim allerersten Öffnen auch hier. Danach gilt die Wahl in den Einstellungen
+    try { if (!localStorage.length && 'ontouchstart' in window) { h.style.font = '-apple-system-body'; if (parseFloat(getComputedStyle(h).fontSize) >= 21) localStorage.setItem('ap_groesse', 'gross'); h.style.font = ''; } } catch (e) {}
     apFarben();
     if (mq) { var neu = function () { if (lies('ap_modus', 'auto') === 'auto') apFarben(); }; mq.addEventListener ? mq.addEventListener('change', neu) : mq.addListener(neu); }
   })();
@@ -549,7 +551,6 @@
   <symbol id="i-raus" viewBox="0 0 24 24"><path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5"/></symbol>
   <symbol id="i-haken" viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3L18.5 7.5"/></symbol>
   <symbol id="i-muell" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M10 11v6M14 11v6"/></symbol>
-  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5M4.5 16.5h15M10.2 19.5a2 2 0 0 0 3.6 0"/></symbol>
   <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-sanduhr" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/></symbol>
@@ -561,13 +562,14 @@
   <symbol id="i-ablage" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="13" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/></symbol>
   <symbol id="i-zahnrad" viewBox="0 0 24 24"><path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="8.7" cy="16.5" r="2.3"/></symbol>
   <symbol id="i-regal" viewBox="0 0 24 24"><path d="M4 10.5h16M4 19h16M7 10.5V6h4v4.5M14 10.5V7.5h3.5v3M8 19v-4h3v4M14 19v-5h3v5"/></symbol>
+  <symbol id="i-handy" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="2.8"/><path d="M12 9.300v5.400M9.300 12h5.400"/></symbol>
   <symbol id="i-teilen" viewBox="0 0 24 24"><path d="M12 14.5V4.5M8.3 8 12 4.3 15.7 8M8 11.5H6.5v8h11v-8H16"/></symbol>
   <symbol id="i-mehr" viewBox="0 0 24 24"><path d="M6 12v.01M12 12v.01M18 12v.01" stroke-width="2.6"/></symbol>
   <symbol id="i-stift" viewBox="0 0 24 24"><path d="M5 19l.9-3.7L15.6 5.6a2 2 0 0 1 2.8 2.8L8.7 18.1zM13.8 7.4l2.8 2.8"/></symbol>
   <symbol id="i-heute" viewBox="0 0 24 24"><path d="M3 17h18M7.5 17a4.5 4.5 0 0 1 9 0M12 6.5V9M5.4 10.2l1.7 1.5M18.6 10.2l-1.7 1.5"/></symbol>
   <symbol id="i-listen" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8.2 5.5M4 16.5 5.5 18l2.7-3M12 7.2h8M12 16.7h8"/></symbol>
   <symbol id="i-sicherung" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 16v1.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V16"/></symbol>
-  <symbol id="i-leute" viewBox="0 0 24 24"><circle cx="9.3" cy="8.6" r="3.3"/><path d="M3.5 19c.3-3.3 2.6-5.3 5.8-5.3 1.5 0 2.8.4 3.8 1.2M17.8 13.5v6M14.8 16.5h6"/></symbol>
+  <symbol id="i-leute" viewBox="0 0 24 24"><circle cx="9.3" cy="8.6" r="3.3"/><path d="M3.5 19c.3-3.3 2.6-5.3 5.8-5.3 1.5 0 2.8.4 3.8 1.2M17.8 13.5v6M14.8 16.5h6"/></symbol><symbol id="i-ich" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 19.800c.9-3.700 3.700-5.600 7.400-5.600s6.500 1.900 7.400 5.600"/></symbol>
   <symbol id="i-schild" viewBox="0 0 24 24"><path d="M12 3.8 5.5 6.2v5.3c0 4 2.7 7 6.5 8.7 3.8-1.7 6.5-4.7 6.5-8.7V6.2z"/></symbol>
   <symbol id="i-hilfe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.7 9.7a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1.1.9-1.1 1.7M12 16.4v.1"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11.3V16M12 8v.1"/></symbol>
@@ -602,64 +604,67 @@
 
 <div id="einrichten">
   <div class="an-inhalt">
+    <button type="button" class="kopfknopf" id="anZurueck" aria-label="Zurück" hidden><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button>
     <h1>AP<span>.</span></h1>
-    <p class="an-satz">Schreib einfach, woran du denken willst. AP merkt es sich.</p>
+    <p class="an-satz" id="anSpruch">Schreib einfach, was ansteht. AP macht daraus Termine, Einkauf und To‑dos.</p>
+    <form id="anVor" novalidate>
+      <div class="av-buehne" id="avBuehne" aria-hidden="true"></div>
+      <div class="av-feld"><input id="anErster" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Schreib, was ansteht" aria-label="Was steht bei dir an?"><button type="submit" class="rund" aria-label="Eintragen"><svg class="ico" aria-hidden="true"><use href="#i-senden"/></svg></button></div>
+      <p id="avSagt" class="unsichtbar" role="status"></p>
+    </form>
     <div class="an-teil" id="anWege">
-      <p id="anVerbinden" hidden>Melde dich einmal an, dann gehört dieses AP zu deinem Konto. Auf neuen Geräten reicht danach die Anmeldung, ohne AP-Link.</p>
-      <button type="button" class="an-hell" id="anGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.700 17.700 9.500 24 9.500Z"/><path fill="#4285F4" d="M46.100 24.600c0-1.600-.100-3.100-.400-4.600H24v9h12.400c-.500 2.900-2.200 5.300-4.600 6.900l7.400 5.800c4.400-4.100 6.900-10.100 6.900-17.100Z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.700 24c0-1.600.300-3.100.800-4.600l-7.900-6.200A24 24 0 0 0 0 24c0 3.900.900 7.500 2.600 10.800l7.900-6.200Z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.400-5.800c-2.100 1.400-4.800 2.300-8.500 2.300-6.300 0-11.600-4.200-13.500-10l-7.900 6.200C6.500 42.600 14.600 48 24 48Z"/></svg>Mit Google anmelden</button>
-      <button type="button" id="anMailKnopf">Mit E-Mail weiter</button>
-      <button type="button" class="an-link" id="anGast">Ohne Konto, nur auf diesem Gerät</button>
-      <button type="button" class="an-link" id="anProbe">Erst ausprobieren</button>
-      <button type="button" class="an-link" id="anAlterLink">Ich habe noch einen AP-Link</button>
-      <button type="button" class="an-link" id="anAbbruch" hidden>Zurück zu AP</button>
+      <button type="button" class="an-zwei an-hell" id="anGast"><b>Loslegen</b><small>ohne Konto, nur auf diesem Gerät</small></button>
+      <button type="button" class="an-zwei" id="anAnmelden"><b>Anmelden</b><small>oder Konto erstellen</small></button>
     </div>
-    <form class="an-teil" id="anPerson" onsubmit="return false" hidden>
-      <label for="anName">Wie soll AP dich nennen? (freiwillig)</label>
-      <input id="anName" maxlength="30" autocomplete="given-name" placeholder="Dein Name">
-      <div class="an-designs" role="group" aria-label="Design"><button type="button" data-design="aurora">Aurora</button><button type="button" data-design="ozean">Ozean</button><button type="button" data-design="sonne">Sonne</button></div>
-      <p id="anIos" hidden>Am iPhone zuerst: Teilen, dann „Zum Home-Bildschirm“, und AP dort öffnen. Gast-Daten aus Safari ziehen nicht mit um.</p>
-      <button type="button" class="an-hell" id="anFertig">Los geht’s</button>
-      <button type="button" class="an-link" id="anPersonZurueck">Zurück</button>
+    <div class="an-teil" id="anKonto" hidden>
+      <h2 id="anKontoTitel">Anmelden</h2>
+      <p id="anKontoText">Mit Konto hast du Termine und Listen auf allen deinen Geräten.</p>
+      <button type="button" class="an-hell" id="anGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.700 17.700 9.500 24 9.500Z"/><path fill="#4285F4" d="M46.100 24.600c0-1.600-.100-3.100-.400-4.600H24v9h12.400c-.500 2.900-2.200 5.300-4.600 6.900l7.400 5.800c4.400-4.100 6.900-10.100 6.900-17.100Z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.700 24c0-1.600.300-3.100.800-4.600l-7.900-6.200A24 24 0 0 0 0 24c0 3.900.900 7.500 2.600 10.800l7.900-6.200Z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.400-5.800c-2.100 1.400-4.800 2.300-8.500 2.300-6.300 0-11.600-4.200-13.500-10l-7.900 6.200C6.500 42.600 14.600 48 24 48Z"/></svg><span>Mit Google anmelden</span></button>
+      <button type="button" id="anMailKnopf">Mit E‑Mail anmelden</button>
+      <p class="an-klein" id="anGoogleSatz">Google sagt AP nur, wer du bist. Deine Mails und deinen Kalender sieht AP dabei nicht.</p>
+      <button type="button" class="an-link" id="anWechsel">Eingeladen? Konto erstellen</button>
+      <button type="button" class="an-link" id="anAlterLink">Ich habe noch einen AP‑Link</button>
+    </div>
+    <form class="an-teil" id="anMail" novalidate hidden>
+      <h2 id="anMailTitel">Anmelden</h2>
+      <p id="anMailText" hidden>Nimm die Adresse, an die deine Einladung ging.</p>
+      <label for="anMailAdresse">E‑Mail</label>
+      <input id="anMailAdresse" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="200">
+      <label for="anPasswort" id="anPwLabel">Passwort</label>
+      <div class="an-pw"><input id="anPasswort" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="200" aria-describedby="anPwHinweis"><button type="button" id="anPwZeigen" aria-label="Passwort anzeigen">Anzeigen</button></div>
+      <p id="anPwHinweis"></p>
+      <button type="submit" class="an-hell" id="anMailOk">Anmelden</button>
+      <button type="button" class="an-link" id="anMailArt">Eingeladen? Konto erstellen</button>
     </form>
-    <form class="an-teil" id="anMail" hidden>
-      <h2 id="anMailTitel">Konto erstellen</h2>
-      <div class="an-wahl" role="group" aria-label="Neu hier oder schon dabei?"><button type="button" id="anNeuesKonto" aria-pressed="true">Neu hier</button><button type="button" id="anSchonKonto" aria-pressed="false">Schon dabei</button></div>
-      <label for="anMailAdresse">E-Mail</label>
-      <input id="anMailAdresse" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="200">
-      <label for="anPasswort" id="anPwLabel">Passwort festlegen</label>
-      <div class="an-pw"><input id="anPasswort" type="password" autocomplete="new-password" maxlength="200" aria-describedby="anPwHinweis"><button type="button" id="anPwZeigen" aria-label="Passwort anzeigen">Anzeigen</button></div>
-      <p id="anPwHinweis">Mindestens 10 Zeichen, am besten nur für AP.</p>
-      <div class="an-hilfe" id="anHilfe" hidden><p><b>Noch kein Passwort für AP?</b> Dann erstell zuerst ein Konto und leg dein Passwort selbst fest. Warst du bisher mit Google drin, nimm weiter „Mit Google anmelden“.</p><button type="button" id="anHilfeNeu">Neues Konto erstellen</button></div>
-      <button type="submit" class="an-hell" id="anMailOk">Konto erstellen</button>
-      <button type="button" class="an-link" id="anMailZurueck">Zurück</button>
-    </form>
-    <form class="an-teil" id="anCode" hidden>
+    <form class="an-teil" id="anCode" novalidate hidden>
       <h2>Code aus der Mail</h2>
-      <p id="anCodeText">Ich habe dir einen Code geschickt. Schau auch im Spam-Ordner nach.</p>
+      <p id="anCodeText">Ich habe dir einen Code geschickt. Schau auch im Spam‑Ordner nach.</p>
       <label for="anCodeFeld">Code</label>
-      <input id="anCodeFeld" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
+      <input id="anCodeFeld" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" maxlength="10" placeholder="123456">
       <button type="submit" class="an-hell" id="anCodeOk">Bestätigen</button>
       <button type="button" class="an-link" id="anCodeNochmal">Code nochmal schicken</button>
-      <div class="an-hilfe" id="anCodeHilfe"><p><b>Es kommt keine Mail?</b> Vielleicht hast du mit dieser Adresse schon ein Konto. Dann melde dich mit deinem Passwort oder mit Google an.</p><button type="button" id="anCodeSchon">Zur Anmeldung</button></div>
-      <button type="button" class="an-link" id="anCodeZurueck">Zurück</button>
+      <div class="an-hilfe" id="anCodeHilfe" hidden><p><b>Es kommt keine Mail?</b> Vielleicht hast du mit dieser Adresse schon ein Konto. Dann melde dich mit deinem Passwort oder mit Google an.</p><button type="button" id="anCodeSchon">Zur Anmeldung</button></div>
     </form>
     <div class="an-teil einr" id="anLink" hidden>
-      <h2>Mit Google verbinden</h2>
-      <p>Öffne den Knopf „AP öffnen“ aus deiner Mail <b>„Deine AP-Links“</b> oder füge den Link hier ein.</p>
-      <input id="codeFeld" aria-label="Dein AP-Link" placeholder="Dein AP-Link" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="an-hell" id="codeOk">Verbinden</button>
-      <button id="codeEinfuegen"><svg class="ico" aria-hidden="true"><use href="#i-ablage"/></svg>Aus Zwischenablage einfügen</button>
+      <h2>Mit AP‑Link öffnen</h2>
+      <p>Tipp in deiner Mail <b>„Deine AP‑Links“</b> auf „AP öffnen“ oder füge den Link hier ein. Deine Termine liegen dann in deinem eigenen Google‑Konto.</p>
+      <input id="codeFeld" aria-label="Dein AP-Link" placeholder="Dein AP‑Link" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="an-hell" id="codeOk">Verbinden</button>
+      <button type="button" id="codeEinfuegen"><svg class="ico" aria-hidden="true"><use href="#i-ablage"/></svg>Aus Zwischenablage einfügen</button>
       <div id="einrHinweis" role="status"></div>
-      <p class="klein">Keinen AP-Link? Den brauchst du nicht mehr. <a href="anleitung.html">So richtest du AP ein</a></p>
-      <button type="button" class="an-link" id="anZurueck">Zurück</button>
+      <p class="klein">Du hast keinen AP‑Link? Dann brauchst du auch keinen.</p>
     </div>
     <p id="anNote" role="status"></p>
-    <p class="an-daten an-neu">Neu hier? <a href="anleitung.html">So richtest du AP ein</a></p>
-    <details class="an-daten"><summary>Wo liegen meine Daten?</summary><p>Mit Konto: deine Anmeldung bei Supabase, und wenn du einen eigenen Google-Teil hast, deine Termine in deinem Google-Konto. Ohne Konto: nur in diesem Browser auf diesem Gerät. AP verkauft nichts und zeigt keine Werbung.</p></details>
+    <button type="button" id="anNoteKnopf" hidden></button>
+    <div class="an-fuss">
+      <button type="button" id="anProbe">Beispiele<span> ansehen</span></button>
+      <button type="button" id="anDaten" aria-expanded="false" aria-controls="anDatenText">Wo liegen meine Daten?</button>
+      <p id="anDatenText" hidden><b>Ohne Konto:</b> nur auf diesem Gerät, in diesem Browser. <b>Mit Konto:</b> auf einem Server in Frankfurt, damit alle deine Geräte denselben Stand haben. Keine Werbung, kein Verkauf.</p>
+    </div>
   </div>
 </div>
 
-<main>
+<main aria-label="Heute">
   <!-- Chat mit Heute-Leiste -->
   <section class="ansicht an wartet" id="v-chat" data-teil="heute">
     <div class="scroll" id="chatScroll">
@@ -671,7 +676,7 @@
     </div>
     <div id="tipps">
       <button type="button" id="neuUnten" hidden>Neue Nachricht ↓</button>
-      <button type="button" id="funktionen" aria-expanded="false" aria-controls="tippMenue"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span class="unsichtbar">Funktionen</span></button>
+      <button type="button" id="funktionen" aria-expanded="false" aria-controls="tippMenue"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span class="unsichtbar">Was AP kann</span></button>
       <div id="tippMenue" role="group" aria-labelledby="funktionen" hidden>
         <h3>Ziele</h3>
         <button type="button" id="zielNeuTipp"><svg class="ico" aria-hidden="true"><use href="#i-ziel"/></svg>Gewohnheit starten</button>
@@ -726,7 +731,7 @@
           <div class="tagganz" id="tagGanz"></div>
         </div>
         <div class="tagfenster" id="tagFenster">
-          <div class="zeithinweis">Halten und ziehen verschiebt. Freie Stelle antippen legt neu an.</div>
+          <div class="zeithinweis" hidden></div>
           <div class="zeitraster" id="zeitraster"></div>
         </div>
       </div>
@@ -759,7 +764,7 @@
     <button data-v="einkauf"><span><svg class="ico" aria-hidden="true"><use href="#i-listen"/></svg></span><b class="unsichtbar">Listen</b><i class="zahl" id="z-einkauf" hidden></i></button>
     <button data-v="chat"><span><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span><b class="unsichtbar">Chat</b></button>
   </div>
-  <button data-v="todo" hidden>To-dos<i class="zahl" id="z-todo" hidden></i></button>
+  <button data-v="todo" hidden>To-dos</button>
 </nav>
 <script>
   // Die Startseite kommt in einem Zug, sobald alle Teile da sind, statt sich vor den Augen zusammenzusetzen. Hängt doch einmal etwas, zeigt sie sich trotzdem.
@@ -784,15 +789,15 @@
   </div>
   <form id="supportForm" novalidate>
     <label for="supportArt">Dein Anliegen</label>
-    <select id="supportArt"><option>Problem melden</option><option>Idee</option><option>Funktionswunsch</option></select>
+    <select id="supportArt"><option>Problem melden</option><option>Frage</option><option>Idee</option></select>
     <label for="supportBetreff">Betreff</label>
     <input required id="supportBetreff" maxlength="120" placeholder="Worum geht es?" aria-describedby="betreffFehler">
     <div id="betreffFehler" class="supportFehler" hidden>Bitte gib einen Betreff ein.</div>
     <label for="supportText">Nachricht</label>
     <textarea required id="supportText" rows="4" placeholder="Was möchtest du Dominic mitteilen?" aria-describedby="textFehler"></textarea>
     <div id="textFehler" class="supportFehler" hidden>Bitte schreibe eine Nachricht.</div>
-    <p class="hinweisleise">Du prüfst und sendest den Entwurf in deiner Mail-App. AP hängt keine Chatdaten an.</p>
-    <button class="knopf" type="submit">E-Mail öffnen</button>
+    <p class="hinweisleise">Dein Text öffnet sich als E‑Mail. Auf Senden tippst du dort selbst.</p>
+    <button class="knopf" type="submit">E‑Mail öffnen</button>
     <div class="supportAktionen">
       <button type="button" id="supportKopie">Text kopieren</button>
       <button type="button" id="supportZu">Schließen</button>
@@ -852,6 +857,7 @@
 <script src="konto.js"></script>
 <script src="gespraech.js"></script>
 <script>
+  if (!window.apKennt) window.apKennt = function () { return 1; };   // fehlt nur, solange ein Update erst halb angekommen ist. Dann lieber kein Hinweis als ein Fehler
   // Google-Teil von AP. Jeder hat seinen eigenen (kommt aus dem Link #u=…&k=…).
   // Ohne eigenen Eintrag gilt die ursprüngliche Adresse (Dominics AP).
   var API_STANDARD = 'https://script.google.com/macros/s/AKfycbxruhusebb7ed5UCOivgguVZFAFCzrbP88mFC3MOS7sIObKSSO9rkj3FGUCxAdMA7Lp/exec';
@@ -861,7 +867,7 @@
   // Als Gast beantwortet gast.js alle Anfragen auf dem Gerät. Ein AP-Link beendet das nur nach Rückfrage.
   var GAST = !!window.apGast && apGast.an();
   if (GAST && /[#&]k=[A-Za-z0-9]{24}/.test(location.hash)) {
-    if (confirm('Dieser Link verbindet AP mit einem Google-Konto. ' + (apGast.stand() === 'konto' ? 'Dein AP-Konto bleibt bestehen.' : 'Deine Gast-Daten bleiben auf diesem Gerät.') + ' Verbinden?')) { apGast.verlassen(); GAST = false; }
+    if (confirm('Dieser Link verbindet AP mit einem Google-Konto. ' + (apGast.stand() === 'konto' ? 'Dein AP-Konto bleibt bestehen.' : 'Was du bisher eingetragen hast, bleibt auf diesem Gerät.') + ' Verbinden?')) { apGast.verlassen(); GAST = false; }
     else { LINK_ABGELEHNT = true; history.replaceState(null, '', location.pathname); }
   }
   var API = GAST ? (apGast.stand() === 'konto' ? 'konto:' + apKonto.id() : 'gast:') : (function () {
@@ -914,7 +920,10 @@
   function fertigGeladen(box) { box.removeAttribute('aria-busy'); }
   function zz(n) { return (n < 10 ? '0' : '') + n; }
   function hhmm(d) { return zz(d.getHours()) + ':' + zz(d.getMinutes()); }
+  // Wer kein Ende nennt, bekommt vom Motor auf dem Gerät eine halbe Stunde. Die ist geschätzt, also behauptet AP sie nirgends
+  function ohneEnde(start, ende) { return GAST && new Date(ende) - new Date(start) === 18e5; }
   function bisText(start, ende) {   // endet es an einem anderen Tag als heute (oder als es beginnt), gehört der Wochentag dazu
+    if (ohneEnde(start, ende)) return '';
     var ab = new Date(Math.max(new Date(start), Date.now())), e = new Date(ende); return 'bis ' + (new Date(e - 1).toDateString() === ab.toDateString() ? '' : e.toLocaleDateString('de-DE', { weekday: 'short' }) + ', ') + hhmm(e);
   }
   var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], TAGE_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
@@ -937,10 +946,10 @@
     t = String(t).replace(/„[^“]*“/g, '');   // was jemand selbst geschrieben hat, zählt nicht mit
     return /^(Eingetragen|Erledigt|Neue Liste |Gespeichert|Kopiert|Geschafft|Notiert|Wieder online|Alle |Erfolg |Neuer Link)/.test(t) ? 'gut' : /nicht (geklappt|gespeichert|eingetragen|laden)|geht (hier|nicht)|gehen nicht|keine Verbindung|kaputt|hakt gerade/i.test(t) ? 'schlecht' : /kopiert$|ist dabei|sind an$|Fokus gespeichert/.test(t) ? 'gut' : '';
   }
-  function toast(t) {
+  function toast(t, dauer, tun) {   // tun: was beim Antippen passiert. Eine Erinnerung bleibt länger stehen und öffnet ihren Termin
     t = String(t).replace(/([.!?])\s+\p{Extended_Pictographic}\uFE0F?$/u, '$1');   // der Google-Teil hängt gern eins an, die Meldung hat schon ihr Zeichen
     var x = $('toast'), art = meldungsArt(t), war = x.classList.contains('an'), z = art && window.apBew ? apBew.zeichen(art) : null; x.textContent = t; if (z) x.insertBefore(z, x.firstChild); x.classList.toggle('mitzeichen', !!z); x.classList.add('an');
-    if (war && window.apBew) apBew.spiel(x, [{ scale: .96 }, { scale: 1 }], 220); clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); }, String(t).length > 44 ? 4200 : 2600);   // zwei Zeilen brauchen länger zum Lesen
+    if (war && window.apBew) apBew.spiel(x, [{ scale: .96 }, { scale: 1 }], 220); x.toggleAttribute('data-tun', !!tun); x.onclick = tun ? function () { x.classList.remove('an'); tun(); } : null; clearTimeout(toast.z); toast.z = setTimeout(function () { x.classList.remove('an'); toast.z = setTimeout(function () { x.textContent = ''; }, 600); }, dauer || (String(t).length > 44 ? 4200 : 2600));   // zwei Zeilen brauchen länger zum Lesen. Danach ist die Meldung auch für Vorlese-Programme weg
   }
 
   // ── Geheimcode: aus dem Link (#k=...), sonst gespeichert (localStorage + Cookie) ──
@@ -959,7 +968,7 @@
   function namePruefen(k) {
     fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ aktion: 'pruefen', k: k }) })
       .then(function (r) { return r.json(); })
-      .then(function (r) { if (r && r.name) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); } })
+      .then(function (r) { if (r && r.name) nameNehmen(r.name); })
       .catch(function () {});
   }
   var K = GAST ? apGast.CODE : codeLesen();
@@ -996,7 +1005,7 @@
       })
       .then(function (r) { clearTimeout(uhrwerk); return r; }, function (e) { clearTimeout(uhrwerk); throw e; });
   }
-  var FEHLER = 'Das hat nicht geklappt. Bist du online? Versuch es gleich nochmal.';
+  var FEHLER = 'Das hat nicht geklappt. Versuch es gleich nochmal.';
 
   // ── Zwischenspeicher: letzter bekannter Stand liegt im Gerät, damit AP sofort etwas zeigt ──
   function cacheLesen(s) { try { return JSON.parse(localStorage.getItem('ap_c_' + s) || 'null'); } catch (e) { return null; } }
@@ -1025,6 +1034,8 @@
     $('gruss').title = $('gruss').textContent;               // langer Name: voller Text beim Darüberfahren
   }
   begruessen();
+  // ap_name_ich: selbst gewählt (Einstellungen oder „Ich heiße …“). Dann überschreibt ihn der Name aus dem Google-Teil nicht mehr
+  function nameNehmen(n, ich) { try { if (!ich && localStorage.getItem('ap_name_ich')) return; n = String(n || '').trim().slice(0, 40); if (n) localStorage.setItem('ap_name', n); else localStorage.removeItem('ap_name'); if (ich) localStorage.setItem('ap_name_ich', '1'); } catch (e) {} begruessen(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) begruessen(); });
   setInterval(begruessen, 60000);
 
@@ -1064,9 +1075,9 @@
     if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es!')); return; }
     zeigen.forEach(function (t) {
       var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : '') + (t.vorlaeufig ? ' vorlaeufig' : ''));
-      k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganztägig' : hhmm(s)));
+      k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganzer Tag' : hhmm(s)));
       k.appendChild(el('div', 'was', t.titel));
-      k.dataset.id = t.id; if (!t.ganz) k.appendChild(el('span', 'bis', bisText(t.start, t.ende))); var kf = katFarbe(t); if (kf) k.style.setProperty('--kat', kf);
+      k.dataset.id = t.id; if (!t.ganz && !ohneEnde(t.start, t.ende)) k.appendChild(el('span', 'bis', bisText(t.start, t.ende))); var kf = katFarbe(t); if (kf) k.style.setProperty('--kat', kf);
       k.onclick = function () { oeffneTermin(t); };
       box.appendChild(k);
     });
@@ -1077,17 +1088,17 @@
     var erstes = !$('heuteKarten').children.length || !!$('heuteKarten').querySelector('.platz, .fehlt');
     if (erstes) platzhalter($('heuteKarten'), 'heute', 3);
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
-      if (nr !== ladeHeute.nr || stand !== terminStand || !r.termine) return;   // ältere Antwort überholt
+      if (nr !== ladeHeute.nr || stand !== terminStand) return;   // ältere Antwort überholt
+      if (!r.termine) { if (r.fehler) heuteFehlt(nr, r.text); return; }
       HEUTE = { tag: tag, termine: mitOffenen(r.termine) };
       cacheSchreiben('heute', HEUTE);
       zeichneHeute(erstes);
-    }).catch(function () {
-      var box = $('heuteKarten');
-      if (nr !== ladeHeute.nr || HEUTE) return;   // gespeicherter Stand bleibt stehen
-      box.textContent = ''; fertigGeladen(box);
-      box.appendChild(el('div', 'hkarte leer fehlt', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
-      clearTimeout(ladeHeute.nochmal); ladeHeute.nochmal = setTimeout(function () { if (!document.hidden) ladeHeute(); }, 15000);
-    });
+    }).catch(function () { heuteFehlt(nr, 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'); });
+  }
+  function heuteFehlt(nr, text) {
+    if (nr !== ladeHeute.nr || HEUTE) return;   // gespeicherter Stand bleibt stehen
+    var box = $('heuteKarten'); box.textContent = ''; fertigGeladen(box); box.appendChild(el('div', 'hkarte leer fehlt', text));
+    clearTimeout(ladeHeute.nochmal); ladeHeute.nochmal = setTimeout(function () { if (!document.hidden) ladeHeute(); }, 15000);
   }
 
   // ── Chat ──
@@ -1111,11 +1122,11 @@
   }
 
   // Wie Nachrichten aussehen, steht in gespraech.js
-  function zeile(wer, zeit) {
+  function zeile(wer, zeit, mit) {
     zeit = zeit ? new Date(zeit) : new Date();
     if (wer === 'ich') apGespraech.bleib();   // wer schreibt, will seine Antwort sehen
     var z = el('div', 'zeile ' + wer), b = el('div', 'msg'); z.append(el('span', 'unsichtbar', wer === 'ich' ? 'Du: ' : 'AP: '), b);   // wer spricht, sieht man. Vorgelesen muss es dabeistehen
-    apGespraech.wechsel(wer, zeit).appendChild(z);
+    apGespraech.wechsel(wer, zeit, mit).appendChild(z);
     nachUnten();
     b.uhrzeit = hhmm(zeit);
     return b;
@@ -1140,7 +1151,7 @@
         haptik();
         aktualisieren();
       },
-      fehler: function () { zurueck('Verschieben hat nicht geklappt.'); }
+      fehler: function () { zurueck('Verschieben hat nicht geklappt. Versuch es nochmal.'); }
     });
   }
 
@@ -1154,16 +1165,25 @@
     toast(erinnWahl ? 'Nächster Eintrag: ' + ERINN[erinnWahl][0] : 'Standard: 30 Min vorher + pünktlich');
   };
 
-  function senden(text) {
-    var v = window.apVerstehen ? apVerstehen(text) : null, auftrag = v && v.text || text;   // versteht auch, was nur nach dem letzten Satz Sinn ergibt (verstehen.js)
+  function senden(text, danach) {
+    var v = window.apVerstehen ? apVerstehen(text) : null;   // versteht auch, was nur nach dem letzten Satz Sinn ergibt (verstehen.js)
     haptik(); if (v && v.termin && (!v.nur || apGespraech.steht(v.termin.id))) { apGespraech.aendern(v, text); return; }
-    var ich = sag(text, 'ich'), b = zeile('ap'); merke({ wer: 'ich', text: text, gemeint: v && v.text || undefined, zeit: Date.now() });
-    var vorher = ERINN[erinnWahl][1];
+    var ich = sag(text, 'ich'), vorher = ERINN[erinnWahl][1]; merke({ wer: 'ich', text: text, gemeint: v && v.text || undefined, zeit: Date.now() });
     if (erinnWahl) { erinnWahl = 0; $('erinnKnopf').querySelector('span').textContent = ERINN[0][0]; }
+    if (!v || !v.teile) { antworten(text, v, ich, vorher, false, danach); return; }
+    // Mehrere Aufträge in einem Satz: Dein Satz steht einmal da, jeder Auftrag bekommt darunter seine eigene Antwort, mit eigenem „Doch nicht“
+    var offen = v.teile.length, bestes = null;
+    v.teile.forEach(function (teil, i) {
+      var w = apVerstehen(teil); if (w && (w.termin || w.teile)) w = null;
+      antworten(teil, w, i ? null : ich, vorher, true, function (r) { if (!bestes || r.typ === 'eingetragen' && bestes.typ !== 'eingetragen') bestes = r; if (!--offen && typeof danach === 'function') danach(bestes); });
+    });
+  }
+  function antworten(text, v, ich, vorher, mit, danach) {   // mit: eine von mehreren Antworten auf denselben Satz
+    var auftrag = v && v.text || text, b = zeile('ap', null, mit); if (mit) b.apFrage = text;
     // Schnell: Ist es klar ein neuer Termin (gleicher Parser wie bei Google), sofort zeigen – Google bestätigt danach.
     var vorschau = v && !v.text ? sofortTermin(v.neu) : sofortTermin(auftrag);
     if (vorschau) { apGespraech.vorlaeufig(b, vorschau); nachBild(function () { if (vorschau) terminLokalNeu(vorschau); }); } else apGespraech.denkt(b);   // Kalender und Startseite ziehen nach, sobald dein Satz unterwegs ist
-    apGespraech.auftritt(ich, b);
+    if (ich) apGespraech.auftritt(ich, b);
     function vorschauWeg(r) {
       if (!vorschau) return;
       var echt = r && r.typ === 'eingetragen' && r.id && r.start && !r.serie
@@ -1180,11 +1200,12 @@
       wartet: function () { apGespraech.lage(b, 'netz', text); },
       stoerung: function () { apGespraech.lage(b, 'google'); },
       ok: function (r) {
-        vorschauWeg(r); vorherWar(r); if (v && v.notiz) r.notiz = v.notiz;
-        var stand = !!b.apHeld; zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
+        vorschauWeg(r); vorherWar(r); nachziehen(r); if (v && v.notiz) r.notiz = v.notiz;
+        var stand = !!b.apHeld; zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now(), mit: mit || undefined });
         if (!stand || !b.apHeld) apGespraech.entfalten(b);
         if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) aktualisieren();
         if (r.typ === 'eingetragen' || r.typ === 'geaendert') { haptik(true); apGespraech.welle(b); }
+        if (typeof danach === 'function') danach(r);
       },
       fehler: function () {
         vorschauWeg(null);
@@ -1193,14 +1214,19 @@
       }
     };
     if (v && v.holen) v.holen().then(function (r) { rueck.ok(r); if (v.danach) v.danach(); }, rueck.fehler);   // sieht selbst nach
-    else einreihen(Object.assign({ vorher: vorher, vorschau: vorschau || undefined }, b.apAuftrag, v && v.daten ? { vorher: vorher || v.daten.vorher } : null), rueck);
+    else einreihen(Object.assign({ vorher: vorher, vorschau: vorschau || undefined, mit: mit || undefined }, b.apAuftrag, v && v.daten ? { vorher: vorher || v.daten.vorher } : null), rueck);
   }
   // Was der Termin vorher war, steht noch im Gerät. Damit gibt es nach jedem Verschieben und Absagen einen Weg zurück
   function vorherWar(r) {
     var l = [], m = r.typ === 'text' && /^Erledigt – „(.+)“ \((.+)\) ist abgesagt/.exec(r.text || ''); if (r.typ !== 'geaendert' && !m) return;
     [HEUTE && HEUTE.termine].concat(Object.keys(MONATS_CACHE).map(function (k) { return MONATS_CACHE[k]; })).forEach(function (x) { (x || []).forEach(function (t) { if (!l.some(function (y) { return gleicherTermin(y, t.id, t.start); })) l.push(t); }); });
-    if (m) { l = l.filter(function (t) { var d = new Date(t.start), n = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 864e5); return t.titel === m[1] && t.vonAP !== false && (t.ganz || m[2].indexOf(hhmm(d)) >= 0) && (n === 0 ? /^heute/i : n === 1 ? /^morgen/i : new RegExp((n === 2 ? '^übermorgen|' : '') + '0?' + d.getDate() + '\\.0?' + (d.getMonth() + 1) + '\\.', 'i')).test(m[2]); }); if (l.length === 1) r.abgesagt = l[0]; return; }
+    if (m) { l = l.filter(function (t) { var d = new Date(t.start), n = Math.round((tagAnfang(d) - tagAnfang(new Date())) / 864e5); return t.titel === m[1] && t.vonAP !== false && (t.ganz || m[2].indexOf(hhmm(d)) >= 0) && (n === 0 ? /^heute/i : n === 1 ? /^morgen/i : new RegExp((n === 2 ? '^übermorgen|' : '') + '0?' + d.getDate() + '\\.0?' + (d.getMonth() + 1) + '\\.', 'i')).test(m[2]); }); if (l.length && l.every(function (t) { return +new Date(t.start) === +new Date(l[0].start); })) r.abgesagt = l[0]; return; }   // doppelt eingetragen: einer von beiden
     l = l.filter(function (t) { return t.id === r.termin.id; }); if (l.length === 1) r.war = l[0].start;
+  }
+  // Per Satz verschoben oder gelöscht: Wochenreihe, Kalender und frühere Antworten wissen es sofort, genau wie nach einem Knopf
+  function nachziehen(r) {
+    if (r.abgesagt) terminLokalWeg(r.abgesagt.id, r.abgesagt.start);
+    else if (r.typ === 'geaendert' && r.war && r.termin) terminLokalAendern(r.termin.id, r.war, { titel: r.termin.titel, neuStart: r.termin.start });
   }
   // Schnell: lokale Einschätzung aus eingabe.js (gleicher Parser wie im Google-Teil). Nur eindeutige neue Termine.
   function sofortTermin(text) {
@@ -1212,7 +1238,7 @@
         ganz: !!x.ganz, vonAP: true, vorher: [], vorlaeufig: true, wann: x.wann || '' };
     } catch (e) { return null; }
   }
-  function sendenZustand() { $('f').classList.toggle('leer', !feld.value.trim()); feldHoehe(); }
+  function sendenZustand() { var leer = !feld.value.trim(); $('f').classList.toggle('leer', leer); $('v-chat').classList.toggle('schreibt', !leer); feldHoehe(); }
   // Das Feld wächst bis fünf Zeilen mit. Neue Browser rechnen das selbst aus (field-sizing), ältere hier.
   var wachstSelbst = window.CSS && CSS.supports && CSS.supports('field-sizing', 'content');
   function feldHoehe() { if (wachstSelbst) return; feld.style.height = 'auto'; feld.style.height = Math.min(136, feld.scrollHeight + 2) + 'px'; }
@@ -1289,7 +1315,7 @@
         var nm = new Date(m.getFullYear(), m.getMonth() + n, 1);
         if (!MONATS_CACHE[tagSchluessel(rasterStart(nm))]) holeMonat(nm).catch(function () {});
       });
-    }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Bist du online?'); if (tagSchluessel(monatStart) === schl) { monatLaedt = false; monatFehler = true; zeigeTag(); } } });
+    }).catch(function () { if (!MONATS_CACHE[schl]) { toast('Kalender konnte nicht laden. Versuch es nochmal.'); if (tagSchluessel(monatStart) === schl) { monatLaedt = false; monatFehler = true; zeigeTag(); } } });
   }
   // ── Feiertage (bundesweit, lokal berechnet – keine Internet-Quelle nötig) ──
   var FEIER = {}, LAND = '';
@@ -1358,7 +1384,7 @@
         var ft = feiertag(d);
         if (istFrei(ft)) b.classList.add('feiertag');
         var am = monatsTermine.filter(function (t) { return amTag(t, d); });
-        var lbl = d.getDate() + '. ' + MONATE[d.getMonth()] + (ft ? ', ' + ft : '') + (am.length ? ', ' + am.length + (am.length === 1 ? ' Termin' : ' Termine') : '');
+        var lbl = (gleicherTag(d, heute) ? 'Heute, ' : '') + d.getDate() + '. ' + MONATE[d.getMonth()] + (ft ? ', ' + ft : '') + (am.length ? ', ' + am.length + (am.length === 1 ? ' Termin' : ' Termine') : '');
         b.setAttribute('aria-label', lbl); if (ft) b.title = ft;
         if (am.length) {
           var pk = el('span', 'pkte');
@@ -1372,7 +1398,7 @@
           var alt = r.querySelector('.tag.gewaehlt');   // nur die Auswahl versetzen, nicht 42 Tage neu bauen
           if (alt) { alt.classList.remove('gewaehlt'); alt.setAttribute('aria-pressed', 'false'); }
           b.classList.add('gewaehlt'); b.setAttribute('aria-pressed', 'true'); apBew.gleite(alt, b);
-          zeigeTag(true);
+          zeigeTag(true); apTagZeigen();
         };
         r.appendChild(b);
       })(plusTage(start, i));
@@ -1389,6 +1415,12 @@
     if (!liste.length) { box.appendChild(el('div', 'leerhinweis', 'Nichts eingetragen.')); return; }
     liste.forEach(function (t, i) { var k = terminKarte(t); if (animiert) { k.classList.add('neu'); k.style.animationDelay = (i * 40) + 'ms'; } box.appendChild(k); });
   }
+  // Auf kleinen Handys liegt die Liste unter dem Monat. Steht an dem Tag etwas, rückt das erste davon ins Bild, aber nur so weit, dass der angetippte Tag stehen bleibt
+  function apTagZeigen() {
+    var k = kalModus === 'monat' && $('tagTermine').querySelector('.tkarte'), s = k && k.closest('.scroll'), g = $('raster').querySelector('.tag.gewaehlt'); if (!s || !g || !s.offsetWidth) return;
+    var z = s.getBoundingClientRect(), f = z.width / s.offsetWidth, p = getComputedStyle(s), weg = Math.min(k.getBoundingClientRect().bottom - z.bottom + (parseFloat(p.scrollPaddingBottom) || 0) * f, g.getBoundingClientRect().top - z.top - (parseFloat(p.scrollPaddingTop) || 0) * f);
+    if (weg > 1) s.scrollBy({ top: weg / f, behavior: apBew.ruhig() ? 'auto' : 'smooth' });
+  }
   function terminKarte(t) {
     var k = el('button', 'tkarte'), s = new Date(t.start), kf = katFarbe(t);
     if (kf) { k.classList.add('kat'); k.style.setProperty('--kat', kf); }
@@ -1396,7 +1428,7 @@
     k.appendChild(zt);
     var w = el('div', 'was', t.titel);
     var ende = new Date(t.ende || t.start), letzter = new Date(ende - 1).toDateString(), hier = letzter === s.toDateString() || letzter === gewaehlt.toDateString();   // endet er an einem anderen Tag, gehört der Wochentag dazu
-    var zusatz = [t.ganz || !(ende > s) ? '' : 'bis ' + (hier ? '' : ende.toLocaleDateString('de-DE', { weekday: 'short' }) + ', ') + hhmm(ende), t.serie ? 'wiederholt sich' : ''].filter(Boolean).join(' · ');
+    var zusatz = [t.ganz || !(ende > s) || ohneEnde(s, ende) ? '' : 'bis ' + (hier ? '' : ende.toLocaleDateString('de-DE', { weekday: 'short' }) + ', ') + hhmm(ende), t.serie ? 'wiederholt sich' : ''].filter(Boolean).join(' · ');
     if (zusatz) { var kl = el('div', 'klein'); if (t.serie) kl.appendChild(ico('wieder')); kl.appendChild(document.createTextNode(zusatz)); w.appendChild(kl); }
     k.appendChild(w);
     k.appendChild(ico('rechts'));
@@ -1477,12 +1509,18 @@
   // Am PC (Maus) passt „Wischen“ nicht – dort die Tastatur nennen
   if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     document.querySelectorAll('#kalWoche .listenhinweis').forEach(function (h) { h.textContent = 'Ziehen mit der Maus oder Umschalt + ←/→ verschiebt um einen Tag'; });
-    document.querySelectorAll('#kalTag .zeithinweis').forEach(function (h) { h.textContent = 'Termin ziehen oder Umschalt + ↑/↓ ändert die Uhrzeit · Klick auf eine freie Stelle für neu'; });
+  }
+  // Über dem Tag steht nur, was hier noch niemand gemacht hat. Verschwunden wird erst beim nächsten Öffnen, damit nichts unter dem Finger wegspringt
+  function tagHinweis() {
+    var h = document.querySelector('#kalTag .zeithinweis'), maus = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches, l = [];
+    if (!apKennt('tippen')) l.push(maus ? 'Klick auf eine freie Stelle, um etwas einzutragen.' : 'Tipp auf eine freie Stelle, um etwas einzutragen.'); if (!apKennt('ziehen')) l.push(maus ? 'Termine kannst du ziehen, auch mit Umschalt + ↑/↓.' : 'Termine kannst du halten und ziehen.');
+    h.textContent = l.join(' '); h.hidden = !l.length;
   }
   function wochenStart() { return plusTage(tagAnfang(new Date()), wochenVersatz); }
   function ladeKalender() { return kalModus === 'woche' ? ladeWoche() : kalModus === 'tag' ? ladeTagRaster() : kalModus === 'jahr' ? ladeJahr() : ladeMonat(); }
   function kalSichtbar() {
     document.querySelectorAll('[data-kal]').forEach(function (b) { var an = b.dataset.kal === kalModus; b.classList.toggle('an', an); b.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+    if (kalModus === 'tag' && $('kalTag').hidden) tagHinweis();
     $('kalMonat').hidden = kalModus !== 'monat'; $('kalWoche').hidden = kalModus !== 'woche'; $('kalTag').hidden = kalModus !== 'tag'; $('kalJahr').hidden = kalModus !== 'jahr';
   }
   function kalUmschalten(m) {
@@ -1503,8 +1541,10 @@
   function zeitraumMitnehmen(m) {
     if (m === kalModus || kalModus === 'jahr') return;
     var w = wochenStart(), d = kalModus === 'tag' ? tagAnfang(tagDatum) : kalModus === 'woche' && (gewaehlt < w || gewaehlt >= plusTage(w, 7)) ? w : gewaehlt;
-    gewaehlt = tagDatum = d; monat = new Date(d.getFullYear(), d.getMonth(), 1); wochenVersatz = Math.max(0, Math.floor(Math.round((d - tagAnfang(new Date())) / 86400000) / 7) * 7);
+    kalStelle(d);
   }
+  function kalStelle(d) { gewaehlt = tagDatum = d; monat = new Date(d.getFullYear(), d.getMonth(), 1); wochenVersatz = Math.max(0, Math.floor(Math.round((d - tagAnfang(new Date())) / 86400000) / 7) * 7); }
+  window.apKalZeige = function (d) { if (aktiv !== 'kal' || kalModus === 'jahr') return; kalStelle(tagAnfang(d)); kalUmschalten(kalModus); };   // nach dem Eintragen steht der Kalender auf dem neuen Termin
   document.querySelectorAll('[data-kal]').forEach(function (b) { b.onclick = function () { zeitraumMitnehmen(b.dataset.kal); kalUmschalten(b.dataset.kal); }; });
   // Zurück zu heute: Ist heute nicht im Bild, steht der Lichtpunkt neben den Pfeilen und führt zurück. Antippen des Kalender-Symbols macht dasselbe
   var HEIM = {
@@ -1550,7 +1590,7 @@
         zeichneWoche();
       })
       .catch(function () {
-        if (nr !== ladeWoche.nr) return; if (WOCHE) { toast('Termine konnten nicht laden. Bist du online?'); return; }
+        if (nr !== ladeWoche.nr) return; if (WOCHE) { toast('Termine konnten nicht laden. Versuch es nochmal.'); return; }
         var box = $('woche'); box.textContent = ''; fertigGeladen(box); box.appendChild(el('div', 'leerhinweis', 'Konnte nicht laden. Bist du online?'));   // nicht geladen heißt nicht „Frei“
       });
   }
@@ -1633,7 +1673,7 @@
     haptik(true);
     einreihen({ aktion: 'aendern', id: t.id, start: alt, neuStart: neu }, {
       ok: function (r) { if (r.typ !== 'geaendert') { toast(r.text || 'Hat nicht geklappt.'); zurueck(); } aktualisieren(); },
-      fehler: function () { toast('Verschieben hat nicht geklappt.'); zurueck(); aktualisieren(); }
+      fehler: function () { toast('Verschieben hat nicht geklappt. Versuch es nochmal.'); zurueck(); aktualisieren(); }
     });
     rueckgaengig(text, function () {
       zurueck();
@@ -1671,7 +1711,7 @@
     }
     return Promise.all([eins(), eins()]).then(function () {   // zurückgeben: „Ziehen zum Aktualisieren“ wartet darauf
       if (ladeJahr.laeuft[j] === zaehl) delete ladeJahr.laeuft[j];
-      if (fehler) { if (jahrTermine[j] === zaehl) delete jahrTermine[j]; toast('Ein Teil konnte nicht laden. Bist du online?'); }
+      if (fehler) { if (jahrTermine[j] === zaehl) delete jahrTermine[j]; toast('Ein Teil konnte nicht laden. Versuch es nochmal.'); }
       if (j === jahrZahl) $('jHinweis').textContent = JAHR_HINWEIS;
     });
   }
@@ -1719,7 +1759,7 @@
         var neu = mitOffenen(r.termine), gleich = JSON.stringify(neu) === JSON.stringify(tagTermine); tagTermine = neu;
         if (kalModus === 'tag' && !gleich) zeichneTagRaster();   // versteckt nicht zeichnen: würde die gemeinsame Scrollfläche verschieben. Und nichts neu bauen, was schon so dasteht: ein Tipp in diesem Moment ginge sonst verloren
       })
-      .catch(function () { if (nr === ladeTagRaster.nr) toast('Termine konnten nicht laden. Bist du online?'); });
+      .catch(function () { if (nr === ladeTagRaster.nr) toast('Termine konnten nicht laden. Versuch es nochmal.'); });
   }
   function tagBlaettern(n, zug) { haptik(); tagDatum = plusTage(tagAnfang(tagDatum), n); apBew.blaettern($('tagFenster'), n, ladeTagRaster, zug && zug.x, zug && zug.tempo); document.dispatchEvent(new Event('ap-tag')); }
   $('tVor').onclick = function () { tagBlaettern(-1); };
@@ -1754,6 +1794,7 @@
     fl.onclick = function (ev) {
       if (ev.target !== fl) return;
       var min = Math.max(0, Math.min(1410, Math.floor((ev.clientY - fl.getBoundingClientRect().top) / apBew.lupe(fl) / PXM / 30) * 30));
+      apKennt('tippen', 1);
       if (window.apNeuerTermin) {   // Platzhalter an der Stelle, das Formular wächst daraus und fällt dorthin zurück
         var p = el('div', 'zblock geplant', 'Neuer Termin'), st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(min / 60), min % 60);
         p.style.cssText = 'left:2px;right:2px;top:' + min * PXM + 'px;height:' + (30 * PXM - 2) + 'px'; fl.appendChild(p); haptik(); apBew.keimAus(p); apNeuerTermin(d, { start: st, zu: function () { p.classList.add('weg'); setTimeout(function () { p.remove(); }, 420); } }); return;
@@ -1835,6 +1876,7 @@
   }
   var tagRest = null;   // Rest der Bewegung nach dem Loslassen, der neu gezeichnete Termin führt sie zu Ende
   function zeitVerschieben(t, minuten) {
+    apKennt('ziehen', 1);
     var neu = verschoben(t.start, minuten).toISOString();
     terminVerlegen(t, neu, '„' + t.titel + '“ → ' + hhmm(new Date(neu)) + ' Uhr');
   }
@@ -1870,7 +1912,7 @@
   // Solange ein Blatt offen ist, bleibt der Rest für Tastatur und Bildschirmleser gesperrt
   function hintergrundSperren(an) { ['header', 'main', 'nav'].forEach(function (s) { var x = document.querySelector(s); if (an) x.setAttribute('inert', ''); else x.removeAttribute('inert'); }); }
   $('schleier').onclick = blattZu;
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && offenesBlatt) blattZu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && offenesBlatt) { e.preventDefault(); blattZu(); } });
   apBew.blattZiehen(function (tempo) { haptik(); blattZu(tempo); });   // am Kopf nach unten ziehen oder schnippen
 
   function lokalWert(d) { return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + 'T' + hhmm(d); }
@@ -1887,22 +1929,22 @@
     var lName = el('label', null, 'Name'); lName.htmlFor = 'feldName'; b.appendChild(lName);
     var name = el('input'); name.id = 'feldName'; name.value = vorgabe ? vorgabe.titel : t.titel; b.appendChild(name);
 
-    var zeitFeld = null;
+    var zeitFeld = null, wert = t.ganz ? function (d) { return lokalWert(d).slice(0, 10); } : lokalWert, gelesen = function () { return new Date(t.ganz && zeitFeld.value ? zeitFeld.value + 'T00:00' : zeitFeld.value); };   // Ganztägiges hat einen Tag, aber keine Uhrzeit
+    var lWann = el('label', null, 'Wann'); lWann.htmlFor = 'feldWann'; b.appendChild(lWann);
+    zeitFeld = el('input'); zeitFeld.id = 'feldWann'; zeitFeld.type = t.ganz ? 'date' : 'datetime-local'; zeitFeld.value = vorgabe && vorgabe.zeit ? vorgabe.zeit : wert(s); b.appendChild(zeitFeld);
+    var kn = el('div', 'knoepfe gitter'), zeigeBlick = function () {};
+    [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].slice(t.ganz ? 1 : 0).forEach(function (x) {
+      var p = el('button', 'pille', x[0]);
+      p.onclick = function () { haptik(); var d = gelesen(); if (isNaN(d)) d = s; zeitFeld.value = wert(verschoben(d, x[1])); zeigeBlick(); };
+      kn.appendChild(p);
+    });
+    b.appendChild(kn);
     if (!t.ganz) {
-      var lWann = el('label', null, 'Wann'); lWann.htmlFor = 'feldWann'; b.appendChild(lWann);
-      zeitFeld = el('input'); zeitFeld.id = 'feldWann'; zeitFeld.type = 'datetime-local'; zeitFeld.value = vorgabe && vorgabe.zeit ? vorgabe.zeit : lokalWert(s); b.appendChild(zeitFeld);
-      var kn = el('div', 'knoepfe gitter');
-      [['+1 Std', 60], ['+1 Tag', 1440], ['+1 Woche', 10080]].forEach(function (x) {
-        var p = el('button', 'pille', x[0]);
-        p.onclick = function () { haptik(); var d = new Date(zeitFeld.value || lokalWert(s)); if (isNaN(d)) d = s; zeitFeld.value = lokalWert(verschoben(d, x[1])); zeigeBlick(); };
-        kn.appendChild(p);
-      });
-      b.appendChild(kn);
       var blick = window.apTagesblick && apTagesblick({ ziehen: function (d) { if (d) zeitFeld.value = lokalWert(d); zeigeBlick(); } }), dauer = Math.max(0, new Date(t.ende || t.start) - s); if (blick) b.appendChild(blick.e);
-      var zeigeBlick = function () { if (blick) { var a = new Date(zeitFeld.value); blick.zeige(a, new Date(+a + (dauer || 36e5)), t.id, t.titel); } };
+      zeigeBlick = function () { if (blick) { var a = new Date(zeitFeld.value); blick.zeige(a, new Date(+a + (dauer || 36e5)), t.id, t.titel, apNurErinnern(t)); } };
       zeitFeld.addEventListener('input', zeigeBlick); zeigeBlick();
 
-      b.appendChild(el('label', null, 'Erinnerung'));   // Gruppe aus Knöpfen, kein Eingabefeld
+      var erinnKopf = el('label', null, 'Erinnerung'); if (window.apNurOffen) apNurOffen(erinnKopf); b.appendChild(erinnKopf);   // Gruppe aus Knöpfen, kein Eingabefeld
       var wahl = (vorgabe && vorgabe.wahl ? vorgabe.wahl : t.vorher || []).slice();
       var kn2 = el('div', 'knoepfe gitter');
       [['Pünktlich', 0], ['10 Min', 10], ['30 Min', 30], ['1 Std', 60], ['1 Tag', 1440]].forEach(function (x) {
@@ -1923,10 +1965,10 @@
     speichern.onclick = function () {
       var d = { aktion: 'aendern', id: t.id, start: t.start };
       if (name.value.trim() && name.value.trim() !== t.titel) d.titel = name.value.trim();
-      if (zeitFeld && zeitFeld.value && lokalWert(s) !== zeitFeld.value && !isNaN(new Date(zeitFeld.value))) d.neuStart = new Date(zeitFeld.value).toISOString();
+      if (zeitFeld.value && wert(s) !== zeitFeld.value && !isNaN(gelesen())) d.neuStart = gelesen().toISOString();
       if (b.wahl && b.wahlNeu) d.vorher = b.wahl.length ? b.wahl : [0];   // nur wenn angetippt, sonst bleiben die Erinnerungen
       // Sofort schließen und anzeigen, der Server bestätigt im Hintergrund
-      var eingaben = { titel: name.value, zeit: zeitFeld ? zeitFeld.value : null, wahl: b.wahl && b.wahlNeu ? b.wahl.slice() : null };
+      var eingaben = { titel: name.value, zeit: zeitFeld.value, wahl: b.wahl && b.wahlNeu ? b.wahl.slice() : null };
       var nochmal = function (text) {   // Eingaben nicht verlieren: Blatt mit den Werten wieder öffnen
         toast(text); aktualisieren();
         if (!offenesBlatt) oeffneTermin(t, eingaben);
@@ -1935,7 +1977,7 @@
       terminLokalAendern(t.id, t.start, { titel: d.titel, neuStart: d.neuStart });
       einreihen(d, {
         ok: function (r) { if (r.typ !== 'geaendert') { nochmal(r.text || 'Das hat nicht geklappt.'); return; } aktualisieren(); },
-        fehler: function () { nochmal('Speichern hat nicht geklappt.'); }
+        fehler: function () { nochmal('Speichern hat nicht geklappt. Versuch es nochmal.'); }
       });
     };
     b.appendChild(speichern);
@@ -1950,7 +1992,7 @@
         b.appendChild(alle);
       }
     } else {
-      b.appendChild(el('div', 'hinweisleise', 'Diesen Termin hast du selbst eingetragen. Löschen geht nur im Kalender – sicher ist sicher.'));
+      b.appendChild(el('div', 'hinweisleise', 'Diesen Termin hast du selbst eingetragen. Löschen geht nur im Google Kalender.'));
     }
     blattAuf(b);
   }
@@ -1958,7 +2000,7 @@
     haptik(true); blattZu(); terminLokalWeg(d.id, d.serie ? null : d.start);   // sofort weg
     einreihen(d, {
       ok: function (r) { toast(r.text); aktualisieren(); },
-      fehler: function () { toast('Löschen hat nicht geklappt.'); aktualisieren(); }
+      fehler: function () { toast('Löschen hat nicht geklappt. Versuch es nochmal.'); aktualisieren(); }
     });
   }
 
@@ -1977,7 +2019,7 @@
     if (monatStart) { monatsTermine = MONATS_CACHE[tagSchluessel(monatStart)] || fn(monatsTermine); zeichneRaster(monatStart); zeigeTag(); }
   }
   function gleicherTermin(t, id, start) { return t.id === id && (!start || new Date(t.start).getTime() === new Date(start).getTime()); }
-  function terminLokalWeg(id, start) { termineAnpassen(function (l) { return l.filter(function (t) { return !gleicherTermin(t, id, start); }); }); }
+  function terminLokalWeg(id, start) { apGespraech.nach(id, start); termineAnpassen(function (l) { return l.filter(function (t) { return !gleicherTermin(t, id, start); }); }); }
   function terminAenderung(id, start, aend) {
     return function (t) {
       if (!gleicherTermin(t, id, start)) return t;
@@ -1991,7 +2033,7 @@
       return n;
     };
   }
-  function terminLokalAendern(id, start, aend) { termineAnpassen(function (l) { return l.map(terminAenderung(id, start, aend)); }); }
+  function terminLokalAendern(id, start, aend) { var neu = terminAenderung(id, start, aend); apGespraech.nach(id, start, neu); termineAnpassen(function (l) { return l.map(neu); }); }
   // Schnell: Hat Google die Heute-Termine gleich mit der Antwort geschickt (HEUTE_MIT), keine zweite Anfrage.
   var HEUTE_MIT = null;
   function aktualisieren() {   // Abrufe von vor der Änderung sind veraltet
@@ -2001,7 +2043,7 @@
       ladeHeute.nr = (ladeHeute.nr || 0) + 1;   // noch laufende ältere Abrufe verwerfen
       HEUTE = { tag: mit.tag, termine: mitOffenen(mit.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute();
     } else ladeHeute();
-    jahrTermine = {}; if (aktiv === 'kal') ladeKalender();
+    jahrTermine = {}; if (aktiv === 'kal') ladeKalender(); else if (GAST) { vorladen.zuletzt = 0; vorladen(); }   // auf dem Gerät kostet es nichts, den Monat gleich mit aufzufrischen
   }
   // Schnell: neuer Termin sofort überall sichtbar (vorläufig, bis Google bestätigt)
   function terminLokalNeu(t) {
@@ -2079,9 +2121,9 @@
     kopieren(widgetSkript()).then(function () {   // sofort im Klick kopieren (Safari erlaubt es nur da)
       try { localStorage.setItem('ap_widget', '1'); } catch (e) {}
       haptik(); toast('Widget-Skript kopiert');
-      st.textContent = 'Kopiert! Jetzt in Scriptable einfügen. Darin steckt dein Geheimcode – nicht weitergeben.';
+      st.textContent = 'Kopiert! Jetzt in Scriptable einfügen. Darin steckt dein persönlicher Zugang, gib es nicht weiter.';
       widgetDesignSenden(true).then(function (r) {
-        if (!r || !r.ok) st.textContent += ' Hinweis: Dein Google-Teil braucht noch das Update, damit das Widget deine Farben kennt.';
+        if (!r || !r.ok) st.textContent += ' Deine Farben kennt das Widget erst, wenn dein AP bei Google aktualisiert ist.';
       });
     }, function () { st.textContent = 'Kopieren ging nicht. Bitte nochmal tippen.'; });
   };
@@ -2124,8 +2166,8 @@
   // LISTEN = was angezeigt wird: BASIS + SCHLANGE. So erscheint jede Änderung sofort.
   var BASIS = cacheLesen('listen') || {}, SCHLANGE = cacheLesen('schlange') || [], schlangeLaeuft = false, LISTEN = {}, LSTAND = {};
   function zahlen(name, eintraege) {
-    var n = eintraege.filter(function (x) { return !x.erledigt; }).length, z = $('z-' + name);
-    if (!z) return;   // Liste ohne eigenen Reiter
+    if (name !== 'einkauf' && name !== 'todo') return;   // Liste ohne eigenen Reiter
+    var n = 0, z = $('z-einkauf'); ['einkauf', 'todo'].forEach(function (x) { n += (x === name ? eintraege : LISTEN[x] || []).filter(function (e) { return !e.erledigt; }).length; });   // hinter „Listen“ liegen beide
     z.hidden = !n; apBew.zahl(z, n);
   }
   // „Milch, Eier und Brot“ sind drei Zeilen. Teilt wie der Server (3,50 bleibt zusammen), damit gleich das Richtige dasteht
@@ -2168,13 +2210,13 @@
     if (BASIS[name] && !LISTEN[name]) neuBerechnen(name);
     else if (!LISTEN[name]) platzhalter($('l-' + name), 'liste', 4);
     return api({ aktion: 'liste', name: name }).then(function (r) {
-      if (!r.eintraege) throw new Error('keine Liste');
+      if (!r.eintraege) { var f = new Error('keine Liste'); f.text = r.fehler && r.text; throw f; }
       // Solange eigene Änderungen unterwegs sind, kommt der Stand ohnehin mit deren Antwort
       if (r && Array.isArray(r.eintraege) && !SCHLANGE.some(function (d) { return d.name === name; })) listeVomServer(name, r.eintraege, stand);
-    }).catch(function () {
+    }).catch(function (e) {
       if (LISTEN[name]) return;   // gespeicherter Stand bleibt stehen
       var box = $('l-' + name); box.textContent = ''; fertigGeladen(box);
-      box.appendChild(el('div', 'leerhinweis fehlt', 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
+      box.appendChild(el('div', 'leerhinweis fehlt', e && e.text || 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'));
     });
   }
   function listeAktion(d) {
@@ -2258,7 +2300,7 @@
   // Was an Google geht: ohne nur-lokale Felder
   function sendeForm(d) {
     var senden = { cid: d.uid };   // gleiche Kennung bei jedem Versuch: kam die Änderung schon an, führt der Google-Teil sie nicht nochmal aus
-    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche' && n !== 'vorschau') senden[n] = d[n]; });
+    Object.keys(d).forEach(function (n) { if (n !== 'uid' && n !== 'tmp' && n !== 'versuche' && n !== 'vorschau' && n !== 'mit') senden[n] = d[n]; });
     return senden;
   }
   // ── Schnell: mehrere Listen-Änderungen in EINER Anfrage (neuer Google-Teil ab Version 3) ──
@@ -2317,7 +2359,7 @@
   // Was nach einer Antwort passiert, wenn die Seite zwischendurch neu geladen wurde
   function standardOk(r, d) {
     if (d.aktion === 'nachricht') {
-      var b = zeile('ap'); zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now() });
+      var b = zeile('ap', null, d.mit); if (d.mit) b.apFrage = d.text; zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now(), mit: d.mit });
       aktualisieren();
     } else if (d.aktion === 'loeschen' || d.aktion === 'aendern') {
       if (r.typ === 'text' && r.text) toast(r.text);
@@ -2349,7 +2391,7 @@
     s.hidden = !offline && !n;
     s.classList.toggle('offline', offline);
     s.textContent = ''; if (offline) s.appendChild(ico('offline')); else s.appendChild(el('i', 'lichtpunkt')); if (offline ? n : n > 1) s.appendChild(el('span', null, n));   // Das Licht pulsiert, solange gesendet wird
-    s.setAttribute('aria-label', offline ? 'Offline' + (n ? ', ' + n + ' Änderungen warten' : '') : 'Wird gesendet');
+    s.setAttribute('aria-label', offline ? 'Offline' + (n ? ', ' + n + (n === 1 ? ' Änderung wartet' : ' Änderungen warten') : '') : 'Wird gesendet');
   }
   // Ausstehende Termin-Änderungen auf frisch geladene Termine anwenden (sonst „springen“ sie zurück)
   function mitOffenen(termine) {
@@ -2408,11 +2450,11 @@
       }
       // Nur ab- oder angehakt: dieselbe Zeile behalten, dann zeichnet sich der Haken zu Ende und sie wandert als Ganzes
       if (alt && alt.bild !== bild && !x.wieder && !x.wer && !x.abVon && alt.bild === JSON.stringify(Object.assign({}, x, { erledigt: !x.erledigt }))) {
-        alt.e.classList.toggle('erledigt', !!x.erledigt); alt.e.querySelector('.haken').setAttribute('aria-pressed', x.erledigt ? 'true' : 'false'); alt.bild = bild;
+        alt.e.classList.toggle('erledigt', !!x.erledigt); alt.e.querySelector('.haken').setAttribute('aria-checked', x.erledigt ? 'true' : 'false'); alt.bild = bild;
       }
       if (alt && alt.bild === bild && !zeilen[x.id] && zeileSauber(alt.e, x)) { e = alt.e; if (Date.now() - alt.seit > 500) e.classList.remove('neu'); }
       else {
-        alt = null; e = baueZeile(name, x, mit);
+        alt = null; e = baueZeile(name, x, mit); var tx = e.querySelector('.txt').firstChild; tx.setAttribute('role', 'button'); tx.setAttribute('aria-label', x.text + ' bearbeiten'); tx.tabIndex = 0;   // antippen öffnet das Blatt mit „Löschen“ (listen.js), auch für Tastatur und VoiceOver
         if (vorher ? !vorher[x.id] && !vorher[war] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
       }
       zeilen[x.id] = { bild: bild, e: e, text: x.text, seit: alt ? alt.seit : Date.now() };
@@ -2495,11 +2537,11 @@
     e.appendChild(el('div', 'hinten'));   // Inhalt kommt erst beim Wischen (spart bei langen Listen viel)
     var vorne = el('div', 'vorne');
     var h = el('button', 'haken'); h.appendChild(ico('haken'));
-    h.setAttribute('aria-label', x.text + ' erledigt'); h.setAttribute('aria-pressed', x.erledigt ? 'true' : 'false');
+    h.setAttribute('role', 'checkbox'); h.setAttribute('aria-label', x.text); h.setAttribute('aria-checked', x.erledigt ? 'true' : 'false');   // „Milch erledigt“ klang, als wäre sie es schon
     h.onclick = function () {
       // sofort zeigen, dann über die Warteschlange speichern (x selbst nicht ändern: gehört zum Server-Stand)
       var an = !e.classList.contains('erledigt');
-      e.classList.toggle('erledigt', an); h.setAttribute('aria-pressed', an ? 'true' : 'false');
+      e.classList.toggle('erledigt', an); h.setAttribute('aria-checked', an ? 'true' : 'false');
       haptik(an); e.apHaken = true;
       tu.ab(e, an);   // jeder Tipp = ein Umschalten auf dem Server
     };
@@ -2592,11 +2634,11 @@
   var codeFeld = $('codeFeld'), hinweis = $('einrHinweis');
   function ohneCode() {
     document.body.classList.add('ohne-code'); begruessen();
-    if (K) { $('anWege').hidden = true; $('anLink').hidden = false; apKonto.codeHolen(); }   // Code gilt nicht mehr: das Konto kennt vielleicht den neuen, sonst zum Link-Feld
+    if (K && !(apKonto.dabei && apKonto.dabei())) { apAnmeldeBlick('link'); apKonto.codeHolen(); }   // Code gilt nicht mehr: das Konto kennt vielleicht den neuen, sonst zum Link-Feld
   }
   var gestartet = false;
-  function mitCode() {
-    document.body.classList.remove('ohne-code');
+  function mitCode(vorne) {   // vorne: Die Anmeldeseite bleibt davor stehen, etwa nach der Rückkehr von Google
+    if (vorne !== true) document.body.classList.remove('ohne-code');
     if (gestartet) return; gestartet = true;
     zuletztGeholt = Date.now(); if (document.readyState !== 'loading') nachOben();
     ladeStart();
@@ -2605,10 +2647,10 @@
   }
   function verlaufZeigen() {
     // Was keine halbe Stunde her ist, steht noch da, wie man es verlassen hat. Der Tagesplan gilt den ganzen Tag. Sonst: leere Bühne.
-    var letzte = VERLAUF[VERLAUF.length - 1], frisch = letzte && Date.now() - letzte.zeit < 18e5 && (letzte.r || SCHLANGE.length), heute = tagSchluessel(new Date());
-    VERLAUF.forEach(function (v) {
+    var letzte = VERLAUF[VERLAUF.length - 1], frisch = letzte && Date.now() - letzte.zeit < 18e5 && (letzte.r || SCHLANGE.length), heute = tagSchluessel(new Date()), frage = VERLAUF.map(function (v) { return v.wer; }).lastIndexOf('ich');
+    VERLAUF.forEach(function (v, i) {
       try {
-        if (v.r) zeige(zeile('ap', v.zeit), v.r, frisch && v === letzte || v.r.typ === 'tagesplan' && tagSchluessel(new Date(v.zeit)) === heute ? 'voll' : true);
+        if (v.r) zeige(zeile('ap', v.zeit, v.mit), v.r, frisch && (v === letzte || v.mit && i > frage) || v.r.typ === 'tagesplan' && tagSchluessel(new Date(v.zeit)) === heute ? 'voll' : true);
         else if (!/^Schön, dass du da bist!/.test(v.text)) sag(v.text, v.wer, v.zeit);
       } catch (e) {}   // ein kaputter alter Eintrag darf AP nicht blockieren
     });
@@ -2616,15 +2658,22 @@
     verlaufKuerzen(); gestartet = 2;   // 2 = ab jetzt sind Nachrichten neu
     if (apGespraech.rollt() === chat || aktiv === 'chat' && document.body.dataset.ansicht === 'chat') apGespraech.buehne(false);
     abarbeiten();   // Änderungen von letztem Mal, die noch nicht raus sind
+    ersterSatz();
+  }
+  // Der erste Satz von der Anmeldeseite: Abgeschickt wurde er schon dort, hier wird er ausgeführt. Steht der Termin heute oder morgen an, bleibt die Startseite stehen und zeigt ihn selbst groß. Alles andere beantwortet der Chat
+  function ersterSatz() {
+    var s = ''; try { s = sessionStorage.getItem('ap_satz') || ''; sessionStorage.removeItem('ap_satz'); } catch (e) {} if (!s) return; window.apSatzLaeuft = true;
+    senden(s, function (r) { window.apSatzLaeuft = false; if (r.typ === 'eingetragen' && !r.serie && new Date(r.start) < plusTage(tagAnfang(new Date()), 2)) setTimeout(function () { toast('Steht. So einfach geht das.'); }, 500); else zeigeAnsicht('chat'); });
   }
   // Google-Teil zu alt? Freundlich Bescheid sagen (höchstens alle 3 Tage), AP läuft trotzdem weiter.
   var SCRIPT_MIN = 2;   // = AP_VERSION in google/Robust.gs, ab der alles Neue geht
+  var GOOGLE_ALT = 'Dafür muss dein AP bei Google einmal aktualisiert werden. Wie das geht, steht in der Anleitung unter „AP aktualisieren“.';
   function scriptVeraltet(v) {
     try {
       if (Date.now() - Number(localStorage.getItem('ap_hinweis_script') || 0) < 3 * 86400000) return;
       localStorage.setItem('ap_hinweis_script', String(Date.now()));
     } catch (e) { return; }
-    var b = sag('Kleiner Hinweis: Dein Google-Teil von AP ist nicht mehr ganz aktuell. AP läuft trotzdem, mit dem Update wird es aber deutlich schneller.');
+    var b = sag('Dein AP bei Google ist nicht mehr ganz aktuell. Es läuft trotzdem, mit dem Update aber deutlich schneller.');
     var a = el('a', 'pille', 'So aktualisierst du (5 Min, am PC)'), kn = el('div', 'knoepfe'); a.href = 'anleitung.html#aktualisieren'; a.target = '_blank'; kn.appendChild(a); b.appendChild(kn); nachUnten();
   }
   // Erster Bildschirm: gespeicherten Stand sofort zeigen, dann Heute + beide Listen in EINER Anfrage holen.
@@ -2645,7 +2694,7 @@
       Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n) && Array.isArray(r.listen[n]); }).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n], lstand[n] || 0);
       });
-      if (r.name && r.name !== apName()) { try { localStorage.setItem('ap_name', r.name); } catch (e) {} begruessen(); }
+      if (r.name && r.name !== apName()) nameNehmen(r.name);
     }).catch(function () { ladeHeute(); ladeListe('einkauf'); ladeListe('todo'); });   // einzeln nochmal (zeigt auch den Offline-Hinweis)
   }
   // Schnell: Wenn AP gerade nichts zu tun hat, den aktuellen Monat schon holen → Kalender öffnet sofort.
@@ -2669,8 +2718,8 @@
     if (!adresseOk(u) && /^https:\/\/script\.google\.com\//.test(v)) u = v.split('?')[0];   // Siri- oder Web-App-Link eingefügt
     if (!k && adresseOk(u)) {   // nur die Web-App-Adresse → Code kommt als Zweites
       try { localStorage.setItem('ap_u_neu', u); } catch (e) {}
-      codeFeld.value = ''; codeFeld.placeholder = 'Jetzt deinen Code (AP_SCHLUESSEL)';
-      hinweis.textContent = 'Adresse gemerkt. Füge jetzt noch deinen Code ein (Projekteinstellungen → Skripteigenschaften → AP_SCHLUESSEL).';
+      codeFeld.value = ''; codeFeld.placeholder = 'Dein Code';
+      hinweis.textContent = 'Fast. In diesem Link fehlt dein Code. Nimm am besten den ganzen Link aus der Mail „Deine AP‑Links“ oder füge den Code hier ein.';
       return;
     }
     if (!k) { hinweis.textContent = 'Das sieht nicht wie ein AP-Link aus.'; return; }
@@ -2689,7 +2738,7 @@
           K = k; API = test; codeSpeichern(k);
           if (kontoPruefen()) { BASIS = {}; LISTEN = {}; HEUTE = null; MONATS_CACHE = {}; MONATS_ZEIT = {}; SCHLANGE = []; RUECK = {}; syncAnzeigen(); }   // anderes Konto: alten Stand vergessen
           try { localStorage.setItem('ap_u', test); if (r.name) localStorage.setItem('ap_name', r.name); } catch (e) {}
-          begruessen(); hinweis.textContent = ''; mitCode();
+          begruessen(); hinweis.textContent = ''; apGast.satzWeiter(); mitCode();
         }
         else hinweis.textContent = 'Dieser Code stimmt leider nicht.';
       }).catch(function () { hinweis.textContent = 'Keine Verbindung. Bist du online?'; });
@@ -2735,14 +2784,14 @@
   setInterval(function () { if (!document.hidden) auffrischen(); }, 5 * 60000);
   $('sync').onclick = function () {
     var n = SCHLANGE.length;
-    toast(offline ? (n ? 'Offline – ' + n + (n === 1 ? ' Änderung wartet' : ' Änderungen warten') + ' und geht automatisch raus.' : 'Gerade offline. Du kannst trotzdem weitermachen.')
+    toast(offline ? (n ? 'Offline – ' + n + (n === 1 ? ' Änderung wartet' : ' Änderungen warten') + '. Das geht von selbst raus.' : 'Gerade offline. Du kannst trotzdem weitermachen.')
       : 'Wird gerade gesendet …');
     abarbeiten();
   };
 
 
-  apGast.oberflaeche();
-  if (K) mitCode(); else ohneCode();
+  try { apGast.oberflaeche(); } catch (e) { console.warn('AP: ' + (e && e.message)); }   // mitten in einem Update passen zwei Dateien kurz nicht zusammen. AP selbst muss trotzdem starten
+  if (K) mitCode(apGast.vorne); else ohneCode();
   if (window.apNachholen) apNachholen();
 
   // ── Service Worker: App startet aus dem Speicher. Kommt eine neue Version, lädt AP sich einmal selbst neu ──

@@ -97,9 +97,12 @@
 
   // „HA Mathe S. 42 Nr. 3 bis Freitag“ → { fach, text, bis, stunde }. Kein Hausaufgaben-Satz → null
   var ANFANG = /^\s*(?:hausaufgaben?|hausi|ha|hü)\s*(?::|-|–)?\s+(.+)$/i;
+  // Oder das Fach zuerst: „Mathe Hausaufgabe S. 45 bis Freitag“, „In Deutsch HA: Aufsatz“, „Englisch Vokabeln lernen bis Montag“
+  var FACH_VORN = /^\s*(?:(?:in|für|fürs)\s+)?([a-zäöüß]{2,}?)(?:[\s-]*hausaufgaben?|[\s-]+(?:hausi|ha|hü))\s*(?::|-|–)?(?:\s+(.+))?$/i, STOFF = /^\s*([a-zäöüß]{2,})\s*:?\s+((?:(?:im\s+)?(?:buch|arbeitsheft|ah)\s+)?(?:s\.|seiten?|nr\.?|nummer|aufgaben?)\s*\d.*|(?:vokabeln|arbeitsblatt|ab|aufsatz|gedicht)\b.*)$/i;
   function verstehe(satz, plan, jetzt) {
-    var m = ANFANG.exec(String(satz || '')); if (!m) return null;
-    plan = plan || leerPlan();
+    plan = plan || leerPlan(); satz = String(satz || '');
+    var vorn = FACH_VORN.exec(satz) || STOFF.exec(satz); if (vorn && alleFaecher(plan).concat(FAECHER).some(function (f) { return fachGleich(vorn[1], f); })) satz = 'Hausaufgabe ' + vorn[1] + ' ' + (vorn[2] || '');
+    var m = ANFANG.exec(satz); if (!m) return null;
     var rest = m[1].trim(), fach = '', d = null, kurz = !/^\s*hausaufgabe/i.test(satz);
     if (/^(?:anzeigen|zeigen|ansehen|liste|übersicht|was|welche|offen|\?)/i.test(rest)) return null;
     // Fach: „in/für Mathe“ irgendwo oder das erste Wort, wenn es ein Fach ist

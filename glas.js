@@ -175,6 +175,14 @@
     }
     function trifft(id, a, j) { return orte[id].allein && (fest ? id === halt : j >= 0 && Math.abs(j - a) < .05); }   // das Licht liegt auf diesem Termin: jetzt ist es so weit, oder der Finger hat es hingezogen
     function halte(id) { id = id == null ? null : String(id); if (id === halt) return; [halt, halt = id].forEach(function (x, i) { if (x !== null && teile[x] && orte[x].allein) teile[x].classList.toggle('trifft', !!i); }); }
+    // Unter dem Finger leuchtet genau das Stück Tag, von dem die Anzeige spricht: ein Termin in seiner Farbe, freie Zeit ganz ruhig. Ohne Angaben ist es weg
+    var stueck = null;
+    function spanne(a, z, f, frei) {
+      if (!a) { if (stueck) stueck.remove(); stueck = null; return; }
+      var l = klemme((stunde(a) - von) / weite, 0, 1), r = klemme((stunde(z) - von) / weite, 0, 1), ort = l.toFixed(4) + ' ' + r.toFixed(4); if (stueck && stueck.apOrt === ort) return;
+      if (!stueck) stueck = e.insertBefore(neu('i'), e.firstChild.nextSibling); stueck.apOrt = ort; stueck.className = 'l-spanne' + (frei ? ' luft' : ''); farbe(stueck, f);
+      stueck.style.left = (l * 100).toFixed(2) + '%'; stueck.style.width = ((r - l) * 100).toFixed(2) + '%'; B.spiel(stueck, [{ opacity: 0 }, { opacity: 1 }], 200);
+    }
     // Durch den Tag ziehen: quer auf der Linie ist die Uhrzeit, senkrecht rollt die Seite wie immer. Ein Tipp springt hin.
     // o = { darf(zeit), anfang(zeit), bei(zeit, minuten, nah, genau), ende(zeit oder null, minuten): true lässt den Lichtpunkt dort stehen,
     //       bei: gibt die Nummer des Termins zurück, auf dem die Anzeige steht. Das Licht rastet dort ein, dann passt es genau zur Uhrzeit. zeit ist auf Viertelstunden gerundet, genau ist die Stelle des Fingers, nah: so viele Millisekunden daneben gelten noch
@@ -187,10 +195,19 @@
       function genau(x) { return new Date(tag.getFullYear(), tag.getMonth(), tag.getDate(), 0, 0, (von + anteil(x) * weite) * 3600); }
       function minuten(x) { return Math.round((x - s.x) / s.r.width * weite * 60); }
       function folge(x) { if (o.punkt === false) return; var w = s.r.width / lupe(e), z = ((halt !== null && orte[halt] ? orte[halt].x : anteil(x)) - Math.max(0, stelle)) * w; if (punkt.hidden) { geliehen = true; punkt.hidden = false; punkt.style.left = 0; px.setze(z); } else px.ziel(z); }
-      function fass() { s.an = true; s.r = e.getBoundingClientRect(); fest = true; marke.hidden = stelle < 0; marke.style.left = punkt.style.left; e.classList.add('zieht'); try { zone.setPointerCapture(s.id); } catch (_) {} o.anfang(zeit(s.x)); }
+      function fass() { s.an = true; s.r = e.getBoundingClientRect(); fest = true; marke.hidden = stelle < 0; marke.style.left = punkt.style.left; e.classList.add('zieht'); try { zone.setPointerCapture(s.id); } catch (_) {} o.anfang(zeit(s.x), !!s.vor); }
       function male() { bild = 0; if (!s || !s.an) return; halte(o.bei(zeit(s.nun), minuten(s.nun), (s.tipp ? 15 : 6) / s.r.width * weite * 36e5, genau(s.nun))); folge(s.nun); }   // ein Tipp trifft ungenauer als ein Finger, der liegen bleibt
       function heim() { if (o.punkt === false) return; geliehen = false; if (stelle < 0) { punkt.hidden = true; px.setze(0); } else px.ziel(0); }
-      zone.addEventListener('pointerdown', function (a) { if (a.button > 0 || !a.isPrimary || !tag) return; s = { r: e.getBoundingClientRect() }; if (!o.darf(zeit(a.clientX))) { s = null; return; } s = { x: a.clientX, y: a.clientY, nun: a.clientX, id: a.pointerId, an: false, seit: a.timeStamp }; });
+      // Die Geste einmal selbst vormachen: Das Licht geht zu einer Uhrzeit und wieder heim, die Anzeige läuft mit. Ein Finger übernimmt sofort
+      var vor = null;
+      function vorbei() { if (!vor) return; var v = vor; vor = null; cancelAnimationFrame(v.bild); o.ende(null, 0); s = null; fest = false; halte(null); spanne(); e.classList.remove('zieht'); heim(); v.fertig(); }
+      function vormachen(zu, fertig) {
+        var r = e.getBoundingClientRect(), beginn = 0, a, z; if (s || vor || !tag || !r.width) return false;
+        a = r.left + Math.max(0, stelle) * r.width; z = r.left + klemme((stunde(zu) - von) / weite, 0, 1) * r.width; s = { x: a, nun: a, id: -1, vor: true }; vor = { bild: 0, fertig: fertig }; fass();
+        function weich(p) { p = klemme(p, 0, 1); return p * p * (3 - 2 * p); }
+        vor.bild = requestAnimationFrame(function lauf(t) { if (!vor) return; beginn = beginn || t; var m = t - beginn; s.nun = a + (z - a) * (m < 2700 ? weich(m / 1400) : 1 - weich((m - 2700) / 1000)); male(); if (m > 3700) vorbei(); else vor.bild = requestAnimationFrame(lauf); }); return true;
+      }
+      zone.addEventListener('pointerdown', function (a) { if (a.button > 0 || !a.isPrimary || !tag) return; vorbei(); s = { r: e.getBoundingClientRect() }; if (!o.darf(zeit(a.clientX))) { s = null; return; } s = { x: a.clientX, y: a.clientY, nun: a.clientX, id: a.pointerId, an: false, seit: a.timeStamp }; });
       zone.addEventListener('pointermove', function (a) {
         if (!s || a.pointerId !== s.id) return; var x = a.clientX - s.x, y = a.clientY - s.y;
         if (!s.an) { if (Math.hypot(x, y) < 5) return; if (Math.abs(y) > Math.abs(x)) { s = null; return; } fass(); }
@@ -199,12 +216,12 @@
       function aus(a) {
         if (!s || a.pointerId !== s.id) return; var bleibt = false; cancelAnimationFrame(bild); bild = 0;
         if (a.type === 'pointerup') { if (!s.an) { if (o.tipp === false || a.timeStamp - s.seit > 700) { s = null; return; } fass(); s.tipp = true; } s.nun = a.clientX; male(); bleibt = o.ende(zeit(s.nun), minuten(s.nun)); } else if (s.an) o.ende(null, 0);
-        s = null; fest = false; halte(null); e.classList.remove('zieht'); if (!bleibt) heim();
+        s = null; fest = false; halte(null); spanne(); e.classList.remove('zieht'); if (!bleibt) heim();
       }
       zone.addEventListener('pointerup', aus); zone.addEventListener('pointercancel', aus);
-      return { heim: heim };
+      return { heim: heim, vormachen: vormachen, vorbei: vorbei };
     }
-    return { e: e, zeige: zeige, ziehbar: ziehbar };
+    return { e: e, zeige: zeige, ziehbar: ziehbar, spanne: spanne };
   }
   // Fortschritt ── ein Strich je Eintrag, der Lichtpunkt steht vor dem nächsten offenen
   function zaehllinie() {
@@ -224,7 +241,7 @@
   function stapel(box, karten, tippen) {
     var folge = karten.map(function (k, i) {
       var t = { e: k, tiefe: null, x: null, weg: false };
-      function male() { if (!t.x || !t.tiefe) return; var d = t.tiefe.x, x = t.x.x; k.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + (-d * 38 + Math.abs(x) * .05).toFixed(1) + 'px,0) rotate(' + (x * .045).toFixed(2) + 'deg) scale(' + (1 - d * .055).toFixed(4) + ')'; k.style.opacity = klemme(3.6 - d, 0, 1).toFixed(3); k.style.setProperty('--tief', klemme(d, 0, 4).toFixed(2)); }
+      function male() { if (!t.x || !t.tiefe) return; var d = t.tiefe.x, x = t.x.x; k.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + (-d * 38 + Math.abs(x) * .05).toFixed(1) + 'px,0) rotate(' + (x * .045).toFixed(2) + 'deg) scale(' + (1 - d * .055).toFixed(4) + ')'; k.style.opacity = klemme(3.6 - d, 0, 1).toFixed(3); }
       t.tiefe = new B.Zahl(i, male, 'saftig'); t.x = new B.Zahl(0, male, 'saftig'); return t;
     });
     function ordne() { folge.forEach(function (t, i) { t.e.style.zIndex = 20 - i; t.e.inert = i > 0; t.tiefe.ziel(i); }); }

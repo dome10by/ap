@@ -2,9 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>AP einrichten</title>
+<title>So geht AP</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="AP in drei Schritten einrichten: Einladung holen, aufs Gerät legen, anmelden.">
+<meta name="description" content="AP öffnen und losschreiben. Dazu: AP auf den Home‑Bildschirm legen, auf mehreren Geräten nutzen und Hilfe, wenn etwas hakt.">
 <meta name="theme-color" content="#061a1c">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -103,7 +103,7 @@
 
   /* Gerätewahl mit Linse, wie die Leiste in AP */
   .geraete { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; padding: 5px; border-radius: 28px; background: var(--mulde); box-shadow: var(--s-mulde); }
-  .geraete button { position: relative; min-height: 46px; padding: 0 4px; border: 0; border-radius: 23px; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: color .2s; } .geraete button[aria-selected="true"] { color: var(--aufvoll); }
+  .geraete button { position: relative; min-width: 0; min-height: 46px; padding: 0 2px; border: 0; border-radius: 23px; background: none; color: inherit; font: inherit; font-size: clamp(.875rem, 4.4vw, 1rem); font-weight: 600; cursor: pointer; transition: color .2s; } .geraete button[aria-selected="true"] { color: var(--aufvoll); }
   .linse { position: absolute; left: 5px; top: 5px; bottom: 5px; width: calc((100% - 10px) / 3); border-radius: 23px; background: var(--voll); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s cubic-bezier(.3,1.25,.45,1); }
   ol.weg { list-style: none; counter-reset: w; margin: 16px 0 0; padding: 0; } ol.weg > li { counter-increment: w; position: relative; padding: 11px 0 11px 30px; border-top: 1px solid var(--haar); } ol.weg > li:first-child { border-top: 0; }
   ol.weg > li::before { content: counter(w); position: absolute; left: 2px; font-weight: 700; color: var(--leise); font-variant-numeric: tabular-nums; }
@@ -120,7 +120,7 @@
   .linie { position: relative; height: 14px; margin: 4px 0 0 22px; } .linie::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--matt); } .linie i { position: absolute; top: 4px; height: 6px; border-radius: 3px; background: var(--tinte); opacity: .55; } .linie i:first-child { opacity: 1; }
 
   .kann { display: grid; gap: 14px; margin-top: 18px; } .kann > div { padding: 20px; } .kann ul { list-style: none; margin: 12px 0 0; padding: 0; } .kann li { display: flex; gap: 11px; padding: 6px 0; } .kann li .ico { margin-top: .15em; width: 20px; height: 20px; }
-  .kann .leise { margin-top: 10px; }
+  .kann h3 + p { margin-top: 10px; } .kann .leise { margin-top: 10px; }
 
   .fragen { margin-top: 18px; padding: 4px 20px; } details + details { border-top: 1px solid var(--haar); } details { scroll-margin-top: 16px; }
   summary { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 12px 0; cursor: pointer; list-style: none; font-weight: 600; line-height: 1.3; } summary::-webkit-details-marker { display: none; }
@@ -152,90 +152,92 @@
 
 <div class="seite">
 <header class="kopf">
-  <h1>AP einrichten</h1>
-  <p>Einladung holen, AP aufs Gerät legen, anmelden. Mehr ist es nicht.</p>
+  <h1>So geht AP</h1>
+  <p>Öffnen und losschreiben. Einrichten musst du nichts.</p>
   <a class="knopf" href="./">AP öffnen</a>
   <div class="schirm glas" aria-hidden="true"><span></span><img class="symbol" src="symbol-aurora.png" alt="" width="180" height="180"><span></span><span></span><span></span><span></span><span></span><span></span></div>
 </header>
 
 <main>
   <section id="start">
-    <h2>In drei Schritten startklar</h2>
+    <h2>Schritt 1 reicht</h2>
+    <p class="vor">Die anderen beiden machst du, wann du willst. Oder nie.</p>
     <ol class="schritte">
-      <li class="glas">
-        <div class="titel"><span class="nr" aria-hidden="true">1</span><h3>Einladung holen</h3></div>
-        <p>AP ist gerade nur für Eingeladene offen. Schick Dominic die E-Mail-Adresse, mit der du dich anmelden willst. Für die Anmeldung mit Google ist das deine Gmail-Adresse.</p>
+      <li class="glas" id="sprechen">
+        <div class="titel"><span class="nr" aria-hidden="true">1</span><h3>Schreib, was ansteht</h3></div>
+        <p>Ganz normal, so wie du es jemandem sagen würdest. AP macht daraus einen Termin, etwas für den Einkauf oder eine Aufgabe.</p>
+        <ul class="saetze">
+          <li><q>Morgen um 16 Uhr zum Friseur</q><p><span class="ring" aria-hidden="true"></span>Steht im Kalender.</p></li>
+          <li><q>Milch, Brot und Äpfel</q><p><span class="ring" aria-hidden="true"></span>3 Sachen sind auf der Einkaufsliste.</p></li>
+          <li><q>Müll rausbringen</q><p><span class="ring" aria-hidden="true"></span>Ist auf der To‑do‑Liste.</p></li>
+          <li><q>Friseur doch erst um 17 Uhr</q><p><span class="ring" aria-hidden="true"></span>Verschoben.</p></li>
+          <li><q>Was steht heute noch an?</q><p><span class="ring" aria-hidden="true"></span>Das steht an</p><div class="linie" aria-hidden="true"><i style="left:14%;width:7%"></i><i style="left:46%;width:4%"></i><i style="left:72%;width:12%"></i></div></li>
+        </ul>
+        <p class="merke">Hat AP dich falsch verstanden? Schreib „Doch nicht“ oder tippe unter der Antwort darauf. Dann ist es wieder weg.</p>
       </li>
       <li class="glas" id="geraet">
-        <div class="titel"><span class="nr" aria-hidden="true">2</span><h3>AP aufs Gerät legen</h3></div>
+        <div class="titel"><span class="nr" aria-hidden="true">2</span><h3>Leg AP auf den Home‑Bildschirm</h3></div>
+        <p>Dann öffnet sich AP wie jede andere App.</p>
         <div class="geraete" role="tablist" aria-label="Dein Gerät" hidden><span class="linse" aria-hidden="true"></span>
           <button type="button" role="tab" id="t-iphone" aria-controls="g-iphone">iPhone</button><button type="button" role="tab" id="t-android" aria-controls="g-android">Android</button><button type="button" role="tab" id="t-pc" aria-controls="g-pc">Computer</button>
         </div>
         <div id="g-iphone" role="tabpanel" aria-label="iPhone">
           <ol class="weg">
             <li><a href="./">Öffne AP</a> in <b>Safari</b>.</li>
+            <li>Hast du schon etwas eingetragen? Dann tippe in den Einstellungen auf <b>„Auf den Home‑Bildschirm“</b> und dort auf <b>„Kopieren“</b>. So kommt alles mit.</li>
             <li>Tippe auf <b>Teilen</b> <span class="taste"><svg class="ico" role="img" aria-label="Viereck mit Pfeil nach oben"><use href="#i-teilen"/></svg></span>. Siehst du das Zeichen nicht, steckt es hinter <span class="taste" aria-label="drei Punkte">⋯</span>.</li>
-            <li>Wähle <b>„Zum Home-Bildschirm“</b>, lass <b>„Als Web-App öffnen“</b> an und tippe auf <b>„Hinzufügen“</b>.</li>
-            <li>Öffne AP über das neue Symbol.</li>
+            <li>Wähle <b>„Zum Home‑Bildschirm“</b>, lass <b>„Als Web‑App öffnen“</b> an und tippe auf <b>„Hinzufügen“</b>.</li>
+            <li>Öffne AP über das neue Symbol. Hast du kopiert, tippe auf <b>„Einträge aus Safari einsetzen“</b>. Mit Konto meldest du dich dort einmal an.</li>
           </ol>
-          <p class="merke">Melde dich erst dort an. Safari und die App auf dem Home-Bildschirm haben getrennte Speicher.</p>
         </div>
         <div id="g-android" role="tabpanel" aria-label="Android">
           <ol class="weg">
             <li><a href="./">Öffne AP</a> in <b>Chrome</b>.</li>
             <li>Tippe neben der Adresse auf <span class="taste" aria-label="drei Punkte">⋮</span> und dann auf <b>„Installieren“</b>. Je nach Version heißt es auch „Zum Startbildschirm hinzufügen“.</li>
-            <li>Öffne AP über das neue Symbol.</li>
+            <li>Öffne AP über das neue Symbol. Deine Einträge sind schon da.</li>
           </ol>
         </div>
         <div id="g-pc" role="tabpanel" aria-label="Computer">
           <ol class="weg">
-            <li><a href="./">Öffne AP</a> im Browser.</li>
-            <li><b>Chrome oder Edge:</b> Klicke rechts in der Adresszeile auf das Zeichen zum Installieren.<br><b>Safari am Mac:</b> Wähle oben „Ablage“ und dann „Zum Dock hinzufügen“.</li>
+            <li><a href="./">Öffne AP</a> im Browser. Das reicht schon.</li>
+            <li>Willst du AP als eigenes Fenster? <b>Chrome oder Edge:</b> Klicke rechts in der Adresszeile auf das Zeichen zum Installieren. <b>Safari am Mac:</b> Wähle oben „Ablage“ und dann „Zum Dock hinzufügen“.</li>
           </ol>
-          <p class="merke">Du kannst AP am Computer auch einfach im Browser benutzen.</p>
         </div>
       </li>
-      <li class="glas">
-        <div class="titel"><span class="nr" aria-hidden="true">3</span><h3>Anmelden</h3></div>
+      <li class="glas" id="konto">
+        <div class="titel"><span class="nr" aria-hidden="true">3</span><h3>Mehrere Geräte? Nimm ein Konto</h3></div>
+        <p>Damit hast du überall denselben Stand, und auf einem neuen Handy ist nach dem Anmelden alles wieder da. Was du schon eingetragen hast, nimmst du mit.</p>
+        <p>Neue Konten gibt es gerade nur mit Einladung. Schick Dominic die E‑Mail‑Adresse, mit der du dich anmelden willst.</p>
         <div class="wahl">
-          <div><b>Mit Google</b><p>Tippe auf „Mit Google anmelden“ und wähle dein Konto. Google nennt dabei eine Adresse mit „supabase.co“. Das ist richtig, dort läuft die Anmeldung von AP.</p></div>
-          <div><b>Mit E-Mail</b><p>Tippe auf „Mit E-Mail weiter“. Unter „Neu hier“ gibst du deine Adresse ein und legst dein eigenes Passwort fest, mindestens 10 Zeichen. Danach kommt ein Code per Mail, den du in AP eintippst.</p></div>
+          <div><b>Mit Google</b><p>Tippe auf „Mit Google anmelden“ und wähle dein Konto. Google nennt dabei eine Adresse mit „supabase.co“. Das ist richtig, dort läuft die Anmeldung von AP. Deinen Kalender und deine Mails sieht AP dabei nicht.</p></div>
+          <div><b>Mit E‑Mail</b><p>Tippe auf „Mit E‑Mail anmelden“ und dann auf „Eingeladen? Konto erstellen“. Du legst ein Passwort mit mindestens 10 Zeichen fest und tippst den Code ein, der per Mail kommt.</p></div>
         </div>
-        <p class="merke">Fertig. Auf jedem weiteren Gerät meldest du dich nur noch an. Termine, Listen und Gewohnheiten sind dann schon da.</p>
       </li>
     </ol>
-  </section>
-
-  <section id="sprechen">
-    <h2>Schreib AP einfach, was ansteht</h2>
-    <ul class="saetze">
-      <li><q>Morgen 9 Uhr Zahnarzt</q><p><span class="ring" aria-hidden="true"></span>Steht im Kalender.</p></li>
-      <li><q>Jeden Montag 19 Uhr Müll rausbringen</q><p><span class="ring" aria-hidden="true"></span>Steht, ab jetzt regelmäßig.</p></li>
-      <li><q>Milch und Eier auf die Einkaufsliste</q><p><span class="ring" aria-hidden="true"></span>2 Sachen sind auf der Einkaufsliste.</p></li>
-      <li><q>Zahnarzt auf 10 Uhr verschieben</q><p><span class="ring" aria-hidden="true"></span>Verschoben.</p></li>
-      <li><q>Was steht an?</q><p><span class="ring" aria-hidden="true"></span>Das steht an</p><div class="linie" aria-hidden="true"><i style="left:14%;width:7%"></i><i style="left:46%;width:4%"></i><i style="left:72%;width:12%"></i></div></li>
-    </ul>
   </section>
 
   <section id="umfang">
     <h2>Was dein AP kann</h2>
     <div class="kann">
-      <div class="glas"><h3>Mit deinem AP-Konto</h3>
-        <ul><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Termine, Listen und Gewohnheiten auf allen Geräten</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Funktioniert auch ohne Netz</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Wer mag: Stundenplan und Hausaufgaben, einschalten unter „Schule“</li></ul>
-        <p class="leise">Erinnern kann AP dich hier im Moment nur, solange es offen ist.</p></div>
-      <div class="glas"><h3>Dazu mit eigenem Google-Teil</h3>
-        <ul><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Mitteilungen, auch wenn AP zu ist</li><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Termine im Google Kalender</li><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Siri, Widget, Morgen-Mail und geteilte Listen</li></ul>
-        <p class="leise">Das dauert länger und braucht einen Computer. <a href="#google">So richtest du ihn ein</a></p></div>
+      <div class="glas"><h3>Immer, auch ohne Konto</h3>
+        <ul><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Termine, Einkauf, To‑dos, eigene Listen und Gewohnheiten</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Funktioniert auch ohne Internet</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Sechs Designs, hell und dunkel</li><li><svg class="ico" aria-hidden="true"><use href="#i-haken"/></svg>Wer mag: Stundenplan und Hausaufgaben, einschalten unter „Schule“</li></ul>
+        <p class="leise">Alles bleibt auf diesem Gerät.</p></div>
+      <div class="glas"><h3>Dazu mit AP‑Konto</h3>
+        <ul><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Alles auf allen deinen Geräten</li><li><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Handy weg? Neu anmelden, und alles ist da</li></ul></div>
+      <div class="glas" id="erinnern"><h3>Erinnern</h3>
+        <p>Im Moment meldet sich AP nur, solange es offen ist. Verpasst du etwas, steht es beim nächsten Öffnen im Chat. Für etwas richtig Wichtiges stell dir zusätzlich einen Wecker.</p>
+        <p class="leise">Mitteilungen bei geschlossener App gibt es bisher nur mit eigenem Google‑Teil. Der ist für Fortgeschrittene und dauert länger. <a href="#google">So richtest du ihn ein</a></p></div>
     </div>
   </section>
 
   <section id="hilfe">
     <h2>Wenn etwas hakt</h2>
     <div class="glas fragen">
-      <details><summary>„AP ist gerade nur auf Einladung“</summary><p>Deine Adresse ist noch nicht freigeschaltet, oder du hast eine andere genommen als die, die du Dominic geschickt hast. Frag kurz bei ihm nach.</p></details>
-      <details><summary>Der Code kommt nicht an</summary><p>Schau im Spam-Ordner nach und warte eine Minute. Dann tippe auf „Code nochmal schicken“. Mit einer Gmail-Adresse kannst du auch „Mit Google anmelden“ nehmen, dafür brauchst du keinen Code.</p></details>
-      <details><summary>Passwort vergessen</summary><p>Tippe in AP auf „Mit E-Mail weiter“, dann „Schon dabei“ und neben dem Feld auf „Passwort vergessen?“. Du bekommst einen Code per Mail und legst damit ein neues Passwort fest.</p></details>
-      <details id="ap-link"><summary>Ich nutze AP noch mit dem AP-Link</summary><p>Der Link geht weiter. Damit du ihn auf neuen Geräten nicht mehr brauchst, öffne in AP <b>Einstellungen</b>, dann <b>Sicherheit</b> und tippe auf <b>„Anmeldung einrichten“</b>. Melde dich einmal an und warte auf „Geschafft“. Gib den AP-Link nicht weiter: Wer ihn hat, kommt an deine Termine und Listen.</p></details>
+      <details><summary>„Zu dieser Adresse gibt es noch keine Einladung“</summary><p>Deine Adresse ist noch nicht freigeschaltet, oder du hast eine andere genommen als die, die du Dominic geschickt hast. Frag kurz nach. Bis dahin kannst du AP ohne Konto benutzen und später alles mitnehmen.</p></details>
+      <details id="weg"><summary>Meine Einträge sind nicht mehr da</summary><p>Ohne Konto merkt sich jeder Browser seine eigenen Einträge, und die App auf dem Home‑Bildschirm wieder ihre eigenen. Öffne AP dort, wo du zuletzt geschrieben hast. Sind sie da, nimm sie mit: dort <b>Einstellungen</b>, <b>„Auf den Home‑Bildschirm“</b>, <b>„Kopieren“</b>. In der App dann <b>Einstellungen</b>, <b>Datensicherung</b>, <b>„Einträge aus Safari einsetzen“</b>.</p><p>Safari räumt die Einträge von Seiten weg, die du länger nicht benutzt. Mit AP auf dem Home‑Bildschirm oder mit einem Konto passiert das nicht.</p></details>
+      <details><summary>Der Code kommt nicht an</summary><p>Schau im Spam‑Ordner nach und warte eine Minute. Dann tippe auf „Code nochmal schicken“. Mit einer Gmail‑Adresse kannst du auch „Mit Google anmelden“ nehmen, dafür brauchst du keinen Code.</p></details>
+      <details><summary>Passwort vergessen</summary><p>Tippe auf „Anmelden“, dann „Mit E‑Mail anmelden“, dann „Passwort vergessen?“. Du bekommst einen Code per Mail und legst damit ein neues Passwort fest.</p></details>
+      <details id="ap-link"><summary>Ich habe noch einen AP‑Link</summary><p>Der geht weiter. Damit du ihn auf neuen Geräten nicht mehr brauchst, öffne in AP <b>Einstellungen</b>, dann <b>Sicherheit</b> und tippe auf <b>„Anmeldung einrichten“</b>. Melde dich einmal an und warte auf „Geschafft“. Gib den AP-Link nicht weiter: Wer ihn hat, kommt an deine Termine und Listen.</p></details>
       <details id="symbol"><summary>Das neue App-Symbol aufs iPhone holen</summary>
         <p>Das iPhone nimmt ein neues Symbol nur, wenn du AP neu hinzufügst. In dieser Reihenfolge geht nichts verloren:</p>
         <ol class="weg">
@@ -245,15 +247,15 @@
           <li>Sind deine Termine da, tippe unter Datensicherung auf <b>„Sicherung laden“</b>. Hattest du Mitteilungen an, schalte sie dort neu ein.</li>
           <li>Lösche erst jetzt das alte AP.</li>
         </ol></details>
-      <details><summary>Wo liegen meine Daten?</summary><p>Mit AP-Konto bei Supabase, auf Servern in Frankfurt. Mit eigenem Google-Teil liegen deine Termine in deinem Google-Konto. Ohne Konto bleibt alles nur in diesem Browser. AP verkauft nichts und zeigt keine Werbung.</p></details>
+      <details><summary>Wo liegen meine Daten?</summary><p>Ohne Konto nur auf deinem Gerät, in diesem Browser. Mit AP‑Konto auf einem Server in Frankfurt, betrieben von der Firma Supabase. Mit eigenem Google‑Teil in deinem Google‑Konto. AP verkauft nichts und zeigt keine Werbung.</p></details>
     </div>
   </section>
 
   <section id="mehr">
-    <h2>Der eigene Google-Teil</h2>
-    <p class="vor">Nur für Mitteilungen, Google Kalender und Siri. Für alles andere reicht dein AP-Konto.</p>
+    <h2>Für Fortgeschrittene</h2>
+    <p class="vor">Mit einem eigenen Google‑Teil läuft AP über dein Google‑Konto. Das brauchst du nur für Mitteilungen bei geschlossener App, Termine im Google Kalender, Siri, das Widget, die Morgen‑Mail und geteilte Listen. Du brauchst dafür einen Computer und etwas Geduld.</p>
     <div class="glas fragen">
-      <details id="google"><summary>Neu anlegen, einmal am Computer</summary>
+      <details id="google"><summary>Google‑Teil neu anlegen</summary>
         <p>Mach das am besten gleich am Anfang. Einträge aus deinem AP-Konto wandern nicht von selbst in den Google-Teil.</p>
         <ol class="weg">
           <li>Öffne die <a href="https://script.google.com/home/projects/1VnNLrfavqP1xIkjYZg-l271zfB-FZtuGyADmo_M2wKtlGDQVE3aJKDZD" target="_blank" rel="noopener">AP-Vorlage</a> und klicke oben rechts auf <b>„Kopie erstellen“</b>.</li>
@@ -266,7 +268,7 @@
         </ol>
         <p class="merke">Google zeigt „Datei kann derzeit nicht geöffnet werden“? Dann sind mehrere Google-Konten angemeldet. Öffne ein Inkognito-Fenster und melde dich nur mit einem an.</p>
       </details>
-      <details id="aktualisieren"><summary>AP aktualisieren (Google-Teil)</summary>
+      <details id="aktualisieren"><summary>AP aktualisieren (Google‑Teil)</summary>
         <p>Nur nötig, wenn AP dir sagt, dass dein Google-Teil nicht mehr aktuell ist. Termine, Listen und dein Zugang bleiben, wie sie sind.</p>
         <ol class="weg">
           <li>Öffne die <a href="https://github.com/dome10by/ap/tree/main/google" target="_blank" rel="noopener">neuesten Dateien</a> und in einem zweiten Tab dein eigenes AP-Projekt auf <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>.</li>
@@ -292,7 +294,7 @@
           <li>Starte die Kopie und sag „Morgen 10 Uhr Test“. Steht der Termin in AP, nenn die Kopie <b>AP</b> und gib dem alten Kurzbefehl einen anderen Namen.</li>
           <li>Klappt es auf allen deinen Geräten, tippe in AP auf <b>„Alten Siri-Link abschalten“</b>. Das lässt sich dort wieder anschalten.</li>
         </ol>
-        <p>Wechselst du den Geheimcode von AP, richte den Siri-Code einmal neu ein.</p>
+        <p>Erneuerst du deinen AP‑Link, richte den Siri-Code einmal neu ein.</p>
       </details>
     </div>
   </section>

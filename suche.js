@@ -63,7 +63,7 @@
       if (meine !== nr) return; var l = r && r.typ === 'liste' && r.eintraege || [], neu = sortiert(l).filter(function (t) { return da.indexOf(schluessel(t)) < 0; }).slice(0, 30);
       if (neu.length) { fertig(''); gruppe(dazu, da.length ? 'Weitere Termine' : 'Termine', neu.map(function (t) { return terminZeile(t, q); })); lage.textContent = hier.querySelectorAll('.suchzeile').length + neu.length + ' Treffer'; }
       else fertig(leer ? (r && r.typ !== 'liste' && r.text || 'Zu „' + feld.value.trim() + '“ finde ich nichts.') : '');
-    }, function () { if (meine === nr) fertig(leer ? 'Das hat nicht geklappt. Bist du online? Versuch es gleich nochmal.' : 'Im ganzen Kalender konnte ich gerade nicht suchen. Bist du online?', true); });
+    }, function () { if (meine === nr) fertig(leer ? 'Das hat nicht geklappt. Versuch es gleich nochmal.' : 'Im ganzen Kalender konnte ich gerade nicht suchen. Versuch es nochmal.', true); });
   }
   feld.addEventListener('input', suchen);
   $('sucheForm').onsubmit = function (e) { e.preventDefault(); feld.blur(); ueberall(klein(feld.value.trim())); };
