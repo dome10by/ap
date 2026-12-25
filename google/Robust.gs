@@ -35,5 +35,6 @@ function apFehlerText(x) {
   if (/timed out|timeout|backend error|internal error|unavailable|50[0-4]/i.test(m))
     return 'Google antwortet gerade nicht richtig. 😕 Versuch es gleich nochmal.';
   if (/unbekannte liste/i.test(m)) return 'Diese Liste kenne ich nicht.';
+  if (/liste voll/i.test(m)) return 'Auf der Liste ist kein Platz mehr. Hak etwas ab oder lösch etwas, dann passt es wieder.';
   return 'Da ist bei mir etwas schiefgelaufen. 😕 Versuch es bitte nochmal.';
 }

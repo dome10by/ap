@@ -1,7 +1,7 @@
 // AP – zusätzliche Fähigkeiten: Wiederholen, Ändern/Absagen, Suche, Geburtstage,
 // Einkaufs- und To-do-Liste, Termine für Heute-Seite und Kalender. Keine KI, 0 €.
 
-var AP_SUCHFENSTER_TAGE = 90;   // so weit voraus sucht "verschieben"/"absagen"
+var AP_SUCHFENSTER_TAGE = 90, AP_SUCHFENSTER_WEIT = 400;   // so weit voraus sucht "verschieben"/"absagen": erst in der Nähe, dann im ganzen nächsten Jahr
 var AP_LISTEN = { einkauf: 'Einkaufsliste', todo: 'To-do-Liste' };
 
 // ── Hilfen ───────────────────────────────────────────────────────────────────
@@ -99,25 +99,19 @@ function apFinde(suchtext, jetztArg) {
   if (!q && !tag) return null;
   var von = tag ? (tag.von < jetzt ? new Date(Math.max(tag.von.getTime(), jetzt.getTime() - 12 * 3600000)) : tag.von) : new Date(jetzt.getTime() - 3600000);
   var bis = tag ? tag.bis : new Date(jetzt.getTime() + AP_SUCHFENSTER_TAGE * 86400000);
-  var evs = apTermineLesen(von, bis);   // Schnell.gs: eine Anfrage statt vieler
-  var treffer;
-  if (!q) treffer = evs;
-  else {
-    treffer = evs.filter(function (e) { return e.titel.toLowerCase().indexOf(q) >= 0; });
-    var woerter = q.split(/\s+/).filter(function (w) { return w.length >= 3; });
-    if (!treffer.length && woerter.length) {
-      treffer = evs.filter(function (e) {
-        var t = e.titel.toLowerCase();
-        return woerter.every(function (w) { return t.indexOf(w) >= 0; });
-      });
-    }
-    if (!treffer.length && woerter.length) {   // Tippfehler: "Zanarzt" findet "Zahnarzt"
-      treffer = evs.filter(function (e) {
-        var tw = e.titel.toLowerCase().split(/[\s,.\-–:]+/);
-        return woerter.every(function (w) { return tw.some(function (x) { return x.length >= 3 && apAbstand(w, x) <= (w.length >= 6 ? 2 : 1); }); });
-      });
-    }
+  var woerter = q ? q.split(/\s+/).filter(function (w) { return w.length >= 3; }) : [];
+  function passend(evs) {
+    if (!q) return evs;
+    var l = evs.filter(function (e) { return e.titel.toLowerCase().indexOf(q) >= 0; });
+    if (!l.length && woerter.length) l = evs.filter(function (e) { var t = e.titel.toLowerCase(); return woerter.every(function (w) { return t.indexOf(w) >= 0; }); });
+    if (!l.length && woerter.length) l = evs.filter(function (e) {   // Tippfehler: "Zanarzt" findet "Zahnarzt"
+      var tw = e.titel.toLowerCase().split(/[\s,.\-–:]+/);
+      return woerter.every(function (w) { return tw.some(function (x) { return x.length >= 3 && apAbstand(w, x) <= (w.length >= 6 ? 2 : 1); }); });
+    });
+    return l;
   }
+  var treffer = passend(apTermineLesen(von, bis));   // Schnell.gs: eine Anfrage statt vieler
+  if (!treffer.length && !tag) treffer = passend(apTermineLesen(bis, new Date(jetzt.getTime() + AP_SUCHFENSTER_WEIT * 86400000)));   // der Urlaub im Herbst
   if (zeit) {
     var genau = treffer.filter(function (e) { var d = new Date(e.start); return !e.ganz && d.getHours() === zeit.h && d.getMinutes() === zeit.m; });
     if (!genau.length && zeit.h <= 12) genau = treffer.filter(function (e) { var d = new Date(e.start); return !e.ganz && d.getHours() === zeit.h + 12 && d.getMinutes() === zeit.m; });
@@ -126,9 +120,12 @@ function apFinde(suchtext, jetztArg) {
   var name = q || (tag ? 'am ' + tag.name : '');
   if (!treffer.length) return { ev: null, q: name, tag: tag };
   var r = { ev: apHole(treffer[0].id, treffer[0].start) || null, q: name, json: treffer[0] };
-  var verschieden = treffer.filter(function (e, i) { return treffer.slice(0, i).every(function (x) { return x.id !== e.id; }); });
+  // Doppelt eingetragen (gleicher Name, gleiche Zeit) zählt als einer: Nachfragen brächte nur zweimal dieselbe Antwort und danach dieselbe Frage
+  var einzeln = treffer.filter(function (e, i) { return treffer.slice(0, i).every(function (x) { return x.titel !== e.titel || +new Date(x.start) !== +new Date(e.start); }); });
+  var verschieden = einzeln.filter(function (e, i) { return einzeln.slice(0, i).every(function (x) { return x.id !== e.id; }); });
   if (!tag && verschieden.length > 1) r.mehrere = verschieden.slice(0, 6);
-  if (treffer.length > 1 && (!q || tag)) r.mehrere = treffer.slice(0, 6);
+  if (einzeln.length > 1 && (!q || tag)) r.mehrere = einzeln.slice(0, 6);
+  r.doppelt = treffer.some(function (x) { return x.id !== treffer[0].id && x.titel === treffer[0].titel && +new Date(x.start) === +new Date(treffer[0].start); });
   return r;
 }
 
@@ -489,7 +486,7 @@ function apNichtGefunden(q, f) {
     return { typ: 'text', text: 'Hm, ' + wann + ' finde ich ' + was + '. 🤔' };
   }
   q = String(q || ''); q = q.charAt(0).toUpperCase() + q.slice(1);
-  return { typ: 'text', text: 'Hm, ich finde keinen Termin „' + q + '“ in den nächsten ' + Math.round(AP_SUCHFENSTER_TAGE / 30) + ' Monaten. 🤔' };
+  return { typ: 'text', text: 'Hm, einen Termin „' + q + '“ finde ich im nächsten Jahr nicht. 🤔' };
 }
 
 // Mehrere Termine passen → nachfragen, mit Knöpfen zum Antippen
@@ -508,7 +505,7 @@ function apAbsagen(was) {
   if (!apVonAP(f.ev)) return { typ: 'text', text: '„' + f.ev.getTitle() + '“ hast du selbst eingetragen – den lösche ich lieber nicht. Das geht im Kalender.' };
   var titel = f.ev.getTitle(), wann = f.json ? f.json.wann : apWannText(f.ev.getStartTime());
   f.ev.deleteEvent();
-  return { typ: 'text', text: 'Erledigt – „' + titel + '“ (' + wann + ') ist abgesagt. 👋' };
+  return { typ: 'text', text: 'Erledigt – „' + titel + '“ (' + wann + ') ist abgesagt. ' + (f.doppelt ? 'Er stand doppelt da, einer ist noch drin.' : '👋') };
 }
 
 function apUmbenennen(was, neu) {
@@ -523,7 +520,9 @@ function apUmbenennen(was, neu) {
 
 function apVerschieben(was, wohin, jetzt) {
   var f = apFinde(was, jetzt);
-  if (!f || !f.ev) return apNichtGefunden(f ? f.q : was, f);
+  if (!f || !f.ev) {   // kennt AP den Termin nicht, trägt es ihn auf Wunsch neu ein
+    var fehlt = apNichtGefunden(f ? f.q : was, f); if (!f || !f.tag) fehlt.vorschlaege = ['Trag ein: ' + apGross(String(was).trim()) + ' ' + wohin]; return fehlt;
+  }
   if (f.mehrere) return apWelcher(f, 'Verschieb', ' auf ' + wohin);
   var ev = f.ev, alt = ev.getStartTime(), dauer = ev.getEndTime() - alt;
   var w = apNormalisieren(wohin);
@@ -531,7 +530,14 @@ function apVerschieben(was, wohin, jetzt) {
   var tagGenannt = /\s(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende|nächste\s+woche|in\s+\S+\s+(tag|tagen|woche|wochen))\s|\d{1,2}\.\d{1,2}\.|\d{1,2}\.?\s+(jan|feb|mär|apr|mai|jun|jul|aug|sep|okt|nov|dez)/i.test(w);
   var zeitGenannt = /\d{1,2}:\d{2}|(^|\s)\d{1,2}\.\d{2}(\s|$)|\d{1,2}\s*(uhr|h\s)|\s(um|gegen|ab)\s+\S|halb\s+\S|viertel|abends|abend|morgens|nachmittags|mittags|früh/i.test(w.replace(/\d{1,2}\.\d{1,2}\.(\d{2,4})?/g, ' '));
   if (!tagGenannt && !zeitGenannt) return { typ: 'text', text: 'Auf wann soll ich „' + ev.getTitle() + '“ verschieben? Z. B. „auf Freitag 10 Uhr“' };
-  if (ev.isAllDayEvent()) return { typ: 'text', text: 'Ganztägige Termine verschiebe ich lieber nicht – das geht im Kalender.' };
+  if (ev.isAllDayEvent()) {   // hat keine Uhrzeit, also zählt nur der Tag
+    if (!tagGenannt) return { typ: 'text', text: '„' + ev.getTitle() + '“ geht über den ganzen Tag. Auf welchen Tag soll ich es legen?' };
+    var g = parseEintrag(wohin + (zeitGenannt ? '' : ' um 12:00') + ' x', new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()));
+    if (g.fehler) return { typ: 'text', text: g.fehler };
+    var t0 = new Date(g.start.getFullYear(), g.start.getMonth(), g.start.getDate());
+    ev.setAllDayDates(t0, new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + Math.max(1, Math.round(dauer / 86400000))));
+    return { typ: 'geaendert', text: 'Verschoben! 📆' + (zeitGenannt ? ' Es bleibt ganztägig.' : ''), termin: apEvJson(ev) };
+  }
 
   if (tagGenannt && zeitGenannt) {
     var e = parseEintrag(wohin + ' x', jetzt);
@@ -612,7 +618,7 @@ function apListeTitel(name) { var e = apEigene(name); return AP_LISTEN[name] || 
 function apListeFinden(titel) {
   var q = String(titel || '').toLowerCase().replace(/[„“"]/g, '').replace(/-?\s*liste$/, '').trim();
   if (!q) return null;
-  var e = apEigeneListen().filter(function (x) { return x.titel.toLowerCase() === q; })[0];
+  var e = apEigeneListen().filter(function (x) { return x.titel.toLowerCase().replace(/-?\s*liste$/, '') === q; })[0];
   return e ? e.name : null;
 }
 function apListenUebersicht(text) {
@@ -628,11 +634,11 @@ function apListenUebersicht(text) {
 var AP_LISTEN_RESERVIERT = /^(einkauf|einkaufs|einkaufsliste|einkaufszettel|einkaufen|liste|listen|to-?dos?|to-?do-?liste|aufgabe|aufgaben|aufgabenliste)$/i;
 function apListenName_(roh, ausser) {
   var t = String(roh || '').replace(/[„“"]/g, '').replace(/\s+/g, ' ').trim();
-  var ohne = t.replace(/-?\s*liste$/i, '').trim().slice(0, 30);
+  var ohne = t.replace(/(?:-\s*|\s+)liste$/i, '').trim().slice(0, 30);   // „Baumarkt-Liste“ heißt Baumarkt, „Packliste“ bleibt
   if (!ohne || /^(an|eine?|neue?)$/i.test(ohne)) return { fehler: 'Wie soll die Liste heißen? Zum Beispiel: „Neue Liste Baumarkt“.' };
-  if (AP_LISTEN_RESERVIERT.test(t) || AP_LISTEN_RESERVIERT.test(ohne)) return { fehler: 'Einkauf und To-dos gibt es schon. Nimm bitte einen anderen Namen.' };
+  if (AP_LISTEN_RESERVIERT.test(t) || AP_LISTEN_RESERVIERT.test(ohne.replace(/liste$/i, ''))) return { fehler: 'Einkauf und To-dos gibt es schon. Nimm bitte einen anderen Namen.' };
   ohne = ohne.charAt(0).toUpperCase() + ohne.slice(1);
-  if (apEigeneListen().some(function (x) { return x.name !== ausser && x.titel.toLowerCase() === ohne.toLowerCase(); }))
+  if (apEigeneListen().some(function (x) { return x.name !== ausser && x.titel.toLowerCase().replace(/-?\s*liste$/, '') === ohne.toLowerCase().replace(/-?\s*liste$/, ''); }))
     return { fehler: 'Die Liste „' + ohne + '“ gibt es schon.' };
   return { titel: ohne };
 }
@@ -700,18 +706,17 @@ function apListeLesen(name) {
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTE_' + name);
   try { return roh ? JSON.parse(roh) : []; } catch (x) { return []; }
 }
-// Eine Skripteigenschaft fasst nur ~9 KB. Wird es zu groß, fallen zuerst alte erledigte Einträge weg
-// (wiederkehrende bleiben möglichst), damit Speichern nie scheitert.
-var AP_LISTE_MAX_BYTES = 8000;
+// Eine Skripteigenschaft fasst nur ~9 KB, auf dem Gerät ist viel mehr Platz (AP_AUF_GERAET, siehe werkzeug/gast-umgebung.js).
+// Wird es zu groß, fallen zuerst alte erledigte Einträge weg. Offenes und Wiederkehrendes verschwindet nie von selbst: Dann passt eben nichts Neues mehr dazu
+var AP_LISTE_MAX_BYTES = typeof AP_AUF_GERAET === 'undefined' ? 8000 : 400000, AP_LISTE_MAX = typeof AP_AUF_GERAET === 'undefined' ? 150 : 2000;
 function apBytes_(t) { return unescape(encodeURIComponent(t)).length; }
 function apListeSchreiben(name, liste) {
   apTuer_();
-  var l = liste.slice(-150), json = JSON.stringify(l);
-  while (l.length && apBytes_(json) > AP_LISTE_MAX_BYTES) {
-    var i = -1, j;
-    for (j = 0; j < l.length && i < 0; j++) if (l[j].erledigt && !l[j].wieder) i = j;
-    for (j = 0; j < l.length && i < 0; j++) if (l[j].erledigt) i = j;
-    l.splice(i < 0 ? 0 : i, 1);
+  var l = liste.slice(), json = JSON.stringify(l);
+  while (l.length > AP_LISTE_MAX || apBytes_(json) > AP_LISTE_MAX_BYTES) {
+    for (var i = 0; i < l.length && !(l[i].erledigt && !l[i].wieder); i++);
+    if (i === l.length) throw new Error('liste voll');   // Robust.gs macht daraus einen verständlichen Satz
+    l.splice(i, 1);
     json = JSON.stringify(l);
   }
   if (l.length !== liste.length) { liste.length = 0; Array.prototype.push.apply(liste, l); }
@@ -733,14 +738,14 @@ function apListeAntwort(name, text) {
            eintraege: l };
 }
 function apListeHinzu(name, text, cid, genau) {   // cid: Kennung von der App, damit ein zweimal gesendeter Eintrag nicht doppelt landet; genau: nicht an Komma/„und“ teilen (Sicherung)
-  var teile = genau ? [String(text).trim()].filter(Boolean) : String(text).replace(/^(noch\s+)/i, '').split(/\s*(?:(?<!\d),|,(?!\d))\s*|\s+und\s+/i)
-    .map(function (x) { return x.trim().replace(/^[-•]\s*/, ''); }).filter(Boolean)
+  var teile = genau ? [String(text).trim()].filter(Boolean) : String(text).replace(/^(noch\s+)/i, '').replace(/(\d),(?=\d)/g, '$1\u0001').split(/\s*,\s*|\s+und\s+/i)   // „3,50 €“ bleibt ganz
+    .map(function (x) { return x.replace(/\u0001/g, ',').trim().replace(/^[-•]\s*/, ''); }).filter(Boolean)
     .map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
   if (!teile.length) return { typ: 'text', text: 'Was soll ich draufschreiben?' };
   var ids = [];
   apListeAendern(name, function (l) {
     if (cid && l.some(function (x) { return x.cid === cid; })) return;   // schon angekommen
-    teile.forEach(function (x) { var id = Utilities.getUuid().slice(0, 8); ids.push(id); l.push({ id: id, text: x.slice(0, 120), erledigt: false, zeit: Date.now(), cid: cid ? String(cid).slice(0, 60) : undefined }); });
+    teile.forEach(function (x) { var id = Utilities.getUuid().slice(0, 8); ids.push(id); l.push({ id: id, text: x.slice(0, 300), erledigt: false, zeit: Date.now(), cid: cid ? String(cid).slice(0, 60) : undefined }); });
   });
   var was = teile.length === 1 ? '„' + teile[0] + '“ ist' : teile.length + ' Sachen sind';
   var r = apListeAntwort(name, was + (AP_LISTEN[name] ? ' auf der ' + AP_LISTEN[name] : ' auf „' + apListeTitel(name) + '“') + '. ' + (name === 'einkauf' ? '🛒' : '✅'));
@@ -872,7 +877,7 @@ function apApi(d) {
         if (a === 'liste_aufraeumen') { if (x.erledigt && !x.wieder) l.splice(i, 1); }   // Wiederkehrende bleiben
         else if (x.id !== d.id) continue;
         else if (a === 'liste_weg') l.splice(i, 1);
-        else if (a === 'liste_text') { var t = String(d.text || '').trim().slice(0, 120); if (t) x.text = t; }
+        else if (a === 'liste_text') { var t = String(d.text || '').trim().slice(0, 300); if (t) x.text = t; }
         else if (a === 'liste_wieder') {
           if (AP_WIEDER[d.wieder]) { x.wieder = d.wieder; if (x.erledigt) x.wiederAb = apWiederAb(d.wieder); }   // schon abgehakt: ab jetzt zählen
           else { delete x.wieder; delete x.wiederAb; }

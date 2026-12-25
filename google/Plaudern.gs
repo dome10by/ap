@@ -8,9 +8,9 @@ var AP_PLAUDERN = [
       'Bei mir läuft alles rund! 😊 {heute}',
       'Alles bestens, danke der Nachfrage! 🌙 {heute}',
       'Ich bin hellwach und bereit. ✨ {heute}',
-      'Läuft! Ich pass auf deine Termine auf. 👀 {heute}',
+      'Läuft! 👀 {heute}',
       'Mir geht’s super – und dir hoffentlich auch! {heute}',
-      'Alles chillig hier. 😌 {heute}'
+      'Alles ruhig hier. 😌 {heute}'
     ] },
   { art: 'gruss', muster: /^(hi|hallo|hey|hoi|moin|servus|huhu|yo|na|guten\s+(morgen|tag|abend)|grüß\s+dich|gruess\s+dich)\b/i,
     antworten: [
@@ -33,14 +33,14 @@ var AP_PLAUDERN = [
       'Danke! Das freut mich richtig. 😊',
       'Hehe, gern! 🌟',
       'Wir sind ein gutes Team! 🤝',
-      'Aww, danke! 💛',
+      'Oh, danke! 💛',
       'Freut mich, dass es klappt! ✨'
     ] },
   { art: 'nacht', muster: /^(gute\s+nacht|gn8|nacht|schlaf\s+gut|ich\s+geh\s+(jetzt\s+)?schlafen|bis\s+morgen)\b/i,
     antworten: [
       'Gute Nacht! Schlaf gut. 🌙 {morgen}',
       'Träum was Schönes! ✨ {morgen}',
-      'Schlaf gut – ich pass auf. 🦉 {morgen}',
+      'Schlaf gut, bis morgen! 🦉 {morgen}',
       'Gute Nacht! 😴 {morgen}'
     ] },
   { art: 'tschuess', muster: /^(tsch(ü|ue)ss|ciao|bye|bis\s+(dann|sp(ä|ae)ter|bald)|man\s+sieht\s+sich|servus\s+bis)\b/i,
