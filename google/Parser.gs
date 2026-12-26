@@ -1061,8 +1061,8 @@ function apSatzTitel(t) {
       p = /^ha/.test(v) && r.match(/^((?:mein|unser)e?r?\s+\S+)\s+(?:(?:einen|eine|ein)\s+)?(.+)$/i);   // „hat mein Mann Blutabnahme“
       return p ? wer(p) : r;
     }
-    p = r.match(/^((?:(?:der|die|das|den|ein|eine|mein\S*|unser\S*)\s+)?(?:[a-zäöüß]+e[rns]?\s+(?=[A-ZÄÖÜ]))?\S+)\s+(.+)$/);
-    return p && !/^(der|die|das|den|ein|eine|mein\S*|unser\S*)$/i.test(p[1]) && !(/\s[a-zäöüß]+$/.test(p[1]) && /^[A-ZÄÖÜ]/.test(p[2])) ? p[1] + ' ' + v + ' ' + p[2] : r;
+    p = r.match(/^((?:(?:der|die|das|den|ein|eine|mein\S*|unser\S*)\s+)?(?:(?:ein paar|\d+|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|viele|einige|alle)\s+)?(?:[a-zäöüß]+e[rns]?\s+(?=[A-ZÄÖÜ]))?\S+)\s+(.+)$/);
+    return p && !/^(der|die|das|den|ein|eine|mein\S*|unser\S*)$/i.test(p[1]) && !(/\s[a-zäöüß]+$/.test(p[1]) && /^[A-ZÄÖÜ]/.test(p[2])) ? p[1] + ' ' + v + ' ' + p[2] : /^komm/.test(v) && /^[A-ZÄÖÜ][a-zäöüß]+$/.test(r) ? r + ' ' + v : r;   // „Heute Abend kommen Freunde“
   }
   m = t.match(/^((?:(?:[Dd]er|[Dd]ie|[Mm]eine?|[Uu]nsere?)\s+)?[A-ZÄÖÜ]\S*)\s+hat\s+(?:(?:einen|eine|ein)\s+)?(.+)$/);
   return !m ? t.replace(/\s+(ist|sind|beginnt|startet)$/, '') : /^(mein|unser)/i.test(m[1]) ? wer(m) : m[1] + ' ' + m[2];
