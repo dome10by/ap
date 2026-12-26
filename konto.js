@@ -5,8 +5,8 @@
 (function () {
   'use strict';
   var URL_ = 'https://oqrxjdlevyqfhzcpzsoz.supabase.co', KEY = 'sb_publishable_xo3JYXohksuaNgk9UrpOLA__5kln238';
-  var NEBENSACHE = { pos: 1, geaendert: 1, zeit: 1, cid: 1, wiederAb: 1 };
-  var FELD = { titel: 'Titel', text: 'Text', start: 'Zeit', ende: 'Ende', vorher: 'Erinnerung', erledigt: 'Abgehakt', name: 'Name', beschr: 'Notiz', regel: 'Wiederholung', wieder: 'Wiederholung', tage: 'Tage' };
+  var NEBENSACHE = { pos: 1, geaendert: 1, zeit: 1, cid: 1, wiederAb: 1, plan: 1, zu: 1 };   // plan: wann AP etwas hingelegt hat, ist nur ein Vorschlag und keine Rückfrage wert
+  var FELD = { titel: 'Titel', text: 'Text', start: 'Zeit', ende: 'Ende', vorher: 'Erinnerung', erledigt: 'Abgehakt', name: 'Name', beschr: 'Notiz', regel: 'Wiederholung', wieder: 'Wiederholung', tage: 'Tage', dauer: 'Dauer', bis: 'Frist', wichtig: 'Wichtig' };
   function $(id) { return document.getElementById(id); }
   function lies(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function schreib(k, v) { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); }
@@ -80,7 +80,9 @@
     });
   }
   function wert(f, v) {
+    if (f === 'wichtig') return v ? 'ja' : 'nein';
     if (v === null || v === undefined || v === '') return 'leer';
+    if (f === 'dauer') return v + ' Minuten'; if (/^\d{4}-\d\d-\d\d$/.test(v)) return +v.slice(8) + '.' + +v.slice(5, 7) + '.';
     if (v === true) return 'ja'; if (v === false) return 'nein';
     if (/^\d{4}-\d\d-\d\dT/.test(v)) { var d = new Date(v); return d.getDate() + '.' + (d.getMonth() + 1) + '. ' + hhmm(d); }
     return typeof v === 'object' ? 'geändert' : String(v);

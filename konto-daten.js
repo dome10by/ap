@@ -181,6 +181,7 @@
         e = obj(e); var t = text(e.text, 300).trim(); if (!t) return null;
         var m = { id: kennung(e.id, /^[\w-]{4,40}$/, function () { return neueId().slice(0, 8); }), text: t, erledigt: e.erledigt === true, zeit: Number(e.zeit) || Date.now() };
         if (/^(tag|woche|monat)$/.test(e.wieder)) { m.wieder = e.wieder; if (Number(e.wiederAb) > 0) m.wiederAb = Number(e.wiederAb); } if (m.erledigt && Number(e.erledigtAm) > 0) m.erledigtAm = Number(e.erledigtAm);
+        if (zahl(e.dauer, 5, 600)) m.dauer = e.dauer; if (e.wichtig === true) m.wichtig = true; ['bis', 'plan'].forEach(function (k) { if (/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(e[k]) && !isNaN(new Date(e[k]))) m[k] = e[k]; }); if (text(e.zu, 120)) m.zu = text(e.zu, 120);   // Planung (planen.js)
         return m;
       }).filter(Boolean); if (l.length) aus.props['AP_LISTE_' + n] = JSON.stringify(l);
     });

@@ -2180,6 +2180,9 @@
     if (d.aktion === 'liste_neu') return l.concat(listenTeile(d.text, d.genau).map(function (t, i) { return { id: d.tmp + (i ? '.' + i : ''), text: t, erledigt: false }; }));
     if (d.aktion === 'liste_ab') return l.map(function (x) { return x.id === d.id ? Object.assign({}, x, { erledigt: typeof d.erledigt === 'boolean' ? d.erledigt : !x.erledigt }) : x; });
     if (d.aktion === 'liste_weg') return l.filter(function (x) { return x.id !== d.id; });
+    if (d.aktion === 'liste_plan') return l.map(function (x) {   // Dauer, Frist, geplante Zeit (planen.js)
+      var w = d.id ? d.id === x.id && d.felder : d.werte && d.werte[x.id], n; if (!w) return x; n = Object.assign({}, x, w); Object.keys(w).forEach(function (k) { if (w[k] === null) delete n[k]; }); return n;
+    });
     if (d.aktion === 'liste_aufraeumen') return l.filter(function (x) { return !x.erledigt || x.wieder; });   // Wiederkehrende bleiben
     return l;
   }
@@ -2814,6 +2817,16 @@
 <script src="listen.js"></script>
 <script src="termin.js"></script>
 <script src="parser.js" defer></script>
+<script src="planer.js" defer></script>
+<script src="planen.js" defer></script>
+<script src="vorbereiten.js" defer></script>
+<script src="auftrag.js" defer></script>
+<script src="lernplan.js" defer></script>
+<script src="mitdenken.js" defer></script>
+<script src="lernen.js" defer></script>
+<script src="lesen.js" defer></script>
+<script src="bild.js" defer></script>
+<script src="uebernehmen.js" defer></script>
 <script src="verstehen.js" defer></script>
 <script src="eingabe.js" defer></script>
 <script src="sprache.js" defer></script>

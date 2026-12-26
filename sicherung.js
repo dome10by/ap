@@ -17,6 +17,8 @@
   function zeit(x) { var d = new Date(x); return typeof x === 'string' && !isNaN(d) ? d.toISOString() : ''; }
   function tagOk(x) { return /^\d{4}-\d\d-\d\d$/.test(x || ''); }
 
+  // Dauer, Frist und geplante Zeit (planen.js). Wozu ein To-do gehört, fehlt hier: Der Termin bekommt beim Zurückholen eine neue Kennung
+  function mitPlan(n, e) { if (typeof e.dauer === 'number') n.dauer = e.dauer; if (e.wichtig === true) n.wichtig = true; ['bis', 'plan'].forEach(function (k) { if (/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(e[k] || '')) n[k] = e[k]; }); return n; }
   // Datensatz vom Gerät in der Form, in der auch der Google-Teil seine Termine und Listen nennt
   function ausDatensatz(z) {
     z = obj(z); var p = obj(z.props), g = { termine: [], serien: [], listen: [], gewohnheiten: [] };
@@ -33,7 +35,7 @@
     });
     g.termine.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
     [{ name: 'einkauf', titel: 'Einkauf' }, { name: 'todo', titel: 'To-dos' }].concat(feld(lies('AP_LISTEN_EIGENE'))).forEach(function (l, i) {
-      g.listen.push({ name: obj(l).name, titel: obj(l).titel, eigen: i > 1, eintraege: feld(lies('AP_LISTE_' + obj(l).name)).map(function (e) { e = obj(e); return { text: e.text, erledigt: !!e.erledigt, wieder: e.wieder || '' }; }) });
+      g.listen.push({ name: obj(l).name, titel: obj(l).titel, eigen: i > 1, eintraege: feld(lies('AP_LISTE_' + obj(l).name)).map(function (e) { e = obj(e); return mitPlan({ text: e.text, erledigt: !!e.erledigt, wieder: e.wieder || '' }, e); }) });
     });
     g.gewohnheiten = feld(obj(lies('AP_ZIELE')).ziele).filter(function (x) { return !obj(x).weg; });
     return g;
@@ -85,7 +87,7 @@
         var t = text(obj(e).text, 120).trim(); if (!t) return;
         if (gesehen[norm(t)]) { p.doppelt++; return; }
         gesehen[norm(t)] = 1;
-        p.eintraege.push({ liste: fest ? x.name : '', titel: titel, text: t, erledigt: e.erledigt === true, wieder: /^[a-z]{2,12}$/.test(e.wieder || '') ? e.wieder : '' });
+        p.eintraege.push({ liste: fest ? x.name : '', titel: titel, text: t, erledigt: e.erledigt === true, wieder: /^[a-z]{2,12}$/.test(e.wieder || '') ? e.wieder : '', felder: mitPlan({}, Object.assign({}, obj(e), new Date(obj(e).plan) < jetzt ? { plan: '' } : null)) });
       });
     });
     var termine = {}; feld(stand.termine).forEach(function (t) { termine[norm(t.titel) + '|' + zeit(t.start)] = 1; });
@@ -169,7 +171,7 @@
       return Promise.all(namen.map(function (x) {
         return frage({ aktion: 'liste', name: x.name }).then(function (l) {
           if (!Array.isArray(l.eintraege)) throw new Error('liste');
-          return { name: x.name, titel: x.titel, eigen: !!x.eigen, eintraege: l.eintraege.map(function (e) { return { text: e.text, erledigt: !!e.erledigt, wieder: e.wieder || '' }; }) };
+          return { name: x.name, titel: x.titel, eigen: !!x.eigen, eintraege: l.eintraege.map(function (e) { return mitPlan({ text: e.text, erledigt: !!e.erledigt, wieder: e.wieder || '' }, e); }) };
         });
       }));
     }).then(function (l) { schritt(); return l; });
@@ -367,6 +369,7 @@
             if (!da) throw new Error('eintrag');
             var k = Promise.resolve();
             if (e.wieder) k = k.then(function () { return frage({ aktion: 'liste_wieder', name: liste, id: da.id, wieder: e.wieder }); });
+            if (e.felder && Object.keys(e.felder).length) k = k.then(function () { return frage({ aktion: 'liste_plan', name: liste, id: da.id, felder: e.felder }).catch(function (x) { if (x && x.netz) throw x; }); });   // kennt ein alter Google-Teil das nicht, ist der Eintrag trotzdem da
             if (e.erledigt) k = k.then(function () { return frage({ aktion: 'liste_ab', name: liste, id: da.id, erledigt: true }); });
             return k;
           });

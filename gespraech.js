@@ -81,6 +81,7 @@
     beweglich(b, h, r, b.apAuftrag || { aktion: 'nachricht', text: frage });
     h.kn.textContent = ''; if (!t.serie) { if (!t.ganz) h.kn.append(knopf('+1 Std', function () { h.schiebe(60); })); h.kn.append(knopf('+1 Tag', function () { h.schiebe(1440); })); }
     h.kn.append(knopf('Doch nicht', function () { h.absage(); }, 'leise'));
+    if (window.apMit) apMit.anbieten(b, r);   // „Soll ich dir bei der Vorbereitung helfen?“ (mitdenken.js)
     var warte = (b.apBis || 0) - performance.now(); if (warte > 0) [].forEach.call(b.querySelectorAll(':scope > .info'), function (i) { spaeter(i, warte - 60); }); [].forEach.call(h.kn.children, function (k, i) { spaeter(k, warte + i * 45); });
   }
   // Was einem Termin im Gespräch passieren kann, ob per Knopf oder per Satz. Jeder Schritt lässt sich einzeln zurücknehmen
@@ -240,6 +241,8 @@
     else if (r.typ === 'liste') agenda(b, r, alt);
     else if (r.typ === 'liste2') { liste(b, r, alt); if (!alt && Array.isArray(r.eintraege) && !r.weg && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege); }
     else if (r.typ === 'tagesplan') tagesplan(b, r, alt);
+    else if (r.typ === 'plan' || r.typ === 'jetzt') { if (window.apPlan) apPlan[r.typ === 'plan' ? 'karte' : 'jetzt'](b, r, alt); else { satz(b, r.text); b.apSpaeter = function () { b.apSpaeter = null; zeige(b, r, alt); }; } }   // planen.js
+    else if (r.typ === 'vorschlag') { if (window.apMit) apMit.antwort(b, r, alt); else { satz(b, r.text); b.apSpaeter = function () { b.apSpaeter = null; zeige(b, r, alt); }; } }   // mitdenken.js
     else if (r.typ === 'hilfe') { satz(b, r.text); if (!alt) b.append(starts()); }
     else if (r.abgesagt) { satz(b, /doppelt da/.test(r.text || '') ? 'Stand doppelt da. Einer ist gelöscht, einer ist noch drin.' : r.abgesagt.titel.length < 24 ? r.abgesagt.titel + ' ist gelöscht.' : 'Ist gelöscht.'); if (!r.zurueck) { klein(b, r.abgesagt, true); if (!alt) b.append(wieder(b, r, r.abgesagt)); } }
     else if (alt) satz(b, r.text); else frage(b, r);
@@ -255,6 +258,7 @@
     if (r.typ === 'liste2') {   // die Liste kann sich seitdem geändert haben, deshalb zählt ihr Stand von jetzt
       var l = LISTEN[r.name], d = l && Array.isArray(r.eintraege) ? r.eintraege.map(function (x) { return l.filter(function (y) { return y.id === x.id; })[0]; }).filter(Boolean) : r.eintraege; return liste(b, { typ: r.typ, name: r.name, titel: r.titel, listenTitel: r.listenTitel, eintraege: d }, 'voll');
     }
+    if (r.typ === 'plan' || r.typ === 'jetzt') { if (window.apPlan) apPlan[r.typ === 'plan' ? 'karte' : 'jetzt'](b, r, 'voll'); else { satz(b, r.text); b.apSpaeter = function () { b.apSpaeter = null; nochmal(b, r); }; } return; }
     zeige(b, r);
   }
   function vorlaeufig(b, t) { if (ERINNERN.test(frageZu(b))) t = Object.assign({}, t, { vorher: [0] }); leeren(b); held(b, t).e.classList.add('vorlaeufig'); satz(b, 'Trag ich ein …', 'denkt'); }
@@ -303,7 +307,23 @@
   }
   var hand = false;   // hat seit dem letzten eigenen Rollen jemand selbst gescrollt? Wird die Antwort beim Laden kurz kürzer, rückt der Browser den Rollstand auch von allein
   function buehne(sanft) { sicht(); var z = platz(), r = rollt(), vor = r.scrollTop; if (z === null) return; haftet = true; hand = false; if (!sanft) gang.setze(0); if (Math.abs(z - vor) < 1) return; r.scrollTop = z; if (sanft) ruecken(vor); }
-  function anhalten() { if (!gang.a) return; var x = gang.jetzt().x; gang.setze(0); rollt().scrollTop -= x; }   // der Finger hat Vorrang: aus dem Rest der Bewegung wird echter Rollstand
+  // Der Finger hat Vorrang: aus dem Rest der Bewegung wird echter Rollstand. Ist unten schon Schluss, bekommt der Rollbereich dort Platz dazu (.luft::before), bis du loslässt.
+  // Sonst rutscht der Knopf unter dem Finger weg, und der Tipp geht verloren. Gemessen statt gerechnet: Bei schneller Bewegung zeichnet der Browser die Feder nur als Näherung
+  var luft = null;
+  function anhalten(e) {
+    if (!gang.a || !gang.teile.length) return; var r = rollt(), l = gang.teile[gang.teile.length - 1][0], y = l.getBoundingClientRect().top, n, ab; gang.setze(0);
+    for (n = 0; n < 3; n++) { ab = l.getBoundingClientRect().top - y; if (Math.abs(ab) < 1) return; if (n < 2) r.scrollTop += ab; }
+    if (e.type !== 'pointerdown' || ab < 0) return; luft = { r: r, voll: Math.ceil(r.scrollTop + ab + r.clientHeight) + 1, ab: ab }; r.classList.add('luft'); r.style.setProperty('--luft', luft.voll + 'px'); r.scrollTop += ab;
+  }
+  ['pointerup', 'pointercancel'].forEach(function (a) { window.addEventListener(a, function () { if (!luft) return; var x = luft, t = performance.now(); luft = null; requestAnimationFrame(function zu() {
+    if (luft) return; var n = apBew.ruhig() ? 1 : Math.min(1, (performance.now() - t) / 220); if (n === 1) { x.r.classList.remove('luft'); x.r.style.removeProperty('--luft'); return; } x.r.style.setProperty('--luft', x.voll - x.ab * (1 - Math.pow(1 - n, 3)) + 'px'); requestAnimationFrame(zu);
+  }); }, { passive: true }); });
+  // Kommt oben im Gespräch noch etwas dazu, während du unten schon weiter bist, bleibt dein Bild stehen
+  function still(b, tun) {
+    var r = rollt(), l = blatt.lastElementChild, w = b.closest('.wechsel'); if (!w || w === l || !l.offsetParent) return tun();
+    var steht = haftet && (gang.a || Math.abs(platz() - r.scrollTop) < 2); if (!steht && b.getBoundingClientRect().bottom > r.getBoundingClientRect().top) return tun();   // hältst du mitten im Gleiten fest, siehst du die alte Antwort noch. Dann bleibt sie stehen
+    var vor = ort(l, r), s = r.scrollTop; tun(); r.scrollTop = s + ort(l, r) - vor;
+  }
   [seite, blatt].forEach(function (r) {
     ['pointerdown', 'wheel', 'touchstart'].forEach(function (a) { r.addEventListener(a, anhalten, { passive: true }); });
     ['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(function (a) { r.addEventListener(a, function (e) { if (a !== 'pointerdown' || e.pointerType === 'mouse') hand = true; }, { passive: true }); });
@@ -380,5 +400,5 @@
   }
   setInterval(function () { if (!document.hidden && blatt.offsetParent) [].forEach.call(blatt.querySelectorAll('.h-tag, .k-was > span'), function (e) { if (e.apTermin) { var t = wannTag(e.apTermin); if (e.textContent !== t) e.textContent = t; } }); }, 30000);
 
-  window.apGespraech = { rein: rein, zeige: zeige, satz: satz, vorlaeufig: vorlaeufig, denkt: denkt, lage: lage, schief: schief, wechsel: wechsel, welle: welle, buehne: buehne, bleib: function () { haftet = true; }, unterwegs: unterwegs, rollt: rollt, empfang: empfang, auf: auf, heben: heben, auftritt: auftritt, entfalten: entfalten, aendern: aendern, nach: nach, steht: steht, knopf: knopf, info: info, licht: licht, fuelle: fuelle, kurzform: kurzform, tagWort: tagWort, tagLang: tagLang, spanne: spanne, breit: function () { return BREIT.matches; } };
+  window.apGespraech = { rein: rein, zeige: zeige, satz: satz, vorlaeufig: vorlaeufig, denkt: denkt, lage: lage, schief: schief, wechsel: wechsel, welle: welle, buehne: buehne, bleib: function () { haftet = true; }, unterwegs: unterwegs, rollt: rollt, still: still, empfang: empfang, auf: auf, heben: heben, auftritt: auftritt, entfalten: entfalten, aendern: aendern, nach: nach, steht: steht, knopf: knopf, info: info, rueck: rueck, frageZu: frageZu, licht: licht, fuelle: fuelle, kurzform: kurzform, tagWort: tagWort, tagLang: tagLang, spanne: spanne, breit: function () { return BREIT.matches; } };
 })();

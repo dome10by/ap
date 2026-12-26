@@ -290,6 +290,7 @@
     einst.info.textContent = !S.an && benutzt() ? 'Deine Fächer und Hausaufgaben sind noch da. Schalte ein, dann siehst du sie wieder.' : 'Alles bleibt nur auf diesem Gerät.';
   }
   wurzel.apSchuleAn = function () { return aktuell().an; };
+  wurzel.apSchulPlan = function () { var s = aktuell(); return an(s) ? s.plan : null; };   // für den Lernplan: an welchen Tagen Schule ist
   if (wurzel.apEinstSeite) apEinstSeite('schule', einst.box);
 
   var altZeichneHeute = zeichneHeute;
@@ -342,19 +343,19 @@
     var h2 = knoten('h2'); h2.id = 'schulTitel'; h2.appendChild(bild('schule')); h2.appendChild(document.createTextNode('Schule')); kopf.appendChild(h2);
     var um = knoten('div', 'umschalter');
     var kHa = knoten('button', null, 'Hausaufgaben'), kPl = knoten('button', null, 'Stundenplan'); kHa.type = kPl.type = 'button';
-    um.setAttribute('role', 'group'); um.setAttribute('aria-label', 'Schule'); um.appendChild(kHa); um.appendChild(kPl); kopf.appendChild(um); if (wurzel.apUmschalter) apUmschalter(um);
+    um.setAttribute('role', 'group'); um.setAttribute('aria-label', 'Schule'); um.appendChild(kHa); um.appendChild(kPl); var kPr = wurzel.apLernen ? knoten('button', null, 'Prüfungen') : null; if (kPr) { kPr.type = 'button'; um.appendChild(kPr); } kopf.appendChild(um); if (wurzel.apUmschalter) apUmschalter(um);
     blatt.appendChild(kopf);
     var tHa = knoten('div', 'schulteil'), tPl = knoten('div', 'schulteil');
     tHa.id = 'schulHa'; tPl.id = 'schulPlan';
-    blatt.appendChild(tHa); blatt.appendChild(tPl);
+    blatt.appendChild(tHa); blatt.appendChild(tPl); var tPr = knoten('div', 'schulteil'); tPr.id = 'schulPruefungen'; if (kPr) blatt.appendChild(tPr);
     function zeigen(w) {
       teil = w; tipp();
-      [[kHa, 'ha'], [kPl, 'plan']].forEach(function (x) { x[0].classList.toggle('an', w === x[1]); x[0].setAttribute('aria-pressed', String(w === x[1])); });
-      tHa.hidden = w !== 'ha'; tPl.hidden = w !== 'plan';
-      if (w === 'ha') aufgabenTeil(tHa); else planTeil(tPl);
+      [[kHa, 'ha'], [kPl, 'plan'], [kPr, 'pruefung']].filter(function (x) { return x[0]; }).forEach(function (x) { x[0].classList.toggle('an', w === x[1]); x[0].setAttribute('aria-pressed', String(w === x[1])); });
+      tHa.hidden = w !== 'ha'; tPl.hidden = w !== 'plan'; tPr.hidden = w !== 'pruefung';
+      if (w === 'ha') aufgabenTeil(tHa); else if (w === 'plan') planTeil(tPl); else apLernen.uebersicht(tPr);
     }
     kHa.onclick = function () { if (teil !== 'ha') zeigen('ha'); };
-    kPl.onclick = function () { if (teil !== 'plan') zeigen('plan'); };
+    kPl.onclick = function () { if (teil !== 'plan') zeigen('plan'); }; if (kPr) kPr.onclick = function () { if (teil !== 'pruefung') zeigen('pruefung'); };
     zeigen(teil);
     blattAuf(blatt);
   }

@@ -81,6 +81,7 @@
       var neu = { aktion: 'liste_neu', name: d.name, text: x.text, genau: true }; altAktion(neu);
       if (x.erledigt) altAktion({ aktion: 'liste_ab', name: d.name, id: neu.tmp });
       if (x.wieder) einreihen({ aktion: 'liste_wieder', name: d.name, id: neu.tmp, wieder: x.wieder });
+      if (window.apPlan) apPlan.mitnehmen(d.name, x, neu.tmp);   // Dauer und Frist kommen mit zurück
     });
   }
 

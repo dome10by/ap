@@ -148,12 +148,12 @@
   setTimeout(zusatzTeile, 400);
 
   // ── „Was ist neu“: einmal nach dem großen Update zeigen (nur wer AP schon kannte) ──
-  var NEU = 6;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  var NEU = 7;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
   var PUNKTE = [
-    ['chat', 'Schreib, wie du redest', '„Friseur doch erst um 5“ reicht. Geht gleich auf der Startseite.'],
-    ['heute', 'Dein Tag sagt mehr', 'Zieh das Licht über die Linie: Du siehst freie Zeit und was sich überschneidet.'],
-    ['einkauf', 'Kacheln mit ganzen Namen', 'Nichts ist mehr abgeschnitten, und beim Einkauf siehst du Bilder.'],
-    ['geste', 'Alle Handgriffe auf einen Blick', 'Zum Nachschlagen in den Einstellungen unter Hilfe und Support.']
+    ['heute', 'Der Tag kippt? AP ordnet neu', 'Schreib „Ich habe verschlafen“ oder „Plane meinen Tag“. Du entscheidest, was gilt.'],
+    ['chat', 'AP denkt mit', 'Bei Geburtstagen oder Reisen schlägt AP Vorbereitungen vor. Nichts passiert ohne dein Ja.'],
+    ['einkauf', 'Aus Nachricht oder Bild', 'Screenshot auswählen oder Text einfügen, prüfen, übernehmen. Das Bild bleibt auf deinem Gerät.'],
+    ['geste', 'Was schaffe ich jetzt noch?', 'Frag einfach. AP sucht aus, was in deine freie Zeit passt.']
   ];
   function wasIstNeu() {
     if (typeof blattAuf !== 'function') return;
@@ -163,7 +163,7 @@
       b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'neuTitel');
       b.appendChild(knoten('div', 'griff'));
       var h = knoten('h2', null, 'Neu in AP'); h.id = 'neuTitel'; b.appendChild(h);
-      b.appendChild(knoten('p', 'neu-unter', 'AP ist einfacher geworden. Deine Termine, Listen und Einstellungen sind alle noch da.'));
+      b.appendChild(knoten('p', 'neu-unter', 'Du hast genug im Kopf. AP denkt jetzt mit. Alles, was du eingetragen hast, ist noch da.'));
       var ul = knoten('ul', 'neu-liste');
       PUNKTE.forEach(function (p) {
         var li = knoten('li'); var i = knoten('span', 'neu-ico'); i.appendChild(bild(p[0])); li.appendChild(i);

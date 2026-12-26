@@ -11,6 +11,7 @@
     ['aussehen', 'Erscheinungsbild', 'farbe', 'Farben und Schrift'],
     ['mitteilungen', 'Mitteilungen', 'glocke', 'Erinnerungen und Tagesplan'],
     ['kalender', 'Kalender', 'kal', 'Feiertage und Farben'],
+    ['mitdenken', 'Mitdenken', 'uhr', 'Vorschläge, Nachfragen, Gedächtnis'],
     ['schule', 'Schule', 'schule', 'Stundenplan und Hausaufgaben'],
     ['widget', 'Widget und Siri', 'widget', 'Home‑Bildschirm und Stimme'],
     ['sicherung', 'Datensicherung', 'sicherung', 'Eine Kopie zum Aufheben'],

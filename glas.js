@@ -161,13 +161,13 @@
     function stunde(d) { d = new Date(d); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - tag) / 864e5) * 24 + d.getHours() + d.getMinutes() / 60; }   // nach der Uhr, auch wenn der Tag bei der Zeitumstellung 23 oder 25 Stunden hat
     function farbe(x, f) { if (f) x.style.setProperty('--kat', f); else x.style.removeProperty('--kat'); }
     function zeige(o) {
-      tag = new Date(+o.tag); var j = o.jetzt ? stunde(o.jetzt) : -1, da = {}, neuer = 0, zugleich = [], l = o.termine.map(function (t) { return { id: String(t.id), a: stunde(t.start), z: stunde(t.ende > t.start ? t.ende : +t.start + 36e5), f: t.farbe }; }).filter(function (t) { return t.z > 0 && t.a < 24; }).sort(function (x, y) { return x.a - y.a; });
+      tag = new Date(+o.tag); var j = o.jetzt ? stunde(o.jetzt) : -1, da = {}, neuer = 0, zugleich = [], l = o.termine.map(function (t) { return { id: String(t.id), a: stunde(t.start), z: stunde(t.ende > t.start ? t.ende : +t.start + 36e5), f: t.farbe, flex: t.flex }; }).filter(function (t) { return t.z > 0 && t.a < 24; }).sort(function (x, y) { return x.a - y.a; });
       if (!fest) { von = Math.min.apply(null, [6, j < 0 ? 6 : Math.floor(j)].concat(l.map(function (t) { return t.a < 0 ? 6 : Math.floor(t.a); }))); weite = 24 - von; }   // solange jemand zieht, bleibt der Maßstab stehen
       l.forEach(function (t) { var g = zugleich[zugleich.length - 1]; if (g && t.a - g[0].a < .2) g.push(t); else zugleich.push([t]); });
       zugleich.forEach(function (g) { g.forEach(function (t, i) {   // Was zugleich beginnt, steht übereinander und nie daneben, denn die Stelle ist die Uhrzeit
         var x = teile[t.id] || (teile[t.id] = e.insertBefore(neu('i', 'l-teil'), punkt)), wo = klemme((t.a - von) / weite, 0, 1); da[t.id] = 1; orte[t.id] = { x: wo, allein: g.length === 1 }; farbe(x, t.f); if (t.id === String(o.neu)) { neuer = 1; lang = lang || e.insertBefore(neu('i', 'l-lang'), e.firstChild.nextSibling); farbe(lang, t.f); lang.style.left = (wo * 100).toFixed(2) + '%'; lang.style.width = ((klemme((t.z - von) / weite, 0, 1) - wo) * 100).toFixed(2) + '%'; }
         x.style.left = (wo * 100).toFixed(2) + '%'; x.style.setProperty('--x', wo.toFixed(3)); x.style.translate = g.length > 1 ? '0 ' + ((i - (g.length - 1) / 2) * Math.min(8, 16 / (g.length - 1))).toFixed(1) + 'px' : '';
-        x.className = 'l-teil' + (t.id === String(o.aktiv) ? ' an' : '') + (t.id === String(o.neu) ? ' neu' : '') + (j >= 0 && t.z <= j ? ' vorbei' : '') + (trifft(t.id, t.a, j) ? ' trifft' : '');
+        x.className = 'l-teil' + (t.flex ? ' flex' : '') + (t.id === String(o.aktiv) ? ' an' : '') + (t.id === String(o.neu) ? ' neu' : '') + (j >= 0 && t.z <= j ? ' vorbei' : '') + (trifft(t.id, t.a, j) ? ' trifft' : '');
       }); });
       if (!neuer && lang) { lang.remove(); lang = null; }
       Object.keys(teile).forEach(function (id) { if (!da[id]) { teile[id].remove(); delete teile[id]; delete orte[id]; } });

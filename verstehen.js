@@ -660,6 +660,7 @@
     if (!/[a-zäöüß0-9]/i.test(s)) return { text: 'ok' };   // nur ein 👍
     if (!tiefe) s = glatt(s) || s;
     if (!tiefe) fest = /^trag\s+ein:/i.test(s);   // schon bestätigt, nicht noch einmal fragen
+    if (!tiefe && !sollich() && window.apPlanSatz && (n = apPlanSatz(roh || s))) return n;   // „Ich hab verschlafen“ (planen.js)
     var bitte = umgestellt(s), l = REGELN.concat(ALLTAG), v, k = !tiefe && !sollich() && typeof apKannNicht === 'function' && apKannNicht(bitte || s), u = !tiefe && (k && k.art === 'schule' && kannNicht(k) || (bitte || !frage) && !sollich() && zerlegt(bitte || s) || k && kannNicht(k, s) || !bitte && unsicher(s, frage)); if (u) return u;
     u = bitte || !sollich() && umgeformt(s, frage); if (u && u !== s && tiefe < 3) return verstehe(u + (frage && !bitte ? '?' : ''), tiefe + 1) || { text: u };
     for (var i = 0; i < l.length; i++) if ((v = l[i](s, frage))) return v; return s !== roh ? { text: s + (frage ? '?' : '') } : null;

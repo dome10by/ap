@@ -1,5 +1,18 @@
 # Was ist neu in AP
 
+## AP 3.0: Du hast genug im Kopf. AP denkt mit.
+
+- Tagesplan retten: „Ich habe verschlafen“, „Plane meinen Tag“ oder „Ich habe heute keine Kraft“. AP ordnet deine Aufgaben um die festen Termine herum, zeigt den Vorschlag und ändert erst etwas, wenn du ihn übernimmst. Rückgängig geht mit einem Tipp.
+- „Was schaffe ich jetzt noch?“ sucht aus, was in die freie Zeit passt.
+- Dein Plan auf „Heute“: mit Uhrzeiten, abhaken, anpassen und teilen. Fällt ein neuer Termin auf eine geplante Aufgabe, sagt AP Bescheid.
+- AP denkt voraus: Bei Geburtstagen, Reisen, Prüfungen und Terminen mit Unterlagen schlägt AP Vorbereitungen vor. Verschiebt sich der Termin, ziehen sie auf Wunsch mit.
+- AP bleibt dran: eine freundliche Nachfrage, wenn etwas liegen blieb, und abends alles mit einem Tipp auf morgen. Fällt ein Termin aus, bietet AP die freie Zeit an.
+- Aus Nachricht oder Bild: Screenshot auswählen oder Text einfügen, und AP findet Termine, Fristen, Schichten und Einkäufe. Du prüfst, dann erst wird gespeichert. Bild und Text bleiben auf dem Gerät.
+- Schule (nur wenn eingeschaltet): Lernplan bis zur Prüfung und eine Übersicht der Prüfungen.
+- To-dos kennen jetzt Dauer, Frist und „wichtig“.
+- Behoben: Tippst du auf einen Knopf, während die Antwort noch hereinrutscht, trifft der Tipp jetzt immer.
+- Alles davon lässt sich in den Einstellungen abschalten. Gemerkte Dauern kannst du ansehen und löschen.
+
 ## AP 2.0 Glas: The Art of Simplicity
 
 - Loslegen ohne Umweg: Schreib auf der ersten Seite einen Satz, zum Beispiel „Morgen um 16 Uhr zum Friseur“, und AP öffnet sich mit dem fertigen Termin. Ein Konto brauchst du dafür nicht.

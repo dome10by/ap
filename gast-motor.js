@@ -1091,8 +1091,8 @@ function apSatzTitel(t) {
       p = /^ha/.test(v) && r.match(/^((?:mein|unser)e?r?\s+\S+)\s+(?:(?:einen|eine|ein)\s+)?(.+)$/i);   // „hat mein Mann Blutabnahme“
       return p ? wer(p) : r;
     }
-    p = r.match(/^((?:(?:der|die|das|den|ein|eine|mein\S*|unser\S*)\s+)?(?:[a-zäöüß]+e[rns]?\s+(?=[A-ZÄÖÜ]))?\S+)\s+(.+)$/);
-    return p && !/^(der|die|das|den|ein|eine|mein\S*|unser\S*)$/i.test(p[1]) && !(/\s[a-zäöüß]+$/.test(p[1]) && /^[A-ZÄÖÜ]/.test(p[2])) ? p[1] + ' ' + v + ' ' + p[2] : r;
+    p = r.match(/^((?:(?:der|die|das|den|ein|eine|mein\S*|unser\S*)\s+)?(?:(?:ein paar|\d+|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|viele|einige|alle)\s+)?(?:[a-zäöüß]+e[rns]?\s+(?=[A-ZÄÖÜ]))?\S+)\s+(.+)$/);
+    return p && !/^(der|die|das|den|ein|eine|mein\S*|unser\S*)$/i.test(p[1]) && !(/\s[a-zäöüß]+$/.test(p[1]) && /^[A-ZÄÖÜ]/.test(p[2])) ? p[1] + ' ' + v + ' ' + p[2] : /^komm/.test(v) && /^[A-ZÄÖÜ][a-zäöüß]+$/.test(r) ? r + ' ' + v : r;   // „Heute Abend kommen Freunde“
   }
   m = t.match(/^((?:(?:[Dd]er|[Dd]ie|[Mm]eine?|[Uu]nsere?)\s+)?[A-ZÄÖÜ]\S*)\s+hat\s+(?:(?:einen|eine|ein)\s+)?(.+)$/);
   return !m ? t.replace(/\s+(ist|sind|beginnt|startet)$/, '') : /^(mein|unser)/i.test(m[1]) ? wer(m) : m[1] + ' ' + m[2];
@@ -1724,7 +1724,7 @@ function apWiederAb(wieder) {
 }
 function apWiederFaellig(l) {
   var jetzt = Date.now(), geaendert = false;
-  l.forEach(function (x) { if (x.erledigt && x.wieder && x.wiederAb && x.wiederAb <= jetzt) { x.erledigt = false; delete x.wiederAb; geaendert = true; } });
+  l.forEach(function (x) { if (x.erledigt && x.wieder && x.wiederAb && x.wiederAb <= jetzt) { x.erledigt = false; delete x.wiederAb; delete x.plan; geaendert = true; } });   // der Platz im Tag galt für das letzte Mal
   return geaendert;
 }
 function apListeAktuell(name) {
@@ -1757,6 +1757,14 @@ function apListeAendern(name, fn) {
   lock.waitLock(10000);
   try { var l = apListeLesen(name); var r = fn(l); apListeSchreiben(name, l); return r; }
   finally { lock.releaseLock(); }
+}
+function apPlanFelder_(x, w) {
+  var zeit = function (t) { return typeof t === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d)?$/.test(t); };
+  var ok = { dauer: function (n) { return typeof n === 'number' && n % 1 === 0 && n >= 5 && n <= 600; }, bis: zeit, plan: zeit, wichtig: function (j) { return j === true; }, zu: function (t) { return typeof t === 'string' && t.length > 0 && t.length <= 120; } };
+  Object.keys(ok).forEach(function (k) {
+    if (!w || !Object.prototype.hasOwnProperty.call(w, k)) return;
+    if (w[k] === null || w[k] === false) delete x[k]; else if (ok[k](w[k])) x[k] = w[k];
+  });
 }
 function apListeAntwort(name, text) {
   var l = apListeAktuell(name);
@@ -1890,6 +1898,13 @@ function apApi(d) {
     return typeof apTeilenApi_ === 'function' ? apTeilenApi_(d) : { typ: 'text', text: 'Zum Teilen fehlt in deinem Google-Projekt die Datei „Teilen“ (siehe „AP aktualisieren“).' };
   if (a === 'liste_loeschen') return apListeEntfernen(d.name);
   if (a === 'liste_umbenennen') return apListeUmbenennen(d.name, d.titel);
+  if (a === 'liste_plan') {   // { werte: { id: felder } } für einen ganzen Plan oder { id, felder } für einen Eintrag: gilt ganz oder gar nicht, und zurück geht es mit den alten Werten
+    apListeAendern(d.name, function (l) {
+      var w = d.werte && typeof d.werte === 'object' ? d.werte : {}; if (d.id) { w = {}; w[d.id] = d.felder; }
+      l.forEach(function (x) { if (Object.prototype.hasOwnProperty.call(w, x.id)) apPlanFelder_(x, w[x.id]); });
+    });
+    return apListeAntwort(d.name);
+  }
   if (a === 'liste_ab' || a === 'liste_weg' || a === 'liste_aufraeumen' || a === 'liste_wieder' || a === 'liste_text') {
     apListeAendern(d.name, function (l) {
       for (var i = l.length - 1; i >= 0; i--) {

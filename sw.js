@@ -1,8 +1,9 @@
 // AP – startet sofort aus dem Speicher. Eine neue Version kommt ganz oder gar nicht: Alle Dateien werden zusammen geholt und zusammen getauscht.
 // Hier liegt nur die App selbst. Termine und Listen merkt sich die Seite im Gerät (localStorage),
 // der Geheimcode wird nie hier gespeichert. Bei neuer Version: VERSION erhöhen.
-var VERSION = 'ap-39';
-var DATEIEN = ['./', 'index.html', 'design.css', 'bewegung.js', 'griff.js', 'willkommen.js', 'vorfuehrung.js', 'mitnehmen.js', 'gesten.js', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'gespraech.js', 'verstehen.js', 'symbole.js', 'regale.js', 'geteilt.js', 'sprache.js', 'schule.js', 'suche.js', 'sicherheit.js', 'sicherung.js', 'gast.js', 'gast-motor.js', 'konto.js', 'konto-daten.js', 'abgleich.js', 'supabase-netz.js', 'passwort.js', 'freunde.js', 'tagesplan.js', 'push.js', 'ziele.js', 'system.css', 'glas.js', 'glas.css', 'glas-app.css', 'heute.js', 'einstellungen.js'];
+var VERSION = 'ap-40';
+var LESEN = 'ap-lesen-1';   // Leseprogramm für Bilder (texterkennung/): groß und fast immer gleich. Es kommt erst beim ersten Bild und bleibt bei neuen Versionen liegen. Bei neuem Leseprogramm: Zahl erhöhen
+var DATEIEN = ['./', 'index.html', 'design.css', 'bewegung.js', 'griff.js', 'willkommen.js', 'vorfuehrung.js', 'mitnehmen.js', 'gesten.js', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'gespraech.js', 'verstehen.js', 'symbole.js', 'regale.js', 'geteilt.js', 'sprache.js', 'schule.js', 'suche.js', 'sicherheit.js', 'sicherung.js', 'gast.js', 'gast-motor.js', 'konto.js', 'konto-daten.js', 'abgleich.js', 'supabase-netz.js', 'passwort.js', 'freunde.js', 'tagesplan.js', 'push.js', 'ziele.js', 'system.css', 'glas.js', 'glas.css', 'glas-app.css', 'heute.js', 'planer.js', 'planen.js', 'vorbereiten.js', 'auftrag.js', 'lernplan.js', 'mitdenken.js', 'lernen.js', 'lesen.js', 'bild.js', 'uebernehmen.js', 'einstellungen.js'];
 
 self.addEventListener('install', function (e) {
   // Frisch vom Server: nicht aus dem Browser-Zwischenspeicher, und durch ?v=… auch nicht aus einem, der unterwegs noch die alte Fassung hat
@@ -16,7 +17,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (namen) {
-    return Promise.all(namen.filter(function (n) { return n !== VERSION; }).map(function (n) { return caches.delete(n); }));
+    return Promise.all(namen.filter(function (n) { return n !== VERSION && n !== LESEN; }).map(function (n) { return caches.delete(n); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -25,6 +26,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;  // Google-Anfragen nie anfassen
   var schluessel = url.origin + url.pathname;   // ohne ?v=…: sonst bekommt jeder Kurzbefehl einen eigenen Eintrag, der veraltet und trotzdem gewinnt
+  if (/\/texterkennung\/[^/]+$/.test(url.pathname)) { e.respondWith(caches.open(LESEN).then(function (c) { return c.match(schluessel).then(function (da) { return da || fetch(e.request).then(function (r) { if (r.ok && !r.redirected) c.put(schluessel, r.clone()); return r; }); }); })); return; }
   e.respondWith(caches.open(VERSION).then(function (c) {
     return c.match(schluessel).then(function (gespeichert) {
       if (gespeichert && FEST[schluessel]) return gespeichert;   // gehört zu dieser Version. Einzeln getauscht passten alte und neue Dateien nicht zusammen

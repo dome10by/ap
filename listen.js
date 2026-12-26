@@ -183,6 +183,7 @@
     if (mitBildern(name, LISTEN[name] || [])) { var f = el('i', 'fassung gross'); f.appendChild(apSymbole.bild(x.text)); kopf.classList.add('mitbild'); kopf.insertBefore(f, kopf.firstChild); }
     b.appendChild(el('label', null, 'Text'));
     var feldT = el('input'); feldT.value = x.text; feldT.maxLength = 300; b.appendChild(feldT);
+    var planung = name === 'todo' && !x.erledigt && window.apPlan ? apPlan.felder(x) : null; if (planung) b.appendChild(planung.e);   // Dauer, Frist, wichtig (planen.js)
     b.appendChild(el('label', null, 'Wiederholen'));
     var wahl = x.wieder || '', kn = el('div', 'knoepfe gitter');
     WIEDER.forEach(function (w) {
@@ -200,16 +201,17 @@
     }
     var ok = el('button', 'knopf', 'Speichern'); ok.type = 'button';
     ok.onclick = function () {
-      var t = feldT.value.trim(), schritte = [];
+      var t = feldT.value.trim(), schritte = [], w = planung && planung.werte(), plaene = {};
       if (t && t !== x.text) schritte.push({ aktion: 'liste_text', name: name, id: x.id, text: t });
       if (wahl !== (x.wieder || '')) schritte.push({ aktion: 'liste_wieder', name: name, id: x.id, wieder: wahl });
       blattZu();
-      if (!schritte.length) return;
+      if (!schritte.length && !w) return;
       // Direkt senden (die Warteschlange in index.html kennt diese Aktionen nicht) und dann den Server-Stand übernehmen
       var p = Promise.resolve(), letzte = null;
       schritte.forEach(function (d) { p = p.then(function () { return api(d).then(function (r) { if (!r || !r.eintraege) throw { text: (r && r.text) || 'Hat nicht geklappt.' }; letzte = r.eintraege; }); }); });
       p.then(function () {
-        if (letzte) serverStand(name, letzte);
+        if (letzte) serverStand(name, letzte); if (!w) return; plaene[x.id] = w; return apPlan.schreiben(plaene);
+      }).then(function () {
         toast(wahl && wahl !== (x.wieder || '') ? 'Wiederholt sich jetzt ' + WIEDER_TEXT[wahl] + '.' : 'Gespeichert');
       }, function (e) { if (letzte) serverStand(name, letzte); toast(e && e.text ? e.text : 'Hat nicht geklappt. Versuch es nochmal.'); });
     };

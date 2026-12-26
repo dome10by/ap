@@ -94,6 +94,7 @@
   }
   function gleicherTag(a, b) { return a && b && a.toDateString() === b.toDateString(); }
   function punkte(l) { return l.map(function (x) { return { id: x.t.id, start: x.start, ende: x.ende, farbe: x.farbe }; }); }   // für die Tageslinie
+  function geplant_() { return window.apPlan ? apPlan.punkte() : []; }   // To-dos mit Uhrzeit: offene Ringe statt gefüllter Punkte (planen.js)
   function kalenderTag(d) { return lesen(ausGeraet(d) || []); }
   function reihe() {   // blättern: alle Uhrzeit-Termine von heute, dazu der nächste, falls er erst morgen ist
     var l = TAG.heutige.filter(function (t) { return !t.ganz && t.start >= TAG.tag0; }).sort(frueher); if (TAG.naechster && !l.some(function (t) { return t.t.id === TAG.naechster.t.id; })) l.push(TAG.naechster); return l;
@@ -123,7 +124,7 @@
     bild(a, b, c, d + neben);
     ruhig = t ? null : ganz || danach; haupt.disabled = !t && !ruhig; vorn.classList.toggle('vorbei', c === 'Vorbei');
     var morgen = !!t && t.start >= TAG.tag1, amTag = morgen ? TAG.morgige : TAG.heutige.filter(function (x) { return !x.ganz; });
-    linie.zeige({ tag: morgen ? TAG.tag1 : TAG.tag0, termine: punkte(amTag), aktiv: t && t.t.id, jetzt: morgen ? null : jetzt });
+    linie.zeige({ tag: morgen ? TAG.tag1 : TAG.tag0, termine: punkte(amTag).concat(morgen ? [] : geplant_()), aktiv: t && t.t.id, jetzt: morgen ? null : jetzt });
     sonne(t ? t.start : jetzt); vorlesen(t, l, i, c, a, b, d + neben);
     setze(datum, apDatum(jetzt));
     kopf(t ? b : 'Heute', t ? a + (d ? ', ' + d : '') : datum.textContent);
@@ -164,7 +165,7 @@
     darf: function () { return TAG.da && !tor(); },
     anfang: function (d, vor) {
       var l = reihe(), t = l[stelle(l)], morgen = !!t && t.start >= TAG.tag1; clearTimeout(freiUhr); if (frei) morgen = frei.morgen; frei = null; haupt.style.minHeight = haupt.offsetHeight + 'px'; vorn.classList.remove('frei', 'vorbei'); vorn.classList.add('zieht');
-      zug = { vor: vor, morgen: morgen, tag: morgen ? TAG.tag1 : TAG.tag0, id: 0, hier: null, linie: function (id) { linie.zeige({ tag: morgen ? TAG.tag1 : TAG.tag0, termine: punkte(zug.l), aktiv: id, jetzt: morgen ? null : new Date() }); }, l: (morgen ? TAG.morgige : TAG.heutige).filter(function (x) { return !x.ganz && (x.start >= (morgen ? TAG.tag1 : TAG.tag0) || x.ende > TAG.tag0); }).sort(frueher) };   // auch was gestern Abend begonnen hat und noch läuft
+      zug = { vor: vor, morgen: morgen, tag: morgen ? TAG.tag1 : TAG.tag0, id: 0, hier: null, linie: function (id) { linie.zeige({ tag: morgen ? TAG.tag1 : TAG.tag0, termine: punkte(zug.l).concat(morgen ? [] : geplant_()), aktiv: id, jetzt: morgen ? null : new Date() }); }, l: (morgen ? TAG.morgige : TAG.heutige).filter(function (x) { return !x.ganz && (x.start >= (morgen ? TAG.tag1 : TAG.tag0) || x.ende > TAG.tag0); }).sort(frueher) };   // auch was gestern Abend begonnen hat und noch läuft
       if (!vor) { haptik(); zeigUhr = clearTimeout(zeigUhr); vorn.classList.remove('zeigt'); merk(haupt, 'aria-label', null); }   // beim Ziehen gilt, was gerade dasteht
     },
     bei: schau,
