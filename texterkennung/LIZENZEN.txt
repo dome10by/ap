@@ -1,0 +1,12 @@
+Texterkennung in AP: läuft vollständig auf dem Gerät. Die Dateien sind unverändert übernommen.
+
+tesseract.min.js, worker.min.js
+  tesseract.js 7.0.0, Apache License 2.0, https://github.com/naptha/tesseract.js
+tesseract-core-simd-lstm.js, tesseract-core-simd-lstm.wasm
+  tesseract.js-core 7.0.0, Apache License 2.0, https://github.com/naptha/tesseract.js-core
+deu.traineddata.gz
+  @tesseract.js-data/deu 4.0.0 (best_int), https://github.com/naptha/tessdata
+  Sprachdaten von Tesseract OCR, Apache License 2.0, https://github.com/tesseract-ocr/tessdata_best
+
+Enthalten in worker.min.js: regenerator-runtime (MIT), buffer (MIT), ieee754 (BSD-3-Clause), zlib.js (MIT).
+Lizenztext Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
