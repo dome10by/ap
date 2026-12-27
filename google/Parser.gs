@@ -338,7 +338,7 @@ function apGlatt(s) {
   return apTakt(t).replace(apRe('(\\S)[ ,.!]+(?:und )?erinner\\S* (?:mich|uns)(?: (?:bitte|auch|noch|daran|rechtzeitig))*$'), '$1');   // erinnert wird an jeden Termin
 }
 // ── Noch nicht fest ── „Vielleicht gehen wir nächste Woche ins Kino“, „Montag oder Dienstag Zahnarzt“, „Am Freitag kein Training“. Rückgabe: { wahl: [Satz, Satz] }, { rest: der Satz ohne das Vielleicht }, { nein }, { hoffnung } oder null
-var AP_VIELLEICHT = apRe('(?:^|\\s)(?:vielleicht|evtl\\.?|eventuell|möglicherweise|wahrscheinlich|vermutlich|irgendwann|mal (?:schauen|sehen|gucken)(?:,? ob)?)(?=[\\s,]|$)|^(?:(?:wir|ich|man) könnten?|(?:könnten|sollen|sollten|wollen) wir|wir sollten|lass(?:t)? uns|(?:ich|wir) würden? gerne?|(?:ich|wir) (?:überlegen?|weiß|wissen)(?: noch)?(?: nicht)?,?(?: ob (?:ich|wir))?|(?:wie w[äa]r|was hältst du)[^,]*?(?: mit| wenn wir| davon)) (?:(?:mal|nicht|doch|auch|wieder) )*');
+var AP_VIELLEICHT = apRe('(?:^|\\s)(?:vielleicht|vllt\\.?|vlt\\.?|vielleich|evtl\\.?|eventuell|möglicherweise|wahrscheinlich|vermutlich|irgendwann|mal (?:schauen|sehen|gucken)(?:,? ob)?)(?=[\\s,]|$)|^(?:(?:wir|ich|man) könnten?|(?:könnten|sollen|sollten|wollen) wir|wir sollten|lass(?:t)? uns|(?:ich|wir) würden? gerne?|(?:ich|wir) (?:überlegen?|weiß|wissen)(?: noch)?(?: nicht)?,?(?: ob (?:ich|wir))?|(?:wie w[äa]r|was hältst du)[^,]*?(?: mit| wenn wir| davon)) (?:(?:mal|nicht|doch|auch|wieder) )*');
 function apUnsicher(s, frage) {
   var m, z, w, T = '(heute|morgen|übermorgen|' + AP_WOCHENTAGE.join('|') + ')';
   if (/^(?:trag|erinner|denk|vergiss|merk|sag|was(?!\s+hältst)|wann|wie(?!\s+w[äa]r)|wo|wer|warum)/i.test(s)) return null;

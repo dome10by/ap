@@ -708,7 +708,7 @@ function apListeLesen(name) {
 }
 // Eine Skripteigenschaft fasst nur ~9 KB, auf dem Gerät ist viel mehr Platz (AP_AUF_GERAET, siehe werkzeug/gast-umgebung.js).
 // Wird es zu groß, fallen zuerst alte erledigte Einträge weg. Offenes und Wiederkehrendes verschwindet nie von selbst: Dann passt eben nichts Neues mehr dazu
-var AP_LISTE_MAX_BYTES = typeof AP_AUF_GERAET === 'undefined' ? 8000 : 400000, AP_LISTE_MAX = typeof AP_AUF_GERAET === 'undefined' ? 150 : 2000;
+var AP_LISTE_MAX_BYTES = typeof AP_AUF_GERAET === 'undefined' ? 8000 : 900000, AP_LISTE_MAX = typeof AP_AUF_GERAET === 'undefined' ? 150 : 5000;
 function apBytes_(t) { return unescape(encodeURIComponent(t)).length; }
 function apListeSchreiben(name, liste) {
   apTuer_();
@@ -732,7 +732,7 @@ function apListeAendern(name, fn) {
 // AP 3.0: Dauer, Frist, geplante Zeit und Vorbereitung hängen als Zusatzfelder am Eintrag. null nimmt ein Feld weg, Unbekanntes und Kaputtes bleibt draußen
 function apPlanFelder_(x, w) {
   var zeit = function (t) { return typeof t === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d)?$/.test(t); };
-  var ok = { dauer: function (n) { return typeof n === 'number' && n % 1 === 0 && n >= 5 && n <= 600; }, bis: zeit, plan: zeit, wichtig: function (j) { return j === true; }, zu: function (t) { return typeof t === 'string' && t.length > 0 && t.length <= 120; } };
+  var ok = { dauer: function (n) { return typeof n === 'number' && n % 1 === 0 && n >= 5 && n <= 600; }, bis: zeit, plan: zeit, frag: zeit, wichtig: function (j) { return j === true; }, zu: function (t) { return typeof t === 'string' && t.length > 0 && t.length <= 120; } };
   Object.keys(ok).forEach(function (k) {
     if (!w || !Object.prototype.hasOwnProperty.call(w, k)) return;
     if (w[k] === null || w[k] === false) delete x[k]; else if (ok[k](w[k])) x[k] = w[k];
@@ -849,6 +849,7 @@ function apApi(d) {
         ev.setAllDayDates(n, new Date(n.getFullYear(), n.getMonth(), n.getDate() + tage));
       } else ev.setTime(n, new Date(n.getTime() + dauer));
     }
+    if (d.dauer && !ev.isAllDayEvent()) ev.setTime(ev.getStartTime(), new Date(ev.getStartTime().getTime() + Math.max(5, Math.min(1440, Number(d.dauer) || 30)) * 60000));
     if (d.vorher) apErinnerungen(ev, ev.getStartTime(), d.vorher, true);
     return { typ: 'geaendert', text: 'Gespeichert! ✨', termin: apEvJson(ev) };
   }
