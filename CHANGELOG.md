@@ -1,5 +1,23 @@
 # Was ist neu in AP
 
+## AP 4.0: AP kennt deinen Alltag
+
+- Kopf leeren: Schreib alles auf einmal, was dir im Kopf herumgeht. AP macht daraus Termine, Aufgaben und Einkauf, du schaust kurz drüber und übernimmst alles mit einem Tipp.
+- „Hab ich was vergessen?“ schaut nach Fristen, Liegengebliebenem, frühen Terminen und fehlenden Vorbereitungen und sagt auch, wenn nichts offen ist.
+- „Was schaffe ich jetzt noch?“ rechnet ehrlich: Was zusammen in deine Zeit passt, was stattdessen ginge und was heute nicht mehr klappt.
+- Gedächtnis: „Zum Training brauche ich 25 Minuten“, „Ich kann morgens besser lernen“. AP rechnet ab dann damit. Unter „Was AP über dich weiß“ siehst, änderst und löschst du alles. Neues lernt AP nur mit deinem Ja, und nichts davon verlässt dein Gerät.
+- Der Tagesplan kennt Weg, Fertigmachen und Reserve und sagt dir, wann du loslegen musst.
+- „Plane meine Woche“ zeigt enge Tage und verteilt Aufgaben mit Luft. Sonntags fragt AP einmal, ob du das möchtest.
+- Tagesbegleiter: „Was ist heute wichtig?“, abends ein kurzer Rückblick und der Blick auf morgen. Von selbst meldet sich AP nur, wenn es einen Grund gibt.
+- Bescheid geben: Verschiebst du das Essen mit Tim, schreibt AP die Nachricht an Tim fertig. Abschicken kannst nur du.
+- Warten auf andere: „Ich warte auf die Antwort von Frau Schmidt“. AP erinnert dich ans Nachhaken.
+- Gespräche: „Mach daraus lieber 18 Uhr“, „Den anderen Termin“, „Hab Mama angerufen“, „Dafür habe ich heute keine Zeit mehr“. Ist unklar, was gemeint ist, fragt AP nach.
+- „Bis Freitag Bewerbung abschicken“ wird eine Aufgabe mit Frist und kein Termin um 9 Uhr mehr.
+- Neuer Einstieg: ein echter Beispieltag und sechs Alltagsmomente zum Antippen, ganz ohne Anmeldung.
+- Schnell rein: Teilen an AP auf Android und PC, Schnellaktionen am AP-Symbol, Kopiertes mit einem Tipp einfügen.
+- Sehr lange Listen öffnen sofort und fassen jetzt 5.000 statt 2.000 Einträge (ohne AP-Link).
+- Behoben: „Training fällt morgen aus“ löschte die ganze Reihe, jetzt nur den einen Tag. Ein Zeilenumbruch zwischen „spätestens“ und dem Datum stört nicht mehr. „Morgen Paket abholen, Oma anrufen und Bad putzen“ lag dreimal um 9 Uhr im Kalender, jetzt sind es drei Aufgaben für morgen. Beim Tippen am Handy bleibt die Seite so breit wie der Bildschirm.
+
 ## AP 3.0: Du hast genug im Kopf. AP denkt mit.
 
 - Tagesplan retten: „Ich habe verschlafen“, „Plane meinen Tag“ oder „Ich habe heute keine Kraft“. AP ordnet deine Aufgaben um die festen Termine herum, zeigt den Vorschlag und ändert erst etwas, wenn du ihn übernimmst. Rückgängig geht mit einem Tipp.

@@ -36,17 +36,24 @@
     var t = String(text || '').toLowerCase(), m = /(\d{1,3})\s*(?:min\b|minuten?\b)/.exec(t) || (/(\d(?:[.,]\d)?)\s*(?:std\b|stunden?\b|h\b)/.exec(t)), n, i;
     if (m) { n = Math.round(parseFloat(m[1].replace(',', '.')) * (/min/.test(m[0]) ? 1 : 60)); if (n >= 5 && n <= 600) return { min: n, sicher: true }; }   // steht im Text, also hast du es gesagt
     var g = gelernt && gelernt[schluessel(t)]; if (g) return { min: g.min || g, sicher: !!g.min };   // { min } hast du selbst gesagt, eine bloße Zahl ist geschätzt
+    // allg: für alles Gleichartige gesagt („Für Hausaufgaben brauche ich eine Stunde“). Der genaueste Name zählt
+    n = Object.keys(gelernt || {}).filter(function (k) { return gelernt[k] && gelernt[k].allg && (' ' + schluessel(t) + ' ').indexOf(' ' + k + ' ') >= 0; }).sort(function (a, b) { return b.length - a.length; })[0]; if (n) return { min: gelernt[n].min, sicher: true };
     for (i = 0; i < DAUER.length; i++) if (DAUER[i][0].test(t)) return { min: DAUER[i][1], sicher: false };
     return { min: 30, sicher: false };
   }
   // Unter welchem Namen sich AP eine Dauer merkt: „Rasen mähen!“ und „rasen mähen“ sind dasselbe
   function schluessel(t) { return String(t || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
+  function kennt(w) { return DAUER.some(function (d) { return d[0].test(w); }) || /^(?:bericht|projekt|protokoll|meeting|korrektur)/.test(w); }   // ein allgemeines Wort und kein Name (merken.js)
   function schwer(text) { return /lern|steuer|bewerbung|schreib|referat|präsentation|hausarbeit|klausur|prüfung|putz|training|sport|rasen|garten|aufräum|umzug|streichen/i.test(text); }
 
   // ── Freie Fenster ── der Tag ohne Termine, davor und danach etwas Luft zum Umschalten und Hinkommen
+  // Ein Termin kann mehr brauchen: vor = Minuten zum Fertigmachen und Hinkommen, nach = Minuten für den Heimweg. Beides kommt vom Nutzer (merken.js), nie geschätzt
+  function vor(t, luft) { return Math.max(t.vor || 0, luft); }
+  function nach(t, luft) { return Math.max(t.nach || 0, luft); }
+  function los(t) { return t.vor ? zeitText(plus(t.start, -t.vor)) : undefined; }   // wann du dafür anfangen musst
   function fenster(ab, bis, termine, luft) {
     var l = [], z = +ab;
-    termine.map(function (t) { return { a: +t.start - luft * MIN, e: +t.ende + luft * MIN }; }).filter(function (b) { return b.e > ab && b.a < bis; }).sort(function (x, y) { return x.a - y.a; })
+    termine.map(function (t) { return { a: +t.start - vor(t, luft) * MIN, e: +t.ende + nach(t, luft) * MIN }; }).filter(function (b) { return b.e > ab && b.a < bis; }).sort(function (x, y) { return x.a - y.a; })
       .forEach(function (b) { if (b.a > z) l.push({ a: z, e: Math.min(b.a, +bis) }); z = Math.max(z, b.e); });
     if (z < bis) l.push({ a: z, e: +bis });
     return l.map(function (f) { return { a: +rund(new Date(f.a)), e: f.e }; }).filter(function (f) { return f.e - f.a >= 5 * MIN; });
@@ -70,7 +77,7 @@
     var ruhig = d.art === 'ruhig', termine = (d.termine || []).filter(function (t) { return belegt(t) && t.start < plusTage(heute, 1) && t.ende > heute; }), frei = fenster(ab, ende, termine, R.luft), summe = frei.reduce(function (n, f) { return n + (f.e - f.a) / MIN; }, 0);
     var l = (d.aufgaben || []).filter(function (a) { return !a.erledigt; }).map(function (a, i) {
       var s = a.dauer ? { min: a.dauer, sicher: true } : schaetze(a.text, d.gelernt), p = lies(a.plan), m = muss(a, heute) || !!d.dazu && !!d.dazu[a.id];
-      return { a: a, id: a.id, text: a.text, min: Math.max(5, Math.min(600, s.min)), sicher: s.sicher, p: gewicht(a, heute, i), muss: m, war: p && p.uhr ? p.d : null, heute: !!p && tag0(p.d) <= heute, spaeter: !!p && tag0(p.d) > heute, frist: lies(a.bis) };
+      return { a: a, id: a.id, text: a.text, min: Math.max(5, Math.min(600, s.min)), sicher: s.sicher, p: gewicht(a, heute, i) + (d.vorrang && d.vorrang(a.text) ? 80 : 0), muss: m, war: p && p.uhr ? p.d : null, heute: !!p && tag0(p.d) <= heute, spaeter: !!p && tag0(p.d) > heute, frist: lies(a.bis) };
     });
     var plan = [], morgen = [], nicht = [], bleibt = [], mehr = 0, kandidaten = l.filter(function (x) {
       if (d.weg && d.weg[x.id]) { (frist(x) ? nicht : morgen).push({ x: x, grund: frist(x) ? 'Die Frist ist heute' : 'Von dir auf morgen gelegt' }); return false; }
@@ -85,12 +92,19 @@
     mehr += Math.max(0, kuer.length - platzKuer); kuer = kuer.slice(0, platzKuer);
     // Von Hand Gesetztes und Passendes liegt schon. In der Pause zwischendurch darf nichts stehen
     var liegt = [];
-    function passt(a, e, ohne) { return a >= ab && e <= ende && !termine.some(function (t) { return a < +t.ende && e > +t.start; }) && !liegt.some(function (y) { return y !== ohne && a < y.e && e > y.a; }); }
+    function passt(a, e, hand) { return a >= ab && e <= ende && !termine.some(function (t) { return a < +t.ende + (hand ? 0 : t.nach || 0) * MIN && e > +t.start - (hand ? 0 : t.vor || 0) * MIN; }) && !liegt.some(function (y) { return a < y.e && e > y.a; }); }
     pflicht.concat(kuer).forEach(function (x) {
       var f = d.fest && lies(d.fest[x.id]), s = f && f.uhr ? +f.d : d.art !== 'neu' && x.war ? +x.war : 0; if (!s) return; var e = s + x.min * MIN;
-      if (passt(s, e) && e <= endeVon(x)) { liegt.push({ x: x, a: s, e: e, hand: !!f }); x.da = true; }
+      if (passt(s, e, !!f) && e <= endeVon(x)) { liegt.push({ x: x, a: s, e: e, hand: !!f }); x.da = true; }
     });
-    var offen = pflicht.concat(kuer).filter(function (x) { return !x.da; }).sort(function (x, y) { return y.p - x.p; }), lauf;
+    var offen = pflicht.concat(kuer).filter(function (x) { return !x.da; }).sort(function (x, y) { return y.p - x.p; }), lauf, meide = d.meide || [];
+    function gemieden(a, e) { return meide.some(function (m) { return a < +m.e && e > +m.a; }); }   // Zeit, die du dir frei hältst. Nur Dringendes darf hinein
+    // Was zu einer Tageszeit besser geht, bekommt dort zuerst einen Platz. Ist da keiner, wird es ganz normal verteilt
+    if (d.wunsch) offen = offen.filter(function (x) {
+      var w = d.wunsch(x.text), s = w && +rund(new Date(Math.max(+ab, +um(heute, w.von)))), z = w && Math.min(+ende, +um(heute, w.bis), endeVon(x)), n = x.min * MIN, luft = R.zwischen * MIN;
+      if (!w || !x.muss && liegt.reduce(function (n, y) { return n + (y.x.muss ? 0 : y.x.min); }, 0) + x.min > summe * R.anteil) return true;
+      for (; s + n <= z; s += 5 * MIN) if (frei.some(function (f) { return s >= f.a && s + n <= f.e; }) && !liegt.some(function (y) { return s < y.e + luft && s + n > y.a - luft; }) && (x.muss || !gemieden(s, s + n))) { liegt.push({ x: x, a: s, e: s + n, wunsch: w.wort }); return false; } return true;
+    });
     do { lauf = verteile(); } while (lauf.fehlt && weiche());
     // Findet Dringendes keinen Platz, räumt das Unwichtigste seinen
     function weiche() { var w = liegt.filter(function (y) { return !y.hand && !y.x.muss; }).sort(function (a, b) { return a.x.p - b.x.p; })[0]; if (!w) return false; liegt.splice(liegt.indexOf(w), 1); offen.push(w.x); offen.sort(function (x, y) { return y.p - x.p; }); return true; }
@@ -101,28 +115,29 @@
         var z = f.a, am = 0, i, x, e;   // am: Minuten Arbeit am Stück
         while (rest.length) {
           if (am >= R.pauseNach) { z = +rund(new Date(z + R.pause * MIN)); am = 0; }
-          for (i = 0; i < rest.length; i++) { x = rest[i]; e = z + x.min * MIN; if (e <= f.e && e <= endeVon(x) && (x.muss || freiwillig + x.min <= summe * R.anteil)) break; }
-          if (i === rest.length) break; rest.splice(i, 1); neu.push({ x: x, a: z, e: e }); am += x.min; if (!x.muss) freiwillig += x.min; z = +rund(new Date(e + R.zwischen * MIN));
+          for (i = 0; i < rest.length; i++) { x = rest[i]; e = z + x.min * MIN; if (e <= f.e && e <= endeVon(x) && (x.muss || !gemieden(z, e)) && (x.muss || freiwillig + x.min <= summe * R.anteil)) break; }
+          if (i === rest.length) { var nach = meide.filter(function (m) { return +m.e > z && +m.e < f.e; }).sort(function (a, b) { return a.e - b.e; })[0]; if (!nach) break; z = +rund(new Date(+nach.e)); am = 0; continue; }   // hinter der freigehaltenen Zeit geht es weiter
+          rest.splice(i, 1); neu.push({ x: x, a: z, e: e }); am += x.min; if (!x.muss) freiwillig += x.min; z = +rund(new Date(e + R.zwischen * MIN));
         }
       });
       return { neu: neu, rest: rest, fehlt: rest.some(function (x) { return x.muss; }) };
     }
     liegt.concat(lauf.neu).sort(function (a, b) { return a.a - b.a; }).forEach(function (y) {
       var x = y.x, gleich = x.war && +x.war === y.a, art = gleich ? 'bleibt' : x.war && tag0(x.war) >= heute ? 'verschoben' : 'neu'; if (gleich) bleibt.push(x);
-      plan.push({ id: x.id, text: x.text, dauer: x.min, sicher: x.sicher, start: zeitText(new Date(y.a)), ende: zeitText(new Date(y.e)), war: x.a.plan || null, art: art, muss: x.muss, hand: !!y.hand, grund: warum(x, art) });
+      plan.push({ id: x.id, text: x.text, dauer: x.min, sicher: x.sicher, start: zeitText(new Date(y.a)), ende: zeitText(new Date(y.e)), war: x.a.plan || null, art: art, muss: x.muss, hand: !!y.hand, grund: y.wunsch && !frist(x) ? 'Das geht bei dir ' + y.wunsch + ' am besten' : warum(x, art) });
     });
     lauf.rest.forEach(function (x) { if (x.muss && frist(x)) nicht.push({ x: x, grund: endeVon(x) < Infinity && endeVon(x) - ab < x.min * MIN ? 'Die Frist um ' + uhr(x.frist.d) + ' ist nicht mehr zu schaffen' : x.min > groesstes() ? 'Braucht ' + spanne(x.min) + ' am Stück, frei ' + (groesstes() ? 'sind höchstens ' + spanne(groesstes()) : 'ist nichts mehr') : 'Passt neben dem anderen Dringenden nicht mehr' });
       else if (x.muss || x.heute) morgen.push({ x: x, grund: x.min > groesstes() ? 'Heute ist keine Lücke groß genug' : 'Heute wird es zu voll' }); else mehr++; });
     function groesstes() { return frei.reduce(function (n, f) { return Math.max(n, Math.floor((f.e - f.a) / MIN)); }, 0); }
     function warum(x, art) {
       if (d.fest && d.fest[x.id]) return 'Von dir gesetzt'; if (art === 'bleibt') return 'Passt weiterhin'; if (frist(x)) return x.frist.uhr ? 'Frist um ' + uhr(x.frist.d) : tag0(x.frist.d) < heute ? 'Frist ist schon vorbei' : 'Muss heute fertig werden';
-      if (x.a.wichtig) return 'Ist dir wichtig'; if (x.frist) return 'Frist ' + wannTag(x.frist.d, heute); if (art === 'verschoben') return 'Nächste freie Lücke'; return x.heute ? 'War für heute gedacht' : 'Passt in die freie Zeit';
+      if (x.a.wichtig) return 'Ist dir wichtig'; if (art !== 'verschoben' && !x.frist && d.vorrang && d.vorrang(x.text)) return 'Geht bei dir vor'; if (x.frist) return 'Frist ' + wannTag(x.frist.d, heute); if (art === 'verschoben') return 'Nächste freie Lücke'; return x.heute ? 'War für heute gedacht' : 'Passt in die freie Zeit';
     }
     function kurz(y) { return { id: y.x.id, text: y.x.text, dauer: y.x.min, sicher: y.x.sicher, war: y.x.a.plan || null, grund: y.grund }; }
-    var benutzt = plan.reduce(function (n, p) { return n + p.dauer; }, 0), nach = termine.filter(function (t) { return t.ende > jetzt; });
+    var benutzt = plan.reduce(function (n, p) { return n + p.dauer; }, 0), kommt = termine.filter(function (t) { return t.ende > jetzt; });
     return { art: d.art || 'normal', am: zeitText(jetzt), ab: zeitText(ab), bis: zeitText(ende), plan: plan, morgen: morgen.map(kurz), nicht: nicht.map(kurz), mehr: mehr, frei: Math.max(0, Math.round(summe - benutzt)),
       // Termine rührt AP nicht an. Läuft gerade einer oder beginnt er, bevor du loslegen kannst, sagt AP das dazu
-      fest: nach.map(function (t) { return { id: t.id, titel: t.titel, start: zeitText(t.start), ende: zeitText(t.ende), knapp: t.start < ab && t.ende > jetzt }; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }) };
+      fest: kommt.map(function (t) { return { id: t.id, titel: t.titel, start: zeitText(t.start), ende: zeitText(t.ende), los: los(t), knapp: t.start < ab && t.ende > jetzt }; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }) };
   }
   function uhr(d) { return zz(d.getHours()) + ':' + zz(d.getMinutes()); }
   function spanne(min) { var s = Math.floor(min / 60), r = min % 60; return !s ? min + ' Min.' : s + ' Std.' + (r ? ' ' + r + ' Min.' : ''); }
@@ -135,17 +150,19 @@
     return aus;
   }
 
-  // ── Was schaffe ich jetzt noch? ── höchstens drei Vorschläge, die in die Lücke passen. Bei wenig Zeit oder leerer Liste auch einmal: Mach Pause
+  // ── Was schaffe ich jetzt noch? ── vorschlaege passen zusammen in die Zeit. statt sind Alternativen, die nur für sich allein passen, gross ist das Wichtigste, wofür es nicht reicht
   function jetztNoch(d) {
-    var R = Object.assign({}, REGELN, d.regeln), jetzt = d.jetzt, heute = tag0(jetzt), termine = (d.termine || []).filter(belegt), laeuft = termine.filter(function (t) { return t.start <= jetzt && t.ende > jetzt; })[0], naechster = termine.filter(function (t) { return t.start > jetzt; }).sort(function (a, b) { return a.start - b.start; })[0];
-    var bisDahin = naechster ? minuten(jetzt, naechster.start) - R.luft : Infinity, frei = Math.min(d.min || Infinity, bisDahin, Math.max(0, minuten(jetzt, um(heute, 24 * 60)))), l;
-    l = (d.aufgaben || []).filter(function (a) { return !a.erledigt; }).map(function (a, i) { var s = a.dauer ? { min: a.dauer, sicher: true } : schaetze(a.text, d.gelernt); return { id: a.id, text: a.text, dauer: s.min, sicher: s.sicher, p: gewicht(a, heute, i) + (d.leicht && schwer(a.text) ? -500 : 0), muss: muss(a, heute), bis: lies(a.bis) }; });
-    var passt = l.filter(function (x) { return x.dauer <= frei; }).sort(function (a, b) { return b.p - a.p; }), aus = [], rest = frei;
-    // Erst das Wichtigste, das hineinpasst. Danach, was in die übrige Zeit passt: So füllt sich die Lücke, statt dreimal dieselbe Größe zu zeigen
-    passt.forEach(function (x) { if (aus.length < 3 && x.dauer <= rest) { aus.push(x); rest -= x.dauer + R.zwischen; } });
-    passt.forEach(function (x) { if (aus.length < 3 && aus.indexOf(x) < 0) aus.push(x); });
-    return { frei: frei === Infinity ? null : Math.max(0, frei), gewuenscht: d.min || null, laeuft: laeuft ? { titel: laeuft.titel, ende: zeitText(laeuft.ende) } : null, danach: naechster ? { titel: naechster.titel, start: zeitText(naechster.start) } : null,
-      pause: !aus.length || frei < 5, offen: l.length, zuGross: l.length - passt.length, vorschlaege: laeuft || frei < 5 ? [] : aus.map(function (x) { return { id: x.id, text: x.text, dauer: x.dauer, sicher: x.sicher, grund: x.muss ? x.bis && tag0(x.bis.d) <= heute ? 'Muss heute fertig werden' : 'Ist dir wichtig' : x.bis ? 'Frist ' + wannTag(x.bis.d, heute) : x.dauer <= 10 ? 'Schnell erledigt' : '' }; }) };
+    var R = Object.assign({}, REGELN, d.regeln), jetzt = d.jetzt, heute = tag0(jetzt), termine = (d.termine || []).filter(belegt), laeuft = termine.filter(function (t) { return t.start <= jetzt && t.ende > jetzt; })[0];
+    // Der nächste Termin ist der, für den du zuerst losmusst, nicht der mit der frühesten Uhrzeit
+    var naechster = termine.filter(function (t) { return t.start > jetzt; }).sort(function (a, b) { return (a.start - vor(a, R.luft) * MIN) - (b.start - vor(b, R.luft) * MIN); })[0];
+    var bisDahin = naechster ? minuten(jetzt, naechster.start) - vor(naechster, R.luft) : Infinity, frei = Math.max(0, Math.min(d.min || Infinity, bisDahin, minuten(jetzt, um(heute, 24 * 60)))), zeigen = !laeuft && frei >= 5;
+    var l = (d.aufgaben || []).filter(function (a) { return !a.erledigt; }).map(function (a, i) { var s = a.dauer ? { min: a.dauer, sicher: true } : schaetze(a.text, d.gelernt); return { id: a.id, text: a.text, dauer: s.min, sicher: s.sicher, p: gewicht(a, heute, i) + (d.vorrang && d.vorrang(a.text) ? 80 : 0) + (d.leicht && schwer(a.text) ? -500 : 0), muss: muss(a, heute), bis: lies(a.bis) }; }).sort(function (a, b) { return b.p - a.p; });
+    var passt = l.filter(function (x) { return x.dauer <= frei; }), gross = l.filter(function (x) { return x.dauer > frei; }), aus = [], rest = frei;
+    passt.forEach(function (x) { if (aus.length < 3 && x.dauer <= rest) { aus.push(x); rest -= x.dauer + R.zwischen; } });   // erst das Wichtigste, danach, was in die übrige Zeit passt
+    var statt = passt.filter(function (x) { return aus.indexOf(x) < 0; }).slice(0, 2);
+    function zeile(x) { return { id: x.id, text: x.text, dauer: x.dauer, sicher: x.sicher, muss: x.muss, grund: x.muss ? x.bis && tag0(x.bis.d) <= heute ? 'Muss heute fertig werden' : 'Ist dir wichtig' : x.bis ? 'Frist ' + wannTag(x.bis.d, heute) : x.dauer <= 10 ? 'Schnell erledigt' : '' }; }
+    return { frei: frei, gewuenscht: d.min || null, laeuft: laeuft ? { titel: laeuft.titel, ende: zeitText(laeuft.ende) } : null, danach: naechster ? { titel: naechster.titel, start: zeitText(naechster.start), vor: naechster.vor || 0, los: los(naechster) } : null,
+      pause: !aus.length || frei < 5, offen: l.length, zuGross: gross.length, zusammen: zeigen && aus.length ? frei - rest - R.zwischen : 0, vorschlaege: zeigen ? aus.map(zeile) : [], statt: zeigen ? statt.map(zeile) : [], gross: zeigen ? gross.slice(0, 1).map(zeile) : [] };
   }
 
   // ── Sätze ── → { was: 'plan' | 'jetzt', art, ab: Date, bis: Date, min, anlass } oder null. Nur was klar gemeint ist, alles andere bleibt bei verstehen.js
@@ -172,7 +189,7 @@
     m = re('^(?:es |das |(?:der |die |das |mein |meine )?(?:termin|meeting|besprechung|arbeit|schule|uni|training|arzt|zug|bahn|stau)) (?:dauert|geht|zieht sich|verspätet sich) ' + HEUTE + '(?:noch |doch )?(?:bis |bis um |bis gegen )' + UHR + '$').exec(t); if (m && (a = uhrIn(m, 1, jetzt))) return { was: 'plan', anlass: 'länger', art: 'normal', ab: a };
     m = re('^(?:es |das |(?:der |die |das |mein |meine )?(?:termin|meeting|besprechung|arbeit|schule|uni|training|arzt|zug|bahn)) (?:dauert|geht|hat|verspätet sich)(?: um)? ' + HEUTE + '(?:noch |doch )?(?:etwa |ca |rund |ungefähr )?(' + SPANNE + ') (?:länger|später|verspätung|mehr)$').exec(t); if (m && (n = inMinuten(m[1]))) return { was: 'plan', anlass: 'länger', art: 'normal', ab: plus(jetzt, n) };
     // Keine Kraft: nur das Nötigste
-    if (re('^' + ICH + '(?:habe |bin |fühle mich |mir geht es |mir gehts )' + HEUTE + '(?:keine (?:energie|kraft|lust|nerven|motivation)(?: mehr)?|kaum (?:energie|kraft)|wenig (?:energie|kraft)|platt|kaputt|erschöpft|k ?o|müde|krank|nicht (?:gut|fit|so gut|so fit)|schlapp|schlecht)(?: heute)?$').test(t) && !/lust|^(?:mir geht)/.test(t)) return { was: 'plan', anlass: 'kraft', art: 'ruhig' };
+    if (re('^' + ICH + '(?:habe |bin |fühle mich |mir geht es |mir gehts )' + HEUTE + '(?:(?:gar |überhaupt |echt |absolut |so )?(?:keine (?:energie|kraft|lust|nerven|motivation|power)|(?:null|kein|keinen) (?:bock|antrieb|energie|power))(?: mehr)?|kaum (?:energie|kraft)|wenig (?:energie|kraft)|platt|kaputt|erschöpft|k ?o|müde|krank|nicht (?:gut|fit|so gut|so fit)|schlapp|schlecht)(?: heute)?$').test(t) && !/lust|^(?:mir geht)/.test(t)) return { was: 'plan', anlass: 'kraft', art: 'ruhig' };
     if (/^(?:mach|gestalte|halt|plan(?:e|)?) (?:mir )?(?:meinen |den )?(?:tag|heute) (?:heute )?(?:bitte )?(?:leichter|ruhiger|entspannter|einfacher|kürzer)$/.test(t) || /^(?:heute )?nur (?:das nötigste|das wichtigste)(?: heute)?$/.test(t)) return { was: 'plan', anlass: 'kraft', art: 'ruhig' };
     // Nur noch wenig Zeit
     m = re('^' + ICH + '(?:habe )' + HEUTE + 'nur (?:noch )?(?:etwa |ca |rund |ungefähr )?(' + SPANNE + ')(?: zeit| frei)?(?: heute)?$').exec(t); if (m && (n = inMinuten(m[1]))) return n > 60 ? { was: 'plan', anlass: 'wenig', art: 'normal', bis: plus(jetzt, n), min: n } : { was: 'jetzt', min: n };
@@ -187,6 +204,6 @@
     return null;
   }
 
-  var P = { REGELN: REGELN, plane: plane, varianten: varianten, jetztNoch: jetztNoch, schaetze: schaetze, schluessel: schluessel, satz: satz, fenster: fenster, lies: lies, belegt: belegt, zeitText: zeitText, tagText: tagText, spanne: spanne, inMinuten: inMinuten };
+  var P = { REGELN: REGELN, SPANNE: SPANNE, plane: plane, varianten: varianten, jetztNoch: jetztNoch, schaetze: schaetze, kennt: kennt, schluessel: schluessel, satz: satz, fenster: fenster, lies: lies, belegt: belegt, zeitText: zeitText, tagText: tagText, spanne: spanne, inMinuten: inMinuten };
   if (typeof module !== 'undefined' && module.exports) module.exports = P; else wurzel.ApPlaner = P;
 })(typeof window !== 'undefined' ? window : this);

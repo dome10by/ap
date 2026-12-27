@@ -148,13 +148,19 @@
   setTimeout(zusatzTeile, 400);
 
   // ── „Was ist neu“: einmal nach dem großen Update zeigen (nur wer AP schon kannte) ──
-  var NEU = 7;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  var NEU = 8;   // bei der nächsten großen Neuerung erhöhen und PUNKTE anpassen
+  window.apNeuStand = String(NEU);   // wer heute neu anfängt, kennt nichts anderes (gast.js, konto.js)
+  // Antippen probiert es gleich aus. Die ersten drei fragen nur und tragen nichts ein, der letzte Satz kommt nur ins Feld
   var PUNKTE = [
-    ['heute', 'Der Tag kippt? AP ordnet neu', 'Schreib „Ich habe verschlafen“ oder „Plane meinen Tag“. Du entscheidest, was gilt.'],
-    ['chat', 'AP denkt mit', 'Bei Geburtstagen oder Reisen schlägt AP Vorbereitungen vor. Nichts passiert ohne dein Ja.'],
-    ['einkauf', 'Aus Nachricht oder Bild', 'Screenshot auswählen oder Text einfügen, prüfen, übernehmen. Das Bild bleibt auf deinem Gerät.'],
-    ['geste', 'Was schaffe ich jetzt noch?', 'Frag einfach. AP sucht aus, was in deine freie Zeit passt.']
+    ['chat', 'Kopf leeren', 'Schreib alles auf einmal, was ansteht. AP macht Termine, Aufgaben und Einkauf daraus.', 'Kopf leeren'],
+    ['uhr', 'Hab ich was vergessen?', 'Für abends im Bett. AP schaut nach, was noch offen ist.', 'Hab ich was vergessen?'],
+    ['kal', 'Plane meine Woche', 'Zeigt enge Tage und verteilt Aufgaben mit Luft.', 'Plane meine Woche'],
+    ['fest', 'AP merkt sich, was du sagst', 'Zum Beispiel „Zum Training brauche ich 25 Minuten“. Bleibt auf deinem Gerät.', 'Zum Training brauche ich 25 Minuten', true]
   ];
+  function probier(p) {
+    tipp(true); blattZu(); zeigeAnsicht('chat'); if (!p[4]) { senden(p[3]); return; }
+    var f = $('t'); f.value = p[3]; f.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(function () { f.focus(); }, 300);
+  }
   function wasIstNeu() {
     if (typeof blattAuf !== 'function') return;
     var b = $('blattWasIstNeu');   // eigene Kennung: „blattNeu“ gehört dem Termin-Formular
@@ -163,11 +169,11 @@
       b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'neuTitel');
       b.appendChild(knoten('div', 'griff'));
       var h = knoten('h2', null, 'Neu in AP'); h.id = 'neuTitel'; b.appendChild(h);
-      b.appendChild(knoten('p', 'neu-unter', 'Du hast genug im Kopf. AP denkt jetzt mit. Alles, was du eingetragen hast, ist noch da.'));
+      b.appendChild(knoten('p', 'neu-unter', 'Tipp an, was du ausprobieren willst. Alles, was du eingetragen hast, ist noch da.'));
       var ul = knoten('ul', 'neu-liste');
       PUNKTE.forEach(function (p) {
-        var li = knoten('li'); var i = knoten('span', 'neu-ico'); i.appendChild(bild(p[0])); li.appendChild(i);
-        var t = knoten('div'); t.appendChild(knoten('b', null, p[1])); t.appendChild(knoten('span', null, p[2])); li.appendChild(t);
+        var li = knoten('li'), k = knoten('button', 'neu-punkt'); k.type = 'button'; k.onclick = function () { probier(p); }; var i = knoten('span', 'neu-ico'); i.appendChild(bild(p[0])); k.appendChild(i);
+        var t = knoten('span', 'neu-text'); t.appendChild(knoten('b', null, p[1])); t.appendChild(knoten('span', null, p[2])); k.appendChild(t); li.appendChild(k);
         ul.appendChild(li);
       });
       b.appendChild(ul);
@@ -182,7 +188,8 @@
   window.apWasIstNeu = wasIstNeu;
   var warNeuling = !lies('ap_willkommen');
   setTimeout(function () {
-    if ((+lies('ap_neu') || 0) >= NEU) return;
+    var stand = lies('ap_neu') === '999' ? 7 : +lies('ap_neu') || 0;   // bis ap-40 stand bei Gästen und Konten 999, sie hätten nie etwas Neues erfahren
+    if (stand >= NEU) return;
     var verlauf = []; try { verlauf = JSON.parse(lies('ap_verlauf') || '[]'); } catch (e) {}
     // Wer gerade zum ersten Mal da ist, bekommt die Einführung – die zeigt schon alles
     if ($('willkommen') || (warNeuling && verlauf.length <= 2)) { schreib('ap_neu', String(NEU)); return; }

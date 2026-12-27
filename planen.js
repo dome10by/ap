@@ -1,30 +1,50 @@
 // AP – Planen: verbindet den Planer (planer.js) mit der App. Sätze wie „Ich hab verschlafen“ bekommen eine Karte mit dem neuen Tag,
 // gespeichert wird erst nach „Plan übernehmen“, und „Rückgängig“ stellt die alten Werte wieder her. Termine fasst hier nichts an.
-// Dauer, Frist und geplante Zeit hängen als Zusatzfelder am To-do (Aktion liste_plan). Der Google-Teil online kennt sie noch nicht: Dort bleiben sie auf dem Gerät.
+// Dauer, Frist und geplante Zeit hängen als Zusatzfelder am To-do (Aktion liste_plan). Der Google-Teil kennt sie ab Version 7. Bei älteren bleiben sie auf dem Gerät und ziehen um, sobald er erneuert ist.
 (function () {
   'use strict';
   var P = window.ApPlaner, G = window.apGespraech; if (!P || !G || typeof LISTEN === 'undefined') return;
-  var FELDER = ['dauer', 'bis', 'plan', 'wichtig', 'zu'];
+  var FELDER = ['dauer', 'bis', 'plan', 'wichtig', 'zu', 'frag'];   // frag: „Nicht mehr fragen“ gilt genau für diesen Plan oder diese Frist, auf allen Geräten
 
   // ── Daten ──
-  function daneben() { return GAST ? null : cacheLesen('plan') || {}; }   // nur mit AP-Link
+  function ganz() { return GAST || typeof SERVER_V === 'number' && SERVER_V >= 7; }   // der Speicher selbst kennt die Zusatzfelder
+  function daneben() { var s = GAST ? null : cacheLesen('plan'); return ganz() ? s && Object.keys(s).length ? s : null : s || {}; }   // nur mit AP-Link
+  // Google-Teil erneuert: Was bisher nur auf diesem Gerät stand, geht einmal hinüber. Was dort schon steht (anderes Gerät), gilt
+  var zieht = false;
+  function hinueber() {
+    var s = !GAST && ganz() && !zieht && LISTEN.todo && daneben(); if (!s) return; umziehen(s); var w = {}, n = 0;
+    LISTEN.todo.forEach(function (x) { var f = {}, da = s[x.id]; if (da) { FELDER.forEach(function (k) { if (da[k] !== undefined && x[k] === undefined) f[k] = da[k]; }); if (Object.keys(f).length) { w[x.id] = f; n++; } } });
+    if (!n) { cacheSchreiben('plan', {}); return; } zieht = true;
+    einreihen({ aktion: 'liste_plan', name: 'todo', werte: w }, { ok: function (r) { zieht = false; if (r && r.eintraege) { cacheSchreiben('plan', {}); neuBerechnen('todo'); } }, fehler: function () { zieht = false; } });
+  }
   // Frisch angelegt heißt ein Eintrag noch „neu-…“. Sobald Google ihm eine Nummer gegeben hat, ziehen seine Felder dorthin um
   function umziehen(s) { var neu = false; (LISTEN.todo || []).forEach(function (x) { var alt = x.cid || ECHT[x.id]; if (alt && alt !== x.id && s[alt]) { s[x.id] = Object.assign({}, s[alt], s[x.id]); delete s[alt]; neu = true; } }); return neu; }
   function todos() { var s = daneben(); if (s && umziehen(s)) cacheSchreiben('plan', s); return (LISTEN.todo || []).map(function (x) { return s && s[x.id] ? Object.assign({}, x, s[x.id]) : x; }); }
   function felderVon(x) { var f = {}; FELDER.forEach(function (k) { if (x[k] !== undefined) f[k] = x[k]; }); return f; }
-  function schreiben(werte) {   // { id: { feld: wert oder null } } → Promise
+  function schreiben(werte) { if (window.apGedaechtnis) apGedaechtnis.verschoben(todos(), werte); return ablegen(werte); }
+  function ablegen(werte) {   // { id: { feld: wert oder null } } → Promise
     return new Promise(function (ok, nein) {
-      if (GAST) { einreihen({ aktion: 'liste_plan', name: 'todo', werte: werte }, { ok: function (r) { if (r && r.eintraege) ok(); else nein(r); }, fehler: nein }); neuBerechnen('todo'); return; }
+      if (ganz()) { var rest = daneben(); if (rest) { Object.keys(werte).forEach(function (id) { if (rest[id]) Object.keys(werte[id]).forEach(function (k) { delete rest[id][k]; }); }); cacheSchreiben('plan', rest); } einreihen({ aktion: 'liste_plan', name: 'todo', werte: werte }, { ok: function (r) { if (r && r.eintraege) ok(); else nein(r); }, fehler: nein }); neuBerechnen('todo'); return; }
       var s = daneben(), da = {}; umziehen(s); (LISTEN.todo || []).forEach(function (x) { da[x.id] = 1; });
       Object.keys(werte).forEach(function (id) { s[id] = Object.assign({}, s[id], werte[id]); Object.keys(s[id]).forEach(function (k) { if (s[id][k] === null) delete s[id][k]; }); });
       Object.keys(s).forEach(function (id) { if (LISTEN.todo && !da[id] || !Object.keys(s[id]).length) delete s[id]; }); cacheSchreiben('plan', s); neuBerechnen('todo'); ok();
     });
   }
   function neu(text, felder) {   // To-do anlegen und gleich einplanen. Gibt die Nummer zurück, unter der es sich wiederfindet (id oder cid)
-    var d = { aktion: 'liste_neu', name: 'todo', text: text, genau: true }, w = {}; listeAktion(d); if (GAST) { einreihen({ aktion: 'liste_plan', name: 'todo', id: d.tmp, felder: felder }); neuBerechnen('todo'); } else { w[d.tmp] = felder; schreiben(w); } return d.tmp;
+    var d = { aktion: 'liste_neu', name: 'todo', text: text, genau: true }, w = {}; listeAktion(d); if (ganz()) { einreihen({ aktion: 'liste_plan', name: 'todo', id: d.tmp, felder: felder }); neuBerechnen('todo'); } else { w[d.tmp] = felder; schreiben(w); } return d.tmp;
   }
-  function gelernt() { return cacheLesen('gelernt') || {}; }
-  function mitnehmen(name, x, nummer) { var f = felderVon(x); if (GAST && Object.keys(f).length) einreihen({ aktion: 'liste_plan', name: name, id: nummer, felder: f }); }   // gelöscht und zurückgeholt (extras.js)
+  // Der nächste freie Platz für eine einzelne Aufgabe: heute, sonst morgen, spätestens am Tag der Frist. → Promise mit „2026-12-16T16:20“ oder null
+  function platz(id) {
+    return holen(plusTage(new Date(), 1)).then(function (d) {
+      var x = d.aufgaben.filter(function (a) { return a.id === id; })[0]; if (!x) return null; var j = new Date(), frist = x.bis && P.lies(x.bis), fest = d.aufgaben.filter(function (a) { return a.id !== id && !a.erledigt && (P.lies(a.plan) || {}).uhr; }).map(function (a) { var s = P.lies(a.plan).d; return { id: a.id, titel: a.text, start: s, ende: new Date(+s + (a.dauer || P.schaetze(a.text, gelernt())) * 6e4) }; });
+      for (var i = 0; i < 2; i++) {
+        var tag = plusTage(tagAnfang(j), i); if (i && frist && tag > frist.d) return null; var u = umfeld(d.termine, i ? tag : j, 2);
+        var p = P.plane({ jetzt: i ? tag : j, termine: u.termine.concat(fest), meide: u.meide, wunsch: u.wunsch, gelernt: gelernt(), regeln: window.apMit ? apMit.zeiten() : null, aufgaben: [Object.assign({}, x, { plan: undefined })] }), da = p.plan.filter(function (y) { return y.id === id; })[0]; if (da) return da.start;
+      } return null;
+    });
+  }
+  function gelernt() { return gemerktLesen('gelernt') || {}; }
+  function mitnehmen(name, x, nummer) { var f = felderVon(x); if (ganz() && Object.keys(f).length) einreihen({ aktion: 'liste_plan', name: name, id: nummer, felder: f }); }   // gelöscht und zurückgeholt (extras.js)
   function alsTermine(l) { return (l || []).map(function (t) { return { id: t.id, titel: t.titel, start: new Date(t.start), ende: new Date(t.ende || t.start), ganz: !!t.ganz, nurErinnern: !!window.apNurErinnern && apNurErinnern(t), farbe: katFarbe(t) }; }); }
   function holen(am) {   // am: Tag, um den es geht. Ohne Angabe heute und morgen
     var h = tagAnfang(new Date()), n = am ? Math.max(2, Math.min(44, Math.round((tagAnfang(am) - h) / 864e5) + 2)) : 2;
@@ -33,10 +53,13 @@
       LISTEN.todo ? null : ladeListe('todo')
     ]).then(function (x) { return { termine: alsTermine(x[0]), aufgaben: todos().filter(function (a) { return !/^neu-/.test(a.id); }) }; });
   }
+  function stand() { return LISTEN.todo && HEUTE && HEUTE.tag === tagSchluessel(tagAnfang(new Date())) ? { termine: alsTermine(HEUTE.termine), aufgaben: todos().filter(function (a) { return !/^neu-/.test(a.id); }) } : null; }   // heute und morgen, wie es gerade auf dem Schirm steht
+  function umfeld(termine, von, n, ohneArbeit) { return window.apGedaechtnis ? apGedaechtnis.umfeld(termine, von, n, ohneArbeit) : { termine: termine }; }   // Wege, Vorbereitung, Arbeitszeit, freie Abende (gedaechtnis.js)
   function eingabe(r, d) {
     var w = r.w, h = r.hand, dauern = h.dauer || {};
     var ab = w.ab ? P.lies(w.ab).d : undefined, bis = w.bis ? P.lies(w.bis).d : null, j = new Date(), tag = bis || ab; if (tag && tagAnfang(tag) > j) j = ab && gleicherTag(ab, tag) ? ab : tagAnfang(tag);   // geht es um einen anderen Tag, rechnet der Planer von dort aus
-    return { jetzt: j, ab: ab, bis: w.bis ? P.lies(w.bis).d : undefined, termine: d.termine, gelernt: gelernt(), regeln: window.apMit ? apMit.zeiten() : null, fest: h.fest, weg: h.weg, dazu: h.dazu,
+    var u = umfeld(d.termine, j, 2, w.krank);
+    return { jetzt: j, ab: ab, bis: w.bis ? P.lies(w.bis).d : undefined, termine: u.termine, meide: u.meide, wunsch: u.wunsch, vorrang: u.vorrang, gelernt: gelernt(), regeln: window.apMit ? apMit.zeiten() : null, fest: h.fest, weg: h.weg, dazu: h.dazu,
       aufgaben: d.aufgaben.map(function (a) { return dauern[a.id] ? Object.assign({}, a, { dauer: dauern[a.id] }) : a; }) };
   }
 
@@ -47,6 +70,7 @@
     if (a && a.teile) return { teile: a.teile, vorschau: ['licht', a.teile.length + ' Sachen', a.teile.join(' · ')] };
     if (a && a.karte) return { vorschau: ['kal', 'Ich mache dir einen Vorschlag'], holen: function () { return Promise.resolve(LISTEN.todo ? 0 : ladeListe('todo')).then(function () { return a.karte.lern && window.apLernen ? apLernen.mehrere(a.karte) : 0; }).then(function () { return { typ: 'vorschlag', text: a.karte.text, notiz: a.karte.notiz || '', v: a.karte.v }; }); } };
     if (!w) return null; offen = todos().some(function (a) { return !a.erledigt; });
+    if (!offen && LISTEN.todo && window.apKopfFrage && /^(verschlafen|kraft|plan)$/.test(w.anlass || '') && !(w.bis || w.ab && w.anlass === 'plan') && !heuteNoch()) return apKopfFrage(/krank/i.test(s) ? 'krank' : w.anlass);   // AP kennt noch nichts vom Tag: erst fragen, dann planen
     if (w.was === 'plan' && w.anlass !== 'plan' && !offen && !(HEUTE && HEUTE.termine.some(function (t) { return !t.ganz && new Date(t.ende || t.start) > new Date() && gleicherTag(new Date(t.start), new Date()); }))) return null;
     if (w.was === 'jetzt') return { vorschau: ['uhr', 'Ich schaue, was jetzt passt'], holen: function () { return jetztAntwort(w.min); } };
     return { vorschau: ['kal', 'Ich plane deinen Tag'], holen: function () {
@@ -56,6 +80,7 @@
       });
     } };
   };
+  function heuteNoch() { return !!HEUTE && HEUTE.termine.some(function (t) { return !t.ganz && new Date(t.ende || t.start) > new Date() && gleicherTag(new Date(t.start), new Date()); }); }
   function rechne(r, d) { r.v = P.varianten(Object.assign(eingabe(r, d), { art: r.w.art })); r.i = Math.min(r.i, r.v.length - 1); r.am = Date.now(); r.text = kopf(r); }
   function aendert(p) { return p.nicht.length > 0 || p.morgen.length > 0 || p.plan.some(function (x) { return x.art !== 'bleibt'; }); }
   function kopf(r) {
@@ -92,7 +117,8 @@
   }
   function festeZeile(t) {
     var z = el('div', 'p-zeile p-fest'), w = el('span', 'p-was'), f = katFarbe(t), jetzt = P.zeitText(new Date()); if (f) z.style.setProperty('--kat', f);
-    w.append(el('b', null, t.titel), el('small', null, t.start <= jetzt ? 'läuft gerade, bis ' + t.ende.slice(11) : (t.knapp ? 'beginnt schon vorher, ' : 'bleibt, ') + 'bis ' + t.ende.slice(11))); z.append(el('span', 'wann', t.start.slice(11)), w); return z;
+    var los = t.start > jetzt && window.apGedaechtnis ? apGedaechtnis.wegText({ titel: t.titel, start: P.lies(t.start).d }) : '';   // der Weg ist eingerechnet, also steht auch da, wann man los muss
+    w.append(el('b', null, t.titel), el('small', null, t.start <= jetzt ? 'läuft gerade, bis ' + t.ende.slice(11) : (t.knapp ? 'beginnt schon vorher, ' : 'bleibt, ') + 'bis ' + t.ende.slice(11) + (los ? ' · ' + los : ''))); z.append(el('span', 'wann', t.start.slice(11)), w); return z;
   }
   function zeile_(b, r, x, art) {
     var fertig = r.stand === 'gilt', z = el(fertig ? 'div' : 'button', 'p-zeile' + (art ? ' p-' + art : '')), w = el('span', 'p-was'), war = art || x.art === 'bleibt' ? '' : vorher(x), klein = el('small'), warum = /^(Passt in die freie Zeit|Nächste freie Lücke|War für heute gedacht)$/.test(x.grund) ? '' : x.grund;   // Selbstverständliches bleibt weg
@@ -140,29 +166,38 @@
     var p = r.v[r.i], werte = {}, alt = {}, morgen = P.tagText(plusTage(P.lies(p.am).d, 1)), da = {}; todos().forEach(function (x) { da[x.id] = x; });
     function setze(id, f) { var x = da[id]; if (!x || x.erledigt) return; Object.keys(f).forEach(function (k) { var war = x[k] === undefined ? null : x[k]; if (war === f[k]) return; (werte[id] = werte[id] || {})[k] = f[k]; (alt[id] = alt[id] || {})[k] = war; }); }
     p.plan.forEach(function (x) { setze(x.id, { plan: x.start }); }); p.morgen.forEach(function (x) { setze(x.id, { plan: morgen }); }); Object.keys(r.hand.dauer || {}).forEach(function (id) { setze(id, { dauer: r.hand.dauer[id] }); lerne(da[id], r.hand.dauer[id]); });
+    if (window.apGedaechtnis) p.plan.forEach(function (x) { if (x.hand && da[x.id]) { var d = P.lies(x.start).d; apGedaechtnis.sah('zeit', x.text, d.getHours() * 60 + d.getMinutes()); } });   // nur, was du selbst dorthin gelegt hast
     sperre(b, true); haptik(true); r.alt = alt; r.stand = 'gilt'; zeichne(b, r); speichern(); G.welle(b);
     schreiben(werte).catch(function (e) { delete r.stand; speichern(); zeichne(b, r); toast(e && e.text ? G.rein(e.text) : 'Das hat nicht geklappt. Es ist alles wie vorher.'); });
   }
   function zurueck(b, r) { haptik(); r.stand = 'zurueck'; speichern(); zeichne(b, r); schreiben(r.alt || {}).catch(function () { r.stand = 'gilt'; speichern(); zeichne(b, r); toast('Das hat nicht geklappt. Der Plan gilt noch.'); }); }
   function sperre(b, an) { [].forEach.call(b.querySelectorAll('.knoepfe'), function (k) { k.inert = an; }); }
-  function lerne(x, min) { if (!x || window.apMit && !apMit.regeln().lernen) return; var g = gelernt(), k = P.schluessel(x.text); if (!k) return; g[k] = { min: min, text: x.text.slice(0, 60), am: tagSchluessel(new Date()) }; cacheSchreiben('gelernt', g); }   // nur, was du selbst gesagt hast
+  function lerne(x, min) { if (x && window.apGedaechtnis) apGedaechtnis.sah('dauer', x.text, min); if (!x || window.apMit && !apMit.regeln().lernen) return; var g = gelernt(), k = P.schluessel(x.text); if (!k) return; g[k] = { min: min, text: x.text.slice(0, 60), am: tagSchluessel(new Date()) }; gemerktSchreiben('gelernt', g); }   // nur, was du selbst gesagt hast
 
   // ── Was schaffe ich jetzt noch? ──
   function jetztAntwort(min) { return holen().then(function (d) { return Object.assign({ typ: 'jetzt', min: min || null, am: Date.now() }, jetztRechne(d, min)); }); }
   function jetztRechne(d, min) {
-    var j = P.jetztNoch({ jetzt: new Date(), min: min, termine: d.termine, aufgaben: d.aufgaben, gelernt: gelernt(), regeln: window.apMit ? apMit.zeiten() : null }), bis = j.danach && j.frei !== null && (!min || j.frei < min) && j.frei < 240 && j.danach.start.slice(0, 10) === P.tagText(new Date()) ? 'Bis ' + j.danach.start.slice(11) + ' hast du ' : 'Du hast ', zeit = j.frei !== null && j.frei < 240 ? P.spanne(j.frei) : '';
-    j.text = j.laeuft ? 'Gerade läuft ' + j.laeuft.titel + '. Frei bist du ab ' + j.laeuft.ende.slice(11) + '.' : j.frei !== null && j.frei < 5 ? j.danach && j.danach.start.slice(0, 10) === P.tagText(new Date()) ? 'Gleich um ' + j.danach.start.slice(11) + ' ist ' + j.danach.titel + '. Da lohnt nichts Neues mehr.' : 'Für heute reicht es. Mach Feierabend.'
-      : !j.offen ? 'Auf deiner Liste ist nichts offen. Mach Pause, die hast du dir verdient.' : !j.vorschlaege.length ? 'In ' + zeit + ' passt keins von deinen To\u2011dos. Mach lieber eine Pause.' : zeit ? bis + zeit + ' Das passt:' : 'Damit kannst du anfangen:';
+    var tag = P.tagText(new Date()), u = umfeld(d.termine, new Date(), 2), j = P.jetztNoch({ jetzt: new Date(), min: min, vorrang: u.vorrang, termine: u.termine.filter(function (t) { return !t.gemerkt || t.start > new Date(); }), aufgaben: d.aufgaben, gelernt: gelernt(), regeln: window.apMit ? apMit.zeiten() : null }), n = j.danach && j.danach.start.slice(0, 10) === tag ? j.danach : null, v = j.vorschlaege, zeit = j.frei < 240 ? P.spanne(j.frei) : '';
+    var nah = n && zeit && (!min || j.frei < min), bis = nah ? 'Bis ' + (n.los || n.start).slice(11) + ' hast du ' + zeit + (n.los ? ' Dann machst du dich für „' + n.titel + '“ fertig.' : '') : 'Du hast ' + zeit;
+    j.text = j.laeuft ? 'Gerade läuft ' + j.laeuft.titel + '. Frei bist du ab ' + j.laeuft.ende.slice(11) + '.' : j.frei < 5 ? n ? n.los ? 'Um ' + n.start.slice(11) + ' ist ' + n.titel + '. Mach dich jetzt fertig.' : 'Gleich um ' + n.start.slice(11) + ' ist ' + n.titel + '. Da lohnt nichts Neues mehr.' : 'Für heute reicht es. Mach Feierabend.'
+      : !j.offen ? 'Auf deiner Liste ist nichts offen. Mach Pause, die hast du dir verdient.' : !v.length ? 'In ' + zeit + ' passt keins von deinen To\u2011dos. Mach lieber eine Pause.' : (zeit ? bis + ' ' : '') + empfehlung(v);
     return j;
+  }
+  // Eine Empfehlung statt einer Auswahl: womit anfangen, was danach noch passt
+  function empfehlung(v) {
+    var e = '„' + v[0].text + '“', rest = v.slice(1).map(function (x) { return '„' + x.text + '“'; });
+    return rest.length ? 'Fang mit ' + e + ' an. Danach ' + (rest.length > 1 ? 'passen noch ' : 'passt noch ') + rest.join(' und ') + '.' : 'Nimm dir ' + e + ' vor.';
   }
   function jetztKarte(b, r, alt) {
     G.satz(b, r.text); if (alt === true) { if (r.vorschlaege.length) b.append(el('p', 'neben', r.vorschlaege.map(function (x) { return x.text; }).join(', '))); return; }
     var stand = {}, box = el('div', 'karte plan'); todos().forEach(function (x) { stand[x.id] = x; });
-    r.vorschlaege.forEach(function (x) {
+    r.vorschlaege.forEach(zeile); if ((r.statt || []).length) { box.append(el('div', 'p-kopf', 'Oder stattdessen')); r.statt.forEach(zeile); }
+    function zeile(x) {
       var z = el('div', 'p-zeile p-mit' + (stand[x.id] && stand[x.id].erledigt ? ' erledigt' : '')), h = el('button', 'haken'), w = el('span', 'p-was'); h.type = 'button'; h.append(ico('haken')); h.setAttribute('role', 'checkbox'); h.setAttribute('aria-label', x.text); h.setAttribute('aria-checked', z.classList.contains('erledigt'));
       h.onclick = function () { var an = !z.classList.contains('erledigt'); haptik(an); z.classList.toggle('erledigt', an); h.setAttribute('aria-checked', an); listeAktion({ aktion: 'liste_ab', name: 'todo', id: x.id }); };
       w.append(el('b', null, x.text), el('small', null, hinweis(x) + (x.grund ? ' · ' + x.grund : ''))); z.append(h, w); box.append(z);
-    });
+    }
+    (r.gross || []).forEach(function (x) { if (box.children.length) box.append(el('div', 'p-fuss', 'Dafür reicht es gerade nicht: ' + x.text + ' (' + hinweis(x) + ')')); });
     if (box.children.length) b.append(box);
     if (r.laeuft || !r.offen || r.frei !== null && r.frei < 5) return;
     var kn = el('div', 'knoepfe p-zeiten'); kn.setAttribute('role', 'group'); kn.setAttribute('aria-label', 'Wie viel Zeit hast du?');
@@ -212,10 +247,11 @@
     var rest = offen.length - 5; if (rest > 0) { var m = el('button', 'l-fuss'); m.type = 'button'; m.append(el('span', null, 'Noch ' + rest + (rest === 1 ? ' weiteres' : ' weitere')), el('b', null, 'Öffnen')); m.onclick = function () { zeigeAnsicht('todo'); }; box.append(m); }
   }
   var geplant = false; function bald() { if (geplant) return; geplant = true; requestAnimationFrame(function () { geplant = false; heuteZeigen(); }); }
-  var altZahlen = window.zahlen; window.zahlen = zahlen = function (name) { var r = altZahlen.apply(this, arguments); if (name === 'todo') { if (!GAST) todos(); bald(); if (window.apMit) apMit.bald(); } return r; };
+  setTimeout(hinueber, 1500);   // die Antwort vom Start kann vor dieser Datei da gewesen sein
+  var altZahlen = window.zahlen; window.zahlen = zahlen = function (name) { var r = altZahlen.apply(this, arguments); if (name === 'todo') { if (!GAST) { todos(); hinueber(); } bald(); if (window.apMit) apMit.bald(); } return r; };
   document.addEventListener('ap-monate', bald);   // ein neuer oder verschobener Termin kann auf eine geplante Aufgabe fallen
   setInterval(function () { if (!document.hidden) heuteZeigen(); }, 60000); document.addEventListener('visibilitychange', function () { if (!document.hidden) bald(); });
 
-  window.apPlan = { neu: neu, gelernt: gelernt, holen: holen, zeichneHeute: function () { bild = ''; bald(); }, karte: karte, felder: felder, jetzt: jetztKarte, punkte: punkte, todos: todos, schreiben: schreiben, mitnehmen: mitnehmen, spanne: P.spanne, schaetze: P.schaetze };
+  window.apPlan = { stand: stand, fristen: ganz, jetztAntwort: function () { return jetztAntwort(); }, platz: platz, neu: neu, gelernt: gelernt, holen: holen, zeichneHeute: function () { bild = ''; bald(); }, karte: karte, felder: felder, jetzt: jetztKarte, punkte: punkte, todos: todos, schreiben: schreiben, mitnehmen: mitnehmen, spanne: P.spanne, schaetze: P.schaetze };
   bald(); [].forEach.call(document.querySelectorAll('#chat .msg'), function (b) { if (b.apSpaeter) b.apSpaeter(); });   // der Verlauf stand schon, bevor diese Datei da war
 })();

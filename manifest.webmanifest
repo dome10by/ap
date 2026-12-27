@@ -50,6 +50,30 @@
       ]
     },
     {
+      "name": "Was schaffe ich jetzt?",
+      "short_name": "Jetzt",
+      "url": "./?tu=jetzt",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kopf leeren",
+      "short_name": "Kopf leeren",
+      "url": "./?tu=kopf",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Einkaufsliste",
       "short_name": "Einkauf",
       "url": "./?v=einkauf",
@@ -97,5 +121,23 @@
   ],
   "launch_handler": {
     "client_mode": "focus-existing"
+  },
+  "share_target": {
+    "action": "./teilen",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "bild",
+          "accept": [
+            "image/*"
+          ]
+        }
+      ]
+    }
   }
 }

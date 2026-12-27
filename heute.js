@@ -39,11 +39,12 @@
     los = neu('section'); los.id = 'los'; var karte = neu('div', 'flaeche'), kopfE = neu('div', 'abschnitt'), sehen = neu('button', null, 'Beispiele ›');
     [['Morgen um 16 Uhr zum Friseur', function (w) { var f = katFarbe({ titel: 'Friseur' }); if (f) w.style.setProperty('--kat', f); w.append(neu('i', 'l-teil'), neu('b', null, '16:00')); }],
      ['Milch, Brot und Äpfel kaufen', function (w) { ['Milch', 'Brot', 'Äpfel'].forEach(function (x) { var f = neu('span', 'fassung klein'); f.append(apSymbole.bild(x)); w.append(f); }); }],
-     ['To-do: Paket zur Post bringen', function (w) { w.append(neu('i', 'los-kreis')); }]].forEach(function (x) {
+     ['Oma wird Samstag 80', function (w) { var f = katFarbe({ titel: 'Geburtstag' }); if (f) w.style.setProperty('--kat', f); w.append(neu('i', 'l-teil'), neu('b', null, 'Sa')); }]].forEach(function (x) {
       var b = neu('button', 'los-zeile'), w = neu('span', 'los-wird'); b.type = 'button'; w.setAttribute('aria-hidden', 'true'); x[1](w); b.append(neu('span', null, '„' + x[0].replace(/-/g, '\u2011') + '“'), w); b.onclick = function () { haptik(); apSchreib(x[0]); }; karte.append(b);
     });
     sehen.type = 'button'; sehen.setAttribute('aria-label', 'Erst mit Beispielen umsehen'); sehen.onclick = function () { haptik(); sehen.disabled = true; apGast.starten('probe').then(function () { location.replace(location.pathname); }, function (e) { sehen.disabled = false; toast(e.text || 'Das hat nicht geklappt. Versuch es nochmal.'); }); };
-    kopfE.append(neu('h2', null, 'Probier einen Satz'), sehen); los.append(kopfE, karte); kacheln.before(los);
+    kopfE.append(neu('h2', null, 'Probier einen Satz'), sehen); var viel = neu('button', 'los-viel'); viel.type = 'button'; viel.append(neu('span', null, 'Zu viel im Kopf? '), neu('b', null, 'Alles auf einmal loswerden')); viel.onclick = function () { haptik(); zeigeAnsicht('chat'); senden('Kopf leeren'); };
+    los.append(kopfE, karte, viel); kacheln.before(los);
   }
   // ── AP behalten ── Nach dem ersten eigenen Eintrag schlägt AP einmal vor, auf den Home-Bildschirm zu ziehen. Weggetippt kommt das nicht wieder, der Weg steht weiter in den Einstellungen
   var heim = null;
@@ -57,7 +58,7 @@
   }
   window.addEventListener('ap-behalten', function () { behalten(); });
   // Unterwegs in den Beispielen steht der Weg zum eigenen AP immer da
-  if (probe) { var schild = neu('button', 'g-schild'); schild.type = 'button'; schild.append(neu('span', null, 'Beispiele'), neu('b', null, 'Selbst anfangen')); schild.onclick = function () { haptik(); schild.disabled = true; apGast.selbst().then(function () { schild.disabled = false; }); }; vorn.append(schild); }
+  if (probe) { var schild = neu('button', 'g-schild'); schild.type = 'button'; schild.append(neu('span', null, 'Beispiele'), neu('b', null, 'Selbst anfangen')); schild.onclick = function () { haptik(); schild.disabled = true; apGast.selbst().then(function () { schild.disabled = false; }); }; vorn.append(schild); var ps = document.createElement('script'); ps.src = 'probe.js'; document.head.appendChild(ps); }
 
   // ── Licht ── Von „Heute“ bis „Chat“ wandert das Leitlicht rechts hinunter bis hinter die Eingabe, das Gegenlicht links hinauf.
   var licht = new apGlas.Licht($('buehne'), [
@@ -111,7 +112,7 @@
     if (GAST) weiter(ab, 1); else { while (i < 40 && (l = ausGeraet(plusTage(TAG.tag0, i++))) && !erster(l)); da(erster(l)); }
   }
   function wannDanach(t) { return (t.start < plusTage(TAG.tag0, 2) ? 'morgen' : t.start < plusTage(TAG.tag0, 7) ? t.start.toLocaleDateString('de-DE', { weekday: 'long' }) : t.start.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })) + (t.ganz ? '' : ' um ' + uhrzeit(t.start)); }
-  function zumTag(d) { gewaehlt = tagAnfang(d); monat = new Date(d.getFullYear(), d.getMonth(), 1); kalUmschalten('monat'); zeigeAnsicht('kal'); setTimeout(apTagZeigen, 420); }   // erst steht der Kalender, dann rückt der Termin ins Bild
+  function zumTag(d) { gewaehlt = tagAnfang(d); monat = new Date(d.getFullYear(), d.getMonth(), 1); kalUmschalten('monat'); zeigeAnsicht('kal'); setTimeout(apTagZeigen, 420); } window.apZumTag = zumTag;   // erst steht der Kalender, dann rückt der Termin ins Bild
 
   // ── Die große Uhrzeit ──
   function schreibe() {
@@ -121,6 +122,7 @@
       c = t.start >= TAG.tag1 ? 'Morgen' : laeuft ? 'Läuft gerade' : t.ende <= jetzt ? 'Vorbei' : TAG.naechster && t.t.id === TAG.naechster.t.id ? 'Als Nächstes' : 'Heute';
       d = laeuft ? bisText(t.start, t.ende) : t.start > jetzt && t.start < TAG.tag1 ? abstand(t.start - jetzt) : t.ende > t.start ? bisText(t.start, t.ende) : ''; neben = dazu(t, t.start >= TAG.tag1 ? TAG.morgige : TAG.heutige, laeuft ? jetzt : t.start);
     } else { a = uhrzeit(jetzt); b = ganz ? ganz.titel : TAG.da ? 'Alles ruhig' : 'Dein Tag'; c = 'Jetzt'; d = ganz ? 'Heute, ganztägig' : danach ? 'Als Nächstes: ' + wannDanach(danach) + ' ' + danach.titel : TAG.da ? !gesucht ? '' : 'Heute und morgen steht nichts ' + (TAG.heutige.length ? 'mehr ' : '') + 'an' : offline ? 'Keine Verbindung' : 'Termine werden geladen …'; }
+    if (t && window.apGedaechtnis) { var los = apGedaechtnis.los({ titel: t.titel, start: t.start }, jetzt); if (los) d = d ? d + ', ' + los : los.charAt(0).toUpperCase() + los.slice(1); }   // „in 1 Std., los um 17:30“: rechnet mit deinem Weg
     bild(a, b, c, d + neben);
     ruhig = t ? null : ganz || danach; haupt.disabled = !t && !ruhig; vorn.classList.toggle('vorbei', c === 'Vorbei');
     var morgen = !!t && t.start >= TAG.tag1, amTag = morgen ? TAG.morgige : TAG.heutige.filter(function (x) { return !x.ganz; });
@@ -252,7 +254,7 @@
       stand = { start: start, ende: ende };
       var tag = start && !isNaN(start) ? tagAnfang(start) : null, istHeute = tag && gleicherTag(tag, TAG.tag0) && TAG.da;
       if (!tag || !bekannt(tag)) { e.hidden = true; return; }
-      var da = (istHeute ? TAG.heutige : kalenderTag(tag)).filter(function (t) { return !t.ganz && t.t.id !== ohne && !(+t.start === +start && (t.t.vorlaeufig || t.titel === name)); }), stoss = nurErinnern ? null : da.filter(function (t) { return t.start < ende && t.ende > start && !apNurErinnern(t.t); })[0]; e.hidden = false;
+      var da = (istHeute ? TAG.heutige : kalenderTag(tag)).filter(function (t) { return !t.ganz && t.t.id !== ohne && !(+t.start === +start && (t.t.vorlaeufig || t.titel === name)); }), stoss = nurErinnern ? null : da.filter(function (t) { return t.start < ende && t.ende > start && !apNurErinnern(t.t) && !/geburtstag|jahrestag|hochzeitstag/i.test(t.titel); })[0]; e.hidden = false;
       l.zeige({ tag: tag, termine: punkte(da).concat({ id: 'neu', start: start, ende: ende, farbe: katFarbe({ titel: name }) }), aktiv: 'neu', neu: 'neu', jetzt: istHeute ? new Date() : null }); e.classList.toggle('stoss', !!stoss);
       setze(satz, stoss ? 'Überschneidet sich mit „' + stoss.titel + '“, ' + uhrzeit(stoss.start) + ' bis ' + uhrzeit(stoss.ende) : nurErinnern ? '' : da.length ? 'Passt, der Zeitraum ist frei' : 'An dem Tag steht sonst nichts an');
     } };

@@ -137,6 +137,22 @@
     zu.onclick = function () { weggeklickt(true); hinweis(); };
     heute.parentNode.insertBefore(hinweisBox, heute);
   }
+  // ── Nachfragen auch als Mitteilung ── nur mit AP-Konto und nur, wenn Mitteilungen auf diesem Gerät an sind. Die Regeln stehen unter „Mitdenken“ und gelten für das ganze Konto
+  var fragenAn = null, geheim = false, meldeUhr = 0; try { fragenAn = localStorage.getItem('ap_push_fragen') === '1'; geheim = localStorage.getItem('ap_push_geheim') === '1'; } catch (e) {}
+  function fragenKann() { var d = dienst(); return !!(d && d.regeln && an()); }
+  function fragenMerken(ja, still) { fragenAn = ja; geheim = still; try { localStorage.setItem('ap_push_fragen', ja ? '1' : ''); localStorage.setItem('ap_push_geheim', still ? '1' : ''); } catch (e) {} }
+  function regelSatz() { var r = apMit.regeln(); return { fragen: !!fragenAn && r.dran && r.was !== 'termine', privat: geheim, von: r.von, bis: r.bis, warten: r.warten, am_tag: r.amTag }; }
+  function fragenMelden(jetzt) { clearTimeout(meldeUhr); if (!fragenKann() || !window.apMit) return Promise.resolve(false); return new Promise(function (ok) { meldeUhr = setTimeout(function () { dienst().regeln(regelSatz()).then(function (r) { ok(!!r && r.ok); }, function () { ok(false); }); }, jetzt ? 0 : 800); }); }
+  function fragenSeite(s) {
+    if (!fragenKann()) { if (dienst() && dienst().regeln) s.append(el('div', 'hinweisleise', 'Als Mitteilung geht das auch. Schalte dafür zuerst „Erinnerungen als Mitteilung“ ein.')); return; }
+    function schalter(id, name, klein, war, fn) { var l = el('label', 'schul-schalter'), t = el('span', null, name), c = el('input'); t.append(el('small', null, klein)); c.type = 'checkbox'; c.id = id; c.checked = war; c.onchange = function () { haptik(); var ja = c.checked; c.disabled = true; fn(ja); fragenMelden(true).then(function (gut) { c.disabled = false; if (!gut) { fn(!ja); c.checked = !ja; toast('Das hat gerade nicht geklappt. Versuch es nochmal.'); } else if (id === 'fragenPush') apMit.seite(); }); }; l.append(t, c); s.append(l); }
+    schalter('fragenPush', 'Auch als Mitteilung', 'Wenn AP zu ist. Nie in der Ruhezeit, mit mindestens 90 Minuten Abstand, und mehreres kommt zusammen.', !!fragenAn, function (ja) { fragenMerken(ja, geheim); });
+    schalter('fragenGeheim', 'Auf dem Sperrbildschirm ohne Namen', 'Dann steht dort nur „Eine Aufgabe ist noch offen“. Gilt auch für Termine.', geheim, function (ja) { fragenMerken(!!fragenAn, ja); });
+  }
+  window.apFragen = { an: function () { return !!fragenAn && fragenKann(); }, seite: fragenSeite, melden: function () { return fragenMelden(); } };
+  // Woanders abgehakt? Dann verschwindet auch die Karte auf diesem Gerät, sobald AP offen ist
+  function kartenWeg() { if (document.hidden || !navigator.serviceWorker || !fragenAn) return; navigator.serviceWorker.getRegistration().then(function (reg) { return reg && reg.getNotifications ? reg.getNotifications({ tag: 'ap-frage' }) : []; }).then(function (l) { l.forEach(function (n) { n.close(); }); }).catch(function () {}); }
+  document.addEventListener('visibilitychange', kartenWeg); setTimeout(kartenWeg, 3000);
   function ausschalten() {
     if (laeuft) return;
     weggeklickt(true);   // bewusst ausgeschaltet: nicht nachfragen

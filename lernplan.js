@@ -19,7 +19,7 @@
   // Wie viel Platz hat ein Tag? Freie Minuten am Stück nach Schule und Terminen, abzüglich dessen, was dort schon geplant ist
   function tagBild(d, k) {
     var schule = (k.schule || {})[d.getDay()], z = k.zeiten || {}, ab = Math.max(schule && schule.length ? AB_SCHULE : AB_FREI, z.von || 0), bis = Math.min(z.bis || 21 * 60, 21 * 60), a = new Date(+d), e = new Date(+d); a.setHours(0, ab); e.setHours(0, bis); if (k.jetzt > a) a = new Date(+k.jetzt + 15 * MIN);
-    var l = (k.termine || []).filter(function (t) { return !t.ganz && !t.nurErinnern && new Date(t.ende || t.start) > a && new Date(t.start) < e; }).map(function (t) { return [+new Date(t.start) - 15 * MIN, +new Date(t.ende || t.start) + 15 * MIN]; }).sort(function (x, y) { return x[0] - y[0]; }), pos = +a, frei = 0, laengste = 0;
+    var l = (k.termine || []).filter(function (t) { return !t.ganz && !t.nurErinnern && new Date(t.ende || t.start) > a && new Date(t.start) < e; }).map(function (t) { return [+new Date(t.start) - Math.max(t.vor || 0, 15) * MIN, +new Date(t.ende || t.start) + Math.max(t.nach || 0, 15) * MIN]; }).concat((k.meide || []).filter(function (m) { return m.e > a && m.a < e; }).map(function (m) { return [+m.a, +m.e]; })).sort(function (x, y) { return x[0] - y[0]; }), pos = +a, frei = 0, laengste = 0;
     l.concat([[+e, +e]]).forEach(function (t) { var n = Math.max(0, Math.min(t[0], +e) - pos) / MIN; if (n >= 15) { frei += n; laengste = Math.max(laengste, n); } pos = Math.max(pos, t[1]); });
     var da = (k.aufgaben || []).filter(function (x) { return !x.erledigt && x.plan && String(x.plan).slice(0, 10) === tt(d); }), lern = 0; da.forEach(function (x) { var n = x.dauer || 30; frei -= n; if (LERN.test(x.text)) lern += n; });
     return { d: d, frei: frei, laengste: Math.min(laengste, frei), lern: lern, ab: a };
@@ -49,7 +49,7 @@
   }
   // Übersicht: kommende Prüfungen mit dem Stand der Einheiten
   function stand(o) {
-    return (o.pruefungen || []).map(function (x) { var l = (o.aufgaben || []).filter(function (a) { return a.zu === x.zu || a.bis && String(a.bis).slice(0, 10) === tt(new Date(x.am)) && a.text.indexOf(x.fach + ':') === 0; }); return { fach: x.fach, titel: x.titel, am: x.am, zu: x.zu, alle: l.length, fertig: l.filter(function (a) { return a.erledigt; }).length, tage: abstand(o.jetzt, new Date(x.am)) }; });
+    return (o.pruefungen || []).map(function (x) { var l = (o.aufgaben || []).filter(function (a) { return a.zu === x.zu && !/ einpacken$/.test(a.text) || a.bis && String(a.bis).slice(0, 10) === tt(new Date(x.am)) && a.text.indexOf(x.fach + ':') === 0; }); return { fach: x.fach, titel: x.titel, am: x.am, zu: x.zu, alle: l.length, fertig: l.filter(function (a) { return a.erledigt; }).length, tage: abstand(o.jetzt, new Date(x.am)) }; });
   }
   var A = { plan: plan, ausweich: ausweich, stand: stand, fachAus: fachAus, einheiten: einheiten, LERN: LERN };
   if (typeof module !== 'undefined' && module.exports) module.exports = A; else wurzel.ApLernplan = A;

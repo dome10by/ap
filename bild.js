@@ -51,7 +51,9 @@
     var arbeit = oeffnen(datei).then(vorbereiten).then(function (c) {
       melde('laden', 0); return programm(function (n) { if (!aus) melde('laden', n); }).then(function () {
         if (aus) throw fehler('stopp'); return new Promise(function (ok, nein) { Tesseract.createWorker('deu', 1, { workerPath: ORT + 'worker.min.js', corePath: ORT + 'tesseract-core-simd-lstm.js', langPath: ORT, workerBlobURL: false, cacheMethod: 'none', gzip: true, errorHandler: nein, logger: function (m) { if (!aus && m.status === 'recognizing text') melde('lesen', m.progress); } }).then(ok, nein); }).catch(function () { throw fehler('laden'); });
-      }).then(function (l) { if (aus) { l.terminate(); throw fehler('stopp'); } leser = l; melde('lesen', 0); return l.setParameters(Object.assign({ tessedit_pageseg_mode: '6', user_defined_dpi: '200' }, apBild.versuch || {})); }).then(function () { return leser.recognize(c, {}, { text: false, blocks: true }); }).then(function (r) { c.width = c.height = 0; return zusammen(r.data); });
+      }).then(function (l) { if (aus) { l.terminate(); throw fehler('stopp'); } leser = l; melde('lesen', 0); if (aus) throw fehler('stopp'); return l.setParameters(Object.assign({ tessedit_pageseg_mode: '6', user_defined_dpi: '200' }, apBild.versuch || {})); }).then(function () { return new Promise(function (ok, nein) { c.toBlob(function (x) { if (x) x.arrayBuffer().then(ok, nein); else nein(fehler('bild')); }, 'image/png'); }); })
+        // fertige Bytes statt der Leinwand: Sonst bereitet das Leseprogramm sie erst selbst auf, und wer in dem Moment abbricht, bekommt einen Fehler
+        .then(function (x) { if (aus) throw fehler('stopp'); return leser.recognize(new Uint8Array(x), {}, { text: false, blocks: true }); }).then(function (r) { c.width = c.height = 0; return zusammen(r.data); });
     });
     uhr = setTimeout(function () { if (ab) ab(fehler('zeit')); }, ZEIT); var fertig = Promise.race([arbeit, weg]);
     function auf() { clearTimeout(uhr); aus = true; if (leser) leser.terminate(); leser = null; } fertig.then(auf, auf); arbeit.catch(function () {}); return { fertig: fertig, stopp: stopp };

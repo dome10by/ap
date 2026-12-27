@@ -197,8 +197,9 @@
     var s = document.createElement('span'), t = WETTER[String(zeichen || '').replace(/\uFE0F/g, '')]; s.className = 'sy'; s.setAttribute('aria-hidden', 'true');
     if (t) { farben(); s.innerHTML = '<svg viewBox="0 0 32 32">' + male(t) + '</svg>'; } else s.textContent = zeichen || ''; return s;
   }
+  function zeichen(n) { var s = document.createElement('span'); s.className = 'sy'; s.setAttribute('aria-hidden', 'true'); farben(); s.innerHTML = '<svg viewBox="0 0 32 32">' + male(BILD[n]) + '</svg>'; return s; }   // ein Bild nach seinem Namen
   function eigen(name) { var s = document.createElement('span'); s.className = 'sy'; s.setAttribute('aria-hidden', 'true'); farben(); s.innerHTML = '<svg viewBox="0 0 32 32">' + male(EIGEN[name]) + '</svg>'; return s; }
-  var api = { tat: tat, TUN: TUN, wetter: wetter, WETTER: WETTER, eigen: eigen, EIGEN: EIGEN, bild: bild, name: name, buchstabe: buchstabe, namen: Object.keys(BILD), male: male, BILD: BILD };
+  var api = { zeichen: zeichen, tat: tat, TUN: TUN, wetter: wetter, WETTER: WETTER, eigen: eigen, EIGEN: EIGEN, bild: bild, name: name, buchstabe: buchstabe, namen: Object.keys(BILD), male: male, BILD: BILD };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   wurzel.apSymbole = api;
 })(typeof window !== 'undefined' ? window : this);

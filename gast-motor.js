@@ -131,7 +131,7 @@ function apMorgenMail() {}
 function apOrt_() { return null; }
 function apOrtName_() { return ''; }
 function apWetter_() { return []; }
-var AP_VERSION = 6;   // 6: eigener Siri-Code, mehr Alltagssätze, Datensicherung, 5: „Milch einkaufen“ ohne Zeit, 4: Push-Erinnerungen, 3: Stapel + Heute mitschicken (Tempo), Widget, Ziele/Gewohnheiten
+var AP_VERSION = 7;   // 7: Dauer, Frist und geplante Zeit am To-do, Ende eines Termins ändern, 6: eigener Siri-Code, mehr Alltagssätze, Datensicherung, 5: „Milch einkaufen“ ohne Zeit, 4: Push-Erinnerungen, 3: Stapel + Heute mitschicken (Tempo), Widget, Ziele/Gewohnheiten
 function apMitWiederholung(fn, nurLimit) {
   var warte = [300, 1000];
   for (var i = 0; ; i++) {
@@ -452,7 +452,7 @@ function apGlatt(s) {
   t = t.replace(/^((?:\S+\s+){2,}\S+?)[\s,.!]+(?:(?:bitte|und|unbedingt)\s+)*da?ran\s+denken$/i, '$1').replace(/^(?:ich\s+)?(?:glaube?|denke|fürchte),?\s+(?=(?:ich|wir)\s+(?:brauche?n?|muss|müssen)\s)/i, '');
   return apTakt(t).replace(apRe('(\\S)[ ,.!]+(?:und )?erinner\\S* (?:mich|uns)(?: (?:bitte|auch|noch|daran|rechtzeitig))*$'), '$1');   // erinnert wird an jeden Termin
 }
-var AP_VIELLEICHT = apRe('(?:^|\\s)(?:vielleicht|evtl\\.?|eventuell|möglicherweise|wahrscheinlich|vermutlich|irgendwann|mal (?:schauen|sehen|gucken)(?:,? ob)?)(?=[\\s,]|$)|^(?:(?:wir|ich|man) könnten?|(?:könnten|sollen|sollten|wollen) wir|wir sollten|lass(?:t)? uns|(?:ich|wir) würden? gerne?|(?:ich|wir) (?:überlegen?|weiß|wissen)(?: noch)?(?: nicht)?,?(?: ob (?:ich|wir))?|(?:wie w[äa]r|was hältst du)[^,]*?(?: mit| wenn wir| davon)) (?:(?:mal|nicht|doch|auch|wieder) )*');
+var AP_VIELLEICHT = apRe('(?:^|\\s)(?:vielleicht|vllt\\.?|vlt\\.?|vielleich|evtl\\.?|eventuell|möglicherweise|wahrscheinlich|vermutlich|irgendwann|mal (?:schauen|sehen|gucken)(?:,? ob)?)(?=[\\s,]|$)|^(?:(?:wir|ich|man) könnten?|(?:könnten|sollen|sollten|wollen) wir|wir sollten|lass(?:t)? uns|(?:ich|wir) würden? gerne?|(?:ich|wir) (?:überlegen?|weiß|wissen)(?: noch)?(?: nicht)?,?(?: ob (?:ich|wir))?|(?:wie w[äa]r|was hältst du)[^,]*?(?: mit| wenn wir| davon)) (?:(?:mal|nicht|doch|auch|wieder) )*');
 function apUnsicher(s, frage) {
   var m, z, w, T = '(heute|morgen|übermorgen|' + AP_WOCHENTAGE.join('|') + ')';
   if (/^(?:trag|erinner|denk|vergiss|merk|sag|was(?!\s+hältst)|wann|wie(?!\s+w[äa]r)|wo|wer|warum)/i.test(s)) return null;
@@ -1737,7 +1737,7 @@ function apListeLesen(name) {
   var roh = PropertiesService.getScriptProperties().getProperty('AP_LISTE_' + name);
   try { return roh ? JSON.parse(roh) : []; } catch (x) { return []; }
 }
-var AP_LISTE_MAX_BYTES = typeof AP_AUF_GERAET === 'undefined' ? 8000 : 400000, AP_LISTE_MAX = typeof AP_AUF_GERAET === 'undefined' ? 150 : 2000;
+var AP_LISTE_MAX_BYTES = typeof AP_AUF_GERAET === 'undefined' ? 8000 : 900000, AP_LISTE_MAX = typeof AP_AUF_GERAET === 'undefined' ? 150 : 5000;
 function apBytes_(t) { return unescape(encodeURIComponent(t)).length; }
 function apListeSchreiben(name, liste) {
   apTuer_();
@@ -1760,7 +1760,7 @@ function apListeAendern(name, fn) {
 }
 function apPlanFelder_(x, w) {
   var zeit = function (t) { return typeof t === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d)?$/.test(t); };
-  var ok = { dauer: function (n) { return typeof n === 'number' && n % 1 === 0 && n >= 5 && n <= 600; }, bis: zeit, plan: zeit, wichtig: function (j) { return j === true; }, zu: function (t) { return typeof t === 'string' && t.length > 0 && t.length <= 120; } };
+  var ok = { dauer: function (n) { return typeof n === 'number' && n % 1 === 0 && n >= 5 && n <= 600; }, bis: zeit, plan: zeit, frag: zeit, wichtig: function (j) { return j === true; }, zu: function (t) { return typeof t === 'string' && t.length > 0 && t.length <= 120; } };
   Object.keys(ok).forEach(function (k) {
     if (!w || !Object.prototype.hasOwnProperty.call(w, k)) return;
     if (w[k] === null || w[k] === false) delete x[k]; else if (ok[k](w[k])) x[k] = w[k];
@@ -1868,6 +1868,7 @@ function apApi(d) {
         ev.setAllDayDates(n, new Date(n.getFullYear(), n.getMonth(), n.getDate() + tage));
       } else ev.setTime(n, new Date(n.getTime() + dauer));
     }
+    if (d.dauer && !ev.isAllDayEvent()) ev.setTime(ev.getStartTime(), new Date(ev.getStartTime().getTime() + Math.max(5, Math.min(1440, Number(d.dauer) || 30)) * 60000));
     if (d.vorher) apErinnerungen(ev, ev.getStartTime(), d.vorher, true);
     return { typ: 'geaendert', text: 'Gespeichert! ✨', termin: apEvJson(ev) };
   }

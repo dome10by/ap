@@ -34,7 +34,7 @@
 
   // ── Listen und Hausaufgaben ──
   function hin(n, id) {   // zur Liste, die Zeile rückt in die Mitte und leuchtet kurz auf
-    blattZu(); zeigeAnsicht(n);
+    blattZu(); zeigeAnsicht(n); if (window.apListeBis) apListeBis(n, id);
     setTimeout(function () { var z = [].filter.call(document.querySelectorAll('#l-' + n + ' .eintrag'), function (e) { return e.dataset.id === String(id); })[0]; if (!z || !z.offsetParent) return; z.scrollIntoView({ block: 'center', behavior: apBew.ruhig() ? 'auto' : 'smooth' }); z.classList.add('gefunden'); setTimeout(function () { z.classList.remove('gefunden'); }, 1800); }, 120);
   }
   function listenHier(q) {

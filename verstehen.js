@@ -10,7 +10,7 @@
   'use strict';
   var THEMA = 18e5, GERADE = 6e5;   // so lange bleibt ein Gespräch beim Thema, so lange gilt etwas als eben erst eingetragen
   var TAG = /\s(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende|nächste\s+woche|in\s+\S+\s+(tag|tagen|woche|wochen))\s|\d{1,2}\.\d{1,2}\.|\d{1,2}\.?\s+(jan|feb|mär|apr|mai|jun|jul|aug|sep|okt|nov|dez)/i;
-  var UHR = /\d{1,2}:\d{2}|(^|\s)\d{1,2}\.\d{2}(\s|$)|\d{1,2}\s*(uhr|h\s)|\s(um|gegen|ab)\s+\S|halb\s+\S|viertel|abends|abend|morgens|nachmittags|mittags|früh/i;
+  var UHR = /\d{1,2}:\d{2}|(^|\s)\d{1,2}\.\d{2}(\s|$)|\d{1,2}\s*(uhr|h\s)|\s(um|gegen|ab)\s+\S|halb\s+\S|kurz\s+(?:vor|nach)\s+\d|viertel|abends|abend|morgens|nachmittags|mittags|früh/i;
   var WANN = '(?:heute|morgen|übermorgen|(?:am |nächsten |diesen |kommenden |am kommenden )?(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|(?:am |dieses |nächstes )?wochenende|(?:diese|nächste|kommende) woche|am \\d{1,2}\\.\\s*(?:\\d{1,2}\\.?|[a-zä]+)?)(?: (?:früh|vormittag|mittag|nachmittag|abend))?';
   var ZAHL = '(\\d+(?:[.,]5)?|einer? halben?|eine|einen|ein|ne|zwei|drei|vier|fünf|sechs|zehn|fünfzehn|zwanzig|dreißig|vierzig|fünfundvierzig|anderthalb|eineinhalb|halbe)', EINHEIT = '(minuten|minute|min|viertelstunde|dreiviertelstunde|stunden|stunde|std|h|tage|tag|wochen|woche)', WEIT = '(nach hinten|später|nach vorne?|vor|früher|eher|zurück)';
   var MONAT = 'januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember';
@@ -39,6 +39,12 @@
     var schritt = 0;
     for (var i = VERLAUF.length - 1; i >= 0; i--) {
       var v = VERLAUF[i], r = v.r, alt = Date.now() - v.zeit; if (alt > THEMA) break; if (v.wer !== 'ap' || !r) continue; if (!r.frage) schritt++;
+      if (r.bezug && r.bezug.id) return { t: aktuell(r.bezug), eben: schritt === 1, serie: !!r.bezug.serie, gesagt: '' };   // geändert, aber als Satz beantwortet (bezug.js)
+      if (r.typ === 'sortiert' && r.v && r.v.stand) {   // Kopf leeren (kopf.js)
+        var dr = r.v.stand === 'gilt' && r.drin || [], au = r.v.stand === 'gilt' ? r.v.liste.filter(function (x) { return x.art === 'todo' && !x.aus; }).map(function (x) { return x.text; }) : [];
+        if (dr.length && (nurTermin || !au.length)) return dr.length === 1 ? { t: aktuell(dr[0]), eben: schritt === 1, serie: !!dr[0].serie, gesagt: '' } : { mehrere: dr.map(aktuell) }; if (au.length && !nurTermin) return { sachen: au, name: 'todo', frisch: alt < GERADE }; if (!au.length && !dr.length) return null; continue;
+      }
+      if (r.sache && !nurTermin) return { sachen: r.sache.neu, name: r.sache.name, frisch: alt < GERADE };
       if (r.typ === 'text' && /abgesagt|wieder raus|komplett raus|wieder von der Liste/.test(r.text || '')) return null;
       if (r.typ === 'eingetragen' && !r.weg && r.id) return { t: aktuell({ id: r.id, titel: r.titel, start: r.start, ende: r.ende || new Date(+new Date(r.start) + 18e5).toISOString(), ganz: !!r.ganz, serie: !!r.serie, vonAP: true }), frisch: alt < GERADE, eben: schritt === 1, serie: !!r.serie, gesagt: i ? VERLAUF[i - 1].text || '' : '' };
       if (r.typ === 'geaendert' && !r.weg && r.termin) return { t: aktuell(r.termin), eben: schritt === 1, gesagt: '' };
@@ -59,15 +65,15 @@
       var n = 0, r = ' ' + s + ' '; if (new Date(t.start) <= new Date()) return;
       (String(t.titel).toLowerCase().match(/[a-zäöüß0-9-]{3,}/g) || []).forEach(function (x) {
         if (k.indexOf(x) < 0 || /^(?:mit|bei|beim|für|und|der|die|das|den|dem|eine?n?|zum|zur|von|vom|hat|ist|nach|auf|termin|uhr|heute|morgen)$/.test(x)) return;
-        var q = re('(\\s)(?:(?:zu[mr]?|beim?|der|die|das|den|dem|vom|mein\\S*|unser\\S*) )*' + x + '(?:e?s|n|-?termins?)?(?=[\\s,])'); if (q.test(r)) { n++; r = r.replace(q, '$1'); }
+        var q = re('(\\s)(?:(?:zu[mr]?|beim?|der|die|das|den|dem|vom|mein\\S*|unser\\S*) )*' + x + '(?:e?s|n|-?(?:termins?|arbeit|klausur|klassenarbeit|schulaufgabe|prüfung|test|stunde|training))?(?=[\\s,])'); if (q.test(r)) { n++; r = r.replace(q, '$1'); }
       });
       if (n > best) { best = n; l = []; rest = klar(r.replace(/\s,/g, ' ')); } if (n && n === best) l.push(t);
     });
     return best ? { l: l, rest: rest } : null;
   }
 
-  // ── Zeitangaben ── Der Parser entscheidet: Bleibt als Titel nur das angehängte X übrig, stand sonst nichts da
-  function nurZeit(w, ab) { var e = lies(w + ' X', ab); return e && !e.fehler && e.titel === 'X' && !e.vorher ? e : null; }
+  // ── Zeitangaben ── Der Parser entscheidet: Bleibt als Titel nur das angehängte Qq übrig, stand sonst nichts da
+  function nurZeit(w, ab) { var e = lies(w + ' Qq', ab); return e && !e.fehler && e.titel === 'Qq' && !e.vorher ? e : null; }   // nicht „X“: „halb 8 X“ liest der Parser als „8 x“, also als Menge
   function zeitArt(w) { var n = ' ' + (typeof apNormalisieren === 'function' ? apNormalisieren(w) : w) + ' '; return { tag: TAG.test(n), uhr: UHR.test(n.replace(/\d{1,2}\.\d{1,2}\.(\d{2,4})?/g, ' ')) }; }
   function neuerStart(t, w) {   // wie beim Verschieben im Google-Teil: nur Uhrzeit = gleicher Tag, nur Tag = gleiche Uhrzeit
     var alt = new Date(t.start), a = zeitArt(w), e; if (/^\d{1,2}$/.test(w)) { w = 'um ' + w; a.uhr = true; } if (!a.tag && !a.uhr) return null;
@@ -81,8 +87,8 @@
   }
 
   // ── Korrektur ── „Nein, doch lieber um 17 Uhr“, „Mach 18 Uhr draus“, „Nicht 16, sondern 17 Uhr“
-  var ACH = /^(?:(?:nein|nee|ne|nö|doch|ach|äh|ähm|hm|oh|ups|sorry|moment|warte|halt|stopp|quatsch|falsch|mist|entschuldigung|korrektur)(?:[\s,.!…-]+|$))+/i;
-  var LIEBER = re('^(?:(?:doch|lieber|besser|erst|schon|eher|bitte|stattdessen|ich meinte|ich meine|ich wollte sagen|sagen wir|mach(?: (?:es|ihn|das))?|machen wir|nimm|es ist|er ist|das ist) )+');
+  var ACH = /^(?:(?:nein|nee|ne|nö|doch|ach|äh|ähm|hm|oh|ups|sorry|moment|warte|halt|stopp|quatsch|falsch|mist|entschuldigung|korrektur|(?:ich\s+habe?\s+mich|habe?\s+(?:ich\s+)?mich|da\s+habe?\s+ich\s+mich)\s+(?:vertan|geirrt|vertippt|verschrieben|verlesen|verguckt)|das\s+(?:war|ist)\s+falsch|mein\s+fehler)(?:[\s,.!…-]+|$))+/i;
+  var LIEBER = re('^(?:(?:doch|lieber|besser|erst|schon|eher|bitte|stattdessen|ich meinte|ich meine|ich wollte sagen|sagen wir|mach(?: (?:es|ihn|das|daraus|draus|da))?|machen wir|nimm|es ist|er ist|das ist) )+');
   var DRAUS = re(' (?:draus|daraus|bitte|stattdessen|lieber|doch|meinte ich|meine ich|machen|nehmen|verschieben|verlegen|legen|ist besser|passt besser|wäre besser|geht auch)$');
   function kern(s) { var r = s.replace(ACH, ''), v; do { v = r; r = r.replace(LIEBER, '').replace(DRAUS, '').replace(/^nicht\s.+?,?\s+sondern\s+/i, ''); } while (r !== v); return r; }
   function eindeutig(b) {   // doppelt eingetragen (gleicher Name, gleiche Zeit) ist einer, sonst fragt AP im Kreis
@@ -90,13 +96,22 @@
     return !l ? b : l.length > 1 ? { mehrere: l } : { t: l[0], serie: !!l[0].serie };
   }
   function verschieben(b, w, ohneRichtung) {   // der Termin von eben soll woandershin. w: „17 Uhr“, „eine Stunde später“, „Freitag um 9“
-    b = eindeutig(b); if (b.mehrere) return welchen(b.mehrere, function (n) { return 'Verschieb ' + n + (/^\s*(?:um\s+)?\S+\s*(?:min|stund|std|tag|woche)/i.test(w) ? ' um ' : ' auf ') + w.replace(/^(um|auf|nach)\s+/i, ''); });
+    b = eindeutig(b); if (b.mehrere && b.mehrere.every(function (t) { return t.serie && t.id === b.mehrere[0].id; })) return einmal(b.mehrere, w, ohneRichtung); if (b.mehrere) return welchen(b.mehrere, function (n) { return 'Verschieb ' + n + (/^\s*(?:um\s+)?\S+\s*(?:min|stund|std|tag|woche)/i.test(w) ? ' um ' : ' auf ') + w.replace(/^(um|auf|nach)\s+/i, ''); });
     var t = b.t, um = spanne(w, ohneRichtung), n = um ? null : neuerStart(t, w); if (!um && !n) return null;
-    if (b.serie) return antwort('Das ist eine Serie. Schreib erst „Doch nicht“ und dann den ganzen Satz neu.');
+    if (b.serie && !b.genannt) return antwort('Das ist eine Serie. Schreib erst „Doch nicht“ und dann den ganzen Satz neu.'); if (b.serie) return einmal([t], w, ohneRichtung);
     if (t.ganz && (!um || um % 1440)) { if (!n || zeitArt(w).uhr) return antwort('Ganztägige Termine verschiebe ich nur um ganze Tage.'); n.setHours(0, 0); }
     var alt = new Date(t.start), neu = n || (um % 1440 ? new Date(+alt + um * 6e4) : new Date(alt.getFullYear(), alt.getMonth(), alt.getDate() + um / 1440, alt.getHours(), alt.getMinutes()));
     if (+neu === +alt) return antwort('Steht schon ' + tag(alt) + (t.ganz ? '' : ' um ' + uhr(alt)) + '.'); if (neu <= new Date()) return antwort('Das wäre schon vorbei. Sag mir eine Zeit, die noch kommt.');
     return { termin: t, um: Math.round((neu - alt) / 6e4), neu: neu, vorschau: vorschau(t.titel, neu, 'statt ' + (neu.toDateString() === alt.toDateString() ? uhr(alt) : tag(alt) + (neu.getHours() * 60 + neu.getMinutes() === alt.getHours() * 60 + alt.getMinutes() ? '' : ' um ' + uhr(alt)))) };
+  }
+  // Ein einzelner Tag aus einer Serie: Alle anderen bleiben unberührt, und AP sagt es dazu
+  function einmal(l, w, ohneRichtung) {   // w: wohin. Ohne w fällt der Tag aus
+    var a = w && zeitArt(w), z = a && a.tag && nurZeit(a.uhr ? w : w + ' um 12 Uhr'), t = z && l.filter(function (x) { return new Date(x.start).toDateString() === z.start.toDateString(); })[0] || l[0], alt = new Date(t.start), um = w ? spanne(w, ohneRichtung) : 0, n = !w ? null : um ? new Date(+alt + um * 6e4) : neuerStart(t, w), wort = tag(alt), frei = { aktion: 'loeschen', id: t.id, start: t.start };
+    if (w && !n) return null; if (n && +n === +alt) return antwort('Steht schon ' + wort + ' um ' + uhr(alt) + '.'); if (n && n <= new Date()) return antwort('Das wäre schon vorbei. Sag mir eine Zeit, die noch kommt.');
+    return { vorschau: w ? vorschau(t.titel, n, 'nur dieses eine Mal') : ['muell', '<b>' + sicher(t.titel) + '</b> nur ' + wort], danach: BEZUG.frisch, holen: function () { return api(w ? { aktion: 'aendern', id: t.id, start: t.start, neuStart: n.toISOString() } : frei).then(function (r) {
+      if (w ? !r || r.typ !== 'geaendert' : !r || !/\braus\b|abgesagt/.test(r.text || '')) return r; if (w) return { typ: 'text', text: '„' + t.titel + '“ ist nur dieses Mal ' + tag(n) + ' um ' + uhr(n) + ' Uhr. Alle anderen bleiben, wie sie sind.', bezug: Object.assign({}, r.termin, { serie: false }) };
+      return { typ: 'text', text: '„' + t.titel + '“ fällt ' + wort + ' aus. Alle anderen bleiben stehen.' };
+    }); } };
   }
   function absagen(b, w) { b = eindeutig(b); return b.mehrere ? welchen(b.mehrere, function (n) { return 'Sag ' + n + ' ab'; }) : { termin: b.t, weg: true, serie: b.serie, vorschau: ['muell', '<b>' + sicher(b.t.titel) + '</b> ' + (w || 'löschen')] }; }
   function welchen(l, satz) { return fragen('Welchen meinst du?', l.slice(0, 4).map(function (t) { var d = new Date(t.start); return satz(t.titel + ' ' + (typeof apWannKurz === 'function' ? apWannKurz(d, new Date()).replace(/ \d{2}:\d{2}$/, '') : '') + (t.ganz ? '' : ' um ' + uhr(d))); })); }
@@ -189,10 +204,10 @@
       if ((m = s.match(re('^(?:und )?was (?:war|hatte|habe?|haben|gab es|stand|ging)(?: (?:ich|wir))?(?: (?:denn|so|alles))* (gestern|vorgestern|letzte woche)(?: (?:so|los|an|vor|gemacht|alles))*$')))) return gewesen(m[1].toLowerCase());
       function was(t) { return { text: 'Was steht ' + (/^(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende)/i.test(t) ? 'am ' : '') + t.replace(/^(diesen|dieses|kommenden|am\s+kommenden)\s+/i, 'am ') + ' an?' }; }
     },
-    // „Friseur dauert doch eine Stunde“: Die Dauer lässt sich nur neu eintragen
+    // „Friseur dauert doch eine Stunde“
     function (s) {
       var m = s.match(re('^(.+?) (?:dauert|geht) (?:(?:doch|jetzt|nur|aber|wohl|etwa|ungefähr) )*(\\S+ (?:min\\S*|std\\S*|stunden?))(?: lang)?$')), g = m && gemeint(m[1]), t = g && g.l.length === 1 && g.l[0], n = t && t.titel; if (!t || t.ganz || t.serie) return;
-      return fragen('Die Dauer kann ich nicht ändern, aber den Termin neu eintragen.', ['Sag ' + n + ' ab und trag ' + n + ' am ' + am(new Date(t.start)) + ' für ' + m[2] + ' ein']);
+      return (g = spanne(m[2], true)) && window.apBezug && g >= 5 && g <= 1440 ? apBezug.laenge(t, g, BEZUG) : undefined;
     },
     // „Um wie viel Uhr muss ich zum Friseur?“, „Wann muss ich morgen los?“, „Geht Freitag 15 Uhr?“, „Welcher Wochentag ist der 24.12.?“, „Wie viele Tage bis Weihnachten?“
     function (s, frage) {
@@ -270,7 +285,7 @@
     if (m && !/(?:gekauft|besorgt|nicht\s+(?:\S+\s+)?vergessen)$/.test(s) && (hat ? !NOCH_OFFEN.test(s) : offen && s.split(' ').length > 1 && s.split(' ').length < 9 && !ESSBAR.test(s) && !/(?:^|\s)(?:wird|werden|soll|muss)\s/i.test(s))) {
       // Steht es als To-do da, ist es jetzt erledigt: „Müll rausgebracht“
       x = (LISTEN.todo || []).filter(function (l) { var w = String(l.text).toLowerCase().split(' '), t = w.pop(); return !l.erledigt && (m[1].replace(/ge(?=[a-zäöüß]{2,}(?:t|en)$)/, '').charAt(0) === t.charAt(0) || m[1] === 'gemacht') && w.some(function (y) { return y.length > 2 && (' ' + s.toLowerCase() + ' ').indexOf(' ' + y + ' ') >= 0; }); });
-      return x.length === 1 && (!hat || /^(?:ich|wir|habe?)\s/i.test(s)) ? { text: x[0].text + ' erledigt' } : gefuehl(s);
+      return x.length === 1 && (!hat || /^(?:ich|wir|habe?)\s|\shabe?n?\s+(?:ich|wir)\s/i.test(s)) ? { text: x[0].text + ' erledigt' } : gefuehl(s);
     }
     if (re('^(?:ich|wir) komme?n? (?:(?:heute|morgen|wohl|leider|etwas|ein bisschen) )*(?:später|früher|nicht)$').test(s)) return gefuehl(s);
     if (re('^(?:(?:ich|wir) wünsche?n? (?:dir|euch) )?(?:(?:noch )?einen |ein )?schöne[ns]? ' + TAGWORT + '(?: (?:noch|dir|euch|auch))*$').test(s)) return antwort('Danke, dir auch.');
@@ -457,6 +472,7 @@
         m = wannWort(w); d = m && nurZeit(m); l = (g ? g.l : bekannt()).filter(function (t) { return new Date(t.start) > new Date() && (!d || new Date(t.start).toDateString() === d.start.toDateString()); }); if (!g && !d) return;
         if (!g) { w = weiter(klar(s.replace(weg, ' ').replace(m, ' ').replace(/(^|\s)(?:wird|wurde|ist|hat|leider|am|der|die|das|den|termin)(?=\s|$)/gi, ' '))).replace(/-?termin$/i, ''); return w && w.split(' ').length < 4 ? l.length ? fragen('„' + gross(w) + '“ finde ich da nicht. Meinst du einen davon?', l.slice(0, 4).map(function (t) { return 'Sag ' + t.titel + ' ' + m.replace(/^am\s+/i, '') + ' ab'; })) : antwort(gross(tag(d.start)) + ' steht kein Termin „' + gross(w) + '“ im Kalender.') : undefined; }
         if (!l.length) return antwort(gross(tag(d.start)) + ' steht „' + g.l[0].titel + '“ nicht im Kalender. Eingetragen ist es ' + tag(new Date(g.l[0].start)) + '.');
+        if (weg.test(w) && l[0].serie && l.every(function (t) { return t.id === l[0].id; })) return d || l.length === 1 && !re('(?:^|\\s)(?:immer|ganz|komplett|für immer|ab jetzt)(?=\\s|$)').test(w) ? einmal(l) : fragen('„' + l[0].titel + '“ steht regelmäßig drin. Nur das nächste Mal oder ganz?', [l[0].titel + ' fällt ' + tag(new Date(l[0].start)) + ' aus', 'Lösche alle ' + l[0].titel]);
         if (weg.test(w)) return absagen(l.length > 1 ? { mehrere: l } : { t: l[0], serie: !!l[0].serie });
         return mehrAls(m ? w.replace(m, ' ') : w, ' ich wir ap du kann können schaffe schaffen will wollen gehe gehen brauche brauchen möchte komme kommen muss müssen doch leider nicht nicht mehr kein keine keinen es das klappt geht wird was am zum zur den da hin leider mehr habe zeit ').length ? undefined : fragen('Soll ich „' + l[0].titel + '“ absagen oder verschieben?', ['Sag ' + l[0].titel + ' ab', 'Verschieb ' + l[0].titel + ' um 1 Woche']);
       }
@@ -464,7 +480,7 @@
       if (!g || !/(?:^|\s)(?:doch|lieber|erst|besser|jetzt|nun|schon|ist|wird|wurde|soll|auf|vorziehen|ver(?:schieb|leg|schob)\S*|schieb\S*|lege?n?|mache?n?|änder\S*|setze?n?|später|früher|eher|hinten|vorne?)(?=\s|$)/i.test(w)) return;
       if ((m = w.match(re('(?:^|\\s)(?:um )?(' + ZAHL + '\\s*' + EINHEIT + '(?: ' + WEIT + ')?)(?=\\s|$)'))) && (m[4] || /schieb|verleg/i.test(w))) z = m[1] + (m[4] ? '' : ' später'); else if ((m = !/(?:^|\s)(?:gleiche|selbe)/i.test(w) || re(WT).test(w) ? null : w.match(/(?:^|\s)(?:(?:auf|in)\s+(?:die\s+|der\s+)?)?(über)?nächste\s+woche(?=\s|$)/i))) z = m[1] ? 'zwei Wochen später' : 'eine Woche später';
       w = (m ? w.replace(m[0], ' ') : w).replace(/(?:^|\s)(?:du|bitte|mal|doch|lieber|erst|schon|besser|jetzt|nun|ver(?:schieb|leg|schob)\S*|schiebe?n?|lege?n?|gelegt|mache?n?|änder\S*|setze?n?|ist|sind|wird|wurde|soll|muss|kann|kannst|können|wir|ich|ihn|leider|spontan|worden|werden|auf|den|die|das|der|gleiche[rn]?|selbe[rn]?|(?:uhr)?zeit|zur|um(?=\s+eine?\s))(?=\s|$)/gi, ' ').trim();
-      return z && w ? undefined : verschieben(g.l.length > 1 ? { mehrere: g.l } : { t: g.l[0], serie: !!g.l[0].serie }, z || w) || undefined;
+      return z && w ? undefined : verschieben(g.l.length > 1 ? { mehrere: g.l } : { t: g.l[0], serie: !!g.l[0].serie, genannt: true }, z || w) || undefined;
     },
     // „Auf die To-do-Liste: Fenster putzen“
     function (s) {
@@ -655,11 +671,21 @@
     w = l.map(function (t) { var e = lies(t); return e && e.titel || t; }); z = w.every(function (t) { return t === w[0]; });
     return { teile: l, vorschau: ['licht', '<b>' + (z ? sicher(w[0]) : l.length + ' Sachen') + '</b>', z ? l.length + ' Einträge' : w.join(' · ')] };
   }
+  // Was bezug.js von hier braucht
+  var BEZUG = { re: re, ZAHL: ZAHL, EINHEIT: EINHEIT, bezug: bezug, bekannt: bekannt, letzte: letzte, fragtNach: fragtNach, gemeint: gemeint, kern: kern, spanne: spanne, nurZeit: nurZeit, neuerStart: neuerStart, zeitArt: zeitArt, fragen: fragen, antwort: antwort, welchen: welchen, absagen: absagen, verschieben: verschieben, vorschau: vorschau, sicher: sicher, uhr: uhr, zwei: zwei, tag: tag, wannWort: wannWort, lies: lies, tut: tut, fristen: function () { return !!(window.apPlan && apPlan.fristen && apPlan.fristen()); }, termine: termine, freieZeit: freieZeit, neu: function (t, f) { if (window.apPlan && apPlan.neu) apPlan.neu(t, f); }, feierabend: function (d) { return window.apGedaechtnis && apGedaechtnis.feierabend ? apGedaechtnis.feierabend(d) : null; },
+    api: function (d) { return api(d); }, frisch: function () { if (typeof aktualisieren === 'function') aktualisieren(); }, rueck: function (t, f) { if (window.apRueck) apRueck(t, f); },
+    todos: function (name) { return name === 'todo' && window.apPlan ? apPlan.todos() : LISTEN[name] || []; }, planen: function (w) { return window.apPlan ? apPlan.schreiben(w) : Promise.reject(new Error('kein Plan')); } };
   function verstehe(satz, tiefe) {
-    var n = !tiefe && typeof apNebenfrage === 'function' && apNebenfrage(klar(satz)); if (n) satz = n; var s = klar(satz), frage = /\?\s*$/.test(satz), roh = n ? '' : s; tiefe = tiefe || 0; if (s.length < 2 || s.length > 400 || typeof parseEintrag !== 'function') return null;
+    var z, n = !tiefe && typeof apNebenfrage === 'function' && apNebenfrage(klar(satz)); if (n) satz = n; var s = klar(satz), frage = /\?\s*$/.test(satz), roh = n ? '' : s; tiefe = tiefe || 0; if (s.length < 2 || s.length > 400 || typeof parseEintrag !== 'function') return null;
     if (!/[a-zäöüß0-9]/i.test(s)) return { text: 'ok' };   // nur ein 👍
     if (!tiefe) s = glatt(s) || s;
+    if (!tiefe && sollich() && /\d|halb|viertel/i.test(s) && zeitArt(fragtNach().satz).uhr && nurZeit(z = /^\d{1,2}$/.test(kern(s)) ? 'um ' + kern(s) : kern(s))) return { text: (!zeitArt(z).tag && wannWort(fragtNach().satz) || '') + ' ' + z };   // „Und was soll ich eintragen?“ – „Ne, lieber 16 Uhr“: eine neue Zeit, kein Name
     if (!tiefe) fest = /^trag\s+ein:/i.test(s);   // schon bestätigt, nicht noch einmal fragen
+    z = !tiefe && !n && !sollich() && window.apZuhoeren && apZuhoeren(s, frage, BEZUG); if (z && z.bezug && window.apBezug) z = apBezug(z.text, false, BEZUG, z.text); if (z) return z.nochmal ? verstehe(z.text, 1) || z : z;   // „Ich mache heute Überstunden“, „Ist das gespeichert?“ (zuhoeren.js)
+    z = !tiefe && !n && !sollich() && window.apBezug && apBezug(s, frage, BEZUG, klar(satz)); if (z) return z.nochmal ? verstehe(z.text, 1) || z : z;   // „Den anderen Termin“, „Erinnere mich eine Stunde vorher“ (bezug.js)
+    if (!tiefe && !n && !sollich() && window.apMerkSatz && (n = apMerkSatz(satz))) return n;   // „Ich brauche 25 Minuten zur Schule“ (gedaechtnis.js)
+    if (!tiefe && !sollich() && window.apTagSatz && (n = apTagSatz(roh || s))) return n;   // „Was ist heute wichtig?“, „Feierabend“ (begleiter.js)
+    if (!tiefe && !sollich() && window.apWochenSatz && (n = apWochenSatz(roh || s))) return n;   // „Plane meine Woche“ (woche.js)
     if (!tiefe && !sollich() && window.apPlanSatz && (n = apPlanSatz(roh || s))) return n;   // „Ich hab verschlafen“ (planen.js)
     var bitte = umgestellt(s), l = REGELN.concat(ALLTAG), v, k = !tiefe && !sollich() && typeof apKannNicht === 'function' && apKannNicht(bitte || s), u = !tiefe && (k && k.art === 'schule' && kannNicht(k) || (bitte || !frage) && !sollich() && zerlegt(bitte || s) || k && kannNicht(k, s) || !bitte && unsicher(s, frage)); if (u) return u;
     u = bitte || !sollich() && umgeformt(s, frage); if (u && u !== s && tiefe < 3) return verstehe(u + (frage && !bitte ? '?' : ''), tiefe + 1) || { text: u };
@@ -668,6 +694,6 @@
   var zuletzt = null;   // die Vorschau hat den Satz beim Tippen schon verstanden, Absenden soll nicht nochmal nachdenken
   window.apVerstehen = function (satz) {
     var l = VERLAUF[VERLAUF.length - 1], jetzt = Date.now(); satz = String(satz || '').trim();
-    if (!zuletzt || zuletzt.satz !== satz || zuletzt.l !== l || jetzt - zuletzt.z > 2000 || jetzt < zuletzt.z) zuletzt = { satz: satz, l: l, z: jetzt, v: verstehe(satz) }; return zuletzt.v;
+    if (!zuletzt || zuletzt.satz !== satz || zuletzt.l !== l || jetzt - zuletzt.z > 2000 || jetzt < zuletzt.z || zuletzt.da !== window.apBezug) zuletzt = { satz: satz, l: l, z: jetzt, da: window.apBezug, v: window.apKopfSatz && apKopfSatz(satz) || verstehe(satz) }; return zuletzt.v;
   };
 })();

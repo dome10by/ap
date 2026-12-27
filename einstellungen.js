@@ -11,9 +11,10 @@
     ['aussehen', 'Erscheinungsbild', 'farbe', 'Farben und Schrift'],
     ['mitteilungen', 'Mitteilungen', 'glocke', 'Erinnerungen und Tagesplan'],
     ['kalender', 'Kalender', 'kal', 'Feiertage und Farben'],
-    ['mitdenken', 'Mitdenken', 'uhr', 'Vorschläge, Nachfragen, Gedächtnis'],
+    ['mitdenken', 'Mitdenken', 'uhr', 'Vorschläge und Nachfragen'],
+    ['gedaechtnis', 'Gedächtnis', 'fest', 'Was AP sich gemerkt hat'],
     ['schule', 'Schule', 'schule', 'Stundenplan und Hausaufgaben'],
-    ['widget', 'Widget und Siri', 'widget', 'Home‑Bildschirm und Stimme'],
+    ['widget', 'Schnellzugriff', 'widget', 'Einfügen, Teilen, Widget und Siri'],
     ['sicherung', 'Datensicherung', 'sicherung', 'Eine Kopie zum Aufheben'],
     ['sicherheit', 'Sicherheit', 'schild', 'Anmeldung, AP‑Link, Abmelden'],
     ['freunde', 'Freunde einladen', 'leute', 'Wer ein Konto anlegen darf'],
@@ -39,7 +40,11 @@
   var push = [$('erinnertBox'), $('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')], plan = $('tagesplanWahl') ? [$('tagesplanWahl'), $('tagesplanWahl').nextElementSibling] : [];
   hin('mitteilungen', push.concat(plan));
   hin('aussehen', ab('Hell oder Dunkel').concat(ab('Schriftgröße'), ab('Farbdesign'), ab('Akzentfarbe'), [$('autoHinweis')]));   // wer schlecht sieht, sucht die Schrift und nicht die Farben
-  hin('widget', ab('Home-Widget').concat(ab('Siri')));
+  // Schnell rein: was auf diesem Gerät ohne Einrichtung geht. Widget und Siri brauchen einen AP-Link und stehen darunter
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, wege = neu('ul', 'schnellwege');
+  [['Bildschirmfoto oder Nachricht', 'Kopieren, in AP auf das Plus tippen, dann „Aus Nachricht oder Bild“ und „Einfügen“.'], ['Sprechen', ios ? 'Tippe auf das Mikrofon deiner Tastatur und rede einfach drauflos.' : 'Tippe auf das Mikrofon im Schreibfeld und rede einfach drauflos.']].concat(ios ? [] : [['Aus anderen Apps teilen', 'Ist AP installiert, steht es im Teilen-Menü. Text und Bilder kommen direkt an.'], ['AP-Symbol gedrückt halten', 'Oder am PC rechts anklicken: Von dort geht es direkt zu „Kopf leeren“, zum Einkauf oder zu „Was schaffe ich jetzt?“.']])
+    .forEach(function (x) { var z = neu('li'); z.append(neu('b', null, x[0]), neu('span', null, x[1])); wege.append(z); });
+  hin('widget', [neu('h3', 'gruppe', 'Schnell rein'), wege].concat(ab('Home-Widget'), ab('Siri')));
   hin('sicherung', ab('Datensicherung')); hin('sicherheit', ab('Sicherheit'));
   var hilfe = ab('AP kennenlernen')[1], sup = $('supportKnopf'), anl = neu('a', 'einst-link'); anl.href = 'anleitung.html'; anl.target = '_blank'; anl.rel = 'noopener'; anl.append(ico('ablage'), neu('span', null, 'Anleitung öffnen'));
   ab('AP kennenlernen').forEach(function (e) { e.remove(); });
@@ -64,8 +69,8 @@
     if (document.activeElement !== nFeld) nFeld.value = apName();
     var b = window.apGast && apGast.behalten ? apGast.behalten() : ''; bZeile.hidden = !b; setze(bTitel, b === 'app' ? 'AP in ' + (apGast.ios ? 'Safari' : 'deinem Browser') + ' öffnen' : b === 'ios' ? 'Auf den Home‑Bildschirm' : 'AP installieren'); setze(bUnter, b === 'app' ? 'Deine Einträge nimmst du mit' : 'Dann öffnet es sich wie jede andere App');
     var f = apFarben(), t = THEMEN_LISTE.filter(function (x) { return x.id === f.thema; })[0]; wert('aussehen', t && t.name);
-    var e = window.apErinnert ? apErinnert() : ''; wert('mitteilungen', { zu: 'An', aus: 'Aus' }[e]); setze(zeile.mitteilungen.querySelector('small'), e === 'offen' ? 'Erinnert dich, wenn AP offen ist' : 'Erinnerungen und Tagesplan');
-    var l = $('landWahl'); wert('kalender', l && l.value ? l.options[l.selectedIndex].text : ''); wert('ueber', '2.0'); wert('schule', window.apSchuleAn && apSchuleAn() ? 'An' : 'Aus');
+    var e = window.apErinnert ? apErinnert() : ''; wert('mitteilungen', { zu: 'An', aus: 'Aus' }[e]); setze(zeile.mitteilungen.querySelector('small'), e === 'offen' ? 'Erinnert dich, wenn AP offen ist' : 'Erinnerungen und Tagesplan'); setze(zeile.widget.querySelector('small'), document.documentElement.hasAttribute('data-gast') ? 'Einfügen, Sprechen, Teilen' : 'Einfügen, Teilen, Widget und Siri');
+    var l = $('landWahl'); wert('kalender', l && l.value ? l.options[l.selectedIndex].text : ''); wert('ueber', '4.0'); wert('schule', window.apSchuleAn && apSchuleAn() ? 'An' : 'Aus');
     var versteckt = SEITEN.filter(function (s) { return seite[s[0]].hidden; }); versteckt.forEach(function (s) { seite[s[0]].hidden = false; }); SEITEN.forEach(function (s) { zeile[s[0]].hidden = !hatInhalt(s[0]); }); versteckt.forEach(function (s) { seite[s[0]].hidden = true; });
   }
 

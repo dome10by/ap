@@ -2,12 +2,14 @@
 (function () {
   'use strict';
   var A = window.ApLernplan, V = window.ApVorbereiten, G = window.apGespraech; if (!A || !V || !G || !window.apPlan || !window.apMit) return;
-  function umfeld(d) { return { jetzt: new Date(), termine: d.termine, aufgaben: d.aufgaben, schule: window.apSchulPlan ? apSchulPlan() : null, zeiten: apMit.zeiten() }; }
-  function rechne(pruefungen, bis) { return apPlan.holen(bis).then(function (d) { return A.plan(Object.assign(umfeld(d), { pruefungen: pruefungen })); }); }
-  function knapp(p) { return p.eng.length ? 'Für ' + p.eng.join(' und ') + ' ist bis dahin nicht für alles Platz. Das hier passt noch.' : p.voll ? 'Das ist eine volle Woche. Mehr als 90 Minuten am Tag plane ich nicht ein.' : ''; }
+  function umfeld(d, ohneFrei) { var j = new Date(), u = window.apGedaechtnis ? apGedaechtnis.umfeld(d.termine, j, 44) : { termine: d.termine }; return { jetzt: j, termine: u.termine, meide: ohneFrei ? [] : u.meide, aufgaben: d.aufgaben, schule: window.apSchulPlan ? apSchulPlan() : null, zeiten: apMit.zeiten() }; }
+  function rechne(pruefungen, bis) { return apPlan.holen(bis).then(function (d) {
+    function r(ohne) { return A.plan(Object.assign(umfeld(d, ohne), { pruefungen: pruefungen })); } var p = r(), q; if (p.eng.length && (q = r(true)).liste.length > p.liste.length) { q.frei = true; return q; } return p;   // erst ohne deine freie Zeit. Reicht das nicht, sagt AP es dazu
+  }); }
+  function knapp(p) { return p.frei ? 'Ohne deine freie Zeit passt nicht alles hinein. Nimm heraus, was dir zu viel ist.' : p.eng.length ? 'Für ' + p.eng.join(' und ') + ' ist bis dahin nicht für alles Platz. Das hier passt noch.' : p.voll ? 'Das ist eine volle Woche. Mehr als 90 Minuten am Tag plane ich nicht ein.' : ''; }
   // Nach dem Eintragen einer Prüfung: statt fester Abstände ein Plan, der um deine Termine herum passt. Klappt das Rechnen nicht, bleibt der einfache Vorschlag
   function fuer(v, r) {
-    var fach = A.fachAus(r.titel) || V.rein(r.titel); return rechne([{ fach: fach, am: new Date(r.start), zu: v.zu }], new Date(r.start)).then(function (p) { if (p.liste.length) { v.liste = p.liste; v.kopf = 'Soll ich dir einen Lernplan machen?'; } v.notiz = p.liste.length ? knapp(p) : p.eng.length ? 'Bis dahin ist im Kalender kaum Platz. Schau, ob du etwas verschieben kannst.' : ''; return v; }, function () { return v; });
+    var fach = A.fachAus(r.titel) || V.rein(r.titel); return rechne([{ fach: fach, am: new Date(r.start), zu: v.zu }], new Date(r.start)).then(function (p) { if (p.liste.length) { var am = new Date(r.start), pack = 'Alles für ' + fach + ' einpacken'; v.liste = p.liste.concat(apPlan.todos().some(function (x) { return x.text === pack && !x.erledigt; }) ? [] : [{ text: pack, tag: V.tagText(new Date(am.getFullYear(), am.getMonth(), am.getDate() - 1)), dauer: 5, zu: v.zu }]); v.kopf = 'Soll ich dir einen Lernplan machen?'; } v.notiz = p.liste.length ? knapp(p) : p.eng.length ? 'Bis dahin ist im Kalender kaum Platz. Schau, ob du etwas verschieben kannst.' : ''; return v; }, function () { return v; });
   }
   function mehrere(k) { return rechne(k.lern.faecher.map(function (f) { return { fach: f, am: k.lern.am }; }), k.lern.am).then(function (p) { if (!p.liste.length) return; k.v.liste = p.liste; var n = knapp(p); if (n) k.notiz = (k.notiz ? k.notiz + ' ' : '') + n; }, function () {}); }
   function ausweich(id, termine) { var alle = apPlan.todos(), a = alle.filter(function (x) { return x.id === id; })[0]; if (!a || !A.LERN.test(a.text) || !a.bis) return null; return A.ausweich(Object.assign(umfeld({ termine: termine, aufgaben: alle }), { aufgabe: a })); }

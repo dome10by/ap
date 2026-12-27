@@ -87,12 +87,17 @@
     ['AP_LISTEN_EIGENE', 'AP_ZIELE'].forEach(function (k) { if (z.props[k]) g.props[k] = z.props[k]; });
     return g;
   }
+  function planung(z, h) {   // ein Tag wie im echten Leben: Zwei Sachen sind heute schon liegen geblieben, eine hat eine Frist. So lässt sich „Ich hab verschlafen“ ausprobieren
+    var k = 'AP_LISTE_todo', l = JSON.parse(z.props[k] || '[]'), zz = function (n) { return ('0' + n).slice(-2); }, tag = function (n) { var d = new Date(h.getFullYear(), h.getMonth(), h.getDate() + n); return d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()); }, st = Math.min(20, Math.max(9, h.getHours()));
+    var f = { 'Paket zur Post bringen': { plan: tag(0) + 'T' + zz(st - 1) + ':00', dauer: 30 }, 'Bewerbung abschicken': { bis: tag(2), dauer: 45, wichtig: true }, 'Wäsche waschen': { plan: tag(0) + 'T' + zz(st - 1) + ':30', dauer: 20 } };
+    l.forEach(function (e) { var x = f[e.text]; if (x) Object.keys(x).forEach(function (y) { e[y] = x[y]; }); }); z.props[k] = JSON.stringify(l);
+  }
   function beispiele() {
     var h = new Date(), t = function (n, st, mi) { return new Date(h.getFullYear(), h.getMonth(), h.getDate() + n, st, mi || 0).toISOString(); };
     var l = [{ aktion: 'termin_neu', titel: 'Zahnarzt', start: t(1, 9) }, { aktion: 'termin_neu', titel: 'Training', start: t(h.getHours() < 17 ? 0 : 1, 18), dauer: 90, wieder: 'woche' }, { aktion: 'termin_neu', titel: 'Essen mit Lisa', start: t(3, 19, 30), dauer: 120 },
-      { aktion: 'liste_neu', name: 'einkauf', text: 'Milch, Brot, Äpfel' }, { aktion: 'liste_neu', name: 'todo', text: 'Pflanzen gießen' }, { aktion: 'liste_neu', name: 'todo', text: 'Fahrrad aufpumpen' }];
+      { aktion: 'liste_neu', name: 'einkauf', text: 'Milch, Brot, Äpfel' }, { aktion: 'liste_neu', name: 'todo', text: 'Paket zur Post bringen' }, { aktion: 'liste_neu', name: 'todo', text: 'Bewerbung abschicken' }, { aktion: 'liste_neu', name: 'todo', text: 'Wäsche waschen' }, { aktion: 'liste_neu', name: 'todo', text: 'Pflanzen gießen' }, { aktion: 'liste_neu', name: 'todo', text: 'Fahrrad aufpumpen' }];
     return l.reduce(function (p, d) { return p.then(function () { return anfrage(d, 'probe'); }); }, loeschen('probe')).then(function (r) {
-      return r && r.fehler ? r : mitStand('probe', function (z) { z.muster = muster(z); return { r: r, geaendert: true }; }, true);
+      return r && r.fehler ? r : mitStand('probe', function (z) { planung(z, h); z.muster = muster(z); return { r: r, geaendert: true }; }, true);
     });
   }
   function etwasDa(z) { return z.termine.length > 0 || Object.keys(z.props).some(function (k) { if (!/^AP_(LISTE|ZIELE)/.test(k)) return false; try { var v = JSON.parse(z.props[k]) || []; return (v.ziele || v).length > 0; } catch (e) { return true; } }); }
@@ -147,7 +152,7 @@
       return zuerst && zuerst();
     }).then(function () {
       setze(art === 'probe' ? 'probe' : '1'); if (window.apKennt && !apKennt('neu')) apKennt('neu', 1);
-      try { localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', '999'); if (art === 'gast') localStorage.removeItem('ap_probe_von'); else if (von !== 'probe') localStorage.setItem('ap_probe_von', von); } catch (e) {}   // direkt zur Heute-Ansicht, ohne Rundgang
+      try { localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', window.apNeuStand || '999'); if (art === 'gast') localStorage.removeItem('ap_probe_von'); else if (von !== 'probe') localStorage.setItem('ap_probe_von', von); } catch (e) {}   // direkt zur Heute-Ansicht, ohne Rundgang
       if (art === 'gast' && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});   // Browser soll nicht aufräumen
       if (art === 'gast') return anfang();
     });
@@ -324,7 +329,7 @@
     if (s === 'probe') knopf('Selbst anfangen', selbst); else knopf(s === 'alt' ? 'Einträge löschen' : 'Alles löschen', function () {
       if (!confirm(frage)) return;
       apGast.weg().then(function () {
-        if (s !== 'alt') Object.keys(localStorage).forEach(function (n) { if (/^ap_(c_|verlauf|schule|ziele|oft|name|tagesplan)/.test(n)) localStorage.removeItem(n); });
+        if (s !== 'alt') Object.keys(localStorage).forEach(function (n) { if (/^ap_(c_|merken|verlauf|schule|ziele|oft|name|tagesplan)/.test(n)) localStorage.removeItem(n); });
       }).then(function () { location.replace(location.pathname); }, function () { toast('Das hat nicht geklappt. Versuch es nochmal.'); });
     });
     box.appendChild(reihe); kopf.parentNode.insertBefore(box, kopf.nextSibling);

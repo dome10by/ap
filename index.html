@@ -552,6 +552,7 @@
   <symbol id="i-haken" viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3L18.5 7.5"/></symbol>
   <symbol id="i-muell" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M10 11v6M14 11v6"/></symbol>
   <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5M4.5 16.5h15M10.2 19.5a2 2 0 0 0 3.6 0"/></symbol>
+  <symbol id="i-akku" viewBox="0 0 24 24"><rect x="3" y="7.5" width="15.5" height="9" rx="2.5"/><path d="M21.5 10.800v2.400M6.500 10.800v2.400"/></symbol>
   <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-sanduhr" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/></symbol>
   <symbol id="i-wieder" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></symbol>
@@ -606,7 +607,7 @@
   <div class="an-inhalt">
     <button type="button" class="kopfknopf" id="anZurueck" aria-label="Zurück" hidden><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button>
     <h1>AP<span>.</span></h1>
-    <p class="an-satz" id="anSpruch">Schreib einfach, was ansteht. AP macht daraus Termine, Einkauf und To‑dos.</p>
+    <p class="an-satz" id="anSpruch">Du hast genug im Kopf. Schreib einfach, was los ist. AP denkt mit.</p>
     <form id="anVor" novalidate>
       <div class="av-buehne" id="avBuehne" aria-hidden="true"></div>
       <div class="av-feld"><input id="anErster" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Schreib, was ansteht" aria-label="Was steht bei dir an?"><button type="submit" class="rund" aria-label="Eintragen"><svg class="ico" aria-hidden="true"><use href="#i-senden"/></svg></button></div>
@@ -657,7 +658,7 @@
     <p id="anNote" role="status"></p>
     <button type="button" id="anNoteKnopf" hidden></button>
     <div class="an-fuss">
-      <button type="button" id="anProbe">Beispiele<span> ansehen</span></button>
+      <button type="button" id="anProbe">Erst ausprobieren</button>
       <button type="button" id="anDaten" aria-expanded="false" aria-controls="anDatenText">Wo liegen meine Daten?</button>
       <p id="anDatenText" hidden><b>Ohne Konto:</b> nur auf diesem Gerät, in diesem Browser. <b>Mit Konto:</b> auf einem Server in Frankfurt, damit alle deine Geräte denselben Stand haben. Keine Werbung, kein Verkauf.</p>
     </div>
@@ -1015,10 +1016,9 @@
   }
   // Der gespeicherte Stand gehört zu genau einem AP (Adresse + Code). Anderes Konto → alles vergessen.
   function kontoKennung() {
-    var t = API + '|' + (K || ''), h = 5381;
-    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
-    return h.toString(36);
+    return hashText(API + '|' + (K || ''));
   }
+  function hashText(t) { for (var h = 5381, i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
   function kontoPruefen() {
     var jetzt = kontoKennung();
     if (cacheLesen('konto') === jetzt) return false;
@@ -1026,6 +1026,16 @@
     return true;
   }
   kontoPruefen();
+
+  // ── Was AP sich merkt ── (merken.js, planen.js) je Konto ein Fach auf diesem Gerät, wie die Schule. Anders als der Zwischenspeicher liegt es nach einem Kontowechsel wieder da
+  function gemerktAlle() { try { var a = JSON.parse(localStorage.getItem('ap_merken') || '{}'); return a && typeof a === 'object' && !Array.isArray(a) ? a : {}; } catch (e) { return {}; } }
+  function gemerktFach(a) {   // ein erneuerter AP-Link ist dasselbe AP: gleiche Adresse, anderer Code
+    var k = kontoKennung(), adr = hashText(API), alt; if (!a[k] && (alt = Object.keys(a).filter(function (n) { return a[n] && a[n].adr === adr; }).pop())) { a[k] = a[alt]; delete a[alt]; } a[k] = a[k] || {}; a[k].adr = adr; return a[k];
+  }
+  function gemerktLesen(was) { return gemerktFach(gemerktAlle())[was] || (was === 'gelernt' ? cacheLesen('gelernt') : null); }
+  function gemerktSchreiben(was, v) {   // false: Der Speicher ist voll oder gesperrt. Dann darf niemand „Gemerkt“ sagen
+    var a = gemerktAlle(); gemerktFach(a)[was] = v; try { localStorage.setItem('ap_merken', JSON.stringify(a)); } catch (e) { return false; } if (was === 'gelernt') cacheSchreiben(was, v); return true;   // ap-40 liest Dauern noch im Zwischenspeicher
+  }
 
   // ── Begrüßung ──
   function begruessen() {
@@ -1165,7 +1175,34 @@
     toast(erinnWahl ? 'Nächster Eintrag: ' + ERINN[erinnWahl][0] : 'Standard: 30 Min vorher + pünktlich');
   };
 
+  // Zwei Nachrichten kurz hintereinander: „Mach daraus 18 Uhr“ ergibt erst Sinn, wenn die Antwort davor da ist. Klare neue Termine gehen sofort raus, der Rest wartet so lange
+  // Nachladen: Was nur im Gespräch und für Hinweise gebraucht wird, steht unten als type="ap/nach" und lädt nach dem ersten Bild, spätestens beim ersten Tippen.
+  // Abschicken wartet, bis alles da ist. Sonst verstünde AP einen Satz falsch, nur weil eine Datei noch unterwegs war. Jede Datei, die ankommt, gibt den übrigen neue Zeit. Erst wenn acht Sekunden lang gar nichts mehr kommt, geht es mit dem weiter, was da ist
+  function apNach() {
+    if (apNach.da || apNach.laeuft) return !!apNach.da; if (!apNach.bereit) return false; apNach.laeuft = true;
+    var l = [].slice.call(document.querySelectorAll('script[type="ap/nach"]')), offen = l.length, uhr = 0; frist(); if (!offen) fertig();
+    function frist() { clearTimeout(uhr); uhr = setTimeout(fertig, 8000); }
+    function fertig() { if (apNach.da) return; apNach.da = true; clearTimeout(uhr); [].forEach.call(document.querySelectorAll('#chat .msg'), function (b) { if (b.apSpaeter) b.apSpaeter(); }); weiter(); if (window.apMit) apMit.schauen(); }   // alte Antworten bekommen ihre Karte, dann geht Wartendes raus
+    l.forEach(function (x) { var s = document.createElement('script'); s.async = false; s.src = x.getAttribute('src'); s.onload = s.onerror = function () { if (!--offen) fertig(); else if (!apNach.da) frist(); }; document.head.appendChild(s); }); return !!apNach.da;
+  }
+  window.apNach = apNach;
+  document.addEventListener('DOMContentLoaded', function () { apNach.bereit = true; if (STAU.length) apNach(); });
+  window.addEventListener('load', function () { requestAnimationFrame(function () { setTimeout(apNach, 60); }); setTimeout(apNach, 600); });
+  var LAEUFT = 0, STAU = [];
+  function alleinKlar(text) { return !/(?:^|\s)(?:daraus|draus|stattdessen|lieber|doch|ander\S*|davor|danach|dafür|dazu|vorher|nochmal|auch|das|es|ihn|den|nein|ja)(?=[\s,.!?]|$)/i.test(text) && !!sofortTermin(text); }
+  function wartetAuf() {   // gibt „fertig“ zurück. Kommt keine Antwort, geht es nach acht Sekunden trotzdem weiter
+    var da = false, uhr = setTimeout(fertig, 8000); LAEUFT++; return fertig;
+    function fertig() { if (da) return; da = true; clearTimeout(uhr); LAEUFT--; if (!LAEUFT && STAU.length) setTimeout(weiter, 0); }
+  }
+  function ausStau(s) { clearTimeout(s.uhr); [s.blase, s.punkt].forEach(function (x) { if (x) (x.closest('.zeile') || x).remove(); }); jetztSenden(s.text, s.danach); }
+  function weiter() { if (LAEUFT || !STAU.length || !apNach()) return; ausStau(STAU.shift()); if (!LAEUFT && STAU.length) weiter(); }
+  function stauLeeren() { while (STAU.length) ausStau(STAU.shift()); }   // AP wird geschlossen: nichts bleibt liegen
+  window.addEventListener('pagehide', stauLeeren); document.addEventListener('visibilitychange', function () { if (document.hidden) stauLeeren(); });
   function senden(text, danach) {
+    if (!STAU.length && apNach() && (!LAEUFT || alleinKlar(text))) { jetztSenden(text, danach); return; }
+    var s = { text: text, danach: danach }; STAU.push(s); s.uhr = setTimeout(function () { s.blase = sag(text, 'ich'); if (!apNach.da && STAU[0] === s) apGespraech.denkt(s.punkt = zeile('ap')); }, 160);   // bei langsamer Verbindung steht dein Satz trotzdem gleich da, und man sieht, dass AP dran ist
+  }
+  function jetztSenden(text, danach) {
     var v = window.apVerstehen ? apVerstehen(text) : null;   // versteht auch, was nur nach dem letzten Satz Sinn ergibt (verstehen.js)
     haptik(); if (v && v.termin && (!v.nur || apGespraech.steht(v.termin.id))) { apGespraech.aendern(v, text); return; }
     var ich = sag(text, 'ich'), vorher = ERINN[erinnWahl][1]; merke({ wer: 'ich', text: text, gemeint: v && v.text || undefined, zeit: Date.now() });
@@ -1184,6 +1221,8 @@
     var vorschau = v && !v.text ? sofortTermin(v.neu) : sofortTermin(auftrag);
     if (vorschau) { apGespraech.vorlaeufig(b, vorschau); nachBild(function () { if (vorschau) terminLokalNeu(vorschau); }); } else apGespraech.denkt(b);   // Kalender und Startseite ziehen nach, sobald dein Satz unterwegs ist
     if (ich) apGespraech.auftritt(ich, b);
+    // Kennt AP deinen Weg, wäre „30 Minuten vorher“ zu spät: Dann erinnert es dich, wenn du dich fertig machen musst
+    if (!vorher && vorschau && window.apGedaechtnis && !/erinner|bescheid|vorher|weck/i.test(auftrag)) { var vl = apGedaechtnis.vorlauf(vorschau); if (vl) vorher = [vl.vor, 0]; }
     function vorschauWeg(r) {
       if (!vorschau) return;
       var echt = r && r.typ === 'eingetragen' && r.id && r.start && !r.serie
@@ -1196,18 +1235,20 @@
     }
     // Über die Warteschlange: ohne Netz wartet die Nachricht und geht raus, sobald AP wieder online ist
     b.apAuftrag = v && v.daten || { aktion: 'nachricht', text: auftrag };
-    var rueck = {
-      wartet: function () { apGespraech.lage(b, 'netz', text); },
-      stoerung: function () { apGespraech.lage(b, 'google'); },
+    var fertig = wartetAuf(), rueck = {
+      wartet: function () { fertig(); apGespraech.lage(b, 'netz', text); },
+      stoerung: function () { fertig(); apGespraech.lage(b, 'google'); },
       ok: function (r) {
         vorschauWeg(r); vorherWar(r); nachziehen(r); if (v && v.notiz) r.notiz = v.notiz;
         var stand = !!b.apHeld; zeige(b, r); merke({ wer: 'ap', r: r, zeit: Date.now(), mit: mit || undefined });
         if (!stand || !b.apHeld) apGespraech.entfalten(b);
         if (r.typ === 'eingetragen' || r.typ === 'geaendert' || /abgesagt|raus/.test(r.text || '')) aktualisieren();
+        if (r.typ === 'eingetragen' && !r.serie && !r.ganz && window.apGedaechtnis) { var wd = new Date(r.start); apGedaechtnis.sah('zeit', r.titel, wd.getHours() * 60 + wd.getMinutes()); }
         if (r.typ === 'eingetragen' || r.typ === 'geaendert') { haptik(true); apGespraech.welle(b); }
-        if (typeof danach === 'function') danach(r);
+        if (typeof danach === 'function') danach(r); fertig();
       },
       fehler: function () {
+        fertig();
         vorschauWeg(null);
         apGespraech.schief(b, FEHLER, text);
         if (!feld.value) { feld.value = text; sendenZustand(); }   // Nachricht nicht verlieren: zum nochmal Senden ins Feld
@@ -2249,7 +2290,7 @@
   function nummernTauschen(d, eintraege, vorher, nurGleich) {
     var neu = eintraege.filter(function (e) { return e.cid && e.cid === d.cid; });   // Google-Teil speichert die Kennung mit: eindeutig
     if (!neu.length) { var frisch = eintraege.filter(function (e) { return vorher.indexOf(e.id) < 0; }); neu = frisch.filter(function (e) { return e.text === d.text; }).slice(0, 1); if (!neu.length && !nurGleich) neu = frisch; }
-    neu.forEach(function (e, i) { var vor = d.tmp + (i ? '.' + i : ''); ECHT[e.id] = vor; SCHLANGE.forEach(function (q) { if (q.id === vor) q.id = e.id; }); });
+    neu.forEach(function (e, i) { var vor = d.tmp + (i ? '.' + i : ''); ECHT[e.id] = vor; SCHLANGE.forEach(function (q) { if (q.id === vor) q.id = e.id; if (q.werte && q.werte[vor]) { q.werte[e.id] = q.werte[vor]; delete q.werte[vor]; } }); });
   }
   function ohneNachfolger(d) { SCHLANGE = SCHLANGE.filter(function (q) { return String(q.id || '').indexOf(d.tmp) !== 0; }); }
   function abarbeiten() {
@@ -2317,7 +2358,7 @@
     for (var i = 0; i < SCHLANGE.length && paket.length < STAPEL_MAX; i++) {
       var d = SCHLANGE[i];
       if (!/^liste_/.test(d.aktion) || (d.versuche || 0) > 0) break;   // nur Listen; nach einem Fehler einzeln (genauere Meldungen)
-      if (d.id && /^neu-/.test(d.id)) break;                            // braucht erst die echte Nummer eines neuen Eintrags
+      if (d.id && /^neu-/.test(d.id) || d.werte && Object.keys(d.werte).some(function (k) { return /^neu-/.test(k); })) break;   // braucht erst die echte Nummer eines neuen Eintrags
       paket.push(d);
     }
     return paket;
@@ -2409,6 +2450,20 @@
   }
   var GEZEIGT = {};   // welche Einträge schon zu sehen waren (nur neue fliegen rein)
   var SPAETER = {};
+  // Sehr lange Listen: erst die vorderen Zeilen bauen, der Rest folgt beim Rollen. Was gerade dazukommt, ist immer zu sehen
+  var SICHT = {}, KENNT = {}, DAZU = {}, SCHUB = 120, mehrWache = window.IntersectionObserver && new IntersectionObserver(function (l) { l.forEach(function (x) { if (x.isIntersecting && x.target.isConnected) x.target.apMehr(); }); }, { rootMargin: '900px 0px' });
+  function ausschnitt(name, l) {
+    var kennt = KENNT[name], dazu = DAZU[name] = DAZU[name] || {}, neu = KENNT[name] = new Set(l.map(function (x) { return x.id; })), n = SICHT[name] = SICHT[name] || SCHUB;
+    if (kennt) l.forEach(function (x) { if (!kennt.has(x.id) && (!ECHT[x.id] || dazu[ECHT[x.id]] || !kennt.has(ECHT[x.id]))) dazu[x.id] = 1; }); if (l.length <= n + 40) return l;
+    var frisch = Object.keys(dazu).length < 60; return l.filter(function (x, i) { return i < n || frisch && dazu[x.id]; });
+  }
+  function mehrZeile(name, rest) {
+    var e = el('button', 'listemehr', rest === 1 ? 'Noch eine' : 'Noch ' + rest.toLocaleString('de-DE')); e.type = 'button'; e.apId = 'mehr';
+    e.apMehr = function () { if (mehrWache) mehrWache.unobserve(e); SICHT[name] += SCHUB * 2; zeichneListe(name); }; e.onclick = e.apMehr; if (mehrWache) mehrWache.observe(e); return e;
+  }
+  window.apListeBis = function (name, id) {   // Suche und Sprünge: So weit bauen, dass die Zeile da ist
+    var i = LISTEN[name] ? listenFolge(name).findIndex(function (x) { return String(x.id) === String(id); }) : -1; if (i >= (SICHT[name] || SCHUB)) { SICHT[name] = i + 40; if ($('l-' + name)) zeichneListe(name); }
+  };
   var ZEILEN = {};    // fertige Zeilen je Liste: was sich nicht geändert hat, bleibt stehen (schnell auch bei 1000 Einträgen)
   // Reihenfolge auf dem Schirm: Offenes zuerst, Einkauf nach Regalen (regale.js)
   function listenFolge(name) {
@@ -2445,6 +2500,7 @@
     if (!l.length) { geister(); box.textContent = ''; box.appendChild(leerFeld(name, mit)); GEZEIGT[name] = jetzt; return; }
     var neuNr = 0, folge = [], schluss = box.querySelector('.fertigfeld'), fertige = box.querySelector('.regal');
     if (!offen) folge.push(schluss || fertigFeld(name, l, mit));
+    var alleZeilen = l.length; l = ausschnitt(name, l);
     l.forEach(function (x) {
       jetzt[x.id] = 1;
       var bild = JSON.stringify(x) + (x.wieder ? heute : ''), war = alte[x.id] ? x.id : ECHT[x.id], alt = alte[war], e;   // „↻ ab morgen“ hängt am Tag
@@ -2458,7 +2514,7 @@
       if (alt && alt.bild === bild && !zeilen[x.id] && zeileSauber(alt.e, x)) { e = alt.e; if (Date.now() - alt.seit > 500) e.classList.remove('neu'); }
       else {
         alt = null; e = baueZeile(name, x, mit); var tx = e.querySelector('.txt').firstChild; tx.setAttribute('role', 'button'); tx.setAttribute('aria-label', x.text + ' bearbeiten'); tx.tabIndex = 0;   // antippen öffnet das Blatt mit „Löschen“ (listen.js), auch für Tastatur und VoiceOver
-        if (vorher ? !vorher[x.id] && !vorher[war] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
+        if (vorher ? DAZU[name][x.id] && !vorher[x.id] && !vorher[war] : neuNr < 12) { e.classList.add('neu'); e.style.animationDelay = (vorher ? 0 : neuNr++ * 35) + 'ms'; }
       }
       zeilen[x.id] = { bild: bild, e: e, text: x.text, seit: alt ? alt.seit : Date.now() };
       var rn = x.erledigt ? (offen ? 'Erledigt' : '') : koepfe ? apRegale.regal(x.text).name : '';
@@ -2468,6 +2524,7 @@
       if (kopf && !x.erledigt) e.apVorne.dataset.regal = rn; else if (e.apVorne.dataset.regal) delete e.apVorne.dataset.regal;
       e.apId = x.id; folge.push(e);
     });
+    if (l.length < alleZeilen) folge.push(mehrZeile(name, alleZeilen - l.length));
     geister();
     einsortieren(box, folge);
     if (fokus && fokus !== document.activeElement && box.contains(fokus)) fokus.focus({ preventScroll: true });
@@ -2818,16 +2875,26 @@
 <script src="termin.js"></script>
 <script src="parser.js" defer></script>
 <script src="planer.js" defer></script>
+<script src="merken.js" defer></script>
 <script src="planen.js" defer></script>
 <script src="vorbereiten.js" defer></script>
 <script src="auftrag.js" defer></script>
 <script src="lernplan.js" defer></script>
 <script src="mitdenken.js" defer></script>
+<script type="ap/nach" src="sortieren.js"></script>
+<script src="gedaechtnis.js" defer></script>
 <script src="lernen.js" defer></script>
 <script src="lesen.js" defer></script>
 <script src="bild.js" defer></script>
 <script src="uebernehmen.js" defer></script>
+<script type="ap/nach" src="bescheid.js"></script>
+<script type="ap/nach" src="zuhoeren.js"></script>
+<script type="ap/nach" src="bezug.js"></script>
 <script src="verstehen.js" defer></script>
+<script type="ap/nach" src="kopf.js"></script>
+<script type="ap/nach" src="wochenplan.js"></script>
+<script type="ap/nach" src="woche.js"></script>
+<script type="ap/nach" src="begleiter.js"></script>
 <script src="eingabe.js" defer></script>
 <script src="sprache.js" defer></script>
 <script src="schule.js" defer></script>

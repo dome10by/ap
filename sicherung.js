@@ -18,7 +18,7 @@
   function tagOk(x) { return /^\d{4}-\d\d-\d\d$/.test(x || ''); }
 
   // Dauer, Frist und geplante Zeit (planen.js). Wozu ein To-do gehört, fehlt hier: Der Termin bekommt beim Zurückholen eine neue Kennung
-  function mitPlan(n, e) { if (typeof e.dauer === 'number') n.dauer = e.dauer; if (e.wichtig === true) n.wichtig = true; ['bis', 'plan'].forEach(function (k) { if (/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(e[k] || '')) n[k] = e[k]; }); return n; }
+  function mitPlan(n, e) { if (typeof e.dauer === 'number') n.dauer = e.dauer; if (e.wichtig === true) n.wichtig = true; ['bis', 'plan', 'frag'].forEach(function (k) { if (/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(e[k] || '')) n[k] = e[k]; }); return n; }
   // Datensatz vom Gerät in der Form, in der auch der Google-Teil seine Termine und Listen nennt
   function ausDatensatz(z) {
     z = obj(z); var p = obj(z.props), g = { termine: [], serien: [], listen: [], gewohnheiten: [] };
@@ -133,7 +133,10 @@
       var f = ausDatensatz(stand.fehlt); p.datensatz = stand.fehlt; p.termine = f.termine; p.reihen = f.serien; p.gewohnheiten = f.gewohnheiten;
       try { p.listen = JSON.parse(stand.fehlt.props.AP_LISTEN_EIGENE || '[]').map(function (x) { return x.titel; }); Object.keys(stand.fehlt.props).forEach(function (k) { if (k.indexOf('AP_LISTE_') === 0) p.eintraege = p.eintraege.concat(JSON.parse(stand.fehlt.props[k])); }); } catch (e) {}
     }
-    p.summe = p.eintraege.length + p.listen.length + p.termine.length + p.reihen.length + p.gewohnheiten.length + p.aufgaben.length + Object.keys(p.tage).length;
+    // Was AP sich gemerkt hat (gedaechtnis.js). Steht nicht in „umfang“, sonst ließen sich ältere Sicherungen nicht mehr laden
+    var gd = obj(l.gedaechtnis), jg = obj(stand.gedaechtnis), ids = {}, gl = {}; feld(jg.merken).forEach(function (x) { ids[obj(x).id] = 1; }); Object.keys(obj(gd.gelernt)).forEach(function (k) { var x = obj(gd.gelernt[k]); if (!obj(jg.gelernt)[k] && x.min > 0 && x.min <= 1440 && text(x.text, 60)) gl[k.slice(0, 60)] = x; });
+    p.gedaechtnis = { merken: feld(gd.merken).filter(function (x) { return text(obj(x).id, 300) && !ids[x.id]; }).slice(0, 200), gelernt: gl }; p.gemerkt = p.gedaechtnis.merken.length + Object.keys(gl).length;
+    p.summe = p.gemerkt + p.eintraege.length + p.listen.length + p.termine.length + p.reihen.length + p.gewohnheiten.length + p.aufgaben.length + Object.keys(p.tage).length;
     return p;
   }
   var LOGIK = { bauen: bauen, pruefen: pruefen, plan: plan, zaehlen: zaehlen, ohneGeheimes: ohneGeheimes, ausDatensatz: ausDatensatz, VERSION: VERSION };
@@ -149,6 +152,7 @@
   function frage(d) { return api(d).then(gut); }
   // Die Schule liegt auf jedem Gerät für sich. Auf der ersten Seite läuft AP noch nicht, dann gilt der Platz „ohne Konto“
   function schulPlatz() { return K ? kontoKennung() : hash('gast:|' + apGast.CODE); }
+  function gedaechtnis(platz) { var a = lies('ap_merken') || {}, f = obj(platz ? a[platz] : K && window.gemerktLesen ? { merken: gemerktLesen('merken'), gelernt: gemerktLesen('gelernt') } : a[hash('gast:|' + apGast.CODE)]); return { merken: feld(f.merken), gelernt: obj(f.gelernt) }; }
   function schule(platz) { return (lies('ap_schule') || {})[platz || schulPlatz()] || {}; }
 
   // Aktueller Stand: alles frisch vom Google-Teil, dazu was nur auf dem Gerät liegt. Geht eins nicht, gilt nichts davon.
@@ -178,12 +182,12 @@
     var ziele = api({ aktion: 'ziele' }).then(function (r) { schritt(); if (r.fehler) throw new Error('ziele'); return Array.isArray(r.ziele) ? r.ziele : []; });
     return Promise.all([listen, ziele, GAST ? apGast.serien() : [], arbeiter(), arbeiter(), arbeiter()]).then(function (r) {
       return { listen: r[0], gewohnheiten: r[1], serien: r[2].map(function (t) { return ausDatensatz({ termine: [t] }).serien[0]; }), termine: Object.keys(termine).map(function (k) { return termine[k]; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }),
-        schule: schule() };
+        schule: schule(), gedaechtnis: gedaechtnis() };
     });
   }
   // Liegt AP auf diesem Gerät, reicht ein Griff: der ganze Datensatz, ohne Zeitfenster. sauber() lässt weg, was nur AP selbst braucht
   function vomGeraet(name, platz) {
-    return apGast.daten().then(function (D) { return apGast.datensatz(name, function (z) { return { r: D.sauber(z) }; }); }).then(function (x) { return { eintraege: x, schule: schule(platz) }; });
+    return apGast.daten().then(function (D) { return apGast.datensatz(name, function (z) { return { r: D.sauber(z) }; }); }).then(function (x) { return { eintraege: x, schule: schule(platz), gedaechtnis: gedaechtnis(platz) }; });
   }
 
   var titel = el('h3', 'gruppe', 'Datensicherung'), reihe = el('div', 'aktionen');
@@ -237,7 +241,7 @@
   function fehlerText(e) { return e && e.netz ? 'Keine Verbindung. Ohne sie kann ich nicht alles lesen, deshalb habe ich nichts gemacht.' : 'Das hat nicht vollständig geklappt, deshalb habe ich abgebrochen. Versuch es bitte nochmal.'; }
 
   function ausStand(s, einst) {
-    var g = { eintraege: s.eintraege, schule: { plan: s.schule.plan || {}, aufgaben: s.schule.aufgaben || [] }, aussehen: einst };
+    var g = { eintraege: s.eintraege, schule: { plan: s.schule.plan || {}, aufgaben: s.schule.aufgaben || [] }, gedaechtnis: s.gedaechtnis, aussehen: einst };
     return bauen({ google: s.eintraege ? undefined : { termine: s.termine, serien: s.serien, listen: s.listen, gewohnheiten: s.gewohnheiten }, geraet: g }, new Date());
   }
   function aussehenJetzt() { var e = {}; EINSTELLUNGEN.forEach(function (k) { var v = localStorage.getItem(k); if (v) e[k] = v; }); return e; }
@@ -291,7 +295,7 @@
     // Auf der ersten Seite, noch bevor AP hier startet: alles einsetzen, was von einem anderen Gerät mitkam. Verspricht, was dazukam
     einsetzen: function (d) {
       var l = obj(d.nurAufDiesemGeraet);
-      return apGast.daten().then(function (D) { return apGast.dazu(D.sauber(l.eintraege), 'gast'); }).then(function (u) { nebenbei(plan(d, { fehlt: { termine: [], props: {} }, schule: schule() }, new Date()), obj(l.aussehen)); return u; });
+      return apGast.daten().then(function (D) { return apGast.dazu(D.sauber(l.eintraege), 'gast'); }).then(function (u) { nebenbei(plan(d, { fehlt: { termine: [], props: {} }, schule: schule(), gedaechtnis: gedaechtnis() }, new Date()), obj(l.aussehen)); return u; });
     },
     zeigen: function (roh) { if (laeuft) return; if (window.apEinst) apEinst('sicherung'); sperren(true); fertigStand = false; anzeigeWeg(); aufnehmen(roh, 'mit').then(function () { sperren(false); }); }
   };
@@ -307,7 +311,7 @@
   function aufnehmen(roh, art) {
     var p = pruefen(roh), satz = 'Ich vergleiche mit deinem jetzigen Stand …', l = obj(obj(p.daten).nurAufDiesemGeraet); if (p.fehler) { gescheitert(p.fehler); return Promise.resolve(); } fortschritt(satz);
     // Kommt der ganze Datensatz mit und liegt AP auch hier auf dem Gerät, wird er direkt verglichen. Sonst über den Google-Teil
-    var k = (l.eintraege ? apGast.daten().then(function (D) { l.eintraege = D.sauber(l.eintraege); return GAST && apGast.datensatz(apGast.heimat(), function (z) { return { r: { fehlt: D.fehlendes(z, l.eintraege), schule: schule() } }; }); }) : Promise.resolve())
+    var k = (l.eintraege ? apGast.daten().then(function (D) { l.eintraege = D.sauber(l.eintraege); return GAST && apGast.datensatz(apGast.heimat(), function (z) { return { r: { fehlt: D.fehlendes(z, l.eintraege), schule: schule(), gedaechtnis: gedaechtnis() } }; }); }) : Promise.resolve())
       .then(function (s) { return s || standHolen(function (t, x, g) { fortschritt(satz, x, g); }); }).then(function (s) { vorschau(p.daten, plan(p.daten, s, new Date()), art); });
     return art ? k.catch(function (e) { gescheitert(fehlerText(e)); }) : k;
   }
@@ -315,7 +319,7 @@
   function vorschau(d, p, gast) {
     var am = new Date(d.erstellt), aussehen = obj(obj(d.nurAufDiesemGeraet).aussehen);
     var teile = [[p.termine.length, 'Termin', 'Termine'], [p.reihen.length, 'wiederholter Termin', 'wiederholte Termine'], [p.listen.length, 'eigene Liste', 'eigene Listen'], [p.eintraege.length, 'Listeneintrag', 'Listeneinträge'], [p.gewohnheiten.length, 'Gewohnheit', 'Gewohnheiten'],
-      [p.aufgaben.length, 'Hausaufgabe', 'Hausaufgaben'], [Object.keys(p.tage).length, 'Tag im Stundenplan', 'Tage im Stundenplan']].filter(function (x) { return x[0]; }).map(function (x) { return zahl(x[0], x[1], x[2]); });
+      [p.aufgaben.length, 'Hausaufgabe', 'Hausaufgaben'], [Object.keys(p.tage).length, 'Tag im Stundenplan', 'Tage im Stundenplan'], [p.gemerkt, 'gemerkte Sache', 'gemerkte Sachen']].filter(function (x) { return x[0]; }).map(function (x) { return zahl(x[0], x[1], x[2]); });
     zeige((gast ? gast === 'mit' ? 'Deine Einträge sind mitgekommen' : 'Deine Einträge von vorher' : 'Sicherung vom ') + (gast ? '' : (isNaN(am) ? 'unbekannten Datum' : am.getDate() + '.' + (am.getMonth() + 1) + '.' + am.getFullYear())) + '. ' + (p.summe ? (gast === 'mit' ? 'Das fehlt hier noch: ' : 'Das fehlt gerade: ') + teile.join(', ') + '.' : 'Es fehlt nichts, alles ist schon da.'));
     if (p.vergangen || p.serien) box.appendChild(el('p', null, (gast ? 'Nicht mitgenommen werden ' : 'Nicht zurückgeholt werden ') + [p.vergangen && zahl(p.vergangen, 'vergangener Termin', 'vergangene Termine'), p.serien && zahl(p.serien, 'Termin aus einer Serie', 'Termine aus Serien')].filter(Boolean).join(' und ') + (gast === 'mit' ? '. Sie bleiben, wo sie waren.' : gast ? '. Sie bleiben auf diesem Gerät liegen.' : '. Sie stehen weiter in der Datei.')));
     var wahl = null;
@@ -335,6 +339,10 @@
       s.plan = s.plan || {}; Object.keys(p.tage).forEach(function (t) { s.plan[t] = p.tage[t]; });
       s.aufgaben = feld(s.aufgaben).concat(p.aufgaben); s.gesehen = true;
       localStorage.setItem('ap_schule', JSON.stringify(alle));
+    }
+    if (p.gemerkt) {
+      var m = lies('ap_merken') || {}, w = K ? kontoKennung() : hash('gast:|' + apGast.CODE), f = m[w] = obj(m[w]); f.adr = hash(K ? API : 'gast:');
+      f.merken = feld(f.merken).concat(p.gedaechtnis.merken); f.gelernt = Object.assign({}, p.gedaechtnis.gelernt, f.gelernt); localStorage.setItem('ap_merken', JSON.stringify(m)); if (window.apGedaechtnis) apGedaechtnis.seite();
     }
     if (aussehen) aussehenNehmen(aussehen);
   }

@@ -421,19 +421,25 @@
   });
 
   // ── 8. Direkt-Start über die Adresse (?v=einkauf, ?neu=1) ──
-  (function () {
-    var q = location.search; if (!q) return;
-    var v = (q.match(/[?&]v=(chat|kal|einkauf|todo)\b/) || [])[1], neu = /[?&]neu=1\b/.test(q);
-    if (!v && !neu) return;
-    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  // ?tu=jetzt | kopf | woche | tag stellt eine Frage, die nichts einträgt. ?text=… legt Text nur ins Feld: Abschicken bleibt bei dir, sonst könnte jeder Link etwas eintragen
+  var FRAGEN = { jetzt: 'Was schaffe ich jetzt noch?', kopf: 'Kopf leeren', woche: 'Plane meine Woche', tag: 'Was ist heute wichtig?' };
+  function start(q) {
+    var v = (q.match(/[?&]v=(chat|kal|einkauf|todo)\b/) || [])[1], neu = /[?&]neu=1\b/.test(q), tu = FRAGEN[(q.match(/[?&]tu=([a-z]+)\b/) || [])[1]], text = '';
+    try { text = (new URLSearchParams(q).get('text') || '').trim().slice(0, 500); } catch (e) {}
+    if (!v && !neu && !tu && !text) return;
+    if (location.search) try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
     if (!K) return;
+    if (tu) { zeigeAnsicht('chat'); if (document.readyState === 'complete') senden(tu); else window.addEventListener('load', function () { senden(tu); }); return; }
+    if (text) { zeigeAnsicht('chat'); $('t').value = text; $('t').dispatchEvent(new Event('input', { bubbles: true })); setTimeout(function () { $('t').focus(); }, 300); return; }
     if (v) zeigeAnsicht(v);
     if (neu) {
       var f = v === 'einkauf' || v === 'todo' ? document.querySelector('#v-' + v + ' form input') : $('t');
       if (!v) zeigeAnsicht('chat');
       setTimeout(function () { f && f.focus(); }, 300);
     }
-  })();
+  }
+  if (location.search) start(location.search);
+  if (window.launchQueue) launchQueue.setConsumer(function (p) { var u = p && p.targetURL && new URL(p.targetURL); if (u && u.search && document.readyState === 'complete') start(u.search); });   // AP war schon offen: Das Gerät lädt dann nicht neu, sondern reicht nur die Adresse herein
 
   if (ZEILEN.einkauf) { oftLernen(LISTEN.einkauf); oftZeichnen(); }
 })();

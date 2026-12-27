@@ -133,10 +133,11 @@
     }).catch(function (e) { geraete.textContent = e && e.abgemeldet ? 'Melde dich neu an, um deine Geräte zu sehen.' : 'Deine Geräte kann ich nur mit Verbindung zeigen.'; });
   }
   function abmelden() {
-    var n = zustand.offen;
-    if (!confirm('Auf diesem Gerät abmelden?\n\n' + (n || zustand.art === 'abgemeldet' ? 'Achtung: Deine letzten Änderungen sind vielleicht noch nicht im Konto gesichert. Sie wären dann weg.' : 'Deine Termine und Listen bleiben im Konto und kommen beim nächsten Anmelden wieder.'))) return;
+    var n = zustand.offen, kid = wer().id;
+    if (!confirm('Auf diesem Gerät abmelden?\n\n' + (n || zustand.art === 'abgemeldet' ? 'Achtung: Deine letzten Änderungen sind vielleicht noch nicht im Konto gesichert. Sie wären dann weg.' : 'Deine Termine und Listen bleiben im Konto und kommen beim nächsten Anmelden wieder.') + (gemerkt(lies('ap_merken'), hash('konto:' + wer().id)) ? '\n\nWas AP sich über dich gemerkt hat, liegt nur auf diesem Gerät und wird gelöscht. Eine Datensicherung hebt es auf.' : ''))) return;
     laden().then(function () { return netz.abmelden(); }).then(function () { return apGast.datensatzWeg(satz()); }).then(function () {
       apGast.setze(''); schreib('ap_konto', null); localStorage.setItem('ap_zuletzt', 'konto'); sessionStorage.setItem('ap_ab', '1');   // die erste Seite begrüßt dann mit „Anmelden“ zuerst
+      var m = lies('ap_merken'), adr = hash('konto:' + kid); if (m) { Object.keys(m).forEach(function (k) { if (m[k] && m[k].adr === adr) delete m[k]; }); schreib('ap_merken', Object.keys(m).length ? m : null); }   // was ohne Konto gemerkt wurde, gehört nicht dazu und bleibt
       Object.keys(localStorage).forEach(function (k) { if (/^ap_(c_|chef|verlauf|ziele|oft|name|tagesplan|gast_erinnert)/.test(k)) localStorage.removeItem(k); });
       location.replace(location.pathname);
     }, function () { toast('Das hat nicht geklappt. Versuch es nochmal.'); });
@@ -164,17 +165,19 @@
     return Promise.race([new Promise(function (ja) { setTimeout(ja, 8000); }), (function weiter(seit) { return netz.holen(seit).then(function (r) { r.zeilen.forEach(function (z) { if (!z.geloescht) alle[z.id] = z; }); return r.mehr ? weiter(r.bis) : null; }); })(0)
       .then(function () { var dort = { termine: [], props: {} }; D.inZustand(dort, alle); return function (g) { return D.fehlendes(dort, g, true); }; })]).catch(function () {});
   }
+  function gemerkt(a, adr) { var f = Object.keys(a || {}).map(function (k) { return a[k]; }).filter(function (x) { return x && x.adr === adr; })[0]; return f ? (f.merken || []).length + Object.keys(f.gelernt || {}).length : 0; }
   function gastMitnehmen(id) {
     return apGast.datensatz('gast', function (z) { return { r: z }; }).then(function (g) {
       var wie = function (t) { try { var v = JSON.parse(t) || []; return (v.ziele || v).length || 0; } catch (e) { return 1; } };   // unlesbar heißt: lieber fragen als liegen lassen
       var p = g.props, zahl = function (n, eins, viele) { return n ? n + ' ' + (n === 1 ? eins : viele) : ''; }, summe = function (r) { return Object.keys(p).reduce(function (n, k) { return n + (r.test(k) ? wie(p[k]) : 0); }, 0); };
-      var was = [zahl(g.termine.length, 'Termin', 'Termine'), zahl(summe(/^AP_LISTE_/), 'Listeneintrag', 'Listeneinträge'), zahl(summe(/^AP_LISTEN_EIGENE/), 'eigene Liste', 'eigene Listen'), zahl(summe(/^AP_ZIELE/), 'Gewohnheit', 'Gewohnheiten')].filter(Boolean);
+      var was = [zahl(g.termine.length, 'Termin', 'Termine'), zahl(summe(/^AP_LISTE_/), 'Listeneintrag', 'Listeneinträge'), zahl(summe(/^AP_LISTEN_EIGENE/), 'eigene Liste', 'eigene Listen'), zahl(summe(/^AP_ZIELE/), 'Gewohnheit', 'Gewohnheiten'), zahl(gemerkt(lies('ap_merken'), hash('gast:')), 'gemerkte Sache', 'gemerkte Sachen')].filter(Boolean);
       return was.length && frage('Einträge mitnehmen?', 'Auf diesem Gerät liegen schon ' + was.join(', ').replace(/, ([^,]*)$/, ' und $1') + '. Im Konto hast du sie dann auf allen Geräten.', 'In mein Konto mitnehmen', 'Nur hier lassen').then(function (ja) { return ja && g; });
     }).then(function (g) {
       if (!g) return; seite.blick(null); seite.sage('Ich nehme deine Einträge mit …', 'laeuft');
       return nurNeues().then(function (auswahl) { return apGast.umziehen('gast', 'konto:' + id, auswahl); }).then(function () {
         var s = lies('ap_schule') || {}, von = hash('gast:|' + apGast.CODE), nach = hash('konto:' + id + '|' + apGast.CODE);
         if (s[von] && !s[nach]) { s[nach] = s[von]; schreib('ap_schule', s); }
+        var m = lies('ap_merken') || {}, a = m[von], b = m[nach] || {}; if (a) { m[nach] = { adr: hash('konto:' + id), gelernt: Object.assign({}, a.gelernt, b.gelernt), merken: (b.merken || []).concat((a.merken || []).filter(function (x) { return !(b.merken || []).some(function (y) { return y.id === x.id; }); })) }; delete m[von]; schreib('ap_merken', m); }   // steht etwas in beiden, gilt das Konto
       });
     });
   }
@@ -214,7 +217,7 @@
     return netz.googleTeil().then(function (t) {
       var vorher = wer().id;
       if (window.apKennt && !localStorage.getItem('ap_willkommen')) apKennt('neu', 1);   // zum ersten Mal auf diesem Gerät: Wörter unter den Symbolen wie beim Start ohne Konto
-      localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', '999');
+      localStorage.setItem('ap_willkommen', '1'); localStorage.setItem('ap_neu', window.apNeuStand || '999');
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
       // Mit Google-Teil: Was bisher ohne Konto hier lag, bleibt liegen und lässt sich in den Einstellungen übernehmen
       if (t) return apGast.verlassen().then(function () { schreib('ap_konto', { id: r.konto, mail: mail, google: true, gu: t.adresse, gk: hash(t.adresse + '|' + t.code) }); codeNehmen(t); });
@@ -386,8 +389,8 @@
     push: PUSH ? {
       kennung: satz, schluessel: function () { return Promise.resolve(PUSH); },
       an: function (abo) { return push('ap_push_an', { neue_adresse: abo.endpoint, neuer_schluessel: abo.keys.p256dh, neues_geheim: abo.keys.auth, neue_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin' }); },
-      aus: function () { return push('ap_push_aus'); }, test: function () { return push('ap_push_test'); },
-      stand: function () { return push('ap_push_stand').then(function (r) { return { ok: true, geraet: r.an, uebergeben: r.uebergeben && +new Date(r.uebergeben), angezeigt: r.angezeigt && +new Date(r.angezeigt), fehler: r.fehler && +new Date(r.fehler), steht: !r.laeuft, nicht: r.nicht_gesehen || [] }; }); }
+      aus: function () { return push('ap_push_aus'); }, test: function () { return push('ap_push_test'); }, regeln: function (neu) { return push('ap_push_regeln', { neu: neu }); },
+      stand: function () { return push('ap_push_stand').then(function (r) { return { ok: true, geraet: r.an, uebergeben: r.uebergeben && +new Date(r.uebergeben), angezeigt: r.angezeigt && +new Date(r.angezeigt), fehler: r.fehler && +new Date(r.fehler), steht: !r.laeuft, fragen: !!r.fragen, nicht: r.nicht_gesehen || [] }; }); }
     } : null,
     id: function () { return wer().id || ''; }, satz: satz, anstossen: anstossen, sync: sync, einstellungen: einstellungen, anmeldeseite: anmeldeseite, art: art,
     verbinden: verbinden, abbruch: function () { fuerAP = dabei = false; }, dabei: function () { return dabei; }, googleAbgleich: googleAbgleich, codeHolen: codeHolen, mail: function () { return wer().google ? wer().mail || 'dein Konto' : ''; },

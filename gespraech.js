@@ -34,6 +34,7 @@
     if (!k) { k = knopf(text, null, 'leise rueck'); p.append(k); if (!apBew.ruhig()) apBew.spiel(k, [{ opacity: 0, transform: 'translateX(10px)' }, { opacity: 1, transform: 'none' }], 260); } else k.textContent = text; k.onclick = tun; if (genau) k.setAttribute('aria-label', genau);
   }
   function leeren(b) { b.textContent = ''; b.apHeld = null; }
+  function nachher(b, r, alt, text) { satz(b, text); b.apSpaeter = function () { b.apSpaeter = null; zeige(b, r, alt); }; }   // die Datei für diese Karte ist noch unterwegs: erst der Satz, dann die Karte
   function info(b, name, text, kl) {
     var a = b.querySelector(':scope > .info.' + kl); if (!text) { if (a) a.remove(); return; }
     if (!a) { a = el('div', 'info ' + kl); a.append(ico(name), el('span')); var k = b.querySelector(':scope > .knoepfe'); b.insertBefore(a, k); } else a.firstChild.firstChild.setAttribute('href', '#i-' + name);
@@ -77,7 +78,7 @@
     if (frisch) { leeren(b); h = held(b, t, r); } else h.setze(t);   // die vorläufige Karte bleibt stehen, sie bekommt nur, was noch fehlt
     var frage = frageZu(b);
     satz(b, /geburtstag/i.test(t.titel) ? 'Steht im Kalender.' : t.serie ? 'Steht, ab jetzt regelmäßig.' : /erinner|denk\s+dran|vergiss/i.test(frage) ? r.nurOffen ? 'Ich erinnere dich, wenn AP dann offen ist.' : 'Ich erinnere dich.' : 'Steht im Kalender.');
-    h.e.classList.remove('vorlaeufig', 'weg'); info(b, 'info', '', 'speichert'); var wecker = erinnerung(r.hinweis), erinnert = /^Ich erinnere/.test(b.querySelector('.satz').children[1].textContent); info(b, 'glocke', erinnert && r.nurOffen ? 'Ist AP zu, kommt noch keine Mitteilung. Stell dir für Wichtiges zusätzlich einen Wecker.' : erinnert && wecker === 'Pünktlich zum Termin' ? '' : wecker, 'wecker'); info(b, 'info', h.stoss || h.blick && !h.blick.e.hidden ? '' : r.warnung, 'warnung'); info(b, 'info', r.notiz || r.annahme, 'annahme');
+    h.e.classList.remove('vorlaeufig', 'weg'); info(b, 'info', '', 'speichert'); info(b, 'uhr', window.apGedaechtnis && !r.serie ? apGedaechtnis.wegText(r) : '', 'losgehen'); var wecker = erinnerung(r.hinweis), erinnert = /^Ich erinnere/.test(b.querySelector('.satz').children[1].textContent); info(b, 'glocke', erinnert && r.nurOffen ? 'Ist AP zu, kommt noch keine Mitteilung. Stell dir für Wichtiges zusätzlich einen Wecker.' : erinnert && wecker === 'Pünktlich zum Termin' ? '' : wecker, 'wecker'); info(b, 'info', h.stoss || h.blick && !h.blick.e.hidden ? '' : r.warnung, 'warnung'); info(b, 'info', r.notiz || r.annahme, 'annahme');
     beweglich(b, h, r, b.apAuftrag || { aktion: 'nachricht', text: frage });
     h.kn.textContent = ''; if (!t.serie) { if (!t.ganz) h.kn.append(knopf('+1 Std', function () { h.schiebe(60); })); h.kn.append(knopf('+1 Tag', function () { h.schiebe(1440); })); }
     h.kn.append(knopf('Doch nicht', function () { h.absage(); }, 'leise'));
@@ -90,19 +91,22 @@
     function wohin(alt, neu, ganz) { var uhr = !ganz && hhmm(neu); return alt.toDateString() === neu.toDateString() ? ' auf ' + uhr : ganz || hhmm(alt) === uhr ? ' auf ' + tagKurz(neu) : ''; }   // Tag und Uhrzeit zugleich stehen groß darunter
     function zurueckTaste() { var l = schritte.length, z = l && new Date(+new Date(h.t.start) - schritte[l - 1] * 6e4); rueck(b, !l ? '' : z.toDateString() === new Date(h.t.start).toDateString() ? 'Doch ' + hhmm(z) : 'Doch am ' + z.getDate() + '.', function () { haptik(); h.schiebe(-schritte[schritte.length - 1], true); }); }
     function notiere(neu) { h.spuren.forEach(function (x) { if (x.typ === 'geaendert') x.termin = Object.assign({}, neu); else { x.start = neu.start; x.ende = neu.ende; x.wann = ''; } merken(x); }); }
+    function weitersagen() {   // bescheid.js: nur wenn ein bestehender Termin gewandert ist. Wer einen neuen gleich zurechtrückt, hat noch niemandem etwas gesagt
+      if (!window.apBescheid) return; var min = schritte.reduce(function (a, x) { return a + x; }, 0), k = b.querySelector(':scope > .weitersagen'); if (k) k.remove(); if (min && h.spuren.some(function (x) { return x.typ === 'geaendert'; })) apBescheid.angebot(b, 'verschoben', h.t, new Date(+new Date(h.t.start) - min * 6e4));
+    }
     h.schiebe = function (min, zurueck) {
       var alt = new Date(h.t.start), mal = 0; if (zurueck) schritte.pop(); else schritte.push(min);
       h.selbst = true; schnellVerschieben(h.t, min, function (neu) {
         var d = new Date(neu.start), gescheitert = mal++ && +d === +alt, warte = (b.apBis || 0) - performance.now(); if (gescheitert) { if (zurueck) schritte.push(-min); else schritte.pop(); }
         notiere(neu); function male() {
           h.setze(neu); info(b, 'info', '', 'warnung'); info(b, 'info', '', 'annahme');
-          var wo = wohin(gescheitert ? new Date(+alt + min * 6e4) : alt, d, neu.ganz); satz(b, gescheitert ? 'Steht weiter' + (wo || ' wie vorher') + '.' : zurueck ? 'Wieder' + (wo || ' wie vorher') + '.' : 'Verschoben' + wo + '.'); zurueckTaste();
+          var wo = wohin(gescheitert ? new Date(+alt + min * 6e4) : alt, d, neu.ganz); satz(b, gescheitert ? 'Steht weiter' + (wo || ' wie vorher') + '.' : zurueck ? 'Wieder' + (wo || ' wie vorher') + '.' : 'Verschoben' + wo + '.'); zurueckTaste(); weitersagen();
         }
         if (warte > 0) setTimeout(male, warte); else male();   // erst ankommen, dann rollt die Uhr weiter. Der Auftrag ist längst unterwegs
       }); h.selbst = false;
     };
     h.uebernimm = function (neu, war) {   // der Server hat schon verschoben, hier wird es sichtbar
-      var min = Math.round((new Date(neu.start) - war) / 6e4); schritte.push(min); function male() { h.setze(Object.assign({}, neu)); satz(b, 'Verschoben' + wohin(war, new Date(neu.start), neu.ganz) + '.'); zurueckTaste(); }
+      var min = Math.round((new Date(neu.start) - war) / 6e4); schritte.push(min); function male() { h.setze(Object.assign({}, neu)); satz(b, 'Verschoben' + wohin(war, new Date(neu.start), neu.ganz) + '.'); zurueckTaste(); weitersagen(); }
       if (apBew.ruhig()) male(); else setTimeout(male, 260);
     };
     h.absage = function (ganzeSerie) {
@@ -188,7 +192,7 @@
     zeigen.slice(0, 6).forEach(function (x) { var z = baueZeile(r.name, x, mit); zeilen.push(z); box.append(z); });
     var uebrig = offen.length - Math.min(6, zeigen.length), fuss = el('button', 'l-fuss'); fuss.type = 'button'; fuss.onclick = function () { zeigeAnsicht(r.name); };
     if (uebrig > 0) fuss.append(stapel(offen.filter(function (x) { return zeigen.slice(0, 6).indexOf(x) < 0; }).slice(0, 3), mit, r.name), el('span', null, (hinzu ? 'Dazu ' : 'Noch ') + uebrig + (uebrig === 1 ? ' weitere Sache' : ' weitere'))); else fuss.append(el('span', null, r.listenTitel || 'Liste'));
-    fuss.append(el('b', null, 'Öffnen')); box.append(fuss); b.append(box);
+    fuss.append(el('b', null, 'Öffnen')); var fz = el('div'); fz.setAttribute('role', 'listitem'); fz.append(fuss); box.append(fz); b.append(box);
     if (hinzu) { var kn = el('div', 'knoepfe'), frage = frageZu(b).replace(/[.!\s]+$/, ''); if (r.name === 'todo') kn.append(knopf('Erinnere mich daran', function () { senden('Erinnere mich daran'); }));   // die Uhrzeit ist ein Angebot, keine Pflichtfrage
       function runter() { neu.forEach(function (x, i) { listeAktion({ aktion: 'liste_weg', name: r.name, id: zeilen[i] ? zeilen[i].apNr : x.id, still: true }); }); box.remove(); kn.remove(); satz(b, neu.length === 1 ? 'Ist wieder runter von der Liste.' : 'Sind wieder runter von der Liste.'); r.weg = true; r.titel = 'Wieder von der Liste genommen.'; r.eintraege = []; merken(r); }   // still: Zurück geht es gleich hier, da braucht es nicht noch eine Meldung
       if (r.name === 'einkauf' && neu.length < 3 && /\s(?:(?:ab|mit)?hol(?:en|e)?|besorgen?|mitbringen|bestellen?|einlösen)$/i.test(frage) && !/liste|zettel/i.test(frage)) kn.append(knopf('Lieber als To\u2011do', function () { runter(); senden(frage.charAt(0).toUpperCase() + frage.slice(1) + ' auf die To-do-Liste'); }));   // „Tabletten holen“ kann beides sein
@@ -241,11 +245,16 @@
     else if (r.typ === 'liste') agenda(b, r, alt);
     else if (r.typ === 'liste2') { liste(b, r, alt); if (!alt && Array.isArray(r.eintraege) && !r.weg && !SCHLANGE.some(function (d) { return d.name === r.name; })) listeVomServer(r.name, r.eintraege); }
     else if (r.typ === 'tagesplan') tagesplan(b, r, alt);
-    else if (r.typ === 'plan' || r.typ === 'jetzt') { if (window.apPlan) apPlan[r.typ === 'plan' ? 'karte' : 'jetzt'](b, r, alt); else { satz(b, r.text); b.apSpaeter = function () { b.apSpaeter = null; zeige(b, r, alt); }; } }   // planen.js
-    else if (r.typ === 'vorschlag') { if (window.apMit) apMit.antwort(b, r, alt); else { satz(b, r.text); b.apSpaeter = function () { b.apSpaeter = null; zeige(b, r, alt); }; } }   // mitdenken.js
-    else if (r.typ === 'hilfe') { satz(b, r.text); if (!alt) b.append(starts()); }
-    else if (r.abgesagt) { satz(b, /doppelt da/.test(r.text || '') ? 'Stand doppelt da. Einer ist gelöscht, einer ist noch drin.' : r.abgesagt.titel.length < 24 ? r.abgesagt.titel + ' ist gelöscht.' : 'Ist gelöscht.'); if (!r.zurueck) { klein(b, r.abgesagt, true); if (!alt) b.append(wieder(b, r, r.abgesagt)); } }
-    else if (alt) satz(b, r.text); else frage(b, r);
+    else if (r.typ === 'plan' || r.typ === 'jetzt') { if (window.apPlan) apPlan[r.typ === 'plan' ? 'karte' : 'jetzt'](b, r, alt); else nachher(b, r, alt, r.text); }   // planen.js
+    else if (r.typ === 'gemerkt') { if (window.apGedaechtnis) apGedaechtnis.karte(b, r, alt); else nachher(b, r, alt, r.text || 'Gemerkt.'); }   // gedaechtnis.js
+    else if (r.typ === 'vorschlag') { if (window.apMit) apMit.antwort(b, r, alt); else nachher(b, r, alt, r.text); }   // mitdenken.js
+    else if (r.typ === 'blick') { if (window.apBegleiter) apBegleiter.karte(b, r, alt); else nachher(b, r, alt, r.v && r.v.text || 'Einen Moment …'); }   // begleiter.js
+    else if (r.typ === 'bescheid') { if (window.apBescheid) apBescheid.karte(b, r, alt); else nachher(b, r, alt, r.text); }   // bescheid.js
+    else if (r.typ === 'woche') { if (window.apWoche) apWoche.karte(b, r, alt); else nachher(b, r, alt, r.v && r.v.text || 'Einen Moment …'); }   // woche.js
+    else if (/^(kopf|sortiert|vergessen)$/.test(r.typ)) { if (window.apKopf) apKopf.karte(b, r, alt); else nachher(b, r, alt, r.text || 'Einen Moment …'); }   // kopf.js
+    else if (r.typ === 'hilfe') { satz(b, r.text); if (!alt) b.append(starts(true)); }
+    else if (r.abgesagt) { satz(b, /doppelt da/.test(r.text || '') ? 'Stand doppelt da. Einer ist gelöscht, einer ist noch drin.' : r.abgesagt.titel.length < 24 ? r.abgesagt.titel + ' ist gelöscht.' : 'Ist gelöscht.'); if (!r.zurueck) { klein(b, r.abgesagt, true); if (!alt) { b.append(wieder(b, r, r.abgesagt)); if (window.apBescheid) apBescheid.angebot(b, 'abgesagt', r.abgesagt); } } }
+    else if (alt) satz(b, r.text); else { frage(b, r); if (r.frist && window.apMit) apMit.fristDazu(b, r); }
   }
   function geaendert(b, r) {   // Die Uhr rollt vom alten auf den neuen Stand. Das zeigt, was sich geändert hat
     var neu = r.termin, war = r.war && +new Date(r.war) !== +new Date(neu.start) ? new Date(r.war) : null, d = war ? new Date(neu.start) - war : 0, h = held(b, war ? Object.assign({}, neu, { start: r.war, ende: new Date(new Date(neu.ende || neu.start) - d).toISOString() }) : neu);
@@ -254,7 +263,7 @@
   function nochmal(b, r) {
     if (r.weg) return zeige(b, r, true); leeren(b);
     if (r.typ === 'geaendert') { satz(b, r.war ? 'Verschoben.' : r.text || 'Geändert.'); held(b, r.termin).kn.remove(); return; }
-    if (r.typ === 'eingetragen') { var t = { id: r.id, start: r.start, ende: r.ende, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: [] }; satz(b, r.serie ? 'Steht, ab jetzt regelmäßig.' : 'Steht im Kalender.'); held(b, t, r).kn.remove(); info(b, 'glocke', erinnerung(r.hinweis), 'wecker'); return; }
+    if (r.typ === 'eingetragen') { var t = { id: r.id, start: r.start, ende: r.ende, titel: r.titel, vonAP: true, serie: !!r.serie, ganz: !!r.ganz, vorher: [] }; satz(b, r.serie ? 'Steht, ab jetzt regelmäßig.' : 'Steht im Kalender.'); held(b, t, r).kn.remove(); info(b, 'uhr', window.apGedaechtnis && !r.serie ? apGedaechtnis.wegText(r) : '', 'losgehen'); info(b, 'glocke', erinnerung(r.hinweis), 'wecker'); return; }
     if (r.typ === 'liste2') {   // die Liste kann sich seitdem geändert haben, deshalb zählt ihr Stand von jetzt
       var l = LISTEN[r.name], d = l && Array.isArray(r.eintraege) ? r.eintraege.map(function (x) { return l.filter(function (y) { return y.id === x.id; })[0]; }).filter(Boolean) : r.eintraege; return liste(b, { typ: r.typ, name: r.name, titel: r.titel, listenTitel: r.listenTitel, eintraege: d }, 'voll');
     }
@@ -336,13 +345,17 @@
   function unterwegs() { return !haftet; }
 
   // ── Begrüßung ── die leere Bühne. Jeder Vorschlag ist etwas, das AP wirklich kann
-  var STARTS = [['uhr', 'Morgen um 16 Uhr ', '…'], ['einkauf', '', '… auf die Einkaufsliste', ' auf die Einkaufsliste'], ['glocke', 'In 20 Minuten ', '…'], ['kal', 'Was steht heute noch an?', '', null]];
-  function starts() {   // steht auf der leeren Bühne und als Antwort auf „Was kannst du?“
+  function vorschlaege(alle) {   // [Zeichen, Text, Rest, was ins Feld kommt (null: gleich absenden), Satz]
+    var h = new Date().getHours(), offen = (LISTEN.todo || []).some(function (x) { return !x.erledigt; }), kopf = ['stift', 'Alles auf einmal loswerden', '', null, 'Kopf leeren'], da = [['uhr', 'Morgen um 16 Uhr ', '…'], ['einkauf', '', '… auf die Einkaufsliste', ' auf die Einkaufsliste']], wecker = ['glocke', 'In 20 Minuten ', '…'];
+    if (alle) return [kopf].concat(da, [wecker, ['kal', 'Plane meinen Tag', '', null], ['suche', 'Hab ich was vergessen?', '', null]]);
+    return [kopf].concat(da, [!offen ? ['kal', 'Was steht heute noch an?', '', null] : h >= 19 || h < 4 ? ['suche', 'Hab ich was vergessen?', '', null] : h < 11 ? ['kal', 'Plane meinen Tag', '', null] : ['uhr', 'Was schaffe ich jetzt noch?', '', null]]);
+  }
+  function starts(alle) {   // steht auf der leeren Bühne und als Antwort auf „Was kannst du?“
     var box = el('div', 'karte auswahl');
-    STARTS.forEach(function (x) {
+    vorschlaege(alle).forEach(function (x) {
       var k = el('button', 'wahl'), f = el('span', 'fassung klein'), t = el('span'); k.type = 'button'; f.append(ico(x[0])); f.setAttribute('aria-hidden', 'true'); if (x[1]) t.append(document.createTextNode(x[1])); if (x[2]) { var i = x[2].indexOf('…'), r = x[2].slice(i + 1); t.append(el('i', null, '…')); if (r) t.append(document.createTextNode(r)); }
       k.append(f, t, ico(x[3] === null ? 'rechts' : 'stift')); box.append(k);
-      k.onclick = function () { haptik(); if (x[3] === null) { senden(x[1]); return; } fuelle(x[3] || x[1]); if (x[3]) try { feld.setSelectionRange(0, 0); } catch (e) {} };
+      k.onclick = function () { haptik(); if (x[3] === null) { senden(x[4] || x[1]); return; } fuelle(x[3] || x[1]); if (x[3]) try { feld.setSelectionRange(0, 0); } catch (e) {} };
     });
     return box;
   }
