@@ -118,7 +118,7 @@ function apHeuteText(jetzt) {
   var ende = new Date(jetzt); ende.setHours(23, 59, 59, 999);
   var evs = apKal().getEvents(jetzt, ende).filter(function (ev) { return !ev.isAllDayEvent(); });
   if (!evs.length) {
-    var frei = ['Heute steht nichts mehr an – freie Bahn! 🌿', 'Dein Kalender ist für heute leer. Genieß es! ☕', 'Heute ist nichts mehr eingetragen. 😌'];
+    var frei = ['Heute steht nichts mehr im Kalender.', 'Dein Kalender ist für heute leer.', 'Heute ist nichts mehr eingetragen.'];
     return frei[Math.floor(Math.random() * frei.length)];
   }
   var n = evs[0], zeit = Utilities.formatDate(n.getStartTime(), Session.getScriptTimeZone(), 'HH:mm');

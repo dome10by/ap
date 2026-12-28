@@ -108,31 +108,3 @@ function apWochenRueckblick_(jetzt) {
   });
   return r.fokusMin || r.termine || r.abgehakt || r.ziele.length ? r : null;
 }
-
-// HTML-Block „Deine Woche im Rückblick“ für die Mail
-function apRueckblickHtml_(r) {
-  var stunden = function (m) { return m >= 60 ? (Math.round(m / 6) / 10).toString().replace('.', ',') + ' Std' : m + ' Min'; };
-  var kachel = function (zahl, text) {
-    return '<td style="width:33%;padding:4px"><div style="background:#f5f7fc;border:1px solid #e3e8f4;border-radius:14px;padding:12px 6px;text-align:center">' +
-      '<div style="font-size:22px;font-weight:800;color:#2f5bd3">' + zahl + '</div><div style="font-size:12px;color:#7b86a8;font-weight:600">' + text + '</div></div></td>';
-  };
-  var html = '<div style="margin-top:22px;font-size:17px;font-weight:700;color:#0d1636">Deine Woche im Rückblick ✨</div>' +
-    '<table role="presentation" style="width:100%;border-collapse:collapse;margin-top:8px"><tr>' +
-    kachel(r.termine, r.termine === 1 ? 'Termin' : 'Termine') +
-    kachel(r.abgehakt + ' ✓', 'abgehakt') +
-    kachel(r.fokusMin ? stunden(r.fokusMin) : '–', 'Fokus-Zeit') + '</tr></table>';
-  r.ziele.forEach(function (z) {
-    var voll = z.soll && z.ist >= z.soll, breite = z.soll ? Math.round(z.ist / z.soll * 100) : 0;
-    html += '<div style="margin-top:10px;font-size:15px;color:#0d1636">' + morgenEsc_((z.icon ? z.icon + ' ' : '') + z.name) +
-      '<span style="float:right;color:#7b86a8;font-size:13px">' + z.ist + '/' + z.soll + (z.serie >= 2 ? ' · 🔥 ' + z.serie : '') + (voll ? ' · 🏆' : '') + '</span></div>' +
-      '<div style="height:8px;border-radius:6px;background:#e3e8f4;margin-top:5px;overflow:hidden"><div style="height:8px;width:' + breite + '%;background:' + (voll ? '#3ecf8e' : '#2f5bd3') + ';border-radius:6px"></div></div>';
-  });
-  return html;
-}
-
-function apRueckblickText_(r) {
-  var z = ['Deine Woche im Rückblick:', '  ' + r.termine + ' Termine · ' + r.abgehakt + ' abgehakt' + (r.fokusMin ? ' · ' + r.fokusMin + ' Min Fokus' : '')];
-  r.ziele.forEach(function (x) { z.push('  ' + (x.icon ? x.icon + ' ' : '') + x.name + ': ' + x.ist + '/' + x.soll + (x.serie >= 2 ? ' (🔥 ' + x.serie + ' am Stück)' : '')); });
-  z.push('');
-  return z;
-}

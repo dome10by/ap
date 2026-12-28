@@ -1,7 +1,7 @@
 // ── Einrichtung ──────────────────────────────────────────────────────────────
 // Wer AP zum ersten Mal öffnet, sieht hier die Einrichtungsseite: Name und Stadt
-// eingeben, fertig. AP erzeugt dann einen eigenen Geheimcode, schaltet die
-// Morgen- und Wochenmail ein und schickt dir deine Links per Mail.
+// eingeben, fertig. AP erzeugt dann einen eigenen Geheimcode und schickt dir deine
+// Links per Mail. Regelmäßige Mails kommen erst, wenn du sie in AP selbst einschaltest.
 // Alles bleibt in deinem eigenen Google-Konto. Kosten: 0 €.
 
 var AP_APP_ADRESSE = 'https://dome10by.github.io/ap/';
@@ -53,7 +53,7 @@ function apEinrichten(eingabe) {
 
     var k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
     p.setProperties({ AP_NAME: name, AP_ORT: ort ? JSON.stringify(ort) : '', AP_SCHLUESSEL: k });
-    apMailsEinschalten_();
+    apMeldenRichten_(apMeldenHolen_());   // Mails.gs: Auslöser passend zu deiner Wahl. Wer nichts gewählt hat, bekommt keine Zusammenfassungen
     var links = apLinks_(k);
     var mailOk = true;
     try { apLinksMail_(links); } catch (x) { mailOk = false; console.log('Links-Mail ging nicht: ' + x); }
@@ -63,16 +63,6 @@ function apEinrichten(eingabe) {
   } finally {
     lock.releaseLock();
   }
-}
-
-// Morgenmail täglich 7 Uhr, Wochenmail sonntags 18 Uhr.
-function apMailsEinschalten_() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['apMorgenMail', 'apWochenMail'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
-  });
-  var tz = Session.getScriptTimeZone();
-  ScriptApp.newTrigger('apMorgenMail').timeBased().everyDays(1).atHour(7).nearMinute(0).inTimezone(tz).create();
-  ScriptApp.newTrigger('apWochenMail').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).nearMinute(0).inTimezone(tz).create();
 }
 
 // Schickt dir deine Links, damit du sie auf jedem Gerät öffnen kannst.

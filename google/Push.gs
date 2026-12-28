@@ -29,7 +29,7 @@ function apPush_(d) {
   if (d.aktion === 'push_test') {
     var abo = apPushAbos_().filter(function (a) { return a.e === d.endpoint; })[0];
     if (!abo) return { ok: false, text: 'Dieses Gerät ist nicht angemeldet.' };
-    var s = apPushSenden_(abo, { titel: 'AP ist bereit 🔔', text: 'So sehen deine Erinnerungen aus.', tag: 'ap-test' });
+    var s = apPushSenden_(abo, { titel: 'AP ist bereit', text: 'So sehen deine Mitteilungen aus.', tag: 'ap-test' });
     if (s === 'weg') apPushEntfernen_([abo.e]);
     return { ok: s === 'ok', weg: s === 'weg' };
   }
@@ -97,13 +97,15 @@ function apPushTaktSenden_(jetzt) {
     if (!abos.length) { apPushTaktStellen_(false); return 0; }   // z. B. nach „Geheimcode wechseln“
     var p = PropertiesService.getScriptProperties(), n = jetzt.getTime(), merk = {};
     if (p.getProperty('AP_PUSH_TAKT') !== String(AP_PUSH_TAKT_MIN)) apPushTaktStellen_(true);
+    if (typeof apMeldenPush_ === 'function') try { tot = apMeldenPush_(jetzt, abos); } catch (x) { console.warn('Zusammenfassung ging nicht: ' + x); }   // Mails.gs. Eine Störung dort darf keine Erinnerung aufhalten
     try { merk = JSON.parse(p.getProperty('AP_PUSH_GESENDET') || '{}') || {}; } catch (x) {}
     var zuletzt = Number(merk.takt || 0);
     // Meistens ist nichts dran: dann ohne Kalender-Abfrage beenden, das spart Googles Tageslaufzeit.
     // Gelesen wird bei jeder Änderung über AP, kurz vor der nächsten Erinnerung, bei offenen Versuchen und alle 5 Minuten.
     var stand = typeof apStand_ === 'function' ? apStand_() : String(n);
-    if (zuletzt && n >= zuletzt && n - zuletzt < AP_PUSH_LESEN_MIN * 60000 && merk.stand === stand
+    if (!tot.length && zuletzt && n >= zuletzt && n - zuletzt < AP_PUSH_LESEN_MIN * 60000 && merk.stand === stand
         && !Object.keys(merk.offen || {}).length && !(merk.naechste <= n + AP_PUSH_TAKT_MIN * 60000)) return 0;
+    var geheim = typeof apMeldenDa_ === 'function' && !!(apMeldenDa_() || {}).geheim;
     var termine = apTermineLesen(jetzt, new Date(n + AP_PUSH_VORAUS_TAGE * 86400000));
     var gesendet = merk.ids || {}, offen = merk.offen || {}, status = null;
     Object.keys(gesendet).forEach(function (k) { if (n - gesendet[k] > 3600000) delete gesendet[k]; });
@@ -113,7 +115,7 @@ function apPushTaktSenden_(jetzt) {
       abos.forEach(function (a) {
         var h = apPushKennung_(a.e);
         if (tot.indexOf(a.e) >= 0 || hat.indexOf(h) >= 0) return;   // dieses Gerät hat sie schon
-        var s = apPushSenden_(a, f.nachricht);
+        var s = apPushSenden_(a, geheim ? Object.assign({}, f.nachricht, { titel: 'Erinnerung' }) : f.nachricht);
         status = status || apPushStatus_();
         if (s === 'weg') tot.push(a.e);
         else if (s === 'ok') { hat.push(h); neu = true; status.ok = n; }
