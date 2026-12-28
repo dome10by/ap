@@ -1,7 +1,7 @@
 // AP – startet sofort aus dem Speicher. Eine neue Version kommt ganz oder gar nicht: Alle Dateien werden zusammen geholt und zusammen getauscht.
 // Hier liegt nur die App selbst. Termine und Listen merkt sich die Seite im Gerät (localStorage),
 // der Geheimcode wird nie hier gespeichert. Bei neuer Version: VERSION erhöhen.
-var VERSION = 'ap-42';
+var VERSION = 'ap-43';
 var LESEN = 'ap-lesen-1';   // Leseprogramm für Bilder (texterkennung/): groß und fast immer gleich. Es kommt erst beim ersten Bild und bleibt bei neuen Versionen liegen. Bei neuem Leseprogramm: Zahl erhöhen
 var DATEIEN = ['./', 'index.html', 'design.css', 'bewegung.js', 'griff.js', 'willkommen.js', 'vorfuehrung.js', 'mitnehmen.js', 'gesten.js', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'gespraech.js', 'bescheid.js', 'zuhoeren.js', 'bezug.js', 'verstehen.js', 'symbole.js', 'regale.js', 'geteilt.js', 'sprache.js', 'schule.js', 'suche.js', 'sicherheit.js', 'sicherung.js', 'gast.js', 'gast-motor.js', 'konto.js', 'konto-daten.js', 'abgleich.js', 'supabase-netz.js', 'passwort.js', 'freunde.js', 'tagesplan.js', 'push.js', 'ziele.js', 'system.css', 'glas.js', 'glas.css', 'glas-app.css', 'heute.js', 'planer.js', 'merken.js', 'planen.js', 'vorbereiten.js', 'auftrag.js', 'lernplan.js', 'mitdenken.js', 'sortieren.js', 'briefing.js', 'kopf.js', 'wochenplan.js', 'woche.js', 'begleiter.js', 'mitteilungen.js', 'probe.js', 'gedaechtnis.js', 'lernen.js', 'lesen.js', 'bild.js', 'uebernehmen.js', 'einstellungen.js'];
 

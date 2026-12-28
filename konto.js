@@ -381,8 +381,8 @@
   }
   setTimeout(googleAbgleich, 4000);
 
-  // ── Mitteilungen über den eigenen Dienst ── zukunft/push. Solange hier kein öffentlicher Schlüssel steht, gibt es ihn nicht und in AP ändert sich nichts
-  var PUSH = window.AP_PUSH_SCHLUESSEL || '';
+  // ── Mitteilungen über den eigenen Dienst ── zukunft/push. Das ist der öffentliche Schlüssel, den darf jeder sehen. Ohne ihn (leer) gibt es den Dienst nicht, und AP erinnert nur, wenn es offen ist
+  var PUSH = window.AP_PUSH_SCHLUESSEL === undefined ? 'BNlhdBLkNawi3m9Bf-BRey25z4LXixMfncqifA2539mXW6Q-pT40_tIx5OiDRg4lTzGMzXZX5HWjLeZB2ybue3Q' : window.AP_PUSH_SCHLUESSEL;
   function meldenAntwort(r) { if (!r || !r.melden) throw new Error(r && r.weg ? 'weg' : 'alt'); return { ok: true, melden: Object.assign({}, r.melden, { geheim: !!r.privat }), geraete: r.geraete }; }
   function push(name, daten) { return laden().then(function () { return netz.rpc(name, daten); }); }
 

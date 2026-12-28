@@ -9,6 +9,7 @@
 - Neue Mails: ruhiger, kürzer, hell und dunkel, das Wichtigste oben, auch ohne Bilder gut zu lesen.
 - AP schweigt bei leerem Tag, bei reiner Routine, bei Erledigtem, bei Abgesagtem und wenn du es schon gesehen hast. Was du selbst als Erinnerung stellst, kommt immer.
 - AP behauptet nicht mehr, du hättest frei, nur weil nichts eingetragen ist.
+- Mit AP-Konto erinnert AP jetzt auch, wenn es zu ist, ohne Google. Einschalten unter Einstellungen, Mitteilungen. Am iPhone muss AP dafür auf dem Home-Bildschirm liegen.
 - Behoben: „1 Termin stehen an“. Hakst du etwas auf einem anderen Gerät ab, verschwindet der Hinweis dazu sofort.
 
 ## AP 4.0: AP kennt deinen Alltag
