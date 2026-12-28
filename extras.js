@@ -252,7 +252,7 @@
     function hoch(h) { return (Math.max(0, Math.min(1, (h - von) / (bis - von))) * 100).toFixed(2) + '%'; }
     [12, 18].forEach(function (h) { var m = el('i', 'wo-marke', h); m.style.setProperty('--h', parseFloat(hoch(h)) / 100); m.setAttribute('aria-hidden', 'true'); box.appendChild(m); });
     tage.forEach(function (t, i) {
-      var k = el('button', i ? '' : 'heute'), l = el('span', 'wo-linie'), n = t.liste.length; k.type = 'button'; k.style.setProperty('--i', i); k.setAttribute('aria-label', tagName(t.d) + ': ' + (n ? n + (n === 1 ? ' Termin' : ' Termine') : 'frei'));
+      var k = el('button', i ? '' : 'heute'), l = el('span', 'wo-linie'), n = t.liste.length; k.type = 'button'; k.style.setProperty('--i', i); k.setAttribute('aria-label', tagName(t.d) + ': ' + (n ? n + (n === 1 ? ' Termin' : ' Termine') : 'nichts eingetragen'));
       t.liste.forEach(function (x) {
         if (x.ganz) { l.classList.add('ganz'); return; } var h = stunden(x, t.d), e = el('i', !i && new Date(x.ende || x.start) < jetzt ? 'vorbei' : ''), f = katFarbe(x), o = hoch(h[0]), neben = [].filter.call(l.children, function (y) { return y.style.top === o; }).length; e.style.top = o; if (f) e.style.setProperty('--kat', f); if (neben) e.style.translate = (neben % 2 ? 7 : -7) + 'px 0'; l.appendChild(e);
       });
@@ -264,9 +264,9 @@
   function wochensatz(tage) {
     function wann(t) { var n = Math.round((t.d - tage[0].d) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'morgen' : TAGE_LANG[t.d.getDay()]; } function gross(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
     var frei = tage.filter(function (t) { return !t.liste.length; }), max = Math.max.apply(null, tage.map(function (t) { return t.liste.length; })), voll = tage.filter(function (t) { return t.liste.length === max; }), s = [];
-    if (frei.length === 7) return 'Die ganze Woche ist frei.';
+    if (frei.length === 7) return 'In den nächsten sieben Tagen ist nichts eingetragen.';
     if (max > 1 && voll.length === 1) s.push(gross(wann(voll[0])) + ' ist am meisten los.');
-    s.push(!frei.length ? 'Jeden Tag steht etwas an.' : frei.length === 1 ? 'Ganz frei ist ' + wann(frei[0]) + '.' : frei.length === 2 ? 'Ganz frei sind ' + wann(frei[0]) + ' und ' + wann(frei[1]) + '.' : 'An ' + frei.length + ' Tagen ist gar nichts, zuerst ' + (/^(heute|morgen)$/.test(wann(frei[0])) ? '' : 'am ') + wann(frei[0]) + '.');
+    s.push(!frei.length ? 'Jeden Tag steht etwas an.' : frei.length === 1 ? 'Nur ' + wann(frei[0]) + ' ist nichts eingetragen.' : frei.length === 2 ? gross(wann(frei[0])) + ' und ' + wann(frei[1]) + ' ist nichts eingetragen.' : 'An ' + frei.length + ' Tagen ist nichts eingetragen, zuerst ' + (/^(heute|morgen)$/.test(wann(frei[0])) ? '' : 'am ') + wann(frei[0]) + '.');
     return s.join(' ');
   }
   function wocheZeigen() {
@@ -283,7 +283,7 @@
       var std = Math.round(mitZeit.reduce(function (a, t) { return a + (new Date(t.ende) - new Date(t.start)); }, 0) / 360000) / 10;
       inhalt.appendChild(el('p', 'wo-satz', wochensatz(tage))); inhalt.appendChild(wochenbild(tage, frisch));
       var z = el('div', 'zahlen');
-      [[alle.length, '', alle.length === 1 ? 'Termin' : 'Termine'], [frei, '', frei === 1 ? 'freier Tag' : 'freie Tage'], [String(std).replace('.', ','), ' Std', 'verplant']].forEach(function (x) { var k = el('div'), n = el('b', null, x[0]); if (x[1]) n.appendChild(el('small', null, x[1])); k.appendChild(n); k.appendChild(el('span', null, x[2])); z.appendChild(k); });
+      [[alle.length, '', alle.length === 1 ? 'Termin' : 'Termine'], [frei, '', 'ohne Termin'], [String(std).replace('.', ','), ' Std', 'verplant']].forEach(function (x) { var k = el('div'), n = el('b', null, x[0]); if (x[1]) n.appendChild(el('small', null, x[1])); k.appendChild(n); k.appendChild(el('span', null, x[2])); z.appendChild(k); });
       inhalt.appendChild(z);
 
       var ww = wetterHeute();

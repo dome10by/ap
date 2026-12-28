@@ -1082,7 +1082,7 @@
     var morgen = HEUTE.termine.filter(function (t) { return amTag(t, plusTage(h0, 1)); });
     var zeigen = heute.length ? heute : morgen;
     $('heuteTitel').textContent = heute.length ? 'Heute' : 'Morgen';
-    if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen. Genieß es!')); return; }
+    if (!zeigen.length) { box.appendChild(el('div', 'hkarte leer', 'Heute und morgen ist nichts eingetragen.')); return; }
     zeigen.forEach(function (t) {
       var s = new Date(t.start), k = el('button', 'hkarte' + (neu ? ' neu' : '') + (!t.ganz && new Date(t.ende) < jetzt ? ' vorbei' : '') + (t.vorlaeufig ? ' vorlaeufig' : ''));
       k.appendChild(el('span', 'zeit' + (t.ganz ? ' gold' : ''), t.ganz ? 'Ganzer Tag' : hhmm(s)));
@@ -1100,7 +1100,7 @@
     return api({ aktion: 'termine', von: h.toISOString(), bis: plusTage(h, 2).toISOString() }).then(function (r) {
       if (nr !== ladeHeute.nr || stand !== terminStand) return;   // ältere Antwort überholt
       if (!r.termine) { if (r.fehler) heuteFehlt(nr, r.text); return; }
-      HEUTE = { tag: tag, termine: mitOffenen(r.termine) };
+      HEUTE = { tag: tag, um: Date.now(), termine: mitOffenen(r.termine) };
       cacheSchreiben('heute', HEUTE);
       zeichneHeute(erstes);
     }).catch(function () { heuteFehlt(nr, 'Gerade keine Verbindung. Ich versuch es gleich nochmal.'); });
@@ -2082,7 +2082,7 @@
     var mit = HEUTE_MIT; HEUTE_MIT = null;
     if (mit && Array.isArray(mit.termine) && mit.tag === tagSchluessel(tagAnfang(new Date()))) {
       ladeHeute.nr = (ladeHeute.nr || 0) + 1;   // noch laufende ältere Abrufe verwerfen
-      HEUTE = { tag: mit.tag, termine: mitOffenen(mit.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute();
+      HEUTE = { tag: mit.tag, um: Date.now(), termine: mitOffenen(mit.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute();
     } else ladeHeute();
     jahrTermine = {}; if (aktiv === 'kal') ladeKalender(); else if (GAST) { vorladen.zuletzt = 0; vorladen(); }   // auf dem Gerät kostet es nichts, den Monat gleich mit aufzufrischen
   }
@@ -2246,7 +2246,7 @@
     LSTAND[name] = (LSTAND[name] || 0) + 1;
     var neu = JSON.stringify(BASIS[name]) !== JSON.stringify(eintraege);
     BASIS[name] = eintraege; if (neu) cacheSchreiben('listen', BASIS);
-    neuBerechnen(name);
+    neuBerechnen(name); if (neu && name === 'todo' && window.apMit) apMit.bald();   // auf einem anderen Gerät erledigt: Der Hinweis dazu verschwindet gleich
   }
   function ladeListe(name) {
     var stand = LSTAND[name] || 0;
@@ -2749,7 +2749,7 @@
       if ((r.v || 0) < SCRIPT_MIN) scriptVeraltet(r.v || 0);
       serverVersion(r.v);
       vorladen();
-      if (r.termine) { if (stand === terminStand && nr === ladeHeute.nr) { HEUTE = { tag: tag, termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
+      if (r.termine) { if (stand === terminStand && nr === ladeHeute.nr) { HEUTE = { tag: tag, um: Date.now(), termine: mitOffenen(r.termine) }; cacheSchreiben('heute', HEUTE); zeichneHeute(); } }
       else ladeHeute();
       Object.keys(r.listen || {}).filter(function (n) { return $('l-' + n) && Array.isArray(r.listen[n]); }).forEach(function (n) {
         if (!SCHLANGE.some(function (d) { return d.name === n; })) listeVomServer(n, r.listen[n], lstand[n] || 0);
@@ -2891,10 +2891,12 @@
 <script type="ap/nach" src="zuhoeren.js"></script>
 <script type="ap/nach" src="bezug.js"></script>
 <script src="verstehen.js" defer></script>
+<script type="ap/nach" src="briefing.js"></script>
 <script type="ap/nach" src="kopf.js"></script>
 <script type="ap/nach" src="wochenplan.js"></script>
 <script type="ap/nach" src="woche.js"></script>
 <script type="ap/nach" src="begleiter.js"></script>
+<script type="ap/nach" src="mitteilungen.js"></script>
 <script src="eingabe.js" defer></script>
 <script src="sprache.js" defer></script>
 <script src="schule.js" defer></script>

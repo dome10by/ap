@@ -620,7 +620,7 @@
         inhalt.appendChild(el('label', null, 'Nächste Woche'));
         var nw = el('div', 'rzeilen'), proT = [0, 0, 0, 0, 0, 0, 0]; kommend.forEach(function (t) { proT[(new Date(t.start).getDay() + 6) % 7]++; });
         var voll = proT.indexOf(Math.max.apply(null, proT)), frei = proT.filter(function (x) { return !x; }).length;
-        inhalt.appendChild(el('p', 'rsatz', !kommend.length ? 'Noch nichts eingetragen, alles frei.' : kommend.length + (kommend.length === 1 ? ' Termin, ' : ' Termine, ') + (frei === 1 ? 'ein Tag ist frei.' : frei ? frei + ' Tage sind frei.' : 'kein Tag ist frei.') + (proT[voll] > 1 ? ' Am meisten ist ' + TAGE_LANG[(voll + 1) % 7] + ' los.' : '')));
+        inhalt.appendChild(el('p', 'rsatz', !kommend.length ? 'Noch nichts eingetragen.' : kommend.length + (kommend.length === 1 ? ' Termin.' : ' Termine.') + (frei === 1 ? ' An einem Tag ist nichts eingetragen.' : frei ? ' An ' + frei + ' Tagen ist nichts eingetragen.' : ' Jeden Tag steht etwas an.') + (proT[voll] > 1 ? ' Am meisten ist ' + TAGE_LANG[(voll + 1) % 7] + ' los.' : '')));
         kommend.slice(0, 5).forEach(function (t) {
           var s = new Date(t.start), b = knopf('rtermin', null, function () { if (typeof oeffneTermin === 'function') oeffneTermin(t); }); b.appendChild(el('span', null, TAGE[s.getDay()])); b.appendChild(el('b', null, t.titel)); b.appendChild(el('span', null, t.ganz ? 'ganztägig' : hhmm(s))); nw.appendChild(b);
         });

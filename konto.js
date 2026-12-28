@@ -383,6 +383,7 @@
 
   // ── Mitteilungen über den eigenen Dienst ── zukunft/push. Solange hier kein öffentlicher Schlüssel steht, gibt es ihn nicht und in AP ändert sich nichts
   var PUSH = window.AP_PUSH_SCHLUESSEL || '';
+  function meldenAntwort(r) { if (!r || !r.melden) throw new Error(r && r.weg ? 'weg' : 'alt'); return { ok: true, melden: Object.assign({}, r.melden, { geheim: !!r.privat }), geraete: r.geraete }; }
   function push(name, daten) { return laden().then(function () { return netz.rpc(name, daten); }); }
 
   window.apKonto = {
@@ -390,6 +391,7 @@
       kennung: satz, schluessel: function () { return Promise.resolve(PUSH); },
       an: function (abo) { return push('ap_push_an', { neue_adresse: abo.endpoint, neuer_schluessel: abo.keys.p256dh, neues_geheim: abo.keys.auth, neue_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin' }); },
       aus: function () { return push('ap_push_aus'); }, test: function () { return push('ap_push_test'); }, regeln: function (neu) { return push('ap_push_regeln', { neu: neu }); },
+      melden: { kann: function () { return true; }, mail: false, lesen: function () { return push('ap_push_stand').then(meldenAntwort); }, setzen: function (neu) { return push('ap_push_regeln', { neu: { melden: neu, privat: neu.geheim } }).then(meldenAntwort); }, gesehen: function (art) { return push('ap_push_schon', { was: art }); } },
       stand: function () { return push('ap_push_stand').then(function (r) { return { ok: true, geraet: r.an, uebergeben: r.uebergeben && +new Date(r.uebergeben), angezeigt: r.angezeigt && +new Date(r.angezeigt), fehler: r.fehler && +new Date(r.fehler), steht: !r.laeuft, fragen: !!r.fragen, nicht: r.nicht_gesehen || [] }; }); }
     } : null,
     id: function () { return wer().id || ''; }, satz: satz, anstossen: anstossen, sync: sync, einstellungen: einstellungen, anmeldeseite: anmeldeseite, art: art,

@@ -128,10 +128,12 @@ var ScriptApp = { getProjectTriggers: function () { return []; } };
 function apName_() { return ZUSTAND.props.AP_NAME || ''; }
 function apEinrichten() {}
 function apMorgenMail() {}
+function apMelden_() { return { typ: "text", text: "" }; }   // ohne AP-Link verschickt hier niemand etwas
+var ApBriefing = {};
 function apOrt_() { return null; }
 function apOrtName_() { return ''; }
 function apWetter_() { return []; }
-var AP_VERSION = 7;   // 7: Dauer, Frist und geplante Zeit am To-do, Ende eines Termins ändern, 6: eigener Siri-Code, mehr Alltagssätze, Datensicherung, 5: „Milch einkaufen“ ohne Zeit, 4: Push-Erinnerungen, 3: Stapel + Heute mitschicken (Tempo), Widget, Ziele/Gewohnheiten
+var AP_VERSION = 8;   // 8: Morgenbriefing und Wochenübersicht nur nach deiner Wahl, als Mitteilung oder Mail, 7: Dauer, Frist und geplante Zeit am To-do, Ende eines Termins ändern, 6: eigener Siri-Code, mehr Alltagssätze, Datensicherung, 5: „Milch einkaufen“ ohne Zeit, 4: Push-Erinnerungen, 3: Stapel + Heute mitschicken (Tempo), Widget, Ziele/Gewohnheiten
 function apMitWiederholung(fn, nurLimit) {
   var warte = [300, 1000];
   for (var i = 0; ; i++) {
@@ -2046,7 +2048,7 @@ function apHeuteText(jetzt) {
   var ende = new Date(jetzt); ende.setHours(23, 59, 59, 999);
   var evs = apKal().getEvents(jetzt, ende).filter(function (ev) { return !ev.isAllDayEvent(); });
   if (!evs.length) {
-    var frei = ['Heute steht nichts mehr an – freie Bahn! 🌿', 'Dein Kalender ist für heute leer. Genieß es! ☕', 'Heute ist nichts mehr eingetragen. 😌'];
+    var frei = ['Heute steht nichts mehr im Kalender.', 'Dein Kalender ist für heute leer.', 'Heute ist nichts mehr eingetragen.'];
     return frei[Math.floor(Math.random() * frei.length)];
   }
   var n = evs[0], zeit = Utilities.formatDate(n.getStartTime(), Session.getScriptTimeZone(), 'HH:mm');
@@ -2239,31 +2241,6 @@ function apWochenRueckblick_(jetzt) {
   });
   return r.fokusMin || r.termine || r.abgehakt || r.ziele.length ? r : null;
 }
-function apRueckblickHtml_(r) {
-  var stunden = function (m) { return m >= 60 ? (Math.round(m / 6) / 10).toString().replace('.', ',') + ' Std' : m + ' Min'; };
-  var kachel = function (zahl, text) {
-    return '<td style="width:33%;padding:4px"><div style="background:#f5f7fc;border:1px solid #e3e8f4;border-radius:14px;padding:12px 6px;text-align:center">' +
-      '<div style="font-size:22px;font-weight:800;color:#2f5bd3">' + zahl + '</div><div style="font-size:12px;color:#7b86a8;font-weight:600">' + text + '</div></div></td>';
-  };
-  var html = '<div style="margin-top:22px;font-size:17px;font-weight:700;color:#0d1636">Deine Woche im Rückblick ✨</div>' +
-    '<table role="presentation" style="width:100%;border-collapse:collapse;margin-top:8px"><tr>' +
-    kachel(r.termine, r.termine === 1 ? 'Termin' : 'Termine') +
-    kachel(r.abgehakt + ' ✓', 'abgehakt') +
-    kachel(r.fokusMin ? stunden(r.fokusMin) : '–', 'Fokus-Zeit') + '</tr></table>';
-  r.ziele.forEach(function (z) {
-    var voll = z.soll && z.ist >= z.soll, breite = z.soll ? Math.round(z.ist / z.soll * 100) : 0;
-    html += '<div style="margin-top:10px;font-size:15px;color:#0d1636">' + morgenEsc_((z.icon ? z.icon + ' ' : '') + z.name) +
-      '<span style="float:right;color:#7b86a8;font-size:13px">' + z.ist + '/' + z.soll + (z.serie >= 2 ? ' · 🔥 ' + z.serie : '') + (voll ? ' · 🏆' : '') + '</span></div>' +
-      '<div style="height:8px;border-radius:6px;background:#e3e8f4;margin-top:5px;overflow:hidden"><div style="height:8px;width:' + breite + '%;background:' + (voll ? '#3ecf8e' : '#2f5bd3') + ';border-radius:6px"></div></div>';
-  });
-  return html;
-}
-function apRueckblickText_(r) {
-  var z = ['Deine Woche im Rückblick:', '  ' + r.termine + ' Termine · ' + r.abgehakt + ' abgehakt' + (r.fokusMin ? ' · ' + r.fokusMin + ' Min Fokus' : '')];
-  r.ziele.forEach(function (x) { z.push('  ' + (x.icon ? x.icon + ' ' : '') + x.name + ': ' + x.ist + '/' + x.soll + (x.serie >= 2 ? ' (🔥 ' + x.serie + ' am Stück)' : '')); });
-  z.push('');
-  return z;
-}
 var AP_DAUER_MIN = 30;   // Länge eines Eintrags im Kalender
 var AP_VORHER_MIN = 30;  // Bei Terminen zusätzlich so viele Minuten vorher erinnern
 var AP_MARKE = 'Von AP eingetragen';
@@ -2346,7 +2323,8 @@ function apDateienFehlen_() {
   if (typeof apNormalisieren !== 'function' || typeof apWannKurz !== 'function') fehlt.push('Parser');
   if (typeof apPlaudern !== 'function' || typeof apOhneGruss !== 'function') fehlt.push('Plaudern');
   if (typeof apName_ !== 'function' || typeof apEinrichten !== 'function') fehlt.push('Einrichten');
-  if (typeof apWetter_ !== 'function' || typeof apMorgenMail !== 'function') fehlt.push('Mails');
+  if (typeof ApBriefing === 'undefined') fehlt.push('Briefing');
+  if (typeof apWetter_ !== 'function' || typeof apMorgenMail !== 'function' || typeof apMelden_ !== 'function') fehlt.push('Mails');
   if (typeof apZieleLesen !== 'function' || typeof apWochenRueckblick_ !== 'function') fehlt.push('Ziele');
   return fehlt;
 }
@@ -2397,6 +2375,7 @@ function apAntwort_(d) {
     if (d.aktion === 'design') return apDesignSpeichern_(d);   // nur Farben merken: Termin-Zwischenspeicher bleibt gültig
   }
   if (typeof apPush_ === 'function' && /^push_/.test(String(d.aktion))) return apPush_(d);   // Push.gs (Mitteilungen aufs Handy)
+  if (/^melden/.test(String(d.aktion))) return apMelden_(d);   // Mails.gs (was du als Mitteilung oder Mail bekommst)
   if (AP_NUR_LESEN.indexOf(d.aktion) >= 0) return apMitWiederholung(function () { return apApi(d); });
   if (d.aktion === 'stapel') return apStapel_(d);
   var r = apNurEinmal_(d, function () {   // alles andere ändert etwas
@@ -2464,8 +2443,8 @@ function updatePruefen() {
     : '⚠️ Kalender-Dienst fehlt: links bei „Dienste“ auf ＋ → „Google Calendar API“ → Hinzufügen. AP läuft auch ohne, nur langsamer.');
   console.log(PropertiesService.getScriptProperties().getProperty('AP_SCHLUESSEL') ? '✅ AP ist eingerichtet.'
     : '⚠️ AP ist noch nicht eingerichtet: Web-App-Link öffnen und Name + Stadt eingeben.');
-  var ausloeser = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
-  console.log(ausloeser.indexOf('apMorgenMail') >= 0 ? '✅ Morgenmail ist an.' : 'ℹ️ Morgenmail ist aus.');
+  var m = typeof apMeldenGesperrt_ === 'function' ? apMeldenGesperrt_(apMeldenHolen_) : null, wort = { ap: 'nur in der App', push: 'als Mitteilung', mail: 'als E-Mail' };   // stellt dabei auch ältere Auslöser um
+  if (m) console.log('ℹ️ Morgenbriefing: ' + wort[m.morgen.weg] + '. Wochenübersicht: ' + wort[m.woche.weg] + '. Ändern kannst du das in AP unter Einstellungen → Mitteilungen.');
   console.log(typeof apPush_ === 'function' ? '✅ Push-Erinnerungen sind möglich (Schalter in den AP-Einstellungen).' : 'ℹ️ Datei „Push“ fehlt: Erinnerungen kommen dann nicht als Mitteilung aufs Handy.');
   console.log('Zum Schluss: „Bereitstellen“ → „Bereitstellungen verwalten“ → ✏️ → Version „Neue Version“ → „Bereitstellen“. Sonst läuft noch die alte Fassung.');
 }
@@ -2567,7 +2546,7 @@ function apListe() {
   var jetzt = new Date();
   var bis = new Date(jetzt.getTime() + 7 * 24 * 3600000);
   var evs = apTermineLesen(jetzt, bis);   // Schnell.gs
-  if (!evs.length) return { typ: 'text', text: 'Die nächsten 7 Tage sind frei. Genieß es! 🌿' };
+  if (!evs.length) return { typ: 'text', text: 'In den nächsten 7 Tagen steht nichts im Kalender.' };
   return {
     typ: 'liste',
     titel: 'Das steht in den nächsten 7 Tagen an:',

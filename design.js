@@ -17,6 +17,7 @@
     auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
     palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1.1" fill="currentColor"/><circle cx="15" cy="7.5" r="1.1" fill="currentColor"/>',
     funken: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    wetter: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6 1.6A3.3 3.3 0 0 0 7 18.5z"/>',
     wolke: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6 1.6A3.3 3.3 0 0 0 7 18.5z"/><path d="M3 3l18 18"/>',
     schloss: '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
     blitz: '<path d="M13 3L5 13.5h6l-1 7.5 8-10.5h-6z"/>',
@@ -73,8 +74,8 @@
       var fehler = istFehler(text) || /keine Verbindung/i.test(text);
       n.appendChild(bild(fehler ? 'wolke' : 'funken'));
       var t = knoten('div');
-      t.appendChild(knoten('b', null, fehler ? 'Gerade keine Verbindung' : 'Heute und morgen frei'));
-      t.appendChild(knoten('small', null, fehler ? 'Ich versuch es gleich nochmal.' : 'Genieß es – oder schreib mir einen Termin.'));
+      t.appendChild(knoten('b', null, fehler ? 'Gerade keine Verbindung' : 'Heute und morgen ist nichts eingetragen'));
+      t.appendChild(knoten('small', null, fehler ? 'Ich versuch es gleich nochmal.' : 'Schreib mir, wenn etwas ansteht.'));
       n.appendChild(t);
       return;
     }

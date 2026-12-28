@@ -76,9 +76,11 @@
 
   // ── Der eine Hinweis auf „Heute“ ── Reihenfolge: Vorbereitung passt nicht mehr zum Termin, dann eine Nachfrage, dann ein Vorschlag für die nächsten Tage
   var teil = null, jetztDran = '', geprueft = {};
+  function weg(alt) { var n = document.querySelector('.g-kacheln'), v = n && alt.dataset.art === 'voll' ? n.getBoundingClientRect().top : 0; alt.remove(); if (v) apBew.spiel(n, [{ transform: 'translateY(' + (v - n.getBoundingClientRect().top).toFixed(1) + 'px)' }, { transform: 'none' }], 300, 'cubic-bezier(.2,.9,.25,1)'); }   // die Kacheln rücken nach, statt zu springen
   function zeig(key, bau) {
-    if (jetztDran === key) return; jetztDran = key; if (teil) { var alt = teil; teil = null; if (key || apBew.ruhig() || !alt.offsetParent) alt.remove(); else { alt.inert = true; apBew.spiel(alt, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], 180); setTimeout(function () { alt.remove(); }, 170); } } if (!key) return;
-    var nach = document.querySelector('.g-kacheln'); if (!nach) { jetztDran = ''; return; } teil = el('section', 'flaeche hinweis'); teil.setAttribute('aria-label', 'Hinweis von AP'); bau(teil); nach.after(teil); if (!apBew.ruhig() && teil.offsetParent) apBew.spiel(teil, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 320);
+    if (jetztDran === key) return; jetztDran = key; if (teil) { var alt = teil; teil = null; if (key || apBew.ruhig() || !alt.offsetParent) alt.remove(); else { alt.inert = true; apBew.spiel(alt, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], 180); setTimeout(function () { weg(alt); }, 170); } } if (!key) return;
+    var nach = document.querySelector('.g-kacheln'); if (!nach) { jetztDran = ''; return; } teil = el('section', 'flaeche hinweis'); teil.setAttribute('aria-label', 'Hinweis von AP'); bau(teil); var vorn = teil.classList.contains('morgen') && teil.dataset.art === 'voll', von = nach.getBoundingClientRect().top; if (vorn) nach.before(teil); else nach.after(teil); if (apBew.ruhig() || !teil.offsetParent) return; apBew.spiel(teil, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 320);
+    if (vorn) { var hier = teil; von -= nach.getBoundingClientRect().top; if (von) apBew.spiel(nach, [{ transform: 'translateY(' + von.toFixed(1) + 'px)' }, { transform: 'none' }], 320, 'cubic-bezier(.2,.9,.25,1)'); hier.inert = true; setTimeout(function () { hier.inert = false; }, 340); }   // rückt sanft dazwischen, und wer gerade auf eine Kachel tippt, trifft nicht aus Versehen einen Knopf
   }
   function text(t, vor, stark, nach) { var p = el('p', 'hi-text'); p.append(vor || '', el('b', null, stark), nach || ''); t.append(p); }
   function wege(t, l) { var k = el('div', 'knoepfe'); l.filter(Boolean).forEach(function (x) { k.append(G.knopf(x[0], function () { if (k.inert) return; haptik(x[2] === 'an'); k.inert = true; x[1](); }, x[2])); }); t.append(k); }
@@ -91,7 +93,8 @@
     var rest = r.dran ? abends(alle, j, m) : null, ruhe = !!(m['a:' + V.tagText(j)] || {}).aus;   // abends eine Frage für alles, und danach ist für heute Ruhe
     if (rest) { zeig('a:' + V.tagText(j), function (t) { abend_(t, rest, j); }); return; }
     var rutsch = r.tag && !ruhe && window.apBegleiter && !(m['r:' + V.tagText(j)] || {}).aus ? apBegleiter.verrutscht(alle, j) : []; if (rutsch.length > 2) { zeig('r:' + V.tagText(j) + rutsch.length, function (t) { rutsch_(t, rutsch, j); }); return; }
-    var tb = r.tag && window.apBegleiter ? apBegleiter.hinweis(j, m) : null; if (tb) { zeig(tb.key + tb.text, function (t) { tag_(t, tb); }); return; }
+    var tb = window.apBegleiter ? apBegleiter.hinweis(j, m) : null; if (tb) { zeig(tb.key + (tb.morgen ? tb.art + JSON.stringify([tb.art === 'voll' ? tb.r.satz : '', tb.zeilen]) : tb.text), function (t) { (tb.morgen ? morgen_ : tag_)(t, tb); }); return; }
+    var um = window.apMelden ? apMelden.hinweis() : null; if (um) { zeig(um.key, function (t) { t.append(el('p', 'hi-text', um.text)); wege(t, [[um.wege[0][0], um.wege[0][1], 'an'], um.wege[1]]); }); return; }
     var q = ruhe ? null : V.dran({ aufgaben: alle, termine: heutige(), jetzt: j, merk: m, regeln: { an: r.dran, warten: r.warten, amTag: r.amTag, von: r.von, bis: r.bis, was: r.was } }); if (q) { if (jetztDran.split('>')[0] !== q.key) cacheSchreiben('dran', V.gefragt(m, q, j)); zeig(mitTag(q), function (t) { frage(t, q); }); return; }
     var oft = r.dran && !ruhe && window.apGedaechtnis ? apGedaechtnis.oftVerschoben(alle) : null; if (oft) { zeig('s:' + oft.x.id, function (t) { zuGross(t, oft, j); }); return; }
     var da_ = r.voraus && !ruhe ? alle.map(function (x) { return V.danach(x, +j); }).filter(function (x) { return x && !(m[x.key] || {}).aus && !alle.some(function (y) { return y.text === x.text; }); })[0] : null; if (da_) { zeig(da_.key, function (t) { danach_(t, da_); }); return; }
@@ -133,9 +136,17 @@
     function gesehen() { var m = merk(); m['r:' + V.tagText(j)] = { aus: 1, tag: V.tagText(j) }; cacheSchreiben('dran', m); schauenBald(); } text(t, '', zahl(l.length) + ' Sachen', ' sind heute schon überfällig. Passiert. Soll ich den Rest vom Tag neu sortieren?');
     wege(t, [['Neu sortieren', function () { gesehen(); zeigeAnsicht('chat'); senden('Mein Tag ist durcheinander'); }, 'an'], ['Zeig mal', function () { gesehen(); zeigeAnsicht('todo'); }], ['So lassen', gesehen, 'leise']]);
   }
-  function tag_(t, x) {   // morgens und abends, nur wenn es sich lohnt (begleiter.js)
+  // Das Morgenbriefing. Begrüßt wird oben schon, hier steht nur, was zählt. art: 'voll' einmal am Morgen, 'kurz' was noch drängt, 'neu' was seitdem dazugekommen ist (briefing.js entscheidet)
+  function morgen_(t, x) {
+    var r = x.r, tag = V.tagText(new Date()); function merke(w) { var m = merk(); m[x.key] = Object.assign({}, m[x.key], { tag: tag, g: ((m[x.key] || {}).g || []).concat(r.gruende).filter(function (g, i, l) { return l.indexOf(g) === i; }).slice(-12) }, w); if (!w.bis) delete m[x.key].bis; cacheSchreiben('dran', m); } function weg(w) { merke(w); schauenBald(); }
+    t.classList.add('morgen'); t.dataset.art = x.art; t.setAttribute('aria-label', 'Dein Morgen'); if (x.art === 'voll') { if (r.zeit.length || r.ganz.length || r.unklar || !x.zeilen.length) t.append(el('p', 'hi-text', r.satz)); if (!(merk()[x.key] || {}).seit) merke({ seit: Date.now() }); apBegleiter.gezeigt(x); if (window.apGesehen) apGesehen('morgen'); } else if (x.art === 'neu') t.append(el('p', 'hi-vor', 'Neu seit heute früh'));
+    if (x.zeilen.length) { var l = el('ul', 'hi-zeilen'); x.zeilen.forEach(function (z) { var p = el('li'); p.append(ico(z[0]), el('span', null, z[1])); l.append(p); }); t.append(l); }
+    var haupt = r.stoss ? ['Konflikt ansehen', function () { weg({ aus: 1 }); apZumTag(new Date()); }, 'an'] : r.knopf === 'plan' || x.zeilen.some(function (z) { return / noch keinen festen Platz\.$| noch Platz\.$/.test(z[1]); }) ? ['Tag planen', function () { weg({ aus: 1 }); zeigeAnsicht('chat'); senden('Plane meinen Tag'); }, 'an'] : null;
+    wege(t, [haupt, haupt && ['Später', function () { weg({ bis: Date.now() + 72e5, seit: 0 }); }], ['Alles klar', function () { weg({ aus: 1 }); }, haupt ? 'leise' : 'an']]);
+  }
+  function tag_(t, x) {   // abends, nur wenn es sich lohnt (begleiter.js)
     function gesehen() { var m = merk(); m[x.key] = { aus: 1, tag: V.tagText(new Date()) }; cacheSchreiben('dran', m); schauenBald(); } t.append(el('p', 'hi-text', x.text));
-    wege(t, [x.knopf === 'plan' ? ['Plan mir den Tag', function () { gesehen(); zeigeAnsicht('chat'); senden('Plane meinen Tag'); }, 'an'] : x.knopf === 'morgen' ? ['Zeig mir morgen', function () { gesehen(); zeigeAnsicht('chat'); senden('Was ist morgen wichtig?'); }, 'an'] : null, ['Alles klar', gesehen, x.knopf ? 'leise' : 'an']]);
+    wege(t, [x.knopf === 'morgen' ? ['Zeig mir morgen', function () { gesehen(); zeigeAnsicht('chat'); senden('Was ist morgen wichtig?'); }, 'an'] : null, ['Alles klar', gesehen, x.knopf ? 'leise' : 'an']]);
   }
   // Bewerbung raus, Retoure weg, Antrag gestellt: Jetzt sind andere dran. AP merkt sich, wann man nachhaken sollte
   function danach_(t, x) {
@@ -202,14 +213,11 @@
   // ── Einstellungen „Mitdenken“ ── was AP sich merkt, hat seine eigene Seite (gedaechtnis.js)
   function seite() {
     var s = document.querySelector('.einst-seite[data-seite="mitdenken"]'); if (!s) return; s.textContent = ''; var r = regeln();
-    function schalter(k, name, klein, nach) { var l = el('label', 'schul-schalter'), t = el('span', null, name), c = el('input'); t.append(el('small', null, klein)); c.type = 'checkbox'; c.checked = !!r[k]; c.onchange = function () { haptik(); setze(k, c.checked); seite(); jetztDran = ''; if (teil) teil.remove(); teil = null; schauenBald(); if (nach) nach(); }; l.append(t, c); s.append(l); }
     function wahl(k, name, l) { var w = el('label', null, name), f = el('select'); f.id = 'mit-' + k; w.htmlFor = f.id; l.forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; if (String(x[0]) === String(r[k])) o.selected = true; f.append(o); }); f.onchange = function () { setze(k, isNaN(f.value) ? f.value : +f.value); jetztDran = ''; schauenBald(); regelnMelden(); }; s.append(w, f); }
     function uhr(von, bis) { var l = []; for (var h = von; h <= bis; h++) l.push([h, h + ':00']); return l; }
-    schalter('voraus', 'Vorbereitungen vorschlagen', 'Zum Beispiel vor einem Geburtstag oder einer Reise. Eingetragen wird nur, was du übernimmst.');
-    schalter('dran', 'Nachfragen, was liegen blieb', window.apFragen && apFragen.an() ? 'Auf „Heute“ und als Mitteilung.' : 'Auf „Heute“, wenn du AP öffnest. Es kommt keine zusätzliche Mitteilung.', regelnMelden);
-    if (r.dran) { wahl('warten', 'Frühestens danach', [[30, '30 Minuten'], [60, '1 Stunde'], [120, '2 Stunden'], [240, '4 Stunden']]); wahl('amTag', 'Höchstens am Tag', [[1, 'Eine Frage'], [2, 'Zwei Fragen'], [3, 'Drei Fragen'], [6, 'Sechs Fragen']]); wahl('was', 'Wonach', [['alles', 'Erinnerungen und geplante To\u2011dos'], ['termine', 'Nur Erinnerungen'], ['aufgaben', 'Nur geplante To\u2011dos']]); wahl('von', 'Ruhe bis', uhr(5, 12)); wahl('bis', 'Ruhe ab', uhr(16, 23)); if (window.apFragen) apFragen.seite(s); }
-    s.append(el('h3', 'gruppe', 'Tag und Woche')); schalter('tag', 'Morgens und abends kurz draufschauen', 'Nur, wenn es knapp wird, eine Frist drängt oder es früh losgeht. „Was ist heute wichtig?“ geht immer.'); schalter('woche', 'Vor der neuen Woche kurz draufschauen', 'Abends davor auf „Heute“, und nur, wenn etwas eng wird oder ansteht. „Plane meine Woche“ geht immer.'); wahl('beginn', 'Meine Woche beginnt am', [[1, 'Montag'], [0, 'Sonntag'], [6, 'Samstag']]);
-    s.append(el('h3', 'gruppe', 'Tagesplan')); wahl('abTag', 'Nichts planen vor', uhr(5, 12)); wahl('bisTag', 'Nichts planen nach', uhr(16, 23));
+    wahl('beginn', 'Meine Woche beginnt am', [[1, 'Montag'], [0, 'Sonntag'], [6, 'Samstag']]);
+    wahl('abTag', 'Nichts planen vor', uhr(5, 12)); wahl('bisTag', 'Nichts planen nach', uhr(16, 23));
+    if (window.apEinst) { var m = el('button', 'einst-link'); m.type = 'button'; m.append(ico('glocke'), el('span', null, 'Worüber AP sich meldet')); m.onclick = function () { haptik(); apEinst('mitteilungen'); if (window.apMelden) { apMelden.neu(); apMelden.holen(); } }; s.append(m); }
     if (window.apEinst && window.apGedaechtnis) { var g = el('button', 'einst-link'); g.type = 'button'; g.append(ico('ich'), el('span', null, 'Was AP sich gemerkt hat')); g.onclick = function () { haptik(); apEinst('gedaechtnis'); }; s.append(g); }
   }
 
@@ -218,7 +226,7 @@
   if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.ap === 'frage') rufen(String(e.data.id || '')); if (e.data && e.data.ap === 'abgleich' && window.apKonto) apKonto.sync(); });
   window.addEventListener('hashchange', vonDraussen); vonDraussen();
   function offenFuer(t) { var x = V.fuer({ termin: t, jetzt: new Date(), aufgaben: apPlan.todos() }); return x && !(merk()['v:' + x.zu] || {}).aus && !apPlan.todos().some(function (a) { return a.zu === x.zu; }) ? Object.assign(x, { wann: t.start }) : null; }   // Gibt es dafür Vorschläge, die noch keiner angenommen oder abgelehnt hat?
-  window.apMit = { fristDazu: fristDazu, karte: karte, tagWort: tagWort, offen: offenFuer, anlegen: function (v) { var n = anlegen(v); erledigtFuer(v.zu); return steht(n); }, lass: function (v) { erledigtFuer(v.zu); }, rufen: rufen, regeln: regeln, setze: function (k, w) { setze(k, w); seite(); }, zeiten: zeiten, anbieten: anbieten, antwort: antwort, seite: seite, schauen: schauen, bald: schauenBald, karte: karte, anlegen: anlegen, wegnehmen: wegnehmen, steht: steht, erledigtFuer: erledigtFuer };
+  window.apMit = { fristDazu: fristDazu, karte: karte, tagWort: tagWort, offen: offenFuer, anlegen: function (v) { var n = anlegen(v); erledigtFuer(v.zu); return steht(n); }, lass: function (v) { erledigtFuer(v.zu); }, rufen: rufen, regeln: regeln, setze: function (k, w) { setze(k, w); seite(); }, zeiten: zeiten, anbieten: anbieten, antwort: antwort, seite: seite, schauen: schauen, bald: schauenBald, morgen: function () { var m = merk(), k = 'mo:' + V.tagText(new Date()); if (m[k]) { delete m[k]; cacheSchreiben('dran', m); } jetztDran = jetztDran.indexOf('mo:') === 0 ? '' : jetztDran; schauenBald(); }, karte: karte, anlegen: anlegen, wegnehmen: wegnehmen, steht: steht, erledigtFuer: erledigtFuer };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-seite-auf="mitdenken"]')) seite(); }, true); seite();
   document.addEventListener('ap-monate', function () { schauenBald(); }); document.addEventListener('visibilitychange', function () { if (!document.hidden) schauenBald(); }); document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('nav')) schauenBald(500); }); setInterval(schauen, 60000);
   schauenBald(1500);   // erst steht „Heute“, dann denkt AP mit

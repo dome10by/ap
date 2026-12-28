@@ -121,7 +121,7 @@
       a = uhrzeit(t.start); b = t.titel; var laeuft = t.start <= jetzt && t.ende > jetzt;
       c = t.start >= TAG.tag1 ? 'Morgen' : laeuft ? 'Läuft gerade' : t.ende <= jetzt ? 'Vorbei' : TAG.naechster && t.t.id === TAG.naechster.t.id ? 'Als Nächstes' : 'Heute';
       d = laeuft ? bisText(t.start, t.ende) : t.start > jetzt && t.start < TAG.tag1 ? abstand(t.start - jetzt) : t.ende > t.start ? bisText(t.start, t.ende) : ''; neben = dazu(t, t.start >= TAG.tag1 ? TAG.morgige : TAG.heutige, laeuft ? jetzt : t.start);
-    } else { a = uhrzeit(jetzt); b = ganz ? ganz.titel : TAG.da ? 'Alles ruhig' : 'Dein Tag'; c = 'Jetzt'; d = ganz ? 'Heute, ganztägig' : danach ? 'Als Nächstes: ' + wannDanach(danach) + ' ' + danach.titel : TAG.da ? !gesucht ? '' : 'Heute und morgen steht nichts ' + (TAG.heutige.length ? 'mehr ' : '') + 'an' : offline ? 'Keine Verbindung' : 'Termine werden geladen …'; }
+    } else { a = uhrzeit(jetzt); b = ganz ? ganz.titel : TAG.da ? TAG.heutige.length ? 'Kein Termin mehr' : 'Kein Termin' : 'Dein Tag'; c = 'Jetzt'; d = ganz ? 'Heute, ganztägig' : danach ? 'Als Nächstes: ' + wannDanach(danach) + ' ' + danach.titel : TAG.da ? !gesucht ? '' : 'Heute und morgen ist nichts ' + (TAG.heutige.length ? 'weiter ' : '') + 'eingetragen' : offline ? 'Keine Verbindung' : 'Termine werden geladen …'; }
     if (t && window.apGedaechtnis) { var los = apGedaechtnis.los({ titel: t.titel, start: t.start }, jetzt); if (los) d = d ? d + ', ' + los : los.charAt(0).toUpperCase() + los.slice(1); }   // „in 1 Std., los um 17:30“: rechnet mit deinem Weg
     bild(a, b, c, d + neben);
     ruhig = t ? null : ganz || danach; haupt.disabled = !t && !ruhig; vorn.classList.toggle('vorbei', c === 'Vorbei');

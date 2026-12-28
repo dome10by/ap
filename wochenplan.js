@@ -2,7 +2,7 @@
 // Grundsatz: AP legt nie die ganze Woche voll. Enge Tage bekommen nichts dazu, kein Tag mehr als zwei neue Sachen, die Woche höchstens sieben. Vergeben wird nur der Tag, die Uhrzeit rechnet der Tagesplan an dem Tag selbst aus.
 (function (wurzel) {
   'use strict';
-  var P = typeof module !== 'undefined' && module.exports ? require('./planer.js') : wurzel.ApPlaner, MIN = 6e4, AB_SCHULE = 15 * 60 + 30;
+  var knoten = typeof module !== 'undefined' && module.exports, P = knoten ? require('./planer.js') : wurzel.ApPlaner, B = knoten ? require('./briefing.js') : wurzel.ApBriefing, MIN = 6e4, AB_SCHULE = 15 * 60 + 30;
   var GRENZE = { woche: 7, amTag: 2, ohneFrist: 2, frei: 120, gut: 90, voll: 45 };
   var WT = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   function tag0(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
@@ -72,18 +72,14 @@
     var wichtig = []; (o.termine || []).filter(function (t) { return !t.nurErinnern && !t.gemerkt && t.start >= o.von && t.start < plus(o.von, o.tage) && t.start >= h; }).sort(function (a, b) { return a.start - b.start; }).forEach(function (t) { var art = o.wichtig ? o.wichtig(t.titel) : ''; if (/^(?:pruefung|bewerbung|gespraech|vortrag|umzug|reise|feier|geburtstag|abgabe)$/.test(art) && !wichtig.some(function (w) { return w.titel === t.titel; })) wichtig.push({ titel: t.titel, tag: tt(t.start), art: art }); });
     wichtig.sort(function (a, b) { return rang(a.art) - rang(b.art) || (a.tag < b.tag ? -1 : 1); }); function rang(a) { return ['pruefung', 'gespraech', 'bewerbung', 'vortrag', 'abgabe', 'umzug', 'reise', 'feier', 'geburtstag'].indexOf(a); }
     var r = { name: o.name || 'Diese Woche', von: von, bis: bis, tage: tage, liste: liste, wichtig: wichtig.slice(0, 2), eng: tage.filter(function (t) { return t.stufe === 'eng'; }).map(function (t) { return t.tag; }), nicht: nicht.slice(0, 2), stoss: tage.filter(function (t) { return t.stoss; }).map(function (t) { return { tag: t.tag, a: t.stoss[0], b: t.stoss[1] }; })[0] || null };
-    r.ruhig = tage.filter(function (t) { return t.stufe === 'frei' && !t.neu && !t.heute; }).map(function (t) { return t.tag; }); r.text = text(r, o.jetzt); return r;
+    r.ruhig = tage.filter(function (t) { return t.stufe === 'frei' && !t.neu && !t.heute; }).map(function (t) { return t.tag; }); r.text = text(r, o); return r;
   }
   function wort(d) { return WT[d.getDay()]; }
   function amTag(t, jetzt) { var d = P.lies(t).d, n = abstand(jetzt, d); return n === 0 ? 'heute' : n === 1 ? 'morgen' : 'am ' + wort(d); }
-  function reihe(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1]; }
-  function zitat(t) { return '„' + t + '“'; }
-  // Höchstens drei kurze Sätze: wie wird es, was ist wichtig, was schlage ich vor
-  function text(r, jetzt) {
-    var leer = r.tage.every(function (t) { return t.stufe === 'frei'; }), viele = r.tage.filter(function (t) { return t.stufe === 'voll' || t.stufe === 'eng'; }).length, s = [], n = r.eng.length;
-    s.push(n > 3 ? r.name + ' ist ziemlich voll.' : n ? r.name + ' wird es ' + reihe(r.eng.map(function (t) { return amTag(t, jetzt); })).replace(/ und am /g, ' und ').replace(/, am /g, ', ') + ' eng.' : leer ? r.name + ' ist noch alles offen.' : viele > 3 ? r.name + ' ist gut gefüllt, aber machbar.' : r.name + ' sieht entspannt aus.');
-    if (r.wichtig.length) s.push(gross(amTag(r.wichtig[0].tag, jetzt)) + ' steht ' + zitat(r.wichtig[0].titel) + ' an' + (r.wichtig[1] ? ', ' + amTag(r.wichtig[1].tag, jetzt) + ' ' + zitat(r.wichtig[1].titel) : '') + '.');
-    if (r.liste.length) s.push('Ich würde dir das so einplanen:'); return s.join(' ');
+  // Wie wird es, was ist wichtig, was schlage ich vor. Die Sätze stehen in briefing.js, damit Mail und Mitteilung dasselbe sagen
+  function text(r, o) {
+    var b = B.woche({ jetzt: o.jetzt, von: o.von, tage: o.tage, name: /^Der Rest/.test(r.name) ? 'Diese Woche' : r.name, termine: o.termine, aufgaben: o.aufgaben, vorschlag: r.liste, bild: function (d) { return r.tage[abstand(o.von, d)] || null; }, wichtig: function (t) { return /^(?:pruefung|bewerbung|gespraech|vortrag|umzug|reise|feier|geburtstag|abgabe)$/.test(o.wichtig ? o.wichtig(t) : ''); } });
+    r.gewicht = b.gewicht; r.knapp = (b.stelle || b.eng[0] || b.tage.filter(function (t) { return t.luecke; })[0] || {}).tag || ''; return b.text + (r.liste.length ? ' Ich würde dir das so einplanen:' : '');
   }
   function gross(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 

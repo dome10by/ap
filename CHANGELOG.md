@@ -1,5 +1,16 @@
 # Was ist neu in AP
 
+## AP 4.1: AP meldet sich nur, wenn es sich lohnt
+
+- Morgenbriefing auf „Heute“: einmal am Morgen, was wirklich zählt. Fristen, knappe Übergänge, wann du los musst, höchstens drei Zeilen. Später am Tag steht dort nur noch, was drängt oder neu ist.
+- Wochenübersicht in wenigen Sätzen: voller Tag, Überschneidung, Fristen und wo noch Platz ist. Leere Tage stehen in einer Zeile statt auf sieben Karten.
+- Neue Seite „Mitteilungen“: worüber AP sich meldet, auf welchem Weg und wann. Dazu Ruhezeit und Sperrbildschirm ohne Namen. AP sagt dazu, was für dein Konto gilt und was nur für dieses Gerät.
+- Mails nur noch, wenn du sie einschaltest. Die Morgen- und Wochenmails, die früher von selbst kamen, hören nach dem Update des Google-Teils auf. AP fragt dich einmal, ob du sie behalten willst.
+- Neue Mails: ruhiger, kürzer, hell und dunkel, das Wichtigste oben, auch ohne Bilder gut zu lesen.
+- AP schweigt bei leerem Tag, bei reiner Routine, bei Erledigtem, bei Abgesagtem und wenn du es schon gesehen hast. Was du selbst als Erinnerung stellst, kommt immer.
+- AP behauptet nicht mehr, du hättest frei, nur weil nichts eingetragen ist.
+- Behoben: „1 Termin stehen an“. Hakst du etwas auf einem anderen Gerät ab, verschwindet der Hinweis dazu sofort.
+
 ## AP 4.0: AP kennt deinen Alltag
 
 - Kopf leeren: Schreib alles auf einmal, was dir im Kopf herumgeht. AP macht daraus Termine, Aufgaben und Einkauf, du schaust kurz drüber und übernimmst alles mit einem Tipp.

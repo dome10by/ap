@@ -9,9 +9,9 @@
   // ── Aufteilung ──
   var SEITEN = [
     ['aussehen', 'Erscheinungsbild', 'farbe', 'Farben und Schrift'],
-    ['mitteilungen', 'Mitteilungen', 'glocke', 'Erinnerungen und Tagesplan'],
+    ['mitteilungen', 'Mitteilungen', 'glocke', 'Worüber, wie und wann AP sich meldet'],
     ['kalender', 'Kalender', 'kal', 'Feiertage und Farben'],
-    ['mitdenken', 'Mitdenken', 'uhr', 'Vorschläge und Nachfragen'],
+    ['mitdenken', 'Mitdenken', 'uhr', 'Wie AP für dich plant'],
     ['gedaechtnis', 'Gedächtnis', 'fest', 'Was AP sich gemerkt hat'],
     ['schule', 'Schule', 'schule', 'Stundenplan und Hausaufgaben'],
     ['widget', 'Schnellzugriff', 'widget', 'Einfügen, Teilen, Widget und Siri'],
@@ -37,8 +37,8 @@
     var d = seite[s[0]] = neu('section', 'einst-seite'), z = zeile[s[0]] = neu('button', 'einst-zeile'), t = neu('span', 'ez-text'); d.hidden = true; d.dataset.seite = s[0]; d.setAttribute('aria-label', s[1]); z.hidden = s[0] === 'freunde';   // kommt erst mit dem Ja vom Server (konto.js)
     z.type = 'button'; z.dataset.seiteAuf = s[0]; t.append(neu('b', null, s[1]), neu('small', null, s[3])); z.append(ico(s[2]), t, neu('span', 'ez-wert'), ico('rechts')); z.onclick = function () { haptik(); auf(s[0]); }; menue.appendChild(z);
   });
-  var push = [$('erinnertBox'), $('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')], plan = $('tagesplanWahl') ? [$('tagesplanWahl'), $('tagesplanWahl').nextElementSibling] : [];
-  hin('mitteilungen', push.concat(plan));
+  var push = [$('erinnertBox'), $('pushBox') && $('pushBox').previousElementSibling, $('pushBox'), $('pushInfo')];
+  hin('mitteilungen', push);
   hin('aussehen', ab('Hell oder Dunkel').concat(ab('Schriftgröße'), ab('Farbdesign'), ab('Akzentfarbe'), [$('autoHinweis')]));   // wer schlecht sieht, sucht die Schrift und nicht die Farben
   // Schnell rein: was auf diesem Gerät ohne Einrichtung geht. Widget und Siri brauchen einen AP-Link und stehen darunter
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, wege = neu('ul', 'schnellwege');
@@ -69,8 +69,8 @@
     if (document.activeElement !== nFeld) nFeld.value = apName();
     var b = window.apGast && apGast.behalten ? apGast.behalten() : ''; bZeile.hidden = !b; setze(bTitel, b === 'app' ? 'AP in ' + (apGast.ios ? 'Safari' : 'deinem Browser') + ' öffnen' : b === 'ios' ? 'Auf den Home‑Bildschirm' : 'AP installieren'); setze(bUnter, b === 'app' ? 'Deine Einträge nimmst du mit' : 'Dann öffnet es sich wie jede andere App');
     var f = apFarben(), t = THEMEN_LISTE.filter(function (x) { return x.id === f.thema; })[0]; wert('aussehen', t && t.name);
-    var e = window.apErinnert ? apErinnert() : ''; wert('mitteilungen', { zu: 'An', aus: 'Aus' }[e]); setze(zeile.mitteilungen.querySelector('small'), e === 'offen' ? 'Erinnert dich, wenn AP offen ist' : 'Erinnerungen und Tagesplan'); setze(zeile.widget.querySelector('small'), document.documentElement.hasAttribute('data-gast') ? 'Einfügen, Sprechen, Teilen' : 'Einfügen, Teilen, Widget und Siri');
-    var l = $('landWahl'); wert('kalender', l && l.value ? l.options[l.selectedIndex].text : ''); wert('ueber', '4.0'); wert('schule', window.apSchuleAn && apSchuleAn() ? 'An' : 'Aus');
+    var e = window.apErinnert ? apErinnert() : ''; wert('mitteilungen', { zu: 'An', aus: 'Aus' }[e]); setze(zeile.mitteilungen.querySelector('small'), e === 'offen' ? 'Erinnert dich, wenn AP offen ist' : 'Worüber, wie und wann AP sich meldet'); setze(zeile.widget.querySelector('small'), document.documentElement.hasAttribute('data-gast') ? 'Einfügen, Sprechen, Teilen' : 'Einfügen, Teilen, Widget und Siri');
+    var l = $('landWahl'); wert('kalender', l && l.value ? l.options[l.selectedIndex].text : ''); wert('ueber', '4.1'); wert('schule', window.apSchuleAn && apSchuleAn() ? 'An' : 'Aus');
     var versteckt = SEITEN.filter(function (s) { return seite[s[0]].hidden; }); versteckt.forEach(function (s) { seite[s[0]].hidden = false; }); SEITEN.forEach(function (s) { zeile[s[0]].hidden = !hatInhalt(s[0]); }); versteckt.forEach(function (s) { seite[s[0]].hidden = true; });
   }
 

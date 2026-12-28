@@ -6,7 +6,7 @@
   var widget = document.querySelector('#blattThema .widgetbox');
   if (!widget || typeof api !== 'function') return;
   var MIN_VERSION = 4;   // AP_VERSION in google/Robust.gs, ab der es Push gibt
-  var titel = el('label', null, 'Erinnerungen als Mitteilung'), box = el('div'), info = el('div', 'hinweisleise'), ehrlich = el('div', 'gastbox');
+  var titel = el('h3', 'gruppe', 'Auf diesem Gerät'), box = el('div'), info = el('div', 'hinweisleise'), ehrlich = el('div', 'gastbox');
   box.id = 'pushBox'; info.id = 'pushInfo'; info.setAttribute('role', 'status'); ehrlich.id = 'erinnertBox'; ehrlich.append(el('b'), el('p'));
   var vor = widget.previousElementSibling;
   [ehrlich, titel, box, info].forEach(function (x) { vor.parentNode.insertBefore(x, vor); });
@@ -17,8 +17,15 @@
     an: function (abo) { return api({ aktion: 'push_an', abo: abo }); },
     aus: function (adresse) { return api({ aktion: 'push_aus', endpoint: adresse }); },
     test: function (adresse) { return api({ aktion: 'push_test', endpoint: adresse }); },
-    stand: function (adresse) { return api({ aktion: 'push_status', endpoint: adresse }); }
+    stand: function (adresse) { return api({ aktion: 'push_status', endpoint: adresse }); },
+    // Was als Mitteilung oder Mail kommt (google/Mails.gs), gilt für das ganze Konto. Ältere Google-Teile kennen das nicht
+    melden: {
+      kann: function () { return SERVER_V >= 8; }, mail: true,
+      lesen: function () { return api({ aktion: 'melden' }).then(antwort); }, setzen: function (neu, geklaert) { return api({ aktion: 'melden_setzen', neu: neu, geklaert: !!geklaert }).then(antwort); },
+      gesehen: function (art) { return api({ aktion: 'melden_gesehen', art: art }); }, probe: function (art) { return api({ aktion: 'melden_probe', art: art }); }
+    }
   };
+  function antwort(r) { if (!r || !r.ok || !r.melden) throw new Error(r && r.text || 'alt'); return r; }
   function dienst() { return !GAST ? K ? GOOGLE : null : apGast.stand() === 'konto' && window.apKonto && apKonto.push || null; }
   var steht = false;   // der eigene Dienst antwortet gerade nicht: dann ist auf Mitteilungen kein Verlass
   // Worauf ist Verlass? 'zu': Mitteilung auch bei geschlossener App. 'aus': ginge, ist hier aber nicht eingeschaltet. 'offen': nur, wenn AP dann offen ist. 'nie': Beispiele
@@ -86,7 +93,7 @@
       info.textContent = 'An. Deine Termin-Erinnerungen kommen auf dieses Gerät, höchstens 1 Minute früher.' + (google ? ' Erinnert dich auch Google Kalender, schalte es dort aus, sonst kommt alles doppelt.' : steht ? ' Gerade antwortet der Dienst aber nicht. Bis er wieder läuft, erinnert AP dich nur, wenn es offen ist.' : ' Kommt einmal etwas nicht an, sagt AP es dir beim nächsten Öffnen.');
     } else {
       knopf('Einschalten', false, einschalten);
-      info.textContent = 'AP meldet sich dann zu deinen Termin-Erinnerungen direkt auf dem Sperrbildschirm, auch wenn die App zu ist.';
+      info.textContent = 'Deine Erinnerungen kommen dann auch, wenn AP zu ist. Alles andere nur, wenn du es unten auswählst.';
     }
     if (text) info.textContent = text;
   }
@@ -105,20 +112,20 @@
       if (t.length) info.textContent += ' ' + t.join(' ');
     }).catch(function () {});
   }
-  function fertig(text) { laeuft = false; malen(text); hinweis(); }
+  function fertig(text) { laeuft = false; malen(text); hinweis(); if (window.apMelden) { apMelden.neu(); apMelden.holen(); } }
 
-  function einschalten() {
-    if (laeuft) return;
+  function einschalten() {   // sagt am Ende, ob es geklappt hat
+    if (laeuft) return Promise.resolve(false);
     laeuft = true;
     var frage = Notification.requestPermission();   // muss direkt im Tipp passieren, sonst lehnt iOS ab
     malen('Einen Moment …');
-    Promise.resolve(frage).then(function (e) {
+    return Promise.resolve(frage).then(function (e) {
       if (e !== 'granted') { fertig(e === 'denied' ? '' : 'Ohne Erlaubnis kann AP keine Mitteilungen schicken.'); return; }
       return anmelden().then(function () { haptik(true); fertig(); toast('Mitteilungen sind an'); });
     }).catch(function (e) {
       fertig(e && e.netz ? 'Keine Verbindung. Versuch es gleich nochmal.' : e && e.text ? e.text
         : e && e.message === 'alt' ? GOOGLE_NEU : 'Das hat nicht geklappt. Versuch es gleich nochmal.');
-    });
+    }).then(function () { return an(); });
   }
   // Nach Neuinstallation sind Mitteilungen still aus: in der installierten App einmal darauf hinweisen
   var hinweisBox = null;
@@ -137,19 +144,18 @@
     zu.onclick = function () { weggeklickt(true); hinweis(); };
     heute.parentNode.insertBefore(hinweisBox, heute);
   }
-  // ── Nachfragen auch als Mitteilung ── nur mit AP-Konto und nur, wenn Mitteilungen auf diesem Gerät an sind. Die Regeln stehen unter „Mitdenken“ und gelten für das ganze Konto
-  var fragenAn = null, geheim = false, meldeUhr = 0; try { fragenAn = localStorage.getItem('ap_push_fragen') === '1'; geheim = localStorage.getItem('ap_push_geheim') === '1'; } catch (e) {}
+  // ── Nachfragen auch als Mitteilung ── nur mit AP-Konto und nur, wenn Mitteilungen auf diesem Gerät an sind. Die Regeln stehen unter „Mitteilungen“ (mitteilungen.js) und gelten für das ganze Konto. ap_c_: geht beim Abmelden mit weg, damit niemand die Wahl eines anderen erbt
+  var fragenAn = null, geheim = false, meldeUhr = 0; try { fragenAn = localStorage.getItem('ap_c_push_fragen') === '1'; geheim = localStorage.getItem('ap_c_push_geheim') === '1'; } catch (e) {}
   function fragenKann() { var d = dienst(); return !!(d && d.regeln && an()); }
-  function fragenMerken(ja, still) { fragenAn = ja; geheim = still; try { localStorage.setItem('ap_push_fragen', ja ? '1' : ''); localStorage.setItem('ap_push_geheim', still ? '1' : ''); } catch (e) {} }
+  function fragenMerken(ja, still) { fragenAn = ja; geheim = still; try { localStorage.setItem('ap_c_push_fragen', ja ? '1' : ''); localStorage.setItem('ap_c_push_geheim', still ? '1' : ''); } catch (e) {} }
   function regelSatz() { var r = apMit.regeln(); return { fragen: !!fragenAn && r.dran && r.was !== 'termine', privat: geheim, von: r.von, bis: r.bis, warten: r.warten, am_tag: r.amTag }; }
   function fragenMelden(jetzt) { clearTimeout(meldeUhr); if (!fragenKann() || !window.apMit) return Promise.resolve(false); return new Promise(function (ok) { meldeUhr = setTimeout(function () { dienst().regeln(regelSatz()).then(function (r) { ok(!!r && r.ok); }, function () { ok(false); }); }, jetzt ? 0 : 800); }); }
-  function fragenSeite(s) {
-    if (!fragenKann()) { if (dienst() && dienst().regeln) s.append(el('div', 'hinweisleise', 'Als Mitteilung geht das auch. Schalte dafür zuerst „Erinnerungen als Mitteilung“ ein.')); return; }
-    function schalter(id, name, klein, war, fn) { var l = el('label', 'schul-schalter'), t = el('span', null, name), c = el('input'); t.append(el('small', null, klein)); c.type = 'checkbox'; c.id = id; c.checked = war; c.onchange = function () { haptik(); var ja = c.checked; c.disabled = true; fn(ja); fragenMelden(true).then(function (gut) { c.disabled = false; if (!gut) { fn(!ja); c.checked = !ja; toast('Das hat gerade nicht geklappt. Versuch es nochmal.'); } else if (id === 'fragenPush') apMit.seite(); }); }; l.append(t, c); s.append(l); }
-    schalter('fragenPush', 'Auch als Mitteilung', 'Wenn AP zu ist. Nie in der Ruhezeit, mit mindestens 90 Minuten Abstand, und mehreres kommt zusammen.', !!fragenAn, function (ja) { fragenMerken(ja, geheim); });
-    schalter('fragenGeheim', 'Auf dem Sperrbildschirm ohne Namen', 'Dann steht dort nur „Eine Aufgabe ist noch offen“. Gilt auch für Termine.', geheim, function (ja) { fragenMerken(!!fragenAn, ja); });
-  }
-  window.apFragen = { an: function () { return !!fragenAn && fragenKann(); }, seite: fragenSeite, melden: function () { return fragenMelden(); } };
+  // Erst wenn der Dienst es bestätigt, steht es auch so da
+  function fragenSetzen(ja, still) { var war = [fragenAn, geheim]; fragenMerken(ja, still); return fragenMelden(true).then(function (gut) { if (!gut) fragenMerken(war[0], war[1]); return gut; }); }
+  // Wie steht es hier? 'an', 'geht' (ein Tipp genügt), 'gesperrt' (in den Geräte-Einstellungen), 'heim' (erst auf den Homebildschirm), 'alt' (Google-Teil), '' (gibt es hier nicht)
+  function lage() { var d = dienst(); return !d || !kann() && !iosImBrowser() ? '' : iosImBrowser() ? 'heim' : d === GOOGLE && SERVER_V && SERVER_V < MIN_VERSION ? 'alt' : an() ? 'an' : Notification.permission === 'denied' ? 'gesperrt' : 'geht'; }
+  window.apPush = { lage: lage, einschalten: einschalten, melden: function () { var d = dienst(); return d && d.melden || null; }, google: function () { return dienst() === GOOGLE; } };
+  window.apFragen = { an: function () { return !!fragenAn && fragenKann(); }, kann: function () { var d = dienst(); return !!(d && d.regeln); }, geheim: function () { return geheim; }, setze: fragenSetzen, melden: function () { return fragenMelden(); } };
   // Woanders abgehakt? Dann verschwindet auch die Karte auf diesem Gerät, sobald AP offen ist
   function kartenWeg() { if (document.hidden || !navigator.serviceWorker || !fragenAn) return; navigator.serviceWorker.getRegistration().then(function (reg) { return reg && reg.getNotifications ? reg.getNotifications({ tag: 'ap-frage' }) : []; }).then(function (l) { l.forEach(function (n) { n.close(); }); }).catch(function () {}); }
   document.addEventListener('visibilitychange', kartenWeg); setTimeout(kartenWeg, 3000);

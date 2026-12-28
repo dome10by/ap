@@ -1,9 +1,9 @@
 // AP – startet sofort aus dem Speicher. Eine neue Version kommt ganz oder gar nicht: Alle Dateien werden zusammen geholt und zusammen getauscht.
 // Hier liegt nur die App selbst. Termine und Listen merkt sich die Seite im Gerät (localStorage),
 // der Geheimcode wird nie hier gespeichert. Bei neuer Version: VERSION erhöhen.
-var VERSION = 'ap-41';
+var VERSION = 'ap-42';
 var LESEN = 'ap-lesen-1';   // Leseprogramm für Bilder (texterkennung/): groß und fast immer gleich. Es kommt erst beim ersten Bild und bleibt bei neuen Versionen liegen. Bei neuem Leseprogramm: Zahl erhöhen
-var DATEIEN = ['./', 'index.html', 'design.css', 'bewegung.js', 'griff.js', 'willkommen.js', 'vorfuehrung.js', 'mitnehmen.js', 'gesten.js', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'gespraech.js', 'bescheid.js', 'zuhoeren.js', 'bezug.js', 'verstehen.js', 'symbole.js', 'regale.js', 'geteilt.js', 'sprache.js', 'schule.js', 'suche.js', 'sicherheit.js', 'sicherung.js', 'gast.js', 'gast-motor.js', 'konto.js', 'konto-daten.js', 'abgleich.js', 'supabase-netz.js', 'passwort.js', 'freunde.js', 'tagesplan.js', 'push.js', 'ziele.js', 'system.css', 'glas.js', 'glas.css', 'glas-app.css', 'heute.js', 'planer.js', 'merken.js', 'planen.js', 'vorbereiten.js', 'auftrag.js', 'lernplan.js', 'mitdenken.js', 'sortieren.js', 'kopf.js', 'wochenplan.js', 'woche.js', 'begleiter.js', 'probe.js', 'gedaechtnis.js', 'lernen.js', 'lesen.js', 'bild.js', 'uebernehmen.js', 'einstellungen.js'];
+var DATEIEN = ['./', 'index.html', 'design.css', 'bewegung.js', 'griff.js', 'willkommen.js', 'vorfuehrung.js', 'mitnehmen.js', 'gesten.js', 'design.js', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'support.js', 'extras.js', 'listen.js', 'termin.js', 'parser.js', 'eingabe.js', 'gespraech.js', 'bescheid.js', 'zuhoeren.js', 'bezug.js', 'verstehen.js', 'symbole.js', 'regale.js', 'geteilt.js', 'sprache.js', 'schule.js', 'suche.js', 'sicherheit.js', 'sicherung.js', 'gast.js', 'gast-motor.js', 'konto.js', 'konto-daten.js', 'abgleich.js', 'supabase-netz.js', 'passwort.js', 'freunde.js', 'tagesplan.js', 'push.js', 'ziele.js', 'system.css', 'glas.js', 'glas.css', 'glas-app.css', 'heute.js', 'planer.js', 'merken.js', 'planen.js', 'vorbereiten.js', 'auftrag.js', 'lernplan.js', 'mitdenken.js', 'sortieren.js', 'briefing.js', 'kopf.js', 'wochenplan.js', 'woche.js', 'begleiter.js', 'mitteilungen.js', 'probe.js', 'gedaechtnis.js', 'lernen.js', 'lesen.js', 'bild.js', 'uebernehmen.js', 'einstellungen.js'];
 
 var GETEILT = 'ap-geteilt';   // „Teilen an AP“: liegt hier, bis die Seite es abholt, und wird dann gelöscht
 
@@ -58,9 +58,9 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data.json() || {}; } catch (x) {}
   var titel = String(d.titel || 'Erinnerung'), text = d.start ? wann(d) : String(d.text || 'Tippe hier, um AP zu öffnen.');
-  if (d.tag === 'ap-test') { titel = 'Mitteilungen sind an'; text = 'So meldet sich AP bei deinen Terminen.'; }
+  if (d.tag === 'ap-test') { titel = 'Mitteilungen sind an'; text = 'So meldet sich AP bei dir.'; }
   // Karte und Absenderzeile zeichnet das Gerät. Das iPhone nimmt immer das Symbol vom Homebildschirm, icon und badge gelten für die anderen.
-  var o = karte(text, d.tag); o.data = { t: d.art ? d.t : '' };
+  var o = karte(text, d.tag); o.data = { t: d.a ? d.t : '', z: /^(tag|woche|ziele)$/.test(d.ziel) ? d.ziel : '' };
   if (d.a) { o.data.a = String(d.a); o.renotify = true; o.actions = knoepfe(d); }   // Nachfrage mit Knöpfen, wo das Gerät welche zeigt. Sonst öffnet ein Tipp die Frage in AP
   e.waitUntil(self.registration.showNotification(titel, o).then(function () {
     if (!d.q) return;   // eigener Push-Dienst: melden, dass die Mitteilung wirklich da war, und einem offenen AP sagen, dass es nicht nochmal erinnern muss
@@ -84,12 +84,13 @@ function wann(d) {
 }
 self.addEventListener('notificationclick', function (e) {
   var d = e.notification.data || {}; e.notification.close();
-  e.waitUntil(d.a && /^(erledigt|spaeter)$/.test(e.action) ? antworten(d, e.action) : oeffne(d.t));
+  e.waitUntil(d.a && /^(erledigt|spaeter)$/.test(e.action) ? antworten(d, e.action) : oeffne(d.t, d.z));
 });
-function oeffne(aufgabe) {
+// aufgabe: die Frage dazu. ziel: das Briefing, die Woche oder die Gewohnheiten (mitteilungen.js)
+function oeffne(aufgabe, ziel) {
   return self.clients.matchAll({ type: 'window' }).then(function (f) {
-    if (!f.length) return self.clients.openWindow(aufgabe ? './#frage=' + encodeURIComponent(aufgabe) : './');
-    return Promise.resolve(f[0].focus()).then(function (c) { if (aufgabe) (c || f[0]).postMessage({ ap: 'frage', id: aufgabe }); });
+    if (!f.length) return self.clients.openWindow(aufgabe ? './#frage=' + encodeURIComponent(aufgabe) : ziel ? './#' + ziel : './');
+    return Promise.resolve(f[0].focus()).then(function (c) { if (aufgabe) (c || f[0]).postMessage({ ap: 'frage', id: aufgabe }); else if (ziel) (c || f[0]).postMessage({ ap: 'ziel', ziel: ziel }); });
   });
 }
 // „Erledigt“ oder „Später“ direkt auf der Mitteilung. Klappt es nicht, sagt AP das, statt so zu tun
